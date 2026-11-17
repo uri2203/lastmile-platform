@@ -710,6 +710,149 @@ def init_db():
         GROUP BY i.EMP_ID
     """)
 
+    # ============================================================
+    # MIGRACIONES SQLite
+    # Las ensure_* de server.py (ensure_cod_columns, ensure_lockout_columns,
+    # ensure_tickets_table, etc.) tienen guard `if not USE_POSTGRES: return`,
+    # así que en SQLite/dev/test estas columnas y tablas nunca existían.
+    # ============================================================
+    def _has_col(table, col):
+        c.execute(f"PRAGMA table_info({table})")
+        return any(r[1].upper() == col.upper() for r in c.fetchall())
+
+    def _add_col(table, col, decl):
+        if not _has_col(table, col):
+            c.execute(f"ALTER TABLE {table} ADD COLUMN {col} {decl}")
+
+    for t, col, decl in [
+        ('PEDIDOS', 'PED_MONEDA', "TEXT DEFAULT 'MXN'"),
+        ('PEDIDOS', 'PED_TIPO_ENVIO', "TEXT DEFAULT 'ESTANDAR'"),
+        ('PEDIDOS', 'PED_PAGO_ESTATUS', "TEXT DEFAULT 'PENDIENTE'"),
+        ('PEDIDOS', 'PED_PAGO_FECHA', 'TEXT'),
+        ('PEDIDOS', 'PED_CANTIDAD_COBRADA', 'REAL DEFAULT 0'),
+        ('PEDIDOS', 'PED_LATITUD', 'REAL'),
+        ('PEDIDOS', 'PED_LONGITUD', 'REAL'),
+        ('PEDIDOS', 'PED_TOKEN', 'TEXT'),
+        ('PEDIDOS', 'PED_CALIFICACION', 'INTEGER'),
+        ('USUARIOS', 'USU_FAILED_ATTEMPTS', 'INTEGER DEFAULT 0'),
+        ('USUARIOS', 'USU_LOCKED_UNTIL', 'TEXT'),
+        ('USUARIOS', 'USU_LAST_FAILED_AT', 'TEXT'),
+        ('EMPRESAS', 'EMP_EMAIL_VERIFIED', "TEXT DEFAULT 'N'"),
+        ('EMPRESAS', 'EMP_VERIFICATION_TOKEN', 'TEXT'),
+        ('EMPRESAS', 'EMP_VERIFICATION_EXPIRES', 'TEXT'),
+        ('CHOFERES', 'CHO_USU_ID', 'INTEGER'),
+        ('CHOFERES', 'CHO_LAT_ACTUAL', 'REAL'),
+        ('CHOFERES', 'CHO_LNG_ACTUAL', 'REAL'),
+    ]:
+        try:
+            _add_col(t, col, decl)
+        except Exception:
+            pass
+
+    for stmt in [
+        """CREATE TABLE IF NOT EXISTS PUSH_SUBSCRIPTIONS (
+            ID INTEGER PRIMARY KEY AUTOINCREMENT,
+            EMP_ID INTEGER, USER_ID TEXT,
+            ENDPOINT TEXT, P256DH TEXT, AUTH TEXT,
+            CREATED_AT TEXT DEFAULT (datetime('now')))""",
+        """CREATE TABLE IF NOT EXISTS TICKETS (
+            TICKET_ID INTEGER PRIMARY KEY AUTOINCREMENT,
+            EMP_ID INTEGER NOT NULL,
+            TICKET_NUM TEXT UNIQUE,
+            TICKET_ASUNTO TEXT NOT NULL,
+            TICKET_DESCRIPCION TEXT,
+            TICKET_ESTADO TEXT DEFAULT 'ABIERTO',
+            TICKET_PRIORIDAD TEXT DEFAULT 'MEDIA',
+            TICKET_CATEGORIA TEXT DEFAULT 'GENERAL',
+            TICKET_CREADO_POR INTEGER,
+            TICKET_ASIGNADO_A INTEGER,
+            TICKET_FECHA_CREACION TEXT DEFAULT (datetime('now')),
+            TICKET_FECHA_ACTUALIZACION TEXT DEFAULT (datetime('now')),
+            TICKET_FECHA_CIERRE TEXT,
+            TICKET_RESPUESTA TEXT)""",
+        "CREATE INDEX IF NOT EXISTS idx_tickets_emp ON TICKETS(EMP_ID)",
+        """CREATE TABLE IF NOT EXISTS DRIVER_CASH_HOLDINGS (
+            HOLDING_ID INTEGER PRIMARY KEY AUTOINCREMENT,
+            EMP_ID INTEGER NOT NULL, CHO_ID INTEGER NOT NULL, PED_ID INTEGER NOT NULL,
+            CASH_MONTO REAL NOT NULL, CASH_MONEDA TEXT DEFAULT 'MXN',
+            CASH_ESTADO TEXT DEFAULT 'HOLDING',
+            CASH_FECHA_COBRO TEXT DEFAULT (datetime('now')),
+            CASH_FECHA_DEPOSITO TEXT, CASH_NOTAS TEXT, CASH_DEPOSITO_REF TEXT)""",
+        """CREATE TABLE IF NOT EXISTS DRIVER_SETTLEMENTS (
+            SETTLE_ID INTEGER PRIMARY KEY AUTOINCREMENT,
+            EMP_ID INTEGER NOT NULL, CHO_ID INTEGER NOT NULL,
+            SETTLE_FECHA_INICIO TEXT NOT NULL, SETTLE_FECHA_FIN TEXT NOT NULL,
+            SETTLE_TOTAL_PEDIDOS INTEGER DEFAULT 0, SETTLE_TOTAL_COD REAL DEFAULT 0,
+            SETTLE_TOTAL_COMISION REAL DEFAULT 0, SETTLE_TOTAL_A_DEPOSITAR REAL DEFAULT 0,
+            SETTLE_DEPOSITADO REAL DEFAULT 0, SETTLE_FECHA_DEPOSITO TEXT,
+            SETTLE_ESTATUS TEXT DEFAULT 'PENDIENTE',
+            SETTLE_CREATED TEXT DEFAULT (datetime('now')),
+            SETTLE_NOTAS TEXT)""",
+        """CREATE TABLE IF NOT EXISTS SETTLEMENT_LINE_ITEMS (
+            SLI_ID INTEGER PRIMARY KEY AUTOINCREMENT,
+            SETTLE_ID INTEGER NOT NULL, PED_ID INTEGER NOT NULL,
+            SLI_MONTO_ESPERADO REAL NOT NULL, SLI_MONTO_COBRADO REAL DEFAULT 0,
+            SLI_DIFERENCIA REAL DEFAULT 0, SLI_ESTADO TEXT DEFAULT 'PENDIENTE')""",
+        """CREATE TABLE IF NOT EXISTS NOTIFICACIONES (
+            NOT_ID INTEGER PRIMARY KEY AUTOINCREMENT,
+            EMP_ID INTEGER, NOT_TIPO TEXT, NOT_MENSAJE TEXT,
+            NOT_ESTADO TEXT DEFAULT 'PENDIENTE',
+            PED_ID INTEGER, NOT_CREATED TEXT DEFAULT (datetime('now')))""",
+        """CREATE TABLE IF NOT EXISTS TENANT_FISCAL_CONFIG (
+            TFC_ID INTEGER PRIMARY KEY AUTOINCREMENT,
+            EMP_ID INTEGER NOT NULL UNIQUE REFERENCES EMPRESAS(EMP_ID),
+            TFC_COUNTRY_CODE TEXT NOT NULL DEFAULT 'MX',
+            TFC_PROVIDER TEXT NOT NULL DEFAULT 'MEXICO',
+            TFC_API_KEY TEXT, TFC_API_SECRET TEXT, TFC_BASE_URL TEXT,
+            TFC_ENABLED TEXT DEFAULT 'N', TFC_TEST_MODE TEXT DEFAULT 'S',
+            TFC_CUSTOM_CONFIG TEXT DEFAULT '{}',
+            TFC_FECHA_REGISTRO TEXT DEFAULT (datetime('now')),
+            TFC_FECHA_ACTUALIZACION TEXT DEFAULT (datetime('now')))""",
+        "CREATE INDEX IF NOT EXISTS IX_TFC_EMP ON TENANT_FISCAL_CONFIG(EMP_ID)",
+        """CREATE TABLE IF NOT EXISTS TENANT_FISCAL_DATA (
+            TFD_ID INTEGER PRIMARY KEY AUTOINCREMENT,
+            EMP_ID INTEGER NOT NULL UNIQUE REFERENCES EMPRESAS(EMP_ID),
+            TFD_RFC TEXT, TFD_RAZON_SOCIAL TEXT, TFD_REGIMEN_FISCAL TEXT,
+            TFD_CODIGO_POSTAL TEXT, TFD_CALLE TEXT, TFD_MUNICIPIO TEXT,
+            TFD_ESTADO TEXT, TFD_TELEFONO TEXT, TFD_EMAIL TEXT,
+            TFD_CNPJ TEXT, TFD_IE TEXT, TFD_NIT TEXT, TFD_CUIT TEXT,
+            TFD_CONDICION_IVA TEXT, TFD_RUT TEXT, TFD_GIRO TEXT,
+            TFD_COMUNA TEXT, TFD_CIUDAD TEXT, TFD_REGION TEXT,
+            TFD_TIPO_PERSONA TEXT DEFAULT 'M',
+            TFD_FECHA_REGISTRO TEXT DEFAULT (datetime('now')))""",
+        """CREATE TABLE IF NOT EXISTS FISCAL_DOCUMENTS (
+            FD_ID INTEGER PRIMARY KEY AUTOINCREMENT,
+            EMP_ID INTEGER NOT NULL REFERENCES EMPRESAS(EMP_ID),
+            FD_DOCUMENT_ID TEXT, FD_DOCUMENT_TYPE TEXT DEFAULT 'FACTURA',
+            FD_COUNTRY_CODE TEXT NOT NULL, FD_UUID TEXT, FD_SERIE TEXT,
+            FD_NUMERO TEXT,
+            FD_FECHA_EMISION TEXT DEFAULT (datetime('now')),
+            FD_MONEDA TEXT DEFAULT 'MXN',
+            FD_SUBTOTAL REAL DEFAULT 0, FD_TOTAL REAL DEFAULT 0,
+            FD_RECEPTOR_NOMBRE TEXT, FD_ESTATUS TEXT DEFAULT 'PENDIENTE',
+            FD_FECHA_REGISTRO TEXT DEFAULT (datetime('now')))""",
+        "CREATE INDEX IF NOT EXISTS IX_FD_EMP ON FISCAL_DOCUMENTS(EMP_ID)",
+        """CREATE TABLE IF NOT EXISTS PAYMENT_METHODS_COUNTRY (
+            PMC_ID INTEGER PRIMARY KEY AUTOINCREMENT,
+            PMC_COUNTRY_CODE TEXT NOT NULL,
+            PMC_METHOD_CODE TEXT NOT NULL,
+            PMC_METHOD_NAME TEXT NOT NULL,
+            PMC_PROVIDER TEXT, PMC_ACTIVO TEXT DEFAULT 'S',
+            UNIQUE(PMC_COUNTRY_CODE, PMC_METHOD_CODE))""",
+    ]:
+        try:
+            c.execute(stmt)
+        except Exception:
+            pass
+
+    # Mismo auto-verify que hace ensure_lockout_columns() en PostgreSQL:
+    # usuarios creados antes de la feature de verificación de email.
+    try:
+        c.execute("UPDATE EMPRESAS SET EMP_EMAIL_VERIFIED='S' "
+                  "WHERE EMP_EMAIL_VERIFIED='N' AND EMP_VERIFICATION_TOKEN IS NULL")
+    except Exception:
+        pass
+
     conn.commit()
     conn.close()
     print(f"Database created at {DB_PATH}")
