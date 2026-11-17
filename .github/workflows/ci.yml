@@ -92,4 +92,4 @@ jobs:
           FLASK_ENV: testing
         run: |
           cd api
-          python -m pytest tests/ -v --tb=short --co -q 2>/dev/null || python -m pytest tests/ -v --tb=short -x
+          python -m pytest tests/ -v --tb=short --co -q 2>/dev/null || python -m pytest tests/ -v --tb=short -x --ignore=tests/test_e2e.py

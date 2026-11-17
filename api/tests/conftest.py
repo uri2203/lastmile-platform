@@ -24,13 +24,20 @@ def client(app):
 
 @pytest.fixture(scope='session')
 def _seed(client):
-    from db import check_empty
+    from db import check_empty, execute
     from seed import seed
     if check_empty():
         try:
             seed()
         except Exception:
             pass
+    # El lockout de login persiste en lastmile.db entre sesiones de pytest:
+    # tests que fallan logins a proposito acumulan intentos y bloquean al
+    # usuario para ejecuciones siguientes. Se reinicia aqui.
+    try:
+        execute("UPDATE USUARIOS SET USU_FAILED_ATTEMPTS=0, USU_LOCKED_UNTIL=NULL")
+    except Exception:
+        pass
 
 
 @pytest.fixture(scope='session')
