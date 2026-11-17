@@ -119,11 +119,16 @@ export default function DeliveryDetailScreen({ route, navigation }) {
         mediaTypes: ImagePicker.MediaTypeOptions.Images,
         quality: 0.8,
         allowsEditing: false,
+        base64: true,
       });
 
       if (!result.canceled && result.assets?.[0]) {
-        const photoUri = result.assets[0].uri;
-        setPhotos((prev) => [...prev, { uri: photoUri, timestamp: new Date().toISOString() }]);
+        const asset = result.assets[0];
+        setPhotos((prev) => [...prev, {
+          uri: asset.uri,
+          base64: asset.base64 || null,
+          timestamp: new Date().toISOString(),
+        }]);
         Alert.alert('Evidencia', 'Foto capturada correctamente');
       }
     } catch (error) {
@@ -146,7 +151,11 @@ export default function DeliveryDetailScreen({ route, navigation }) {
     try {
       const payload = {
         status: 'ENTREGADO',
-        evidence_photos: photos.map((p) => p.uri),
+        // Enviar base64 para que el backend suba la foto a Supabase Storage;
+        // las fotos ya subidas (URLs http) se reenvian tal cual.
+        evidence_photos: photos.map((p) =>
+          p.base64 ? `data:image/jpeg;base64,${p.base64}` : p.uri
+        ),
       };
       if (codData) {
         payload.cod_amount = codData.amount;

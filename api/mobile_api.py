@@ -14,6 +14,45 @@ def _emp_id():
     return getattr(g, 'emp_id', None)
 
 
+def _upload_evidence_photos(evidence, emp_id, ped_id):
+    """Sube evidencia base64 (data:image/... o base64 puro) a Supabase Storage
+    y devuelve las URLs publicas. Las entradas que sean URIs locales (file://)
+    se ignoran (no hay binario que subir). Best-effort: si el storage no esta
+    configurado, devuelve lista vacia y el caller registra solo el conteo."""
+    urls = []
+    try:
+        from storage_service import upload_evidencia
+    except Exception:
+        return urls
+    for item in (evidence or [])[:6]:  # tope de 6 fotos por entrega
+        if not isinstance(item, str) or not item:
+            continue
+        content_type = 'image/jpeg'
+        b64 = item
+        has_data_prefix = item.startswith('data:')
+        if has_data_prefix:
+            try:
+                header, b64 = item.split(',', 1)
+                if 'image/' in header:
+                    content_type = header.split(';')[0].split(':')[1] or content_type
+            except ValueError:
+                continue
+        elif item.startswith(('http://', 'https://', 'file://')):
+            # URI local o URL ya existente: conservar URLs http(s) tal cual
+            if item.startswith('http'):
+                urls.append(item)
+            continue
+        elif len(item) < 100:
+            # base64 suelto demasiado corto para ser una imagen real
+            continue
+        if not b64:
+            continue
+        url = upload_evidencia(b64, content_type, emp_id, ped_id)
+        if url:
+            urls.append(url)
+    return urls
+
+
 def _chofer_profile():
     """Resolve CHOFERES row for the logged-in user (auto-link by email if needed)."""
     emp_id = _emp_id()
@@ -239,11 +278,13 @@ def mobile_delivery_status(delivery_id):
                         [chofer['CHO_ID'], delivery_id, emp_id])
 
     historial_obs = ''
-    if data.get('evidence_photos'):
-        try:
-            historial_obs = f"Fotos: {len(data['evidence_photos'])}"
-        except Exception:
-            historial_obs = ''
+    evidence = data.get('evidence_photos') or []
+    if evidence:
+        urls = _upload_evidence_photos(evidence, emp_id, delivery_id)
+        if urls:
+            historial_obs = f"Fotos: {' '.join(urls)}"
+        else:
+            historial_obs = f"Fotos: {len(evidence)}"
     if data.get('cod_amount'):
         historial_obs = (historial_obs + ' | ' if historial_obs else '') + f"COD: {data['cod_amount']}"
 
@@ -266,6 +307,17 @@ def mobile_delivery_status(delivery_id):
         )
     except Exception:
         pass
+
+    # Si hay evidencia subida y existe fila ENTREGAS, guardar la URL principal
+    # (mismo campo que usa la PWA: ENT_EVIDENCIA).
+    if evidence and urls and status == 'ENTREGADO':
+        try:
+            execute(
+                'UPDATE ENTREGAS SET ENT_EVIDENCIA=? WHERE PED_ID=? AND EMP_ID=?',
+                [urls[0], delivery_id, emp_id],
+            )
+        except Exception:
+            pass
 
     rows = query('SELECT * FROM PEDIDOS WHERE PED_ID = ? AND EMP_ID = ?', [delivery_id, emp_id])
     return jsonify({'success': True, 'message': f'Estado actualizado a {status}',

@@ -721,11 +721,24 @@ class NotificationService:
         return results
 
 
+def _send_expo_messages(tokens, title, body, data=None):
+    """Envia mensajes a Expo Push API (best-effort, tokens ya validados)."""
+    import requests
+    messages = [{'to': t, 'title': title, 'body': body, 'data': data or {}, 'sound': 'default'} for t in tokens]
+    requests.post(
+        'https://exp.host/--/api/v2/push/send',
+        headers={'Content-Type': 'application/json', 'Accept': 'application/json'},
+        json=messages,
+        timeout=10
+    )
+
+
 def send_push_to_chofer(cho_id, emp_id, title, body, data=None):
     """Envia una notificacion push (Expo Push API) a todos los dispositivos
-    Expo registrados de un chofer (NOTIF_DISPOSITIVOS, DISP_PLATAFORMA='EXPO').
-    No falla el flujo que la llama si el envio no funciona -- es best-effort,
-    igual que el resto de las notificaciones de la plataforma."""
+    Expo registrados de un chofer. Lee de DOS fuentes:
+    - NOTIF_DISPOSITIVOS (panel web, DISP_PLATAFORMA='EXPO')
+    - MOBILE_PUSH_TOKENS (apps Expo nativas, registran por usu_id)
+    No falla el flujo que la llama si el envio no funciona -- es best-effort."""
     if not cho_id:
         return
     try:
@@ -735,26 +748,30 @@ def send_push_to_chofer(cho_id, emp_id, title, body, data=None):
             [cho_id, emp_id]
         )
         tokens = [r['DISP_TOKEN'] for r in rows if r.get('DISP_TOKEN')]
+        # Apps nativas: tokens en MOBILE_PUSH_TOKENS via el usuario del chofer
+        try:
+            rows2 = query(
+                "SELECT M.push_token FROM MOBILE_PUSH_TOKENS M "
+                "JOIN CHOFERES C ON C.CHO_USU_ID = M.usu_id AND C.EMP_ID = M.emp_id "
+                "WHERE C.CHO_ID=? AND C.EMP_ID=? AND M.push_token IS NOT NULL",
+                [cho_id, emp_id]
+            )
+            tokens += [r['push_token'] for r in rows2 if r.get('push_token')]
+        except Exception:
+            pass  # tabla puede no existir aun (se crea en /api/push/register)
+        tokens = list(dict.fromkeys(tokens))  # dedupe preservando orden
         if not tokens:
             return
-        import requests
-        messages = [{'to': t, 'title': title, 'body': body, 'data': data or {}, 'sound': 'default'} for t in tokens]
-        requests.post(
-            'https://exp.host/--/api/v2/push/send',
-            headers={'Content-Type': 'application/json', 'Accept': 'application/json'},
-            json=messages,
-            timeout=10
-        )
+        _send_expo_messages(tokens, title, body, data)
     except Exception as e:
         logger.warning(f'[EXPO PUSH] Error enviando a chofer {cho_id}: {str(e)}')
 
 
 def send_push_to_admins(emp_id, title, body, data=None):
     """Envia una notificacion push a todos los usuarios admin/operacion del
-    tenant que tengan un dispositivo Expo registrado (NOTIF_DISPOSITIVOS via
-    USR_ID). Usado para avisos operativos como un percance de un chofer que
-    necesita reasignacion manual desde el panel. Best-effort, igual que
-    send_push_to_chofer."""
+    tenant que tengan un dispositivo Expo registrado, en CUALQUIERA de las dos
+    fuentes: NOTIF_DISPOSITIVOS (via USR_ID) o MOBILE_PUSH_TOKENS (apps nativas).
+    Best-effort, igual que send_push_to_chofer."""
     if not emp_id:
         return
     try:
@@ -772,16 +789,18 @@ def send_push_to_admins(emp_id, title, body, data=None):
             usu_ids + [emp_id]
         )
         tokens = [r['DISP_TOKEN'] for r in rows if r.get('DISP_TOKEN')]
+        try:
+            rows2 = query(
+                f"SELECT push_token FROM MOBILE_PUSH_TOKENS WHERE usu_id IN ({placeholders}) AND emp_id=? AND push_token IS NOT NULL",
+                usu_ids + [emp_id]
+            )
+            tokens += [r['push_token'] for r in rows2 if r.get('push_token')]
+        except Exception:
+            pass  # tabla puede no existir aun (se crea en /api/push/register)
+        tokens = list(dict.fromkeys(tokens))
         if not tokens:
             return
-        import requests
-        messages = [{'to': t, 'title': title, 'body': body, 'data': data or {}, 'sound': 'default'} for t in tokens]
-        requests.post(
-            'https://exp.host/--/api/v2/push/send',
-            headers={'Content-Type': 'application/json', 'Accept': 'application/json'},
-            json=messages,
-            timeout=10
-        )
+        _send_expo_messages(tokens, title, body, data)
     except Exception as e:
         logger.warning(f'[EXPO PUSH] Error enviando a admins de emp {emp_id}: {str(e)}')
 
