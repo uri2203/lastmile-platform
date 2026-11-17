@@ -197,7 +197,12 @@ class TestWebhooks:
 
 class TestMigration:
     def test_migrate(self, client, auth_token):
-        r = client.post('/api/system/migrate', headers=auth_header(auth_token))
+        # /api/system/migrate es exclusivo de superadmin (DDL global)
+        from create_superadmin import create_or_update_superadmin
+        create_or_update_superadmin('superadmin', 'super123')
+        rs = client.post('/api/auth/login', json={'user': 'superadmin', 'pass': 'super123'})
+        sa_token = rs.get_json().get('token', '')
+        r = client.post('/api/system/migrate', headers=auth_header(sa_token))
         assert r.status_code == 200
         d = r.get_json()
         assert d['success'] is True

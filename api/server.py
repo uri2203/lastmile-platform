@@ -1321,6 +1321,7 @@ def _seed_demo_data(emp_id):
 # MODULO: BILLING & USAGE DASHBOARD
 # ========================================
 @app.route('/api/billing/dashboard', methods=['GET'])
+@requiere_rol('admin', 'superadmin')
 def billing_dashboard():
     """Get billing dashboard data for current tenant."""
     emp_id = get_emp_id()
@@ -1333,6 +1334,7 @@ def billing_dashboard():
 
 
 @app.route('/api/billing/limits', methods=['GET'])
+@requiere_rol('admin', 'superadmin')
 def billing_limits():
     """Check if tenant is within plan limits."""
     emp_id = get_emp_id()
@@ -1345,6 +1347,7 @@ def billing_limits():
 
 
 @app.route('/api/billing/track', methods=['POST'])
+@requiere_rol('admin', 'operacion', 'superadmin')
 def billing_track():
     """Track usage metric for current tenant."""
     emp_id = get_emp_id()
@@ -1378,6 +1381,7 @@ def auto_charge():
 
 
 @app.route('/api/billing/usage', methods=['GET'])
+@requiere_rol('admin', 'superadmin')
 def billing_usage():
     """Get current month usage for tenant."""
     emp_id = get_emp_id()
@@ -1520,6 +1524,7 @@ def my_legal_acceptance():
 
 
 @app.route('/api/legal/verify/<int:usr_id>', methods=['GET'])
+@requiere_rol('admin', 'superadmin')
 def verify_legal_acceptance(usr_id):
     """Verify if a user has accepted all legal documents."""
     try:
@@ -2689,12 +2694,14 @@ def get_empresa(emp_id):
 # MODULO: DASHBOARD
 # ========================================
 @app.route('/api/dashboard/<int:emp_id>', methods=['GET'])
+@requiere_rol('admin', 'operacion', 'superadmin')
 def get_dashboard(emp_id):
     data = query('SELECT * FROM V_DASHBOARD_RESUMEN WHERE EMP_ID = ?', [emp_id])
     return jsonify({'success': True, 'data': data[0] if data else {}})
 
 
 @app.route('/api/dashboard/<int:emp_id>/charts', methods=['GET'])
+@requiere_rol('admin', 'operacion', 'superadmin')
 def get_dashboard_charts(emp_id):
     """Get real chart data for dashboard."""
     result = {'pedidos_semana': [], 'ingresos_semana': [], 'estados_pie': {}, 'top_choferes': []}
@@ -3026,6 +3033,7 @@ def get_pedidos_estadisticas():
 # ========================================
 
 @app.route('/api/pedidos/<int:ped_id>/collect-cash', methods=['POST'])
+@requiere_rol('admin', 'operacion', 'chofer', 'superadmin')
 def collect_cash(ped_id):
     """Driver confirms cash collection for a COD order."""
     emp_id = get_emp_id()
@@ -3063,6 +3071,7 @@ def collect_cash(ped_id):
 
 
 @app.route('/api/choferes/<int:cho_id>/cash-summary', methods=['GET'])
+@requiere_rol('admin', 'operacion', 'superadmin')
 def get_cash_summary(cho_id):
     """Get cash holdings summary for a driver."""
     emp_id = get_emp_id()
@@ -3102,6 +3111,7 @@ def get_cash_summary(cho_id):
 
 
 @app.route('/api/settlements/generate', methods=['POST'])
+@requiere_rol('admin', 'operacion', 'superadmin')
 def generate_settlement():
     """Generate a settlement for a driver's COD cash holdings."""
     emp_id = get_emp_id()
@@ -3165,6 +3175,7 @@ def generate_settlement():
 
 
 @app.route('/api/settlements/<int:settle_id>/deposit', methods=['POST'])
+@requiere_rol('admin', 'operacion', 'superadmin')
 def record_deposit(settle_id):
     """Record that a driver deposited the cash."""
     emp_id = get_emp_id()
@@ -3194,6 +3205,7 @@ def record_deposit(settle_id):
 
 
 @app.route('/api/settlements', methods=['GET'])
+@requiere_rol('admin', 'operacion', 'superadmin')
 def get_settlements():
     """List settlements for the tenant."""
     emp_id = get_emp_id()
@@ -3212,6 +3224,7 @@ def get_settlements():
 
 
 @app.route('/api/cod/dashboard', methods=['GET'])
+@requiere_rol('admin', 'operacion', 'superadmin')
 def cod_dashboard():
     """COD overview dashboard for admin."""
     emp_id = get_emp_id()
@@ -3694,6 +3707,7 @@ def update_entrega(ent_id):
 # MODULO: KPIs
 # ========================================
 @app.route('/api/kpis', methods=['GET'])
+@requiere_rol('admin', 'operacion', 'superadmin')
 def get_kpis():
     emp_id = get_emp_id()
     data = query('SELECT * FROM V_KPI_CONSOLIDADO WHERE EMP_ID = ?', [emp_id])
@@ -3701,6 +3715,7 @@ def get_kpis():
 
 
 @app.route('/api/kpis/diario', methods=['GET'])
+@requiere_rol('admin', 'operacion', 'superadmin')
 def get_kpis_diario():
     emp_id = get_emp_id()
     return jsonify({'success': True, 'data': query('SELECT * FROM KPI_DIARIO WHERE EMP_ID = ? ORDER BY KPI_FECHA DESC LIMIT 30', [emp_id])})
@@ -3758,6 +3773,7 @@ def eliminar_incidencia(inc_id):
 # MODULO: TRACKING GPS
 # ========================================
 @app.route('/api/tracking/<int:cho_id>', methods=['GET'])
+@requiere_rol('admin', 'operacion', 'superadmin')
 def get_tracking(cho_id):
     emp_id = get_emp_id()
     return jsonify({'success': True, 'data': query('SELECT * FROM TRACKING WHERE CHO_ID = ? AND EMP_ID = ? ORDER BY TRK_FECHA DESC LIMIT 10', [cho_id, emp_id])})
@@ -3765,6 +3781,7 @@ def get_tracking(cho_id):
 
 @app.route('/api/tracking', methods=['POST'])
 @limiter.limit("600 per minute")
+@requiere_rol('chofer', 'admin', 'operacion', 'superadmin')
 def post_tracking():
     emp_id = get_emp_id()
     t = request.json
@@ -3813,6 +3830,7 @@ def post_tracking():
 
 
 @app.route('/api/tracking/live', methods=['GET'])
+@requiere_rol('admin', 'operacion', 'superadmin')
 def get_live_tracking():
     """Get latest position of all active choferes for real-time map."""
     emp_id = get_emp_id()
@@ -3834,6 +3852,7 @@ def get_live_tracking():
 
 
 @app.route('/api/tracking/route/<int:cho_id>', methods=['GET'])
+@requiere_rol('admin', 'operacion', 'superadmin')
 def get_chofer_route(cho_id):
     """Get route history for a chofer (last 24 hours)."""
     emp_id = get_emp_id()
@@ -3854,6 +3873,7 @@ def get_chofer_route(cho_id):
 # MODULO: AUDITORIA
 # ========================================
 @app.route('/api/audit', methods=['GET'])
+@requiere_rol('admin', 'superadmin')
 def get_audit():
     emp_id = get_emp_id()
     return jsonify({'success': True, 'data': query('SELECT * FROM AUDIT_LOG WHERE EMP_ID = ? ORDER BY AUD_FECHA DESC LIMIT 100', [emp_id])})
@@ -3998,11 +4018,13 @@ def get_pagos_metodos():
 
 
 @app.route('/api/pagos/transacciones', methods=['GET'])
+@requiere_rol('admin', 'superadmin')
 def get_pagos_transacciones():
     return jsonify({'success': True, 'data': query('SELECT * FROM PAGOS_TRANSACCIONES WHERE EMP_ID = ? ORDER BY TRP_FECHA_REGISTRO DESC LIMIT 50', [get_emp_id()])})
 
 
 @app.route('/api/pagos/transacciones', methods=['POST'])
+@requiere_rol('admin', 'superadmin')
 def create_pago_transaccion():
     emp_id = get_emp_id()
     p = request.json
@@ -4017,6 +4039,7 @@ def create_pago_transaccion():
 
 
 @app.route('/api/pagos/resumen', methods=['GET'])
+@requiere_rol('admin', 'superadmin')
 def get_pagos_resumen():
     return jsonify({'success': True, 'data': query('''SELECT TRP_METODO, COUNT(*) as TOTAL, SUM(TRP_MONTO) as MONTO_TOTAL,
         SUM(CASE WHEN TRP_ESTATUS = 'PAGADO' THEN TRP_MONTO ELSE 0 END) as COBRADO,
@@ -4025,6 +4048,7 @@ def get_pagos_resumen():
 
 
 @app.route('/api/pagos/transacciones/<int:pag_id>', methods=['DELETE'])
+@requiere_rol('admin', 'superadmin')
 def delete_pago(pag_id):
     try:
         emp_id = get_emp_id()
@@ -4036,6 +4060,7 @@ def delete_pago(pag_id):
 
 
 @app.route('/api/pagos/oxxo', methods=['POST'])
+@requiere_rol('admin', 'superadmin')
 def create_oxxo():
     import random
     import string
@@ -4071,12 +4096,14 @@ def mp_webhook():
 # MODULO: USUARIOS
 # ========================================
 @app.route('/api/usuarios', methods=['GET'])
+@requiere_rol('admin', 'superadmin')
 def get_usuarios():
     emp_id = get_emp_id()
     return jsonify({'success': True, 'data': query('SELECT USU_ID, USU_EMP_ID, USU_USUARIO, USU_NOMBRE, USU_EMAIL, USU_TELEFONO, USU_ROL, USU_ACTIVO, USU_CREATED FROM USUARIOS WHERE USU_EMP_ID = ? ORDER BY USU_NOMBRE', [emp_id])})
 
 
 @app.route('/api/usuarios/<int:usu_id>', methods=['GET'])
+@requiere_rol('admin', 'superadmin')
 def get_usuario(usu_id):
     emp_id = get_emp_id()
     data = query('SELECT USU_ID, USU_EMP_ID, USU_USUARIO, USU_NOMBRE, USU_EMAIL, USU_TELEFONO, USU_ROL, USU_ACTIVO, USU_CREATED FROM USUARIOS WHERE USU_ID = ? AND USU_EMP_ID = ?', [usu_id, emp_id])
@@ -4340,6 +4367,7 @@ except Exception as _export_err:
 
 
 @app.route('/api/export/<entity>', methods=['GET'])
+@requiere_rol('admin', 'superadmin')
 def export_entity(entity):
     if not export_service:
         return jsonify({'success': False, 'error': 'Export service not configured'}), 503
@@ -4350,20 +4378,24 @@ def export_entity(entity):
     if not config:
         return jsonify({'success': False, 'error': f'Entidad {entity} no soportada'}), 400
 
-    # Query data
+    # Query data (con columna de tenant correcta: USUARIOS usa USU_EMP_ID)
     table_map = {
-        'pedidos': 'PEDIDOS', 'clientes': 'CLIENTES_LM', 'choferes': 'CHOFERES',
-        'vehiculos': 'VEHICULOS', 'usuarios': 'USUARIOS',
-        'pagos': 'PAGOS_TRANSACCIONES', 'facturas': 'CFDI_FACTURAS'
+        'pedidos': ('PEDIDOS', 'EMP_ID'), 'clientes': ('CLIENTES_LM', 'EMP_ID'),
+        'choferes': ('CHOFERES', 'EMP_ID'), 'vehiculos': ('VEHICULOS', 'EMP_ID'),
+        'usuarios': ('USUARIOS', 'USU_EMP_ID'),
+        'pagos': ('PAGOS_TRANSACCIONES', 'EMP_ID'), 'facturas': ('CFDI_FACTURAS', 'EMP_ID'),
     }
-    table = table_map.get(entity)
-    if not table:
+    mapped = table_map.get(entity)
+    if not mapped:
         return jsonify({'success': False, 'error': f'Entidad {entity} no soportada'}), 400
+    table, tenant_col = mapped
 
     try:
-        data = query(f"SELECT * FROM {table} WHERE EMP_ID=? ORDER BY 1 DESC LIMIT 5000", [emp_id])
+        data = query(f"SELECT * FROM {table} WHERE {tenant_col}=? ORDER BY 1 DESC LIMIT 5000", [emp_id])
     except Exception:
-        data = query(f"SELECT * FROM {table} ORDER BY 1 DESC LIMIT 5000")
+        # Fallback jamas sin filtro de tenant: exportar todo filtraria datos
+        # de los demas tenants (fuga cross-tenant).
+        data = []
 
     if fmt == 'pdf':
         result = export_service.to_pdf(data, config['columns'], title=config['title'])
@@ -4381,6 +4413,7 @@ def export_entity(entity):
 
 
 @app.route('/api/export/custom', methods=['POST'])
+@requiere_rol('admin', 'superadmin')
 def export_custom():
     if not export_service:
         return jsonify({'success': False, 'error': 'Export service not configured'}), 503
@@ -4849,6 +4882,7 @@ def get_notif_push():
 
 
 @app.route('/api/notif/push', methods=['POST'])
+@requiere_rol('admin', 'operacion', 'superadmin')
 def send_notif_push():
     emp_id = get_emp_id()
     n = request.json
@@ -4860,6 +4894,7 @@ def send_notif_push():
 
 
 @app.route('/api/notif/dispositivos', methods=['POST'])
+@requiere_rol('admin', 'operacion', 'superadmin')
 def register_device():
     emp_id = get_emp_id()
     d = request.json
@@ -4871,6 +4906,7 @@ def register_device():
 
 
 @app.route('/api/notif/stats', methods=['GET'])
+@requiere_rol('admin', 'superadmin')
 def get_notif_stats():
     return jsonify({'success': True, 'data': query('''SELECT NPUSH_TIPO, COUNT(*) as TOTAL,
         SUM(CASE WHEN NPUSH_ENVIADO = 'S' THEN 1 ELSE 0 END) as ENVIADOS,
@@ -4882,11 +4918,13 @@ def get_notif_stats():
 # MODULO: EMAIL / SMS
 # ========================================
 @app.route('/api/email/enviados', methods=['GET'])
+@requiere_rol('admin', 'superadmin')
 def get_emails():
     return jsonify({'success': True, 'data': query('SELECT * FROM EMAIL_ENVIADOS WHERE EMP_ID = ? ORDER BY EMAIL_FECHA_REGISTRO DESC LIMIT 20', [get_emp_id()])})
 
 
 @app.route('/api/email/enviar', methods=['POST'])
+@requiere_rol('admin', 'superadmin')
 def send_email():
     emp_id = get_emp_id()
     e = request.json
@@ -4898,6 +4936,7 @@ def send_email():
 
 
 @app.route('/api/email/stats', methods=['GET'])
+@requiere_rol('admin', 'superadmin')
 def get_email_stats():
     return jsonify({'success': True, 'data': query('''SELECT EMAIL_TIPO, COUNT(*) as TOTAL,
         SUM(CASE WHEN EMAIL_ENVIADO = 'S' THEN 1 ELSE 0 END) as ENVIADOS
@@ -4905,11 +4944,13 @@ def get_email_stats():
 
 
 @app.route('/api/sms/enviados', methods=['GET'])
+@requiere_rol('admin', 'superadmin')
 def get_sms():
     return jsonify({'success': True, 'data': query('SELECT * FROM SMS_ENVIADOS WHERE EMP_ID = ? ORDER BY SMS_FECHA_REGISTRO DESC LIMIT 20', [get_emp_id()])})
 
 
 @app.route('/api/sms/enviar', methods=['POST'])
+@requiere_rol('admin', 'superadmin')
 def send_sms():
     emp_id = get_emp_id()
     s = request.json
@@ -4921,6 +4962,7 @@ def send_sms():
 
 
 @app.route('/api/sms/stats', methods=['GET'])
+@requiere_rol('admin', 'superadmin')
 def get_sms_stats():
     return jsonify({'success': True, 'data': query('''SELECT SMS_PLATAFORMA, COUNT(*) as TOTAL,
         SUM(SMS_COSTO) as COSTO_TOTAL
@@ -5104,6 +5146,7 @@ except Exception as _ai_err:
 
 
 @app.route('/api/notifications/send', methods=['POST'])
+@requiere_rol('admin', 'superadmin')
 def send_notification():
     if not notification_service:
         return jsonify({'success': False, 'error': 'Notification service not configured'}), 503
@@ -5123,6 +5166,7 @@ def send_notification():
 
 
 @app.route('/api/notifications/custom', methods=['POST'])
+@requiere_rol('admin', 'superadmin')
 def send_custom_notification():
     if not notification_service:
         return jsonify({'success': False, 'error': 'Notification service not configured'}), 503
@@ -5138,6 +5182,7 @@ def send_custom_notification():
 
 
 @app.route('/api/notifications/test', methods=['POST'])
+@requiere_rol('admin', 'superadmin')
 def test_notification():
     if not notification_service:
         return jsonify({'success': False, 'error': 'Notification service not configured'}), 503
@@ -5156,6 +5201,7 @@ def test_notification():
 
 
 @app.route('/api/notifications/config', methods=['GET'])
+@requiere_rol('admin', 'superadmin')
 def get_notification_config():
     if not notification_service:
         return jsonify({'success': True, 'data': {'email_enabled': False, 'sms_enabled': False, 'whatsapp_enabled': False, 'email_provider': 'None', 'sms_provider': 'None', 'whatsapp_provider': 'None'}})
@@ -5174,6 +5220,7 @@ def get_notification_config():
 
 
 @app.route('/api/whatsapp/send', methods=['POST'])
+@requiere_rol('admin', 'superadmin')
 def send_whatsapp():
     """Send a WhatsApp message. Requires auth."""
     data = request.get_json() or {}
@@ -5250,6 +5297,7 @@ def get_planes():
 
 
 @app.route('/api/billing/estado', methods=['GET'])
+@requiere_rol('admin', 'superadmin')
 def get_billing_estado():
     emp_id = get_emp_id()
     try:
@@ -5278,6 +5326,7 @@ def get_billing_estado():
 
 
 @app.route('/api/billing/checkout', methods=['POST'])
+@requiere_rol('admin', 'superadmin')
 def create_checkout():
     emp_id = get_emp_id()
     data = request.get_json() or {}
@@ -5312,6 +5361,7 @@ def create_checkout():
 
 
 @app.route('/api/billing/suscripcion', methods=['POST'])
+@requiere_rol('admin', 'superadmin')
 def activate_suscripcion():
     emp_id = get_emp_id()
     data = request.get_json() or {}
@@ -5324,6 +5374,7 @@ def activate_suscripcion():
 
 
 @app.route('/api/billing/cancelar', methods=['POST'])
+@requiere_rol('admin', 'superadmin')
 def cancelar_suscripcion():
     emp_id = get_emp_id()
     sus = get_suscripcion_activa(emp_id)
@@ -5339,6 +5390,7 @@ def cancelar_suscripcion():
 
 
 @app.route('/api/billing/pagos', methods=['GET'])
+@requiere_rol('admin', 'superadmin')
 def get_pagos():
     emp_id = get_emp_id()
     pagos = query(
@@ -5349,6 +5401,7 @@ def get_pagos():
 
 
 @app.route('/api/billing/pago', methods=['POST'])
+@requiere_rol('admin', 'superadmin')
 def record_pago():
     emp_id = get_emp_id()
     data = request.get_json() or {}
@@ -5438,6 +5491,7 @@ def mercadopago_webhook():
 
 
 @app.route('/api/billing/stats-all', methods=['GET'])
+@requiere_superadmin
 def billing_stats_all():
     stats = query('''
         SELECT E.EMP_ID, E.EMP_NOMBRE, E.EMP_PLAN,
@@ -5469,6 +5523,7 @@ def get_fiscal_config():
 
 
 @app.route('/api/fiscal/config', methods=['PUT'])
+@requiere_rol('admin', 'superadmin')
 def update_fiscal_config():
     emp_id = g.emp_id
     data = request.get_json()
@@ -5493,6 +5548,7 @@ def get_fiscal_providers():
 
 
 @app.route('/api/fiscal/test-connection', methods=['POST'])
+@requiere_rol('admin', 'superadmin')
 def test_fiscal_connection():
     emp_id = g.emp_id
     data = request.get_json() or {}
@@ -5514,6 +5570,7 @@ def test_fiscal_connection():
 
 
 @app.route('/api/fiscal/emit', methods=['POST'])
+@requiere_rol('admin', 'superadmin')
 def emit_fiscal_document():
     emp_id = g.emp_id
     from fiscal_providers import MultiCountryFiscalService
@@ -5530,6 +5587,7 @@ def emit_fiscal_document():
 
 
 @app.route('/api/fiscal/cancel', methods=['POST'])
+@requiere_rol('admin', 'superadmin')
 def cancel_fiscal_document():
     emp_id = g.emp_id
     from fiscal_providers import MultiCountryFiscalService
@@ -5557,18 +5615,11 @@ def get_payment_methods(country_code):
 
 
 @app.route('/api/system/migrate', methods=['POST'])
+@requiere_superadmin
 def run_migration():
-    from auth import decode_token
-    auth_header = request.headers.get('Authorization', '')
-    if not auth_header.startswith('Bearer '):
-        return jsonify({'error': 'Unauthorized'}), 401
-    token = auth_header.split(' ')[1]
-    payload = decode_token(token)
-    if not payload:
-        return jsonify({'error': 'Invalid token'}), 401
-    if payload.get('usuario') != 'admin' and payload.get('rol') != 'admin':
-        return jsonify({'error': 'Admin only'}), 401
-
+    # Autenticacion/autorizacion: @requiere_superadmin (antes un check interno
+    # que ademas rechazaba al propio superadmin y permitia a cualquier admin
+    # de tenant ejecutar DDL global).
     stmts = [
         "CREATE TABLE IF NOT EXISTS TENANT_FISCAL_CONFIG (TFC_ID SERIAL PRIMARY KEY, EMP_ID INTEGER NOT NULL UNIQUE REFERENCES EMPRESAS(EMP_ID), TFC_COUNTRY_CODE TEXT NOT NULL DEFAULT 'MX', TFC_PROVIDER TEXT NOT NULL DEFAULT 'MEXICO', TFC_API_KEY TEXT, TFC_API_SECRET TEXT, TFC_BASE_URL TEXT, TFC_ENABLED TEXT DEFAULT 'N', TFC_TEST_MODE TEXT DEFAULT 'S', TFC_CUSTOM_CONFIG TEXT DEFAULT '{}', TFC_FECHA_REGISTRO TIMESTAMP DEFAULT CURRENT_TIMESTAMP, TFC_FECHA_ACTUALIZACION TIMESTAMP DEFAULT CURRENT_TIMESTAMP)",
         "CREATE TABLE IF NOT EXISTS TENANT_FISCAL_DATA (TFD_ID SERIAL PRIMARY KEY, EMP_ID INTEGER NOT NULL UNIQUE REFERENCES EMPRESAS(EMP_ID), TFD_RFC TEXT, TFD_RAZON_SOCIAL TEXT, TFD_REGIMEN_FISCAL TEXT, TFD_CODIGO_POSTAL TEXT, TFD_CALLE TEXT, TFD_MUNICIPIO TEXT, TFD_ESTADO TEXT, TFD_TELEFONO TEXT, TFD_EMAIL TEXT, TFD_CNPJ TEXT, TFD_IE TEXT, TFD_NIT TEXT, TFD_CUIT TEXT, TFD_CONDICION_IVA TEXT, TFD_RUT TEXT, TFD_GIRO TEXT, TFD_COMUNA TEXT, TFD_CIUDAD TEXT, TFD_REGION TEXT, TFD_TIPO_PERSONA TEXT DEFAULT 'M', TFD_FECHA_REGISTRO TIMESTAMP DEFAULT CURRENT_TIMESTAMP)",
@@ -5634,6 +5685,7 @@ sentiment_analyzer = SentimentAnalyzer()
 
 
 @app.route('/api/ai/route', methods=['POST'])
+@requiere_rol('admin', 'operacion', 'superadmin')
 def ai_optimize_route():
     """Agente 1: Optimiza ruta para múltiples entregas"""
     data = request.json
@@ -5647,6 +5699,7 @@ def ai_optimize_route():
 
 
 @app.route('/api/ai/batch-optimize', methods=['POST'])
+@requiere_rol('admin', 'operacion', 'superadmin')
 def ai_batch_optimize():
     """Optimiza rutas para TODOS los pedidos pendientes y choferes del tenant.
     Body: {"depot_lat": 19.43, "depot_lng": -99.13} (optional)
@@ -5771,6 +5824,7 @@ def ai_route_stats():
 
 
 @app.route('/api/ai/assign', methods=['POST'])
+@requiere_rol('admin', 'operacion', 'superadmin')
 def ai_smart_assign():
     """Agente 2: Asigna pedido al chofer óptimo"""
     data = request.json
@@ -5881,6 +5935,7 @@ def marketplace_list_drivers():
 
 
 @app.route('/api/marketplace/assign', methods=['POST'])
+@requiere_rol('admin', 'operacion', 'superadmin')
 def marketplace_assign():
     """Asignación inteligente de chofer a pedido con scoring."""
     emp_id = get_emp_id()
@@ -5954,6 +6009,7 @@ def ecommerce_integrations():
 
 
 @app.route('/api/ecommerce/sync', methods=['POST'])
+@requiere_rol('admin', 'operacion', 'superadmin')
 def ecommerce_sync():
     """Sincroniza un pedido desde una plataforma e-commerce."""
     emp_id = get_emp_id()
@@ -6117,6 +6173,7 @@ def reverse_logistics_list():
 
 
 @app.route('/api/reverse-logistics/create', methods=['POST'])
+@requiere_rol('admin', 'operacion', 'superadmin')
 def reverse_logistics_create():
     """Crea una solicitud de logística inversa (devolución)."""
     emp_id = get_emp_id()
@@ -6156,6 +6213,7 @@ def reverse_logistics_create():
 
 
 @app.route('/api/reverse-logistics/<int:return_id>/resolve', methods=['POST'])
+@requiere_rol('admin', 'operacion', 'superadmin')
 def reverse_logistics_resolve(return_id):
     """Resuelve una devolución."""
     emp_id = get_emp_id()

@@ -71,7 +71,8 @@ def test_refresh_invalid_token(client, _seed):
 
 
 def test_header_x_emp_id_ignored(client, _seed):
-    res = client.post('/api/auth/login', json={'user': 'operador', 'pass': 'oper123'})
+    # admin en lugar de operador: /api/usuarios es admin-only desde el hardening
+    res = client.post('/api/auth/login', json={'user': 'admin', 'pass': 'admin123'})
     token = res.get_json()['token']
     r = client.get('/api/usuarios', headers={
         'Authorization': f'Bearer {token}',
