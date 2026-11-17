@@ -51,6 +51,7 @@ def _sanitize_input(data):
         return _strip_html_tags(data)
     return data
 
+
 # ========================================
 # CARGAR VARIABLES DE ENTORNO
 # ========================================
@@ -74,7 +75,6 @@ _secret_key = os.environ.get('FLASK_SECRET_KEY', '')
 if not _secret_key or _secret_key == 'lastmile-dev-key-change-in-prod':
     if os.environ.get('FLASK_ENV') == 'production' or os.environ.get('RENDER'):
         print('[SECURITY] FATAL: FLASK_SECRET_KEY not set. Aborting startup to prevent JWT forgery.')
-        import sys
         sys.exit(1)
     else:
         import secrets as _secrets
@@ -105,9 +105,11 @@ VAPID_PUBLIC_KEY = os.environ.get('VAPID_PUBLIC_KEY', '')
 VAPID_PRIVATE_KEY = os.environ.get('VAPID_PRIVATE_KEY', '')
 VAPID_SUBJECT = os.environ.get('VAPID_SUBJECT', 'mailto:admin@lastmile.app')
 
+
 @app.route('/api/vapid-public-key', methods=['GET'])
 def get_vapid_key():
     return jsonify({'publicKey': VAPID_PUBLIC_KEY})
+
 
 @app.route('/api/push/subscribe', methods=['POST'])
 def subscribe_push():
@@ -134,9 +136,9 @@ def subscribe_push():
         app.logger.warning(f'Push subscribe error: {e}')
     return jsonify({'success': True})
 
+
 def send_push_notification(emp_id, user_id, title, body, url='/panel-chofer.html'):
     try:
-        import py_vapid
         from py_vapid import Vapid
         subs = query('SELECT endpoint, p256dh, auth FROM PUSH_SUBSCRIPTIONS WHERE emp_id=? AND user_id=?', [emp_id, user_id])
         if not subs:
@@ -157,6 +159,7 @@ def send_push_notification(emp_id, user_id, title, body, url='/panel-chofer.html
 # ========================================
 # BACKUP: Exportación de base de datos
 # ========================================
+
 
 # ========================================
 # ALLOWED TABLES (whitelist for f-string queries)
@@ -199,8 +202,9 @@ def cron_backup():
                 backup['tables'][table] = []
         backup['emp_id_filter'] = emp_id
         return jsonify({'success': True, 'backup': backup, 'size': len(json.dumps(backup, default=str))})
-    except Exception as e:
+    except Exception:
         return jsonify({'error': 'Backup failed'}), 500
+
 
 @app.route('/api/cron/backup/download', methods=['GET'])
 def cron_backup_download():
@@ -231,8 +235,9 @@ def cron_backup_download():
             mimetype='application/json',
             headers={'Content-Disposition': f'attachment; filename={filename}'}
         )
-    except Exception as e:
+    except Exception:
         return jsonify({'error': 'Backup failed'}), 500
+
 
 @socketio.on('connect')
 def handle_connect():
@@ -257,9 +262,11 @@ def handle_connect():
             request.rol_ws = ident.get('rol')
     print(f'[WS] Client connected: {request.sid} user={getattr(request, "user_id", "anonymous")} emp={getattr(request, "emp_id_ws", "N/A")}')
 
+
 @socketio.on('disconnect')
 def handle_disconnect():
     print(f'[WS] Client disconnected: {request.sid}')
+
 
 @socketio.on('subscribe')
 def handle_subscribe(data):
@@ -275,12 +282,14 @@ def handle_subscribe(data):
     join_room(room)
     print(f'[WS] Client {request.sid} subscribed to room {room}')
 
+
 @socketio.on('unsubscribe')
 def handle_unsubscribe(data):
     emp_id = data.get('emp_id')
     if emp_id:
         room = f'emp_{emp_id}'
         leave_room(room)
+
 
 @socketio.on('gps_update')
 def handle_gps_update(data):
@@ -320,6 +329,7 @@ def handle_gps_update(data):
     except Exception as e:
         print(f'[WS] GPS update error: {e}')
 
+
 @socketio.on('client_subscribe_order')
 def handle_client_subscribe(data):
     pedido_id = data.get('pedido_id')
@@ -328,12 +338,14 @@ def handle_client_subscribe(data):
         join_room(room)
         print(f'[WS] Client subscribed to order {room}')
 
+
 @socketio.on('client_unsubscribe_order')
 def handle_client_unsubscribe(data):
     pedido_id = data.get('pedido_id')
     if pedido_id:
         room = f'order_{pedido_id}'
         leave_room(room)
+
 
 # ========================================
 # RATE LIMITING: 200 req/min por IP general, 10/min para auth
@@ -347,6 +359,7 @@ else:
     storage_uri = "memory://"
     print('[RATELIMIT] Using in-memory (single-worker only). Set REDIS_URL for multi-worker.')
 
+
 def _rate_limit_key():
     """Per-tenant rate limit key when authenticated, falls back to IP."""
     try:
@@ -356,6 +369,7 @@ def _rate_limit_key():
     except Exception:
         pass
     return get_remote_address()
+
 
 limiter = Limiter(
     _rate_limit_key,
@@ -374,7 +388,7 @@ request_logger = logging.getLogger('request')
 request_logger.setLevel(logging.INFO)
 req_handler = RotatingFileHandler(
     os.path.join(LOG_DIR, 'requests.log'),
-    maxBytes=5*1024*1024, backupCount=5, encoding='utf-8'
+    maxBytes=5 * 1024 * 1024, backupCount=5, encoding='utf-8'
 )
 req_handler.setFormatter(logging.Formatter('%(asctime)s [%(levelname)s] %(message)s'))
 request_logger.addHandler(req_handler)
@@ -383,7 +397,7 @@ error_logger = logging.getLogger('error')
 error_logger.setLevel(logging.ERROR)
 err_handler = RotatingFileHandler(
     os.path.join(LOG_DIR, 'errors.log'),
-    maxBytes=5*1024*1024, backupCount=5, encoding='utf-8'
+    maxBytes=5 * 1024 * 1024, backupCount=5, encoding='utf-8'
 )
 err_handler.setFormatter(logging.Formatter('%(asctime)s [%(levelname)s] %(message)s'))
 error_logger.addHandler(err_handler)
@@ -399,7 +413,7 @@ audit_logger = logging.getLogger('audit')
 audit_logger.setLevel(logging.INFO)
 audit_handler = RotatingFileHandler(
     os.path.join(LOG_DIR, 'audit.log'),
-    maxBytes=5*1024*1024, backupCount=10, encoding='utf-8'
+    maxBytes=5 * 1024 * 1024, backupCount=10, encoding='utf-8'
 )
 audit_handler.setFormatter(logging.Formatter('%(asctime)s [AUDIT] %(message)s'))
 audit_logger.addHandler(audit_handler)
@@ -428,7 +442,7 @@ def log_audit(action, details=None, tabla=None, registro_id=None):
 def safe_error(e, action='operation'):
     """Return a safe error response without leaking internals. Log details server-side."""
     import traceback as _tb
-    err_id = f'{action}_{int(time.time()*1000) % 100000}'
+    err_id = f'{action}_{int(time.time() * 1000) % 100000}'
     print(f'[ERROR] {err_id}: {type(e).__name__}: {e}')
     print(f'[ERROR] {err_id} trace: {_tb.format_exc()[:500]}')
     is_prod = os.environ.get('FLASK_ENV') == 'production' or os.environ.get('RENDER')
@@ -946,77 +960,96 @@ def serve_static(filename):
 def register_page():
     return send_from_directory('web', 'register.html')
 
+
 @app.route('/terminos')
 def terminos_page():
     return send_from_directory('web', 'terminos.html')
+
 
 @app.route('/privacidad')
 def privacidad_page():
     return send_from_directory('web', 'privacidad.html')
 
+
 @app.route('/pagos')
 def pagos_page():
     return send_from_directory('web', 'pagos.html')
+
 
 @app.route('/deslinde')
 def deslinde_page():
     return send_from_directory('web', 'deslinde.html')
 
+
 @app.route('/sla')
 def sla_page():
     return send_from_directory('web', 'sla.html')
+
 
 @app.route('/cookies')
 def cookies_page():
     return send_from_directory('web', 'cookies.html')
 
+
 @app.route('/demo')
 def demo_video():
     return send_from_directory('web', 'demo-video.html')
+
 
 @app.route('/proteccion-datos')
 def proteccion_datos():
     return send_from_directory('web', 'proteccion-datos.html')
 
+
 @app.route('/regulaciones-ia')
 def regulaciones_ia():
     return send_from_directory('web', 'regulaciones-ia.html')
+
 
 @app.route('/privacidad-eeuu')
 def privacidad_eeuu():
     return send_from_directory('web', 'privacidad-eeuu.html')
 
+
 @app.route('/panel-admin')
 def panel_admin():
     return send_from_directory('web', 'panel-admin.html')
+
 
 @app.route('/panel-ai')
 def panel_ai():
     return send_from_directory('web', 'panel-ai.html')
 
+
 @app.route('/panel-chofer')
 def panel_chofer():
     return send_from_directory('web', 'panel-chofer.html')
+
 
 @app.route('/panel-cliente')
 def panel_cliente():
     return send_from_directory('web', 'panel-cliente.html')
 
+
 @app.route('/panel-operacion')
 def panel_operacion():
     return send_from_directory('web', 'panel-operacion.html')
+
 
 @app.route('/panel-tenant')
 def panel_tenant():
     return send_from_directory('web', 'panel-tenant.html')
 
+
 @app.route('/onboarding')
 def onboarding():
     return send_from_directory('web', 'onboarding.html')
 
+
 @app.route('/tracking')
 def tracking_cliente():
     return send_from_directory('web', 'tracking-cliente.html')
+
 
 @app.route('/ayuda')
 def ayuda_cliente():
@@ -1061,7 +1094,8 @@ def onboarding_register():
         pass
 
     # Create empresa
-    import string, random
+    import string
+    import random
     plan_config = {'STARTER': 10, 'PRO': 50, 'ENTERPRISE': 9999}
     # Generate unique referral code
     referral_code = ''.join(random.choices(string.ascii_uppercase + string.digits, k=8))
@@ -1276,7 +1310,7 @@ def _seed_demo_data(emp_id):
                 "PED_ESTADO, PED_FECHA_PEDIDO) "
                 "VALUES (?, ?, ?, ?, ?, ?, 'EFECTIVO', 'PENDIENTE', "
                 "CURRENT_TIMESTAMP - INTERVAL '1 day' * %s)",
-                [emp_id, f'Cliente Demo {i+1}', f'Direccion {i+1}, Col. Centro',
+                [emp_id, f'Cliente Demo {i + 1}', f'Direccion {i + 1}, Col. Centro',
                  'CDMX', random.randint(1, 3), round(random.uniform(150, 800), 2), i]
             )
         except Exception:
@@ -1634,7 +1668,6 @@ def health():
     # DB info
     db_info = get_db_info()
 
-    redis_mode = checks['redis']
     overall = 'OK' if checks['database'] == 'OK' else 'DEGRADED'
     return jsonify({
         'status': overall,
@@ -1678,6 +1711,7 @@ def swagger_ui():
 LOGIN_MAX_ATTEMPTS = 3
 LOGIN_LOCKOUT_MINUTES = 15
 _lockout_cols_migrated = False
+
 
 @app.route('/api/auth/login', methods=['POST'])
 @limiter.limit("10 per minute")
@@ -1743,7 +1777,7 @@ def auth_login():
             if isinstance(locked_until, str):
                 try:
                     locked_until = datetime.fromisoformat(locked_until.replace('Z', '+00:00'))
-                except:
+                except Exception:
                     locked_until = None
             if locked_until and locked_until > now:
                 remaining = int((locked_until - now).total_seconds() / 60) + 1
@@ -1977,7 +2011,7 @@ def verify_email():
             "EMP_VERIFICATION_TOKEN=NULL, EMP_VERIFICATION_EXPIRES=NULL WHERE EMP_ID=?",
             [empresa['EMP_ID']]
         )
-    except Exception as e:
+    except Exception:
         return jsonify({'success': False, 'error': 'Error activando cuenta'}), 500
 
     return jsonify({
@@ -2068,15 +2102,17 @@ def resend_verification():
 # ========================================
 import secrets
 import string
-from datetime import datetime, timedelta
+
 
 def _generate_reset_code(length=6):
     """Genera un codigo numerico de 6 digitos para reset de contrasena."""
     return ''.join(secrets.choice(string.digits) for _ in range(length))
 
+
 def _generate_reset_token():
     """Genera un token unico para el link de reset."""
     return secrets.token_urlsafe(32)
+
 
 def _get_reset_table_sql():
     """SQL para crear la tabla de tokens si no existe."""
@@ -2141,7 +2177,7 @@ def forgot_password():
             sql += " AND U.USU_EMP_ID = ?"
             params.append(emp_id_param)
         rows = query(sql, params)
-    except Exception as e:
+    except Exception:
         return jsonify({'success': False, 'error': 'Error consultando usuario'}), 500
 
     if not rows:
@@ -2162,7 +2198,7 @@ def forgot_password():
             "VALUES (?, ?, ?, ?, ?, ?)",
             [user['USU_EMP_ID'], user['USU_ID'], reset_token, reset_code, expires_at, ip_address]
         )
-    except Exception as e:
+    except Exception:
         return jsonify({'success': False, 'error': 'Error generando código'}), 500
 
     html_body = f"""
@@ -2221,7 +2257,7 @@ def verify_reset_code():
             "ORDER BY PRT.PRT_ID DESC LIMIT 1",
             [email, code]
         )
-    except Exception as e:
+    except Exception:
         return jsonify({'success': False, 'error': 'Error verificando código'}), 500
 
     if not rows:
@@ -2269,7 +2305,7 @@ def reset_password():
             "WHERE PRT.PRT_TOKEN = ? AND PRT.PRT_USED = 'V' AND PRT.PRT_EXPIRES_AT > NOW()",
             [reset_token]
         )
-    except Exception as e:
+    except Exception:
         return jsonify({'success': False, 'error': 'Error verificando token'}), 500
 
     if not rows:
@@ -2283,7 +2319,7 @@ def reset_password():
             "UPDATE USUARIOS SET USU_PASS = ?, USU_UPDATED = NOW() WHERE USU_ID = ?",
             [hashed_password, token_record['USU_ID']]
         )
-    except Exception as e:
+    except Exception:
         return jsonify({'success': False, 'error': 'Error actualizando contraseña'}), 500
 
     try:
@@ -2311,7 +2347,7 @@ def setup_usuarios():
     try:
         try:
             execute("DROP TABLE IF EXISTS USUARIOS CASCADE")
-        except:
+        except Exception:
             pass
 
         if USE_POSTGRES:
@@ -2350,7 +2386,7 @@ def setup_usuarios():
         try:
             execute("CREATE INDEX IX_USU_USER ON USUARIOS(USU_USUARIO)")
             execute("CREATE INDEX IX_USU_EMP ON USUARIOS(USU_EMP_ID)")
-        except:
+        except Exception:
             pass
 
         users = [
@@ -2391,10 +2427,14 @@ def setup_usuarios():
 def setup_zonas():
     """Crea las tablas de zonas y tarifas."""
     try:
-        try: execute("DROP TABLE ZONA_TARIFAS")
-        except: pass
-        try: execute("DROP TABLE ZONAS")
-        except: pass
+        try:
+            execute("DROP TABLE ZONA_TARIFAS")
+        except Exception:
+            pass
+        try:
+            execute("DROP TABLE ZONAS")
+        except Exception:
+            pass
 
         execute("""
             CREATE TABLE ZONAS (
@@ -2432,12 +2472,18 @@ def setup_zonas():
             )
         """)
 
-        try: execute("CREATE INDEX IX_ZON_EMP ON ZONAS(ZON_EMP_ID)")
-        except: pass
-        try: execute("CREATE INDEX IX_ZTA_EMP ON ZONA_TARIFAS(ZTA_EMP_ID)")
-        except: pass
-        try: execute("CREATE INDEX IX_ZTA_ZON ON ZONA_TARIFAS(ZTA_ZON_ID)")
-        except: pass
+        try:
+            execute("CREATE INDEX IX_ZON_EMP ON ZONAS(ZON_EMP_ID)")
+        except Exception:
+            pass
+        try:
+            execute("CREATE INDEX IX_ZTA_EMP ON ZONA_TARIFAS(ZTA_EMP_ID)")
+        except Exception:
+            pass
+        try:
+            execute("CREATE INDEX IX_ZTA_ZON ON ZONA_TARIFAS(ZTA_ZON_ID)")
+        except Exception:
+            pass
 
         zones = [
             (1, 'Centro Historico', 'Zona centro historico de CDMX', '#6366f1', 3.0, 19.4326, -99.1332),
@@ -2803,8 +2849,8 @@ def create_pedido():
         try:
             if notification_service:
                 notification_service.send('pedido_creado', new_id, emp_id,
-                                         cli_id=p.get('cliId'),
-                                         extra={'destino': p.get('destinoDir', '')})
+                                          cli_id=p.get('cliId'),
+                                          extra={'destino': p.get('destinoDir', '')})
         except Exception:
             pass
     except Exception:
@@ -2865,7 +2911,7 @@ def _ensure_entrega_row(ped_id, emp_id, cho_id, veh_id=None):
         numero = ped[0].get('PED_NUMERO', f'#{ped_id}') if ped else f'#{ped_id}'
         destino = ped[0].get('PED_DESTINO_DIR', '') if ped else ''
         send_push_to_chofer(cho_id, emp_id, 'Nuevo pedido asignado',
-                             f'{numero} - {destino}', {'ped_id': ped_id})
+                            f'{numero} - {destino}', {'ped_id': ped_id})
     except Exception as e:
         app.logger.warning(f'send_push_to_chofer error: {str(e)}')
 
@@ -2902,28 +2948,28 @@ def update_estado_pedido(ped_id):
             # Notify client that order is on the way
             if notification_service:
                 notification_service.send('pedido_en_ruta', ped_id, emp_id,
-                                         cli_id=cli_id,
-                                         extra={'chofer': chofer_name,
-                                                'destino': pedido[0].get('PED_DESTINO_DIR', '') if pedido else ''})
+                                          cli_id=cli_id,
+                                          extra={'chofer': chofer_name,
+                                                 'destino': pedido[0].get('PED_DESTINO_DIR', '') if pedido else ''})
                 # Notify chofer
                 if chofer_id:
                     notification_service.send('pedido_asignado_chofer', ped_id, emp_id,
-                                             chofer_id=chofer_id, cli_id=cli_id,
-                                             extra={'cliente': pedido[0].get('PED_CLIENTE_NOMBRE', '') if pedido else '',
-                                                    'origen': '', 'destino': pedido[0].get('PED_DESTINO_DIR', '') if pedido else ''})
+                                              chofer_id=chofer_id, cli_id=cli_id,
+                                              extra={'cliente': pedido[0].get('PED_CLIENTE_NOMBRE', '') if pedido else '',
+                                                     'origen': '', 'destino': pedido[0].get('PED_DESTINO_DIR', '') if pedido else ''})
 
         elif estado == 'ENTREGADO':
             if notification_service:
                 notification_service.send('pedido_entregado', ped_id, emp_id,
-                                         cli_id=cli_id,
-                                         extra={'fecha_entrega': datetime.now().strftime('%d/%m/%Y %H:%M'),
-                                                'destino': pedido[0].get('PED_DESTINO_DIR', '') if pedido else ''})
+                                          cli_id=cli_id,
+                                          extra={'fecha_entrega': datetime.now().strftime('%d/%m/%Y %H:%M'),
+                                                 'destino': pedido[0].get('PED_DESTINO_DIR', '') if pedido else ''})
 
         elif estado == 'CANCELADO':
             if notification_service:
                 notification_service.send('pedido_cancelado', ped_id, emp_id,
-                                         cli_id=cli_id,
-                                         extra={'razon': request.json.get('razon', 'Sin especificar')})
+                                          cli_id=cli_id,
+                                          extra={'razon': request.json.get('razon', 'Sin especificar')})
     except Exception as e:
         app.logger.warning(f'Notification error: {str(e)}')
 
@@ -3334,7 +3380,7 @@ def link_chofer_usuario(cho_id):
         return jsonify({'success': False, 'error': 'Usuario no encontrado en este tenant'}), 404
     if usuario[0].get('USU_ROL') != 'chofer':
         return jsonify({'success': False, 'error': 'El usuario debe tener rol chofer'}), 400
-    result = execute("UPDATE CHOFERES SET CHO_USU_ID=? WHERE CHO_ID=? AND EMP_ID=?", [usu_id, cho_id, emp_id])
+    execute("UPDATE CHOFERES SET CHO_USU_ID=? WHERE CHO_ID=? AND EMP_ID=?", [usu_id, cho_id, emp_id])
     return jsonify({'success': True, 'message': 'Chofer vinculado a su cuenta de acceso'})
 
 
@@ -3623,9 +3669,9 @@ def update_entrega(ent_id):
                 if notification_service:
                     ped = query("SELECT CLI_ID, PED_DESTINO_DIR FROM PEDIDOS WHERE PED_ID=?", [ped_id])
                     notification_service.send('pedido_entregado', ped_id, emp_id,
-                                             cli_id=ped[0].get('CLI_ID') if ped else None,
-                                             extra={'fecha_entrega': datetime.now().strftime('%d/%m/%Y %H:%M'),
-                                                    'destino': ped[0].get('PED_DESTINO_DIR', '') if ped else ''})
+                                              cli_id=ped[0].get('CLI_ID') if ped else None,
+                                              extra={'fecha_entrega': datetime.now().strftime('%d/%m/%Y %H:%M'),
+                                                     'destino': ped[0].get('PED_DESTINO_DIR', '') if ped else ''})
             except Exception as e:
                 app.logger.warning(f'Notification error: {str(e)}')
         return jsonify({'success': True, 'message': 'Entrega registrada'})
@@ -3839,12 +3885,12 @@ def create_cfdi_factura():
         FAC_SUBTOTAL, FAC_TOTAL_IVA, FAC_TOTAL, FAC_RECEPTOR_RFC, FAC_RECEPTOR_RAZON,
         FAC_RECEPTOR_REGIMEN, FAC_RECEPTOR_CP, FAC_RECEPTOR_USO_CFDI, FAC_RECEPTOR_EMAIL, FAC_PED_ID, FAC_ESTATUS)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDIENTE')''',
-        [emp_id, serie, str(folio), f.get('formaPago', '01'), f.get('metodoPago', 'PUE'),
-         f.get('subtotal', 0), f.get('iva', 0), f.get('total', 0),
-         f.get('receptorRfc', ''), f.get('receptorRazon', ''),
-         f.get('receptorRegimen', '601'), f.get('receptorCp', '00000'),
-         f.get('receptorUsoCfdi', 'G03'), f.get('receptorEmail', ''),
-         f.get('pedId')])
+            [emp_id, serie, str(folio), f.get('formaPago', '01'), f.get('metodoPago', 'PUE'),
+             f.get('subtotal', 0), f.get('iva', 0), f.get('total', 0),
+             f.get('receptorRfc', ''), f.get('receptorRazon', ''),
+             f.get('receptorRegimen', '601'), f.get('receptorCp', '00000'),
+             f.get('receptorUsoCfdi', 'G03'), f.get('receptorEmail', ''),
+             f.get('pedId')])
 
     return jsonify({'success': True, 'message': f'Factura {serie}-{folio} creada', 'serie': serie, 'folio': folio})
 
@@ -3913,19 +3959,19 @@ def update_empresa_fiscal():
         execute('''UPDATE CFDI_EMPRESA_FISCAL SET FISC_RFC=?, FISC_RAZON_SOCIAL=?, FISC_REGIMEN_FISCAL=?,
             FISC_CODIGO_POSTAL=?, FISC_COLONIA=?, FISC_CALLE=?, FISC_NUMERO_EXTERIOR=?,
             FISC_MUNICIPIO=?, FISC_ESTADO=?, FISC_TELEFONO=?, FISC_EMAIL=? WHERE EMP_ID = ?''',
-            [f.get('rfc'), f.get('razonSocial'), f.get('regimenFiscal'),
-             f.get('codigoPostal'), f.get('colonia'), f.get('calle'),
-             f.get('numeroExterior'), f.get('municipio'), f.get('estado'),
-             f.get('telefono'), f.get('email'), emp_id])
+                [f.get('rfc'), f.get('razonSocial'), f.get('regimenFiscal'),
+                 f.get('codigoPostal'), f.get('colonia'), f.get('calle'),
+                 f.get('numeroExterior'), f.get('municipio'), f.get('estado'),
+                 f.get('telefono'), f.get('email'), emp_id])
     else:
         execute('''INSERT INTO CFDI_EMPRESA_FISCAL (EMP_ID, FISC_RFC, FISC_RAZON_SOCIAL,
             FISC_REGIMEN_FISCAL, FISC_CODIGO_POSTAL, FISC_COLONIA, FISC_CALLE,
             FISC_NUMERO_EXTERIOR, FISC_MUNICIPIO, FISC_ESTADO, FISC_TELEFONO, FISC_EMAIL, FISC_TIPO_PERSONA)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)''',
-            [emp_id, f.get('rfc'), f.get('razonSocial'), f.get('regimenFiscal'),
-             f.get('codigoPostal'), f.get('colonia'), f.get('calle'),
-             f.get('numeroExterior'), f.get('municipio'), f.get('estado'),
-             f.get('telefono'), f.get('email'), f.get('tipoPersona', 'M')])
+                [emp_id, f.get('rfc'), f.get('razonSocial'), f.get('regimenFiscal'),
+                 f.get('codigoPostal'), f.get('colonia'), f.get('calle'),
+                 f.get('numeroExterior'), f.get('municipio'), f.get('estado'),
+                 f.get('telefono'), f.get('email'), f.get('tipoPersona', 'M')])
     return jsonify({'success': True, 'message': 'Datos fiscales actualizados'})
 
 
@@ -3965,8 +4011,8 @@ def create_pago_transaccion():
     execute('''INSERT INTO PAGOS_TRANSACCIONES (EMP_ID, PED_ID, FAC_ID, TRP_NUM_REFERENCIA,
         TRP_MONTO, TRP_MONEDA, TRP_METODO, TRP_ESTATUS)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?)''',
-        [emp_id, p.get('pedId'), p.get('facId'), p.get('numReferencia'),
-         p.get('monto'), p.get('moneda', 'MXN'), p.get('metodo'), p.get('estatus', 'PENDIENTE')])
+            [emp_id, p.get('pedId'), p.get('facId'), p.get('numReferencia'),
+             p.get('monto'), p.get('moneda', 'MXN'), p.get('metodo'), p.get('estatus', 'PENDIENTE')])
     return jsonify({'success': True, 'message': 'Pago registrado'})
 
 
@@ -3991,7 +4037,8 @@ def delete_pago(pag_id):
 
 @app.route('/api/pagos/oxxo', methods=['POST'])
 def create_oxxo():
-    import random, string
+    import random
+    import string
     p = request.json
     ref = 'OXXO' + ''.join(random.choices(string.digits, k=12))
     execute("INSERT INTO PAGOS_TRANSACCIONES (EMP_ID, PED_ID, TRP_NUM_REFERENCIA, TRP_MONTO, TRP_METODO, TRP_ESTATUS) VALUES (?, ?, ?, ?, 'OXXO', 'PENDIENTE')",
@@ -4175,6 +4222,7 @@ def _sanitize_css(css):
         css = re.sub(pattern, '', css, flags=re.IGNORECASE)
     return css
 
+
 def _sanitize_js(js):
     """Sanitize JS input - block if contains dangerous patterns. Returns empty string if malicious."""
     if not js:
@@ -4192,6 +4240,7 @@ def _sanitize_js(js):
         if re.search(pattern, js, re.IGNORECASE):
             return ''  # Block entirely
     return js
+
 
 def _sanitize_whitelabel(data):
     """Sanitize all whitelabel fields."""
@@ -4259,21 +4308,21 @@ def update_whitelabel():
                 TC_COLOR_BG=?, TC_DOMINIO=?, TC_FOOTER_TEXT=?, TC_CUSTOM_CSS=?,
                 TC_CUSTOM_JS=?, TC_FEATURES=?, TC_FECHA_ACTUALIZACION={fecha_actualizacion_sql}
                 WHERE EMP_ID=?''',
-                [data['nombre'], data['logo_url'],
-                 data['color_primary'], data['color_secondary'],
-                 data['color_bg'], data['dominio'],
-                 data['footer_text'], data['custom_css'],
-                 data['custom_js'], data['features'], emp_id])
+                    [data['nombre'], data['logo_url'],
+                     data['color_primary'], data['color_secondary'],
+                     data['color_bg'], data['dominio'],
+                     data['footer_text'], data['custom_css'],
+                     data['custom_js'], data['features'], emp_id])
         else:
             execute('''INSERT INTO TENANT_CONFIG
                 (EMP_ID, TC_NOMBRE, TC_LOGO_URL, TC_COLOR_PRIMARY, TC_COLOR_SECONDARY,
                  TC_COLOR_BG, TC_DOMINIO, TC_FOOTER_TEXT, TC_CUSTOM_CSS, TC_CUSTOM_JS, TC_FEATURES)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)''',
-                [emp_id, data['nombre'], data['logo_url'],
-                 data['color_primary'], data['color_secondary'],
-                 data['color_bg'], data['dominio'],
-                 data['footer_text'], data['custom_css'],
-                 data['custom_js'], data['features']])
+                    [emp_id, data['nombre'], data['logo_url'],
+                     data['color_primary'], data['color_secondary'],
+                     data['color_bg'], data['dominio'],
+                     data['footer_text'], data['custom_css'],
+                     data['custom_js'], data['features']])
         return jsonify({'success': True, 'message': 'Whitelabel actualizado'})
     except Exception as e:
         return safe_error(e, 'update_whitelabel')
@@ -4337,7 +4386,6 @@ def export_custom():
         return jsonify({'success': False, 'error': 'Export service not configured'}), 503
     data = request.json or {}
     report_type = data.get('report_type', '')
-    params = data.get('params', {})
     columns = data.get('columns', {})
     title = data.get('title', 'Reporte')
     fmt = data.get('format', 'csv')
@@ -4511,48 +4559,72 @@ def saas_global_stats():
     }
     try:
         r = query('SELECT COUNT(*) as total, COUNT(CASE WHEN EMP_ESTATUS=\'ACTIVA\' THEN 1 END) as activas FROM EMPRESAS')
-        if r: result['empresas_total'] = r[0].get('TOTAL', 0); result['empresas_activas'] = r[0].get('ACTIVAS', 0)
-    except Exception: pass
+        if r:
+            result['empresas_total'] = r[0].get('TOTAL', 0)
+            result['empresas_activas'] = r[0].get('ACTIVAS', 0)
+    except Exception:
+        pass
     try:
         r = query("SELECT COUNT(*) as total FROM PEDIDOS WHERE PED_FECHA_PEDIDO >= CURRENT_DATE")
-        if r: result['pedidos_hoy'] = r[0].get('TOTAL', 0)
-    except Exception: pass
+        if r:
+            result['pedidos_hoy'] = r[0].get('TOTAL', 0)
+    except Exception:
+        pass
     try:
         r = query("SELECT COUNT(*) as total FROM PEDIDOS WHERE PED_FECHA_PEDIDO >= CURRENT_DATE - INTERVAL '30 days'")
-        if r: result['pedidos_mes'] = r[0].get('TOTAL', 0)
-    except Exception: pass
+        if r:
+            result['pedidos_mes'] = r[0].get('TOTAL', 0)
+    except Exception:
+        pass
     try:
         r = query('SELECT COUNT(*) as total FROM CHOFERES')
-        if r: result['choferes_total'] = r[0].get('TOTAL', 0)
-    except Exception: pass
+        if r:
+            result['choferes_total'] = r[0].get('TOTAL', 0)
+    except Exception:
+        pass
     try:
         r = query('SELECT COUNT(*) as total FROM USUARIOS')
-        if r: result['usuarios_total'] = r[0].get('TOTAL', 0)
-    except Exception: pass
+        if r:
+            result['usuarios_total'] = r[0].get('TOTAL', 0)
+    except Exception:
+        pass
     try:
         r = query('SELECT COUNT(*) as total FROM CLIENTES_LM')
-        if r: result['clientes_total'] = r[0].get('TOTAL', 0)
-    except Exception: pass
+        if r:
+            result['clientes_total'] = r[0].get('TOTAL', 0)
+    except Exception:
+        pass
     try:
         r = query("SELECT COALESCE(SUM(COB_MONTO), 0) as total FROM SAAS_COBROS WHERE COB_FECHA_COBRO >= CURRENT_DATE - INTERVAL '30 days'")
-        if r: result['revenue_mes'] = float(r[0].get('TOTAL', 0) or 0)
-    except Exception: pass
+        if r:
+            result['revenue_mes'] = float(r[0].get('TOTAL', 0) or 0)
+    except Exception:
+        pass
     try:
         r = query("SELECT COALESCE(SUM(P.PLAN_PRECIO_MENSUAL), 0) as total FROM SAAS_SUSCRIPCIONES S JOIN SAAS_PLANES P ON S.PLAN_ID = P.PLAN_ID WHERE S.SUS_ESTADO = 'ACTIVA'")
-        if r: result['mrr'] = float(r[0].get('TOTAL', 0) or 0)
-    except Exception: pass
+        if r:
+            result['mrr'] = float(r[0].get('TOTAL', 0) or 0)
+    except Exception:
+        pass
     try:
         r = query("SELECT COUNT(*) as total, COALESCE(SUM(COB_MONTO), 0) as monto FROM SAAS_COBROS WHERE COB_ESTATUS = 'PENDIENTE'")
-        if r: result['pagos_pendientes'] = r[0].get('TOTAL', 0); result['pagos_pend_monto'] = float(r[0].get('MONTO', 0) or 0)
-    except Exception: pass
+        if r:
+            result['pagos_pendientes'] = r[0].get('TOTAL', 0)
+            result['pagos_pend_monto'] = float(r[0].get('MONTO', 0) or 0)
+    except Exception:
+        pass
     try:
         sus = query("SELECT SUS_ESTADO, COUNT(*) as total FROM SAAS_SUSCRIPCIONES GROUP BY SUS_ESTADO")
         for s in (sus or []):
             key = s.get('SUS_ESTADO', '').lower()
-            if key == 'activa': result['sus_activas'] = s.get('TOTAL', 0)
-            elif key == 'trial': result['sus_trial'] = s.get('TOTAL', 0)
-            elif key == 'cancelada': result['sus_canceladas'] = s.get('TOTAL', 0)
-    except Exception: pass
+            if key == 'activa':
+                result['sus_activas'] = s.get('TOTAL', 0)
+            elif key == 'trial':
+                result['sus_trial'] = s.get('TOTAL', 0)
+            elif key == 'cancelada':
+                result['sus_canceladas'] = s.get('TOTAL', 0)
+    except Exception:
+        pass
 
     return jsonify({'success': True, 'data': result})
 
@@ -4734,8 +4806,10 @@ def get_saas_config():
                 if isinstance(v, bool):
                     defaults[k] = raw.lower() in ('true', '1', 'yes')
                 elif isinstance(v, int):
-                    try: defaults[k] = int(raw)
-                    except: pass
+                    try:
+                        defaults[k] = int(raw)
+                    except Exception:
+                        pass
                 else:
                     defaults[k] = raw
     except Exception as e:
@@ -4750,6 +4824,7 @@ def save_saas_config():
     data = request.get_json(force=True, silent=True) or {}
     if not data:
         return jsonify({'error': 'No data provided'}), 400
+    from db import run_setup_sql
     try:
         for key, value in data.items():
             run_setup_sql([
@@ -5006,7 +5081,7 @@ def delete_pedido(ped_id):
 # ========================================
 from payment_service import (
     stripe_service, mp_service, get_plan_config, PLANS,
-    get_empresa_billing, create_suscripcion, create_pago,
+    create_suscripcion, create_pago,
     cancel_suscripcion, get_suscripcion_activa, get_billing_stats
 )
 
@@ -5136,7 +5211,6 @@ def whatsapp_webhook():
         message_status = data.get('MessageStatus', '')
         to_number = data.get('To', '')
         from_number = data.get('From', '')
-        body = data.get('Body', '')
 
         print(f'[WHATSAPP WEBHOOK] SID={message_sid} Status={message_status} From={from_number} To={to_number}')
 
@@ -5426,13 +5500,16 @@ def test_fiscal_connection():
     from fiscal_providers import FiscalProviderRegistry
     if country_code:
         provider = FiscalProviderRegistry.get_provider(country_code, {'api_key': 'test', 'base_url': ''})
-        if provider: return jsonify(provider.test_connection())
+        if provider:
+            return jsonify(provider.test_connection())
         return jsonify({'success': False, 'error': f'Provider {country_code} not found'})
     config = query("SELECT * FROM TENANT_FISCAL_CONFIG WHERE EMP_ID=?", [emp_id])
-    if not config: return jsonify({'success': False, 'error': 'No config for this tenant'})
+    if not config:
+        return jsonify({'success': False, 'error': 'No config for this tenant'})
     cfg = config[0]
     provider = FiscalProviderRegistry.get_provider(cfg['TFC_COUNTRY_CODE'], {'api_key': cfg.get('TFC_API_KEY', ''), 'base_url': cfg.get('TFC_BASE_URL', '')})
-    if provider: return jsonify(provider.test_connection())
+    if provider:
+        return jsonify(provider.test_connection())
     return jsonify({'success': False, 'error': 'Provider not found'})
 
 
@@ -5442,7 +5519,8 @@ def emit_fiscal_document():
     from fiscal_providers import MultiCountryFiscalService
     service = MultiCountryFiscalService()
     config = query("SELECT * FROM TENANT_FISCAL_CONFIG WHERE EMP_ID=?", [emp_id])
-    if not config: return jsonify({'success': False, 'error': 'No config'})
+    if not config:
+        return jsonify({'success': False, 'error': 'No config'})
     cfg = config[0]
     service.configure_tenant(emp_id, cfg['TFC_COUNTRY_CODE'], {'api_key': cfg.get('TFC_API_KEY', ''), 'base_url': cfg.get('TFC_BASE_URL', '')})
     result = service.emit_invoice(emp_id, request.get_json())
@@ -5457,7 +5535,8 @@ def cancel_fiscal_document():
     from fiscal_providers import MultiCountryFiscalService
     service = MultiCountryFiscalService()
     config = query("SELECT * FROM TENANT_FISCAL_CONFIG WHERE EMP_ID=?", [emp_id])
-    if not config: return jsonify({'success': False, 'error': 'No config'})
+    if not config:
+        return jsonify({'success': False, 'error': 'No config'})
     cfg = config[0]
     service.configure_tenant(emp_id, cfg['TFC_COUNTRY_CODE'], {'api_key': cfg.get('TFC_API_KEY', ''), 'base_url': cfg.get('TFC_BASE_URL', '')})
     data = request.get_json()
@@ -5491,9 +5570,9 @@ def run_migration():
         return jsonify({'error': 'Admin only'}), 401
 
     stmts = [
-        "CREATE TABLE IF NOT EXISTS TENANT_FISCAL_CONFIG (TFC_ID SERIAL PRIMARY KEY, EMP_ID INTEGER NOT NULL UNIQUE REFERENCES EMPRESAS(EMP_ID), TFC_COUNTRY_CODE TEXT NOT NULL DEFAULT 'MX', TFC_PROVIDER TEXT NOT NULL DEFAULT 'MEXICO', TFC_API_KEY TEXT, TFC_API_SECRET TEXT, TFC_BASE_URL TEXT, TFC_ENABLED TEXT DEFAULT 'N', TFC_TEST_MODE TEXT DEFAULT 'S', TFC_CUSTOM_CONFIG TEXT DEFAULT '{}', TFC_FECHA_REGISTRO TIMESTAMP DEFAULT NOW(), TFC_FECHA_ACTUALIZACION TIMESTAMP DEFAULT NOW())",
-        "CREATE TABLE IF NOT EXISTS TENANT_FISCAL_DATA (TFD_ID SERIAL PRIMARY KEY, EMP_ID INTEGER NOT NULL UNIQUE REFERENCES EMPRESAS(EMP_ID), TFD_RFC TEXT, TFD_RAZON_SOCIAL TEXT, TFD_REGIMEN_FISCAL TEXT, TFD_CODIGO_POSTAL TEXT, TFD_CALLE TEXT, TFD_MUNICIPIO TEXT, TFD_ESTADO TEXT, TFD_TELEFONO TEXT, TFD_EMAIL TEXT, TFD_CNPJ TEXT, TFD_IE TEXT, TFD_NIT TEXT, TFD_CUIT TEXT, TFD_CONDICION_IVA TEXT, TFD_RUT TEXT, TFD_GIRO TEXT, TFD_COMUNA TEXT, TFD_CIUDAD TEXT, TFD_REGION TEXT, TFD_TIPO_PERSONA TEXT DEFAULT 'M', TFD_FECHA_REGISTRO TIMESTAMP DEFAULT NOW())",
-        "CREATE TABLE IF NOT EXISTS FISCAL_DOCUMENTS (FD_ID SERIAL PRIMARY KEY, EMP_ID INTEGER NOT NULL REFERENCES EMPRESAS(EMP_ID), FD_DOCUMENT_ID TEXT, FD_DOCUMENT_TYPE TEXT DEFAULT 'FACTURA', FD_COUNTRY_CODE TEXT NOT NULL, FD_UUID TEXT, FD_SERIE TEXT, FD_NUMERO TEXT, FD_FECHA_EMISION TIMESTAMP DEFAULT NOW(), FD_MONEDA TEXT DEFAULT 'MXN', FD_SUBTOTAL REAL DEFAULT 0, FD_TOTAL REAL DEFAULT 0, FD_RECEPTOR_NOMBRE TEXT, FD_ESTATUS TEXT DEFAULT 'PENDIENTE', FD_FECHA_REGISTRO TIMESTAMP DEFAULT NOW())",
+        "CREATE TABLE IF NOT EXISTS TENANT_FISCAL_CONFIG (TFC_ID SERIAL PRIMARY KEY, EMP_ID INTEGER NOT NULL UNIQUE REFERENCES EMPRESAS(EMP_ID), TFC_COUNTRY_CODE TEXT NOT NULL DEFAULT 'MX', TFC_PROVIDER TEXT NOT NULL DEFAULT 'MEXICO', TFC_API_KEY TEXT, TFC_API_SECRET TEXT, TFC_BASE_URL TEXT, TFC_ENABLED TEXT DEFAULT 'N', TFC_TEST_MODE TEXT DEFAULT 'S', TFC_CUSTOM_CONFIG TEXT DEFAULT '{}', TFC_FECHA_REGISTRO TIMESTAMP DEFAULT CURRENT_TIMESTAMP, TFC_FECHA_ACTUALIZACION TIMESTAMP DEFAULT CURRENT_TIMESTAMP)",
+        "CREATE TABLE IF NOT EXISTS TENANT_FISCAL_DATA (TFD_ID SERIAL PRIMARY KEY, EMP_ID INTEGER NOT NULL UNIQUE REFERENCES EMPRESAS(EMP_ID), TFD_RFC TEXT, TFD_RAZON_SOCIAL TEXT, TFD_REGIMEN_FISCAL TEXT, TFD_CODIGO_POSTAL TEXT, TFD_CALLE TEXT, TFD_MUNICIPIO TEXT, TFD_ESTADO TEXT, TFD_TELEFONO TEXT, TFD_EMAIL TEXT, TFD_CNPJ TEXT, TFD_IE TEXT, TFD_NIT TEXT, TFD_CUIT TEXT, TFD_CONDICION_IVA TEXT, TFD_RUT TEXT, TFD_GIRO TEXT, TFD_COMUNA TEXT, TFD_CIUDAD TEXT, TFD_REGION TEXT, TFD_TIPO_PERSONA TEXT DEFAULT 'M', TFD_FECHA_REGISTRO TIMESTAMP DEFAULT CURRENT_TIMESTAMP)",
+        "CREATE TABLE IF NOT EXISTS FISCAL_DOCUMENTS (FD_ID SERIAL PRIMARY KEY, EMP_ID INTEGER NOT NULL REFERENCES EMPRESAS(EMP_ID), FD_DOCUMENT_ID TEXT, FD_DOCUMENT_TYPE TEXT DEFAULT 'FACTURA', FD_COUNTRY_CODE TEXT NOT NULL, FD_UUID TEXT, FD_SERIE TEXT, FD_NUMERO TEXT, FD_FECHA_EMISION TIMESTAMP DEFAULT CURRENT_TIMESTAMP, FD_MONEDA TEXT DEFAULT 'MXN', FD_SUBTOTAL REAL DEFAULT 0, FD_TOTAL REAL DEFAULT 0, FD_RECEPTOR_NOMBRE TEXT, FD_ESTATUS TEXT DEFAULT 'PENDIENTE', FD_FECHA_REGISTRO TIMESTAMP DEFAULT CURRENT_TIMESTAMP)",
         "CREATE TABLE IF NOT EXISTS PAYMENT_METHODS_COUNTRY (PMC_ID SERIAL PRIMARY KEY, PMC_COUNTRY_CODE TEXT NOT NULL, PMC_METHOD_CODE TEXT NOT NULL, PMC_METHOD_NAME TEXT NOT NULL, PMC_PROVIDER TEXT, PMC_ACTIVO TEXT DEFAULT 'S', UNIQUE(PMC_COUNTRY_CODE, PMC_METHOD_CODE))",
         "CREATE INDEX IF NOT EXISTS IX_TFC_EMP ON TENANT_FISCAL_CONFIG(EMP_ID)",
         "CREATE INDEX IF NOT EXISTS IX_FD_EMP ON FISCAL_DOCUMENTS(EMP_ID)",
@@ -5507,14 +5586,14 @@ def run_migration():
             results.append({'status': 'ERROR', 'error': str(e)[:200], 'preview': s[:50]})
 
     pms = [
-        ('MX','EFECTIVO','Efectivo',None),('MX','TARJETA','Tarjeta','stripe'),('MX','OXXO','OXXO','stripe'),('MX','MERCADOPAGO','MercadoPago','mercadopago'),
-        ('BR','PIX','PIX','mercadopago'),('BR','BOLETO','Boleto','mercadopago'),('BR','CARTAO','Cartao','stripe'),
-        ('CO','PSE','PSE','mercadopago'),('CO','NEQUI','Nequi',None),('CO','TARJETA','Tarjeta','stripe'),
-        ('AR','MERCADOPAGO','MercadoPago','mercadopago'),('AR','TARJETA','Tarjeta','stripe'),('AR','EFECTIVO','Rapipago',None),
-        ('CL','WEBPAY','Webpay','stripe'),('CL','TARJETA','Tarjeta','stripe'),
-        ('PE','YAPE','Yape',None),('PE','PLIN','Plin',None),('PE','TARJETA','Tarjeta','stripe'),
-        ('UY','MERCADOPAGO','MercadoPago','mercadopago'),('UY','TARJETA','Tarjeta','stripe'),
-        ('EC','TARJETA','Tarjeta','stripe'),('EC','PICHINCHA','Pichincha',None),
+        ('MX', 'EFECTIVO', 'Efectivo', None), ('MX', 'TARJETA', 'Tarjeta', 'stripe'), ('MX', 'OXXO', 'OXXO', 'stripe'), ('MX', 'MERCADOPAGO', 'MercadoPago', 'mercadopago'),
+        ('BR', 'PIX', 'PIX', 'mercadopago'), ('BR', 'BOLETO', 'Boleto', 'mercadopago'), ('BR', 'CARTAO', 'Cartao', 'stripe'),
+        ('CO', 'PSE', 'PSE', 'mercadopago'), ('CO', 'NEQUI', 'Nequi', None), ('CO', 'TARJETA', 'Tarjeta', 'stripe'),
+        ('AR', 'MERCADOPAGO', 'MercadoPago', 'mercadopago'), ('AR', 'TARJETA', 'Tarjeta', 'stripe'), ('AR', 'EFECTIVO', 'Rapipago', None),
+        ('CL', 'WEBPAY', 'Webpay', 'stripe'), ('CL', 'TARJETA', 'Tarjeta', 'stripe'),
+        ('PE', 'YAPE', 'Yape', None), ('PE', 'PLIN', 'Plin', None), ('PE', 'TARJETA', 'Tarjeta', 'stripe'),
+        ('UY', 'MERCADOPAGO', 'MercadoPago', 'mercadopago'), ('UY', 'TARJETA', 'Tarjeta', 'stripe'),
+        ('EC', 'TARJETA', 'Tarjeta', 'stripe'), ('EC', 'PICHINCHA', 'Pichincha', None),
     ]
     pm_ok = 0
     for pm in pms:
@@ -5651,7 +5730,7 @@ def ai_batch_optimize():
                     execute(
                         "INSERT INTO PEDIDO_HISTORIAL (PED_ID, HIS_ESTADO, HIS_USUARIO, HIS_OBSERVACIONES) "
                         "VALUES (?, 'RUTA_OPTIMIZADA', 'AI', ?)",
-                        [stop['id'], f"Posición #{idx+1} en ruta optimizada del chofer {driver_id}"]
+                        [stop['id'], f"Posición #{idx + 1} en ruta optimizada del chofer {driver_id}"]
                     )
                 except Exception:
                     pass
@@ -5733,7 +5812,6 @@ def ai_demand_forecast():
     """Agente 5: Predice volumen de pedidos"""
     data = request.json
     zone = data.get('zone', '')
-    hours_ahead = data.get('hours_ahead', 24)
     if not zone:
         return jsonify({'error': 'zone requerido'}), 400
     # Use hourly prediction + recommendations
@@ -5845,7 +5923,7 @@ def marketplace_assign():
         lon2 = math.radians(p_lng)
         dlat = lat2 - lat1
         dlon = lon2 - lon1
-        a = math.sin(dlat/2)**2 + math.cos(lat1)*math.cos(lat2)*math.sin(dlon/2)**2
+        a = math.sin(dlat / 2)**2 + math.cos(lat1) * math.cos(lat2) * math.sin(dlon / 2)**2
         return 6371 * 2 * math.asin(math.sqrt(a))
 
     best = min(drivers, key=dist)
@@ -5996,7 +6074,6 @@ def cliente_rate():
         return jsonify({'success': False, 'error': 'Pedido no encontrado'}), 404
 
     ped_id = pedidos[0]['PED_ID']
-    emp_id = pedidos[0]['EMP_ID']
 
     try:
         execute(
@@ -6046,7 +6123,6 @@ def reverse_logistics_create():
     data = request.json or {}
     ped_id_original = data.get('ped_id_original')
     motivo = data.get('motivo', 'cliente_solicita')
-    notas = data.get('notas', '')
 
     if not ped_id_original:
         return jsonify({'success': False, 'error': 'ped_id_original required'}), 400
@@ -6141,8 +6217,8 @@ def analytics_demand_forecast():
             'avg_daily_orders': round(recent_7, 1),
             'trend_pct': round(trend, 1),
             'peak_day': peak_day,
-            'forecast_next_7': round(recent_7 * (1 + trend/100), 0),
-            'revenue_forecast': round(sum(d.get('INGRESOS', 0) or 0 for d in daily[-7:]) * (1 + trend/100), 2)
+            'forecast_next_7': round(recent_7 * (1 + trend / 100), 0),
+            'revenue_forecast': round(sum(d.get('INGRESOS', 0) or 0 for d in daily[-7:]) * (1 + trend / 100), 2)
         }
     })
 
@@ -6236,12 +6312,18 @@ def gamification_leaderboard():
         puntos = entregas * 10 + int(cal * 5)
 
         badges = []
-        if entregas >= 100: badges.append('🏆 Century Club')
-        elif entregas >= 50: badges.append('⭐ Gold Driver')
-        elif entregas >= 10: badges.append('silver')
-        if cal >= 4.5: badges.append('💎 Five Star')
-        elif cal >= 4.0: badges.append('⭐ Top Rated')
-        if entregas >= 10 and cal >= 4.0: badges.append('🎯 Precision Pro')
+        if entregas >= 100:
+            badges.append('🏆 Century Club')
+        elif entregas >= 50:
+            badges.append('â­ Gold Driver')
+        elif entregas >= 10:
+            badges.append('silver')
+        if cal >= 4.5:
+            badges.append('💎 Five Star')
+        elif cal >= 4.0:
+            badges.append('â­ Top Rated')
+        if entregas >= 10 and cal >= 4.0:
+            badges.append('🎯 Precision Pro')
 
         tasa_exito = (entregas / max(d.get('TOTAL_ENTREGAS', 1), 1)) * 100
 
@@ -6265,8 +6347,6 @@ def gamification_leaderboard():
 @app.route('/api/gamification/challenges', methods=['GET'])
 def gamification_challenges():
     """Retos/challenges activos para los choferes."""
-    emp_id = get_emp_id()
-    today = datetime.now()
 
     challenges = [
         {
@@ -6279,7 +6359,7 @@ def gamification_challenges():
         },
         {
             'id': 2,
-            'title': '⭐ 5 Estrellas',
+            'title': 'â­ 5 Estrellas',
             'description': 'Mantén calificación promedio de 5.0 por una semana',
             'target': 5.0,
             'reward': '1000 puntos + Badge Diamante',
@@ -6295,7 +6375,7 @@ def gamification_challenges():
         },
         {
             'id': 4,
-            'title': '⚡ Express Champion',
+            'title': 'âš¡ Express Champion',
             'description': 'Completa 10 entregas express en un solo día',
             'target': 10,
             'reward': '750 puntos',
@@ -6337,12 +6417,18 @@ def gamification_achievements(cho_id):
     puntos = entregas * 10 + int(cal * 5)
 
     all_badges = []
-    if entregas >= 10: all_badges.append({'id': 'rookie', 'name': '🚀 Rookie', 'desc': '10+ entregas'})
-    if entregas >= 50: all_badges.append({'id': 'gold', 'name': '⭐ Gold Driver', 'desc': '50+ entregas'})
-    if entregas >= 100: all_badges.append({'id': 'century', 'name': '🏆 Century Club', 'desc': '100+ entregas'})
-    if entregas >= 500: all_badges.append({'id': 'legend', 'name': '👑 Legend', 'desc': '500+ entregas'})
-    if cal >= 4.0: all_badges.append({'id': 'top_rated', 'name': '💎 Top Rated', 'desc': '4.0+ stars'})
-    if cal >= 4.5: all_badges.append({'id': 'five_star', 'name': '🌟 Five Star', 'desc': '4.5+ stars'})
+    if entregas >= 10:
+        all_badges.append({'id': 'rookie', 'name': '🚀 Rookie', 'desc': '10+ entregas'})
+    if entregas >= 50:
+        all_badges.append({'id': 'gold', 'name': 'â­ Gold Driver', 'desc': '50+ entregas'})
+    if entregas >= 100:
+        all_badges.append({'id': 'century', 'name': '🏆 Century Club', 'desc': '100+ entregas'})
+    if entregas >= 500:
+        all_badges.append({'id': 'legend', 'name': '👑 Legend', 'desc': '500+ entregas'})
+    if cal >= 4.0:
+        all_badges.append({'id': 'top_rated', 'name': '💎 Top Rated', 'desc': '4.0+ stars'})
+    if cal >= 4.5:
+        all_badges.append({'id': 'five_star', 'name': '🌟 Five Star', 'desc': '4.5+ stars'})
 
     return jsonify({
         'success': True,
@@ -6401,6 +6487,8 @@ def debug_db_tables():
 # ========================================
 # SUPPORT TICKETS (Feature: Soporte)
 # ========================================
+
+
 @app.route('/api/tickets', methods=['GET'])
 @requiere_auth
 def list_tickets():
@@ -6425,6 +6513,7 @@ def list_tickets():
     sql += " ORDER BY TICKET_FECHA_CREACION DESC"
     tickets = query(sql, params)
     return jsonify({'success': True, 'tickets': tickets, 'total': len(tickets)})
+
 
 @app.route('/api/tickets', methods=['POST'])
 @requiere_auth
@@ -6466,6 +6555,7 @@ def create_ticket():
         return jsonify({'success': False, 'error': 'Error creating ticket'}), 500
     return jsonify({'success': True, 'ticket_num': ticket_num, 'message': 'Ticket creado'})
 
+
 @app.route('/api/tickets/<int:ticket_id>', methods=['GET'])
 @requiere_auth
 def get_ticket(ticket_id):
@@ -6480,6 +6570,7 @@ def get_ticket(ticket_id):
     if g.rol not in ('admin', 'superadmin') and tickets[0].get('TICKET_CREADO_POR') != g.usu_id:
         return jsonify({'success': False, 'error': 'No autorizado'}), 403
     return jsonify({'success': True, 'ticket': tickets[0]})
+
 
 @app.route('/api/tickets/<int:ticket_id>', methods=['PUT'])
 @requiere_rol('admin', 'superadmin')
@@ -6504,6 +6595,7 @@ def update_ticket(ticket_id):
         execute(f"UPDATE TICKETS SET {', '.join(updates)} WHERE TICKET_ID=%s AND EMP_ID=%s", params)
     return jsonify({'success': True, 'message': 'Ticket actualizado'})
 
+
 @app.route('/api/tickets/stats', methods=['GET'])
 @requiere_rol('admin', 'superadmin')
 def ticket_stats():
@@ -6521,6 +6613,7 @@ def ticket_stats():
     )
     return jsonify({'success': True, 'by_estado': stats, 'by_prioridad': by_priority})
 
+
 @app.route('/api/debug/ensure-cod', methods=['POST'])
 @requiere_superadmin
 def debug_ensure_cod():
@@ -6537,7 +6630,7 @@ def debug_ensure_cod():
         print(f'EXCEPTION: {e}')
     sys.stdout = old_stdout
     logs = captured.getvalue().split('\n')
-    return jsonify({'success': True, 'logs': [l for l in logs if l.strip()]})
+    return jsonify({'success': True, 'logs': [ln for ln in logs if ln.strip()]})
 
 
 @app.route('/api/debug/force-gps', methods=['POST'])
@@ -6620,7 +6713,7 @@ if __name__ == '__main__':
     print(f'  Entorno:    {env}')
     print(f'  Database:   {db_info["type"]} ({db_info.get("path", db_info.get("url", ""))})')
     print(f'  HTTPS:      {"ACTIVO" if ssl_enabled else "NO (HTTP)"}')
-    print(f'  Rate Limit: 200/min general, 10/min auth')
+    print('  Rate Limit: 200/min general, 10/min auth')
     print(f'  CORS:       {"Restringido" if ALLOWED_ORIGINS != ["*"] else "ABIERTO"}')
     print(f'  Logs:       {LOG_DIR}')
     print('  ========================================')
