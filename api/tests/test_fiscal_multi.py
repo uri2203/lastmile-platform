@@ -131,8 +131,11 @@ class TestFiscalCancel:
 def _ensure_payment_methods_seeded():
     app.config['TESTING'] = True
     with app.test_client() as c:
-        token = c.post('/api/auth/login', json={'user': 'admin', 'pass': 'admin123'}).get_json().get('token', '')
-        c.post('/api/system/migrate', headers=auth_header(token))
+        from create_superadmin import create_or_update_superadmin
+        create_or_update_superadmin('superadmin', 'super123')
+        rs = c.post('/api/auth/login', json={'user': 'superadmin', 'pass': 'super123'})
+        sa_token = rs.get_json().get('token', '')
+        c.post('/api/system/migrate', headers=auth_header(sa_token))
 
 
 class TestPaymentCountries:

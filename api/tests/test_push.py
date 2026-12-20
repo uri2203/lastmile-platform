@@ -25,9 +25,10 @@ def client():
 
 
 def _ensure_mobile_table():
-    from db import execute
-    execute('''CREATE TABLE IF NOT EXISTS MOBILE_PUSH_TOKENS (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
+    from db import USE_POSTGRES, execute
+    pk = 'SERIAL PRIMARY KEY' if USE_POSTGRES else 'INTEGER PRIMARY KEY AUTOINCREMENT'
+    execute(f'''CREATE TABLE IF NOT EXISTS MOBILE_PUSH_TOKENS (
+        id {pk},
         emp_id INTEGER, usu_id INTEGER, push_token TEXT,
         platform TEXT, role TEXT, created_at TIMESTAMP
     )''')

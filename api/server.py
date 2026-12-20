@@ -3025,7 +3025,9 @@ def get_pedidos_estadisticas():
         "SUM(CASE WHEN PED_ESTADO = 'CANCELADO' THEN 1 ELSE 0 END) as cancelados, "
         "COALESCE(SUM(PED_COSTO_TOTAL), 0) as ingresos_totales "
         "FROM PEDIDOS WHERE EMP_ID = ?", [emp_id])
-    return jsonify({'success': True, 'data': data[0] if data else {}})
+    row = data[0] if data else {}
+    stats = {str(k).lower(): v for k, v in row.items()}
+    return jsonify({'success': True, 'data': stats})
 
 
 # ========================================
