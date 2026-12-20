@@ -11,7 +11,7 @@ python -c "from db import init_schema; init_schema()" || echo "[ENTRYPOINT] WARN
 # Create superadmin if env vars are provided
 if [ -n "$SUPERADMIN_USER" ] && [ -n "$SUPERADMIN_PASS" ]; then
     echo "[ENTRYPOINT] Creating superadmin: $SUPERADMIN_USER"
-    python create_superadmin.py "$SUPERADMIN_USER" "$SUPERADMIN_PASS"
+    python create_superadmin.py "$SUPERADMIN_USER" "$SUPERADMIN_PASS" || echo "[ENTRYPOINT] WARNING: No se pudo crear superadmin (BD no disponible), continuando"
 fi
 
 # Start gunicorn
