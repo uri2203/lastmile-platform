@@ -756,7 +756,8 @@ def send_push_to_chofer(cho_id, emp_id, title, body, data=None):
                 "WHERE C.CHO_ID=? AND C.EMP_ID=? AND M.push_token IS NOT NULL",
                 [cho_id, emp_id]
             )
-            tokens += [r['push_token'] for r in rows2 if r.get('push_token')]
+            tokens += [r.get('PUSH_TOKEN') or r.get('push_token') for r in rows2
+                       if (r.get('PUSH_TOKEN') or r.get('push_token'))]
         except Exception:
             pass  # tabla puede no existir aun (se crea en /api/push/register)
         tokens = list(dict.fromkeys(tokens))  # dedupe preservando orden
@@ -794,7 +795,8 @@ def send_push_to_admins(emp_id, title, body, data=None):
                 f"SELECT push_token FROM MOBILE_PUSH_TOKENS WHERE usu_id IN ({placeholders}) AND emp_id=? AND push_token IS NOT NULL",
                 usu_ids + [emp_id]
             )
-            tokens += [r['push_token'] for r in rows2 if r.get('push_token')]
+            tokens += [r.get('PUSH_TOKEN') or r.get('push_token') for r in rows2
+                       if (r.get('PUSH_TOKEN') or r.get('push_token'))]
         except Exception:
             pass  # tabla puede no existir aun (se crea en /api/push/register)
         tokens = list(dict.fromkeys(tokens))
