@@ -8,8 +8,10 @@ on:
       - 'sql/**'
       - 'docker-compose.yml'
       - 'Dockerfile'
+      - '.github/workflows/**'
   pull_request:
     branches: [master]
+  workflow_dispatch:
 
 jobs:
   lint:
