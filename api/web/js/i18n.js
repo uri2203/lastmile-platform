@@ -66,6 +66,9 @@ class I18n {
                 el.textContent = translated;
             }
         });
+        document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+            el.placeholder = this.t(el.getAttribute('data-i18n-placeholder'));
+        });
         document.querySelectorAll('[data-i18n-title]').forEach(el => {
             el.title = this.t(el.getAttribute('data-i18n-title'));
         });

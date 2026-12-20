@@ -3818,14 +3818,27 @@ def post_tracking():
     except Exception as e:
         app.logger.warning(f'CHO_LAT_ACTUAL update error: {str(e)}')
     room = f'emp_{emp_id}'
-    socketio.emit('driver_location', {
+    payload = {
         'choId': cho_id,
         'nombre': t.get('nombre', ''),
         'apellido': t.get('apellido', ''),
         'lat': lat, 'lng': lng,
         'speed': velocidad, 'heading': rumbo, 'battery': bateria,
         'timestamp': datetime.now().isoformat()
-    }, room=room)
+    }
+    socketio.emit('driver_location', payload, room=room)
+    # Emitir tambien a la(s) sala(s) del pedido activo del chofer: asi el
+    # tracking del destinatario (tracking-cliente.html) recibe el WS sin
+    # depender solo del polling de 10s.
+    try:
+        activos = query(
+            "SELECT PED_ID FROM PEDIDOS WHERE CHO_ID=? AND EMP_ID=? AND PED_ESTADO='EN_RUTA' LIMIT 5",
+            [cho_id, emp_id]
+        )
+        for p in activos:
+            socketio.emit('driver_location', payload, room=f"order_{p['PED_ID']}")
+    except Exception:
+        pass
     return jsonify({'success': True, 'message': 'Tracking registrado'})
 
 
@@ -4353,6 +4366,50 @@ def update_whitelabel():
         return jsonify({'success': True, 'message': 'Whitelabel actualizado'})
     except Exception as e:
         return safe_error(e, 'update_whitelabel')
+
+
+# ========================================
+# MODULO: CONFIG OPERATIVA DEL TENANT
+# ========================================
+@app.route('/api/tenant/config', methods=['GET'])
+@requiere_rol('admin', 'superadmin')
+def get_tenant_config():
+    """Config operativa del tenant (panel-admin seccion Config)."""
+    emp_id = get_emp_id()
+    try:
+        rows = query("SELECT SETTINGS_JSON FROM TENANT_SETTINGS WHERE EMP_ID=?", [emp_id])
+        import json as _json
+        cfg = _json.loads(rows[0]['SETTINGS_JSON']) if rows and rows[0].get('SETTINGS_JSON') else {}
+    except Exception:
+        cfg = {}
+    return jsonify({'success': True, 'data': cfg})
+
+
+@app.route('/api/tenant/config', methods=['POST'])
+@requiere_rol('admin', 'superadmin')
+def save_tenant_config():
+    """Guarda la config operativa del tenant (JSON) de forma atomica."""
+    emp_id = get_emp_id()
+    data = request.json or {}
+    if not isinstance(data, dict):
+        return jsonify({'success': False, 'error': 'JSON object requerido'}), 400
+    import json as _json
+    try:
+        execute('''CREATE TABLE IF NOT EXISTS TENANT_SETTINGS (
+            EMP_ID INTEGER PRIMARY KEY,
+            SETTINGS_JSON TEXT,
+            UPDATED_AT TIMESTAMP
+        )''')
+        payload = _json.dumps(data)
+        if query("SELECT EMP_ID FROM TENANT_SETTINGS WHERE EMP_ID=?", [emp_id]):
+            execute("UPDATE TENANT_SETTINGS SET SETTINGS_JSON=?, UPDATED_AT=NOW() WHERE EMP_ID=?",
+                    [payload, emp_id])
+        else:
+            execute("INSERT INTO TENANT_SETTINGS (EMP_ID, SETTINGS_JSON, UPDATED_AT) VALUES (?, ?, NOW())",
+                    [emp_id, payload])
+        return jsonify({'success': True, 'message': 'Configuracion guardada'})
+    except Exception as e:
+        return safe_error(e, 'save_tenant_config')
 
 
 # ========================================

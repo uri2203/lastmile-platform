@@ -115,7 +115,12 @@
         let selectedCountry = null;
         const API = '/api';
 
-        function getToken() { return localStorage.getItem('lastmile_token'); }
+        function getToken() {
+            // El JWT vive en sessionStorage.lm_token (ver js/auth.js);
+            // leer 'lastmile_token' de localStorage siempre devolvia null.
+            if (window.LMAuth && LMAuth.getToken) return LMAuth.getToken();
+            return sessionStorage.getItem('lm_token') || '';
+        }
 
         async function switchLang(lang) {
             window.i18n.setLanguage(lang);

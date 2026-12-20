@@ -218,7 +218,7 @@
       <button class="theme-toggle" title="Cambiar tema" data-i18n="chofer.cambiar_tema">
         <i class="fas fa-sun"></i>
       </button>
-      <a href="index.html" onclick="localStorage.clear()" style="color:var(--text-muted);font-size:14px;" title="Cerrar sesion" data-i18n="chofer.cerrar_sesion"><i class="fas fa-sign-out-alt"></i></a>
+      <a href="index.html" onclick="localStorage.clear();sessionStorage.clear()" style="color:var(--text-muted);font-size:14px;" title="Cerrar sesion" data-i18n="chofer.cerrar_sesion"><i class="fas fa-sign-out-alt"></i></a>
     </div>
   </header>
 
@@ -801,7 +801,7 @@
     /* ---- Offline IndexedDB ---- */
     function openOfflineDB() {
       return new Promise((resolve, reject) => {
-        const req = indexedDB.open('lastmile_offline', 1);
+        const req = indexedDB.open('lastmile_offline', 2);
         req.onupgradeneeded = e => {
           const db = e.target.result;
           if (!db.objectStoreNames.contains('pending_deliveries')) {

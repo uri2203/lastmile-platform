@@ -1310,6 +1310,7 @@ document.addEventListener('DOMContentLoaded',()=>{
       }
   });
 });
+});
 
 /* ==========================================
    NOTIFICATIONS
@@ -1542,8 +1543,25 @@ async function saveAdminConfig() {
     auto_assign_inspection: configToggles[3] ? configToggles[3].classList.contains('active') : false,
   };
   try {
-    const result = await api('/api/saas/config', { method: 'POST', body: JSON.stringify(config) });
-    if (result.success) showToast('Configuracion guardada', 'success');
+    // Endpoint propio del tenant (/api/saas/config es solo superadmin)
+    const result = await apiPost('/api/tenant/config', config);
+    if (result && result.success) showToast('Configuracion guardada', 'success');
     else showToast('Error al guardar', 'error');
   } catch(e) { showToast('Error de conexion', 'error'); }
 }
+
+async function loadAdminConfig() {
+  try {
+    const res = await fetch(API_BASE + '/api/tenant/config', { headers: HEADERS });
+    if (!res.ok) return;
+    const body = await res.json();
+    const cfg = (body && body.data) || {};
+    const inputs = document.querySelectorAll('#section-config .input');
+    const set = (i, v) => { if (inputs[i] && v !== undefined && v !== null) inputs[i].value = v; };
+    set(0, cfg.coverage_radius_km); set(1, cfg.max_delivery_time_min);
+    set(2, cfg.max_retries); set(3, cfg.base_rate); set(4, cfg.gps_interval_sec);
+    set(5, cfg.min_precision_m); set(6, cfg.service_interval_km);
+    set(7, cfg.pre_service_alert_km);
+  } catch(e) { /* best-effort: si no hay config guardada se quedan los defaults */ }
+}
+document.addEventListener('DOMContentLoaded', loadAdminConfig);
