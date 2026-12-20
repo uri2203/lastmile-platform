@@ -1,15 +1,17 @@
 name: Deploy to Render
 
 on:
-  push:
-    branches: [master]
-    paths:
-      - 'api/**'
-      - 'render.yaml'
+  workflow_run:
+    workflows: ["Backend CI"]
+    types: [completed]
   workflow_dispatch:
 
 jobs:
   deploy:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_branch == 'master')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
