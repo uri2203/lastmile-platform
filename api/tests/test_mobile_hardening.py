@@ -114,17 +114,15 @@ def test_evidence_photos_desde_fuentes_reales(ctx):
 
 
 def test_push_clientes_filtra_roles_y_dedupe(ctx):
-    from db import execute
+    from db import USE_POSTGRES, execute
     from notification_service import send_push_to_clientes
     c, _hc, _ha, state = ctx
-    try:
-        execute(
-            'CREATE TABLE IF NOT EXISTS MOBILE_PUSH_TOKENS ('
-            'id INTEGER PRIMARY KEY AUTOINCREMENT, emp_id INTEGER, usu_id INTEGER, '
-            'push_token TEXT, platform TEXT, role TEXT, created_at TEXT)'
-        )
-    except Exception:
-        pass
+    pk = 'SERIAL PRIMARY KEY' if USE_POSTGRES else 'INTEGER PRIMARY KEY AUTOINCREMENT'
+    execute(
+        f'CREATE TABLE IF NOT EXISTS MOBILE_PUSH_TOKENS ('
+        f'id {pk}, emp_id INTEGER, usu_id INTEGER, '
+        'push_token TEXT, platform TEXT, role TEXT, created_at TEXT)'
+    )
     state['tokens'] = True
     token_cliente = 'ExponentPushToken[harden-cliente]'
     token_admin = 'ExponentPushToken[harden-admin]'
