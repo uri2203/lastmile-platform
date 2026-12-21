@@ -742,6 +742,7 @@ PUBLIC_API_PATHS = {
     '/api/auth/resend-verification',
     '/api/docs',
     '/api/onboarding/register',
+    '/api/mobile/client/register',
     '/api/saas/planes',
     '/api/billing/planes',
     '/api/billing/webhook/stripe',
