@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "730082564726",
+    "project_id": "lastmile-1f0d1",
+    "storage_bucket": "lastmile-1f0d1.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:730082564726:android:fe6eb90967c08df0fa5d57",
+        "android_client_info": {
+          "package_name": "com.lastmile.chofer"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCM_ogg-dAKLZyvWTqkSQV4ReEEDUe_wsc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:730082564726:android:fad9595fe1ea625efa5d57",
+        "android_client_info": {
+          "package_name": "com.lastmile.cliente"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCM_ogg-dAKLZyvWTqkSQV4ReEEDUe_wsc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
