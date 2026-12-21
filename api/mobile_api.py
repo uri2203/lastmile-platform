@@ -40,12 +40,13 @@ def _evidence_urls(row):
             for r in rows:
                 add(r.get('ENT_EVIDENCIA'))
         hist = query(
-            "SELECT HIS_OBSERVACIONES FROM PEDIDO_HISTORIAL WHERE PED_ID=? "
-            "AND HIS_OBSERVACIONES LIKE 'Fotos:%' ORDER BY HIS_ID",
+            "SELECT HIS_OBSERVACIONES FROM PEDIDO_HISTORIAL WHERE PED_ID=? ORDER BY HIS_ID",
             [ped_id],
         )
         for h in hist:
-            add(h.get('HIS_OBSERVACIONES'))
+            obs = str(h.get('HIS_OBSERVACIONES') or '')
+            if obs.startswith('Fotos:'):
+                add(obs)
     except Exception:
         pass
     return urls

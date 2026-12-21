@@ -30,7 +30,8 @@ def ctx():
         execute('DELETE FROM CFDI_FACTURAS WHERE FAC_ID=?', [fac_id])
     if state['tokens']:
         try:
-            execute("DELETE FROM MOBILE_PUSH_TOKENS WHERE push_token LIKE 'ExponentPushToken[harden-%'")
+            execute("DELETE FROM MOBILE_PUSH_TOKENS WHERE push_token IN (?, ?)",
+                    ['ExponentPushToken[harden-cliente]', 'ExponentPushToken[harden-admin]'])
         except Exception:
             pass
     for pid in state['pedidos']:
@@ -127,7 +128,8 @@ def test_push_clientes_filtra_roles_y_dedupe(ctx):
     state['tokens'] = True
     token_cliente = 'ExponentPushToken[harden-cliente]'
     token_admin = 'ExponentPushToken[harden-admin]'
-    execute("DELETE FROM MOBILE_PUSH_TOKENS WHERE emp_id=1 AND push_token LIKE 'ExponentPushToken[harden-%'")
+    execute("DELETE FROM MOBILE_PUSH_TOKENS WHERE emp_id=1 AND push_token IN (?, ?)",
+            [token_cliente, token_admin])
     for usu_id, token, role in [(5, token_cliente, 'cliente'),
                                 (6, token_cliente, 'cliente'),
                                 (1, token_admin, 'admin')]:
