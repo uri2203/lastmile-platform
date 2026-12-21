@@ -2923,6 +2923,15 @@ def _ensure_entrega_row(ped_id, emp_id, cho_id, veh_id=None):
         app.logger.warning(f'send_push_to_chofer error: {str(e)}')
 
 
+def _notify_clientes_push(emp_id, ped_id, title, body):
+    """Push best-effort a los clientes del tenant tras un cambio de estado."""
+    try:
+        from notification_service import send_push_to_clientes
+        send_push_to_clientes(emp_id, title, body, ped_id)
+    except Exception as e:
+        app.logger.warning(f'send_push_to_clientes error: {str(e)}')
+
+
 @app.route('/api/pedidos/<int:ped_id>/estado', methods=['PUT', 'POST'])
 @requiere_rol('admin', 'operacion', 'chofer', 'superadmin')
 def update_estado_pedido(ped_id):
@@ -2945,9 +2954,11 @@ def update_estado_pedido(ped_id):
     # Send notification based on status change
     try:
         # Get chofer and client info
-        pedido = query("SELECT CHO_ID, CLI_ID, PED_CLIENTE_NOMBRE, PED_DESTINO_DIR FROM PEDIDOS WHERE PED_ID=? AND EMP_ID=?", [ped_id, emp_id])
+        pedido = query("SELECT CHO_ID, CLI_ID, PED_NUMERO, PED_CLIENTE_NOMBRE, PED_DESTINO_DIR "
+                       "FROM PEDIDOS WHERE PED_ID=? AND EMP_ID=?", [ped_id, emp_id])
         chofer_id = pedido[0].get('CHO_ID') if pedido else None
         cli_id = pedido[0].get('CLI_ID') if pedido else None
+        numero = pedido[0].get('PED_NUMERO', f'#{ped_id}') if pedido else f'#{ped_id}'
 
         if estado == 'EN_RUTA':
             ch = query("SELECT CHO_NOMBRE FROM CHOFERES WHERE CHO_ID=? AND EMP_ID=?", [chofer_id, emp_id]) if chofer_id else None
@@ -2964,6 +2975,8 @@ def update_estado_pedido(ped_id):
                                               chofer_id=chofer_id, cli_id=cli_id,
                                               extra={'cliente': pedido[0].get('PED_CLIENTE_NOMBRE', '') if pedido else '',
                                                      'origen': '', 'destino': pedido[0].get('PED_DESTINO_DIR', '') if pedido else ''})
+            _notify_clientes_push(emp_id, ped_id, 'Tu pedido va en camino',
+                                  f'{numero}: {chofer_name} esta en ruta')
 
         elif estado == 'ENTREGADO':
             if notification_service:
@@ -2971,12 +2984,14 @@ def update_estado_pedido(ped_id):
                                           cli_id=cli_id,
                                           extra={'fecha_entrega': datetime.now().strftime('%d/%m/%Y %H:%M'),
                                                  'destino': pedido[0].get('PED_DESTINO_DIR', '') if pedido else ''})
+            _notify_clientes_push(emp_id, ped_id, 'Pedido entregado', f'{numero} fue entregado')
 
         elif estado == 'CANCELADO':
             if notification_service:
                 notification_service.send('pedido_cancelado', ped_id, emp_id,
                                           cli_id=cli_id,
                                           extra={'razon': request.json.get('razon', 'Sin especificar')})
+            _notify_clientes_push(emp_id, ped_id, 'Pedido cancelado', f'{numero} fue cancelado')
     except Exception as e:
         app.logger.warning(f'Notification error: {str(e)}')
 
@@ -3689,6 +3704,9 @@ def update_entrega(ent_id):
                                                      'destino': ped[0].get('PED_DESTINO_DIR', '') if ped else ''})
             except Exception as e:
                 app.logger.warning(f'Notification error: {str(e)}')
+            ped = query("SELECT PED_NUMERO FROM PEDIDOS WHERE PED_ID=?", [ped_id]) if ped_id else None
+            numero = ped[0].get('PED_NUMERO', f'#{ped_id}') if ped else f'#{ped_id}'
+            _notify_clientes_push(emp_id, ped_id, 'Pedido entregado', f'{numero} fue entregado')
         return jsonify({'success': True, 'message': 'Entrega registrada'})
 
     # NO_ENTREGADO

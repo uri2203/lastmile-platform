@@ -5,13 +5,118 @@ Bridges the mobile clients to the existing PEDIDOS/ENTREGAS/CHOFERES schema.
 from flask import Blueprint, request, jsonify, g
 from db import query, execute
 from auth import requiere_auth, requiere_rol
+from security import hash_password
 from datetime import datetime, timedelta
+import math
 
 mobile_bp = Blueprint('mobile_api', __name__)
 
 
 def _emp_id():
     return getattr(g, 'emp_id', None)
+
+
+def _evidence_urls(row):
+    """URLs reales de evidencia de un pedido, para la app del chofer.
+
+    Fuentes: ENTREGAS.ENT_EVIDENCIA (campo que usa la PWA) y las entradas
+    'Fotos: <urls>' de PEDIDO_HISTORIAL (donde el guarda base64 de la app nativa
+    registra todas las fotos subidas). Solo se devuelven URLs http(s)."""
+    ped_id = row.get('PED_ID') if row else None
+    if not ped_id:
+        return []
+    emp_id = row.get('EMP_ID') or _emp_id()
+    urls = []
+
+    def add(text):
+        for token in str(text or '').split():
+            if token.startswith(('http://', 'https://')) and token not in urls:
+                urls.append(token)
+
+    try:
+        if emp_id:
+            rows = query("SELECT ENT_EVIDENCIA FROM ENTREGAS WHERE PED_ID=? AND EMP_ID=?",
+                         [ped_id, emp_id])
+            for r in rows:
+                add(r.get('ENT_EVIDENCIA'))
+        hist = query(
+            "SELECT HIS_OBSERVACIONES FROM PEDIDO_HISTORIAL WHERE PED_ID=? "
+            "AND HIS_OBSERVACIONES LIKE 'Fotos:%' ORDER BY HIS_ID",
+            [ped_id],
+        )
+        for h in hist:
+            add(h.get('HIS_OBSERVACIONES'))
+    except Exception:
+        pass
+    return urls
+
+
+def _haversine_km(lat1, lon1, lat2, lon2):
+    """Distancia aproximada en km entre dos puntos, o None si coords invalidas."""
+    try:
+        lat1, lon1, lat2, lon2 = [float(v) for v in (lat1, lon1, lat2, lon2)]
+    except (TypeError, ValueError):
+        return None
+    dlat = math.radians(lat2 - lat1)
+    dlon = math.radians(lon2 - lon1)
+    a = (math.sin(dlat / 2) ** 2 + math.cos(math.radians(lat1))
+         * math.cos(math.radians(lat2)) * math.sin(dlon / 2) ** 2)
+    return 6371.0 * 2 * math.asin(min(1.0, math.sqrt(a)))
+
+
+def _calculate_shipping_cost(emp_id, service, peso_kg, valor_declarado,
+                             dest_lat, dest_lon, dest_text=''):
+    """Calcula el costo SOLO en el servidor; ignora estimated_cost del cliente.
+
+    1) Si el tenant tiene ZONAS/ZONA_TARIFAS activas para el servicio, se aplica
+       la tarifa de la zona del destino: base + por kg + por km + seguro, con el
+       monto minimo configurado. 2) Sin tarifas configuradas, regla simple:
+       max(35, 85 + 2*kg + 8.5*km), usando 5 km si no hay coordenadas."""
+    distancia_km = 5.0
+    zona = None
+    try:
+        zonas = query("SELECT * FROM ZONAS WHERE ZON_EMP_ID=? AND COALESCE(ZON_ACTIVO,'S')='S'",
+                      [emp_id])
+    except Exception:
+        zonas = []
+    if zonas:
+        scored = []
+        for z in zonas:
+            if (dest_lat is not None and dest_lon is not None
+                    and z.get('ZON_CENTRO_LAT') is not None and z.get('ZON_CENTRO_LNG') is not None):
+                d = _haversine_km(dest_lat, dest_lon, z['ZON_CENTRO_LAT'], z['ZON_CENTRO_LNG'])
+                if d is not None:
+                    scored.append((d, z))
+        if scored:
+            dentro = [(d, z) for d, z in scored if d <= float(z.get('ZON_RADIO_KM') or 0)]
+            zona = (dentro or scored)[0][1]
+        if zona is None:
+            texto = (dest_text or '').lower()
+            for z in zonas:
+                nombre = (z.get('ZON_NOMBRE') or '').lower()
+                if nombre and nombre in texto:
+                    zona = z
+                    break
+        if zona is None and len(zonas) == 1:
+            zona = zonas[0]
+    if zona is not None:
+        try:
+            tarifas = query(
+                "SELECT * FROM ZONA_TARIFAS WHERE ZTA_ZON_ID=? AND ZTA_EMP_ID=? "
+                "AND ZTA_SERVICIO=? AND COALESCE(ZTA_ACTIVO,'S')='S' ORDER BY ZTA_ID LIMIT 1",
+                [zona['ZON_ID'], emp_id, service],
+            )
+        except Exception:
+            tarifas = []
+        if tarifas:
+            t = tarifas[0]
+            total = (float(t.get('ZTA_MONTO_BASE') or 0)
+                     + peso_kg * float(t.get('ZTA_MONTO_POR_KG') or 0)
+                     + distancia_km * float(t.get('ZTA_MONTO_POR_KM') or 0))
+            if valor_declarado > 0:
+                total += valor_declarado * float(t.get('ZTA_SEGURO_PCT') or 0) / 100.0
+            return round(max(total, float(t.get('ZTA_MONTO_MINIMO') or 0)), 2)
+    return round(max(35.0, 85.0 + 2.0 * peso_kg + 8.5 * distancia_km), 2)
 
 
 def _upload_evidence_photos(evidence, emp_id, ped_id):
@@ -169,6 +274,7 @@ def _map_pedido(row, driver=None):
         'fecha': str(row.get('PED_FECHA_PEDIDO') or ''),
         'priority': row.get('PED_PRIORIDAD') or 'NORMAL',
         'driver_id': row.get('CHO_ID'),
+        'evidence_photos': _evidence_urls(row),
     }
 
 
@@ -489,13 +595,70 @@ def mobile_push_register():
     return jsonify({'success': True})
 
 
+@mobile_bp.route('/api/push/unregister', methods=['POST'])
+@requiere_auth
+def mobile_push_unregister():
+    emp_id = _emp_id()
+    data = request.json or {}
+    token = data.get('push_token') or data.get('token')
+    if not token:
+        return jsonify({'error': 'push_token required'}), 400
+    try:
+        execute("DELETE FROM MOBILE_PUSH_TOKENS WHERE push_token=? AND emp_id=?", [token, emp_id])
+    except Exception:
+        pass
+    return jsonify({'success': True})
+
+
+@mobile_bp.route('/api/mobile/client/register', methods=['POST'])
+def mobile_client_register():
+    """Alta directa de cliente: crea un tenant activo y un usuario rol cliente.
+
+    No permite unirse a un tenant existente por RFC: eso requeriria invitacion
+    de un admin y seria un vector de escalado. El login es inmediato porque la
+    empresa nueva nace verificada y sin suscripcion (licencia legacy)."""
+    data = request.json or {}
+    nombre = str(data.get('nombre') or '').strip()
+    email = str(data.get('email') or '').strip().lower()
+    password = data.get('password') or ''
+    rfc = str(data.get('rfc') or '').strip().upper()
+    if not nombre or '@' not in email or len(password) < 8 or not rfc:
+        return jsonify({'success': False,
+                        'error': 'Nombre, RFC, email y contrasena de al menos 8 caracteres son requeridos'}), 400
+    if query("SELECT USU_ID FROM USUARIOS WHERE LOWER(USU_EMAIL)=?", [email]):
+        return jsonify({'success': False, 'error': 'Ya existe una cuenta con ese email'}), 400
+    if query("SELECT EMP_ID FROM EMPRESAS WHERE UPPER(EMP_RFC)=?", [rfc]):
+        return jsonify({'success': False, 'error': 'Ya existe una empresa con ese RFC'}), 400
+    try:
+        execute(
+            'INSERT INTO EMPRESAS (EMP_NOMBRE, EMP_RFC, EMP_EMAIL, EMP_ESTATUS, EMP_PLAN, '
+            'EMP_EMAIL_VERIFIED, EMP_MAX_USUARIOS, EMP_MAX_CHOFERES, EMP_MAX_PEDIDOS_MES) '
+            "VALUES (?, ?, ?, 'ACTIVA', 'STARTER', 'S', 5, 5, 100)",
+            [nombre, rfc, email],
+        )
+        emp = query('SELECT EMP_ID FROM EMPRESAS WHERE UPPER(EMP_RFC)=?', [rfc])
+        emp_id = emp[0].get('EMP_ID') if emp else None
+        if not emp_id:
+            return jsonify({'success': False, 'error': 'No se pudo crear la empresa'}), 500
+        execute(
+            'INSERT INTO USUARIOS (USU_EMP_ID, USU_USUARIO, USU_PASS, USU_NOMBRE, USU_EMAIL, '
+            "USU_ROL, USU_ACTIVO) VALUES (?, ?, ?, ?, ?, 'cliente', 'S')",
+            [emp_id, email, hash_password(password), nombre, email],
+        )
+    except Exception as e:
+        return jsonify({'success': False, 'error': f'Error al crear la cuenta: {str(e)[:100]}'}), 500
+    return jsonify({'success': True, 'login': email, 'emp_id': emp_id})
+
+
 # ========================================
 # CLIENTE (shipments)
 # ========================================
 
 def _cliente_email():
+    """Identidad del cliente autenticado, siempre dentro de su tenant."""
     usu_id = getattr(g, 'usu_id', None)
-    rows = query('SELECT USU_EMAIL, USU_NOMBRE FROM USUARIOS WHERE USU_ID=?', [usu_id])
+    rows = query('SELECT USU_EMAIL, USU_NOMBRE FROM USUARIOS WHERE USU_ID=? AND USU_EMP_ID=?',
+                 [usu_id, _emp_id()])
     if not rows:
         return '', ''
     return (rows[0].get('USU_EMAIL') or '').strip().lower(), (rows[0].get('USU_NOMBRE') or '')
@@ -535,12 +698,6 @@ def mobile_shipments_list():
         sql += ' ORDER BY PED_FECHA_PEDIDO DESC LIMIT ?'
         params.append(limit)
         rows = query(sql, params)
-        # Fallback: if no personal orders, show all tenant orders for demo continuity
-        if not rows:
-            rows = query(
-                'SELECT * FROM PEDIDOS WHERE EMP_ID = ? AND PED_ESTADO != ? ORDER BY PED_FECHA_PEDIDO DESC LIMIT ?',
-                [emp_id, 'ELIMINADO', limit],
-            )
     else:
         rows = query(
             'SELECT * FROM PEDIDOS WHERE EMP_ID = ? AND PED_ESTADO != ? ORDER BY PED_FECHA_PEDIDO DESC LIMIT ?',
@@ -631,6 +788,14 @@ def mobile_shipment_create():
     else:
         service = 'ESTANDAR'
 
+    peso_kg = float(p.get('weight_kg') or 0)
+    valor_declarado = float(p.get('declared_value') or 0)
+    # El costo lo fija el servidor con las tarifas del tenant; el valor que
+    # envió la app (estimated_cost/costoTotal) se ignora por completo.
+    costo_total = _calculate_shipping_cost(
+        emp_id, service, peso_kg, valor_declarado, destino_lat, destino_lon, dest_dir,
+    )
+
     execute(
         '''INSERT INTO PEDIDOS (
             EMP_ID, PED_NUMERO, PED_CLIENTE_NOMBRE, PED_CLIENTE_TELEFONO, PED_CLIENTE_EMAIL,
@@ -642,8 +807,8 @@ def mobile_shipment_create():
         [
             emp_id, numero, cliente_nombre, cliente_tel, email or p.get('origin_contact_email') or '',
             origen_dir, dest_dir, p.get('dest_colonia') or '', p.get('dest_city') or '',
-            float(p.get('weight_kg') or 0), 1, p.get('description') or '',
-            float(p.get('declared_value') or 0), float(p.get('estimated_cost') or p.get('costoTotal') or 85),
+            peso_kg, 1, p.get('description') or '',
+            valor_declarado, costo_total,
             (p.get('payment_method') or 'EFECTIVO').upper(), 'MXN', service,
             'PENDIENTE', 'PENDIENTE', 'NORMAL', destino_lat, destino_lon,
         ],
@@ -680,13 +845,26 @@ def mobile_shipment_delete(shipment_id):
 @requiere_rol('cliente', 'admin', 'operacion', 'superadmin')
 def mobile_invoices():
     emp_id = _emp_id()
+    rol = getattr(g, 'rol', '')
+    sql = '''SELECT FAC_ID, FAC_SERIE, FAC_FOLIO, FAC_TOTAL, FAC_SUBTOTAL, FAC_TOTAL_IVA,
+                    FAC_ESTATUS, FAC_FECHA_EMISION, FAC_RECEPTOR_RAZON, FAC_RECEPTOR_EMAIL
+             FROM CFDI_FACTURAS WHERE EMP_ID = ?'''
+    params = [emp_id]
+    if rol == 'cliente':
+        email, nombre = _cliente_email()
+        conditions = []
+        if email:
+            conditions.append("LOWER(COALESCE(FAC_RECEPTOR_EMAIL,'')) = ?")
+            params.append(email)
+        if nombre:
+            conditions.append("LOWER(COALESCE(FAC_RECEPTOR_RAZON,'')) = ?")
+            params.append(nombre.lower())
+        if not conditions:
+            return jsonify([])
+        sql += ' AND (' + ' OR '.join(conditions) + ')'
+    sql += ' ORDER BY FAC_FECHA_EMISION DESC LIMIT 100'
     try:
-        rows = query(
-            '''SELECT FAC_ID, FAC_SERIE, FAC_FOLIO, FAC_TOTAL, FAC_SUBTOTAL, FAC_TOTAL_IVA,
-                      FAC_ESTATUS, FAC_FECHA_EMISION, FAC_RECEPTOR_RAZON, FAC_RECEPTOR_EMAIL
-               FROM CFDI_FACTURAS WHERE EMP_ID = ? ORDER BY FAC_FECHA_EMISION DESC LIMIT 100''',
-            [emp_id],
-        )
+        rows = query(sql, params)
     except Exception:
         rows = []
 
@@ -727,3 +905,125 @@ def mobile_location_report():
     if data.get('latitude') is not None and data.get('longitude') is not None:
         return mobile_gps_update()
     return jsonify({'success': True})
+
+
+@mobile_bp.route('/api/mobile/payment-methods', methods=['GET'])
+@requiere_rol('cliente')
+def mobile_payment_methods():
+    """Metodos de pago habilitados para el pais del tenant del cliente autenticado."""
+    emp_id = _emp_id()
+    country = 'MX'
+    try:
+        cfg = query("SELECT TFC_COUNTRY_CODE FROM TENANT_FISCAL_CONFIG WHERE EMP_ID=?", [emp_id])
+        if cfg and cfg[0].get('TFC_COUNTRY_CODE'):
+            country = str(cfg[0]['TFC_COUNTRY_CODE']).upper()
+    except Exception:
+        pass
+
+    methods = []
+    try:
+        rows = query(
+            "SELECT PMC_METHOD_CODE, PMC_METHOD_NAME, PMC_PROVIDER FROM PAYMENT_METHODS_COUNTRY "
+            "WHERE PMC_COUNTRY_CODE=? AND COALESCE(PMC_ACTIVO,'S')='S' ORDER BY PMC_ID",
+            [country],
+        )
+        for r in rows:
+            methods.append({
+                'id': r.get('PMC_METHOD_CODE'),
+                'code': r.get('PMC_METHOD_CODE'),
+                'name': r.get('PMC_METHOD_NAME'),
+                'brand': r.get('PMC_METHOD_NAME'),
+                'type': r.get('PMC_METHOD_CODE'),
+                'metodo': r.get('PMC_METHOD_NAME'),
+                'provider': r.get('PMC_PROVIDER') or '',
+            })
+    except Exception:
+        pass
+    if not methods:
+        methods = [
+            {'id': 'EFECTIVO', 'code': 'EFECTIVO', 'name': 'Efectivo', 'brand': 'Efectivo',
+             'type': 'EFECTIVO', 'metodo': 'Efectivo', 'provider': ''},
+            {'id': 'TARJETA', 'code': 'TARJETA', 'name': 'Tarjeta', 'brand': 'Tarjeta',
+             'type': 'TARJETA', 'metodo': 'Tarjeta', 'provider': ''},
+        ]
+    return jsonify({'success': True, 'country': country, 'data': methods, 'methods': methods})
+
+
+@mobile_bp.route('/api/mobile/fiscal-profile', methods=['GET'])
+@requiere_rol('cliente')
+def mobile_fiscal_profile():
+    """Datos fiscales del cliente autenticado: solo su tenant y su identidad de token."""
+    emp_id = _emp_id()
+    usu_id = getattr(g, 'usu_id', None)
+    email, nombre = _cliente_email()
+    perfil = {
+        'id': usu_id,
+        'usuario': getattr(g, 'usuario', ''),
+        'nombre': nombre,
+        'razon_social': nombre,
+        'email': email,
+        'telefono': '',
+        'rfc': '',
+        'regimen_fiscal': '',
+        'codigo_postal': '',
+        'direccion': '',
+    }
+    try:
+        u = query("SELECT USU_TELEFONO FROM USUARIOS WHERE USU_ID=? AND USU_EMP_ID=?",
+                  [usu_id, emp_id])
+        if u:
+            perfil['telefono'] = u[0].get('USU_TELEFONO') or ''
+    except Exception:
+        pass
+
+    conditions = []
+    params = [emp_id]
+    if email:
+        conditions.append("LOWER(COALESCE(CLI_EMAIL,'')) = ?")
+        params.append(email)
+    if nombre:
+        conditions.append("LOWER(COALESCE(CLI_CONTACTO,'')) = ?")
+        params.append(nombre.lower())
+    if conditions:
+        try:
+            cli = query(
+                "SELECT CLI_RAZON_SOCIAL, CLI_RFC, CLI_TELEFONO, CLI_DIRECCION, CLI_CP "
+                "FROM CLIENTES_LM WHERE EMP_ID=? AND (" + ' OR '.join(conditions) + ") "
+                "ORDER BY CLI_ID DESC LIMIT 1",
+                params,
+            )
+            if cli:
+                perfil.update({
+                    'razon_social': cli[0].get('CLI_RAZON_SOCIAL') or perfil['razon_social'],
+                    'rfc': cli[0].get('CLI_RFC') or '',
+                    'telefono': cli[0].get('CLI_TELEFONO') or perfil['telefono'],
+                    'direccion': cli[0].get('CLI_DIRECCION') or '',
+                    'codigo_postal': cli[0].get('CLI_CP') or '',
+                })
+        except Exception:
+            pass
+
+    conditions = []
+    params = [emp_id]
+    if email:
+        conditions.append("LOWER(COALESCE(FAC_RECEPTOR_EMAIL,'')) = ?")
+        params.append(email)
+    if nombre:
+        conditions.append("LOWER(COALESCE(FAC_RECEPTOR_RAZON,'')) = ?")
+        params.append(nombre.lower())
+    if conditions:
+        try:
+            fac = query(
+                "SELECT FAC_RECEPTOR_RFC, FAC_RECEPTOR_RAZON, FAC_RECEPTOR_CP "
+                "FROM CFDI_FACTURAS WHERE EMP_ID=? AND (" + ' OR '.join(conditions) + ") "
+                "ORDER BY FAC_FECHA_EMISION DESC LIMIT 1",
+                params,
+            )
+            if fac:
+                perfil['rfc'] = perfil['rfc'] or fac[0].get('FAC_RECEPTOR_RFC') or ''
+                perfil['razon_social'] = perfil['razon_social'] or fac[0].get('FAC_RECEPTOR_RAZON') or ''
+                perfil['codigo_postal'] = perfil['codigo_postal'] or fac[0].get('FAC_RECEPTOR_CP') or ''
+        except Exception:
+            pass
+
+    return jsonify({'success': True, 'data': perfil, 'fiscal_profile': perfil})

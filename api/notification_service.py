@@ -13,6 +13,7 @@ logger = logging.getLogger('lastmile.notifications')
 # EMAIL SERVICE (Resend)
 # ========================================
 
+
 class EmailService:
     def __init__(self):
         self.api_key = os.environ.get('RESEND_API_KEY', '')
@@ -805,6 +806,73 @@ def send_push_to_admins(emp_id, title, body, data=None):
         _send_expo_messages(tokens, title, body, data)
     except Exception as e:
         logger.warning(f'[EXPO PUSH] Error enviando a admins de emp {emp_id}: {str(e)}')
+
+
+def send_push_to_clientes(emp_id, title, body, ped_id=None):
+    """Envia una notificacion push (Expo Push API) a los dispositivos de los
+    clientes del tenant. Lee de DOS fuentes:
+    - MOBILE_PUSH_TOKENS con role='cliente' (apps Expo nativas)
+    - NOTIF_DISPOSITIVOS de usuarios con USU_ROL='cliente' (panel web)
+    El payload incluye ped_id, cho_id y type (estado actual del pedido).
+    Best-effort: no rompe el flujo que lo llama y evita tokens duplicados."""
+    if not emp_id:
+        return
+    try:
+        from db import query
+        cho_id = None
+        tipo = 'pedido'
+        if ped_id:
+            ped = query("SELECT CHO_ID, PED_ESTADO FROM PEDIDOS WHERE PED_ID=? AND EMP_ID=?",
+                        [ped_id, emp_id])
+            if ped:
+                cho_id = ped[0].get('CHO_ID')
+                estado = str(ped[0].get('PED_ESTADO') or '').lower()
+                tipo = f'pedido_{estado}' if estado else 'pedido'
+
+        usuarios = query(
+            "SELECT USU_ID FROM USUARIOS WHERE USU_EMP_ID=? "
+            "AND LOWER(COALESCE(USU_ROL,''))='cliente' AND COALESCE(USU_ACTIVO,'S')='S'",
+            [emp_id],
+        )
+        usu_ids = [u['USU_ID'] for u in usuarios if u.get('USU_ID')]
+        tokens = []
+        try:
+            if usu_ids:
+                placeholders = ','.join('?' * len(usu_ids))
+                rows = query(
+                    "SELECT push_token FROM MOBILE_PUSH_TOKENS WHERE emp_id=? AND push_token IS NOT NULL "
+                    f"AND (LOWER(COALESCE(role,''))='cliente' OR usu_id IN ({placeholders}))",
+                    [emp_id] + usu_ids,
+                )
+            else:
+                rows = query(
+                    "SELECT push_token FROM MOBILE_PUSH_TOKENS WHERE emp_id=? AND push_token IS NOT NULL "
+                    "AND LOWER(COALESCE(role,''))='cliente'",
+                    [emp_id],
+                )
+            tokens += [r.get('PUSH_TOKEN') or r.get('push_token') for r in rows
+                       if (r.get('PUSH_TOKEN') or r.get('push_token'))]
+        except Exception:
+            pass  # tabla puede no existir aun (se crea en /api/push/register)
+        if usu_ids:
+            placeholders = ','.join('?' * len(usu_ids))
+            rows = query(
+                "SELECT DISP_TOKEN FROM NOTIF_DISPOSITIVOS "
+                f"WHERE USR_ID IN ({placeholders}) AND EMP_ID=? "
+                "AND DISP_PLATAFORMA='EXPO' AND COALESCE(DISP_ACTIVO,'S')='S'",
+                usu_ids + [emp_id],
+            )
+            tokens += [r.get('DISP_TOKEN') for r in rows if r.get('DISP_TOKEN')]
+        tokens = list(dict.fromkeys(tokens))  # dedupe preservando orden
+        if not tokens:
+            return
+        _send_expo_messages(tokens, title, body, {
+            'ped_id': ped_id,
+            'cho_id': cho_id,
+            'type': tipo,
+        })
+    except Exception as e:
+        logger.warning(f'[EXPO PUSH] Error enviando a clientes de emp {emp_id}: {str(e)}')
 
 
 # Singleton
