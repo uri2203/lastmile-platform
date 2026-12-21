@@ -16,6 +16,9 @@ import { Ionicons } from '@expo/vector-icons';
 import useAuth from '../hooks/useAuth';
 import Input from '../shared/components/Input';
 import Button from '../shared/components/Button';
+import { post } from '../shared/api';
+import { formatRFC } from '../shared/formatters';
+import { validateEmail, validatePassword, validateRequired, validateRFC } from '../shared/validators';
 import { colors, typography, spacing, borderRadius, shadows } from '../shared/theme';
 
 const { width, height } = Dimensions.get('window');
@@ -29,6 +32,15 @@ export default function LoginScreen() {
   const [showPassword, setShowPassword] = useState(false);
   const [loginLoading, setLoginLoading] = useState(false);
   const [loginError, setLoginError] = useState('');
+
+  const [showRegister, setShowRegister] = useState(false);
+  const [registerName, setRegisterName] = useState('');
+  const [registerRfc, setRegisterRfc] = useState('');
+  const [registerEmail, setRegisterEmail] = useState('');
+  const [registerPassword, setRegisterPassword] = useState('');
+  const [registerErrors, setRegisterErrors] = useState({});
+  const [registerLoading, setRegisterLoading] = useState(false);
+  const [registerError, setRegisterError] = useState('');
 
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const slideAnim = useRef(new Animated.Value(30)).current;
@@ -94,11 +106,73 @@ export default function LoginScreen() {
   };
 
   const handleCreateAccount = () => {
-    Alert.alert(
-      'Crear cuenta',
-      'Para crear una cuenta nueva, visita lastmile-platform.onrender.com o contacta soporte.',
-      [{ text: 'Entendido' }]
-    );
+    setLoginError('');
+    setRegisterError('');
+    setRegisterErrors({});
+    setShowRegister(true);
+  };
+
+  const validateRegister = () => {
+    const errors = {};
+    const nameCheck = validateRequired(registerName, 'El nombre');
+    if (!nameCheck.valid) errors.name = nameCheck.error;
+    const emailCheck = validateEmail(registerEmail);
+    if (!emailCheck.valid) errors.email = emailCheck.error;
+    const rfcCheck = validateRFC(registerRfc);
+    if (!rfcCheck.valid) errors.rfc = rfcCheck.error;
+    const passwordCheck = validatePassword(registerPassword);
+    if (!passwordCheck.valid) errors.password = passwordCheck.error;
+    setRegisterErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
+  const handleRegister = async () => {
+    if (!validateRegister()) return;
+
+    setRegisterLoading(true);
+    setRegisterError('');
+    const identifier = registerEmail.trim();
+    try {
+      const response = await post(
+        '/api/mobile/client/register',
+        {
+          nombre: registerName.trim(),
+          rfc: formatRFC(registerRfc),
+          email: identifier,
+          password: registerPassword,
+        },
+        false
+      );
+
+      if (response?.success === false) {
+        throw new Error(response.error || 'No se pudo crear la cuenta.');
+      }
+
+      try {
+        await login(response?.login || identifier, registerPassword);
+      } catch (loginErr) {
+        if (loginErr?.data?.email_verification_required || loginErr?.status === 403) {
+          setShowRegister(false);
+          setLoginError('Cuenta creada. Verifica tu correo antes de iniciar sesión.');
+          return;
+        }
+        throw loginErr;
+      }
+    } catch (error) {
+      if (!error?.status && !error?.data?.email_verification_required) {
+        Alert.alert(
+          'Registro',
+          error?.message || 'No se pudo completar el registro. Intenta de nuevo.'
+        );
+      }
+      setRegisterError(
+        error?.data?.message ||
+          error?.message ||
+          'No se pudo completar el registro. Intenta de nuevo.'
+      );
+    } finally {
+      setRegisterLoading(false);
+    }
   };
 
   return (
@@ -137,75 +211,180 @@ export default function LoginScreen() {
                 <Text style={styles.appSubtitle}>Tu plataforma de delivery</Text>
               </Animated.View>
 
-              <View style={styles.formCard}>
-                <Text style={styles.formTitle}>Iniciar Sesión</Text>
-                <Text style={styles.formSubtitle}>
-                  Ingresa tus credenciales para continuar
-                </Text>
-
-                {loginError ? (
-                  <View style={styles.errorBanner}>
-                    <Ionicons name="alert-circle" size={18} color={colors.error[600]} />
-                    <Text style={styles.errorBannerText}>{loginError}</Text>
-                  </View>
-                ) : null}
-
-                <Input
-                  label="Usuario"
-                  value={email}
-                  onChangeText={(text) => {
-                    setEmail(text);
-                    if (emailError) setEmailError('');
-                    if (loginError) setLoginError('');
-                  }}
-                  placeholder="Tu usuario"
-                  error={emailError}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  icon={<Ionicons name="person-outline" size={20} color={colors.neutral[400]} />}
-                  required
-                />
-
-                <Input
-                  label="Contraseña"
-                  value={password}
-                  onChangeText={(text) => {
-                    setPassword(text);
-                    if (passwordError) setPasswordError('');
-                    if (loginError) setLoginError('');
-                  }}
-                  placeholder="Ingresa tu contraseña"
-                  error={passwordError}
-                  secureTextEntry={!showPassword}
-                  icon={<Ionicons name="lock-closed-outline" size={20} color={colors.neutral[400]} />}
-                  rightIcon={
-                    <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
-                      <Ionicons
-                        name={showPassword ? 'eye-off-outline' : 'eye-outline'}
-                        size={20}
-                        color={colors.neutral[400]}
-                      />
-                    </TouchableOpacity>
-                  }
-                  required
-                />
-
-                <Button
-                  title="Iniciar Sesión"
-                  onPress={handleLogin}
-                  loading={loginLoading}
-                  disabled={loginLoading}
-                  size="lg"
-                  style={styles.loginButton}
-                />
-
-                <TouchableOpacity style={styles.createAccountLink} onPress={handleCreateAccount}>
-                  <Text style={styles.createAccountText}>
-                    ¿No tienes cuenta?{' '}
-                    <Text style={styles.createAccountBold}>Crear cuenta</Text>
+              {!showRegister ? (
+                <View style={styles.formCard}>
+                  <Text style={styles.formTitle}>Iniciar Sesión</Text>
+                  <Text style={styles.formSubtitle}>
+                    Ingresa tus credenciales para continuar
                   </Text>
-                </TouchableOpacity>
-              </View>
+
+                  {loginError ? (
+                    <View style={styles.errorBanner}>
+                      <Ionicons name="alert-circle" size={18} color={colors.error[600]} />
+                      <Text style={styles.errorBannerText}>{loginError}</Text>
+                    </View>
+                  ) : null}
+
+                  <Input
+                    label="Usuario"
+                    value={email}
+                    onChangeText={(text) => {
+                      setEmail(text);
+                      if (emailError) setEmailError('');
+                      if (loginError) setLoginError('');
+                    }}
+                    placeholder="Tu usuario"
+                    error={emailError}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    icon={<Ionicons name="person-outline" size={20} color={colors.neutral[400]} />}
+                    required
+                  />
+
+                  <Input
+                    label="Contraseña"
+                    value={password}
+                    onChangeText={(text) => {
+                      setPassword(text);
+                      if (passwordError) setPasswordError('');
+                      if (loginError) setLoginError('');
+                    }}
+                    placeholder="Ingresa tu contraseña"
+                    error={passwordError}
+                    secureTextEntry={!showPassword}
+                    icon={<Ionicons name="lock-closed-outline" size={20} color={colors.neutral[400]} />}
+                    rightIcon={
+                      <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
+                        <Ionicons
+                          name={showPassword ? 'eye-off-outline' : 'eye-outline'}
+                          size={20}
+                          color={colors.neutral[400]}
+                        />
+                      </TouchableOpacity>
+                    }
+                    required
+                  />
+
+                  <Button
+                    title="Iniciar Sesión"
+                    onPress={handleLogin}
+                    loading={loginLoading}
+                    disabled={loginLoading}
+                    size="lg"
+                    style={styles.loginButton}
+                  />
+
+                  <TouchableOpacity style={styles.createAccountLink} onPress={handleCreateAccount}>
+                    <Text style={styles.createAccountText}>
+                      ¿No tienes cuenta?{' '}
+                      <Text style={styles.createAccountBold}>Crear cuenta</Text>
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              ) : (
+                <View style={styles.formCard}>
+                  <Text style={styles.formTitle}>Crear cuenta</Text>
+                  <Text style={styles.formSubtitle}>
+                    Regístrate para comenzar a enviar paquetes
+                  </Text>
+
+                  {registerError ? (
+                    <View style={styles.errorBanner}>
+                      <Ionicons name="alert-circle" size={18} color={colors.error[600]} />
+                      <Text style={styles.errorBannerText}>{registerError}</Text>
+                    </View>
+                  ) : null}
+
+                  <Input
+                    label="Nombre"
+                    value={registerName}
+                    onChangeText={(text) => {
+                      setRegisterName(text);
+                      setRegisterErrors((prev) => ({ ...prev, name: '' }));
+                    }}
+                    placeholder="Nombre completo o empresa"
+                    error={registerErrors.name}
+                    icon={<Ionicons name="person-outline" size={20} color={colors.neutral[400]} />}
+                    required
+                  />
+
+                  <Input
+                    label="Email"
+                    value={registerEmail}
+                    onChangeText={(text) => {
+                      setRegisterEmail(text);
+                      setRegisterErrors((prev) => ({ ...prev, email: '' }));
+                    }}
+                    placeholder="correo@ejemplo.com"
+                    error={registerErrors.email}
+                    keyboardType="email-address"
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    icon={<Ionicons name="mail-outline" size={20} color={colors.neutral[400]} />}
+                    required
+                  />
+
+                  <Input
+                    label="RFC"
+                    value={registerRfc}
+                    onChangeText={(text) => {
+                      setRegisterRfc(text);
+                      setRegisterErrors((prev) => ({ ...prev, rfc: '' }));
+                    }}
+                    placeholder="RFC de la empresa"
+                    error={registerErrors.rfc}
+                    autoCapitalize="characters"
+                    icon={<Ionicons name="document-text-outline" size={20} color={colors.neutral[400]} />}
+                    required
+                  />
+
+                  <Input
+                    label="Contraseña"
+                    value={registerPassword}
+                    onChangeText={(text) => {
+                      setRegisterPassword(text);
+                      setRegisterErrors((prev) => ({ ...prev, password: '' }));
+                    }}
+                    placeholder="Mínimo 8 caracteres, mayúscula y número"
+                    error={registerErrors.password}
+                    secureTextEntry={!showPassword}
+                    icon={<Ionicons name="lock-closed-outline" size={20} color={colors.neutral[400]} />}
+                    rightIcon={
+                      <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
+                        <Ionicons
+                          name={showPassword ? 'eye-off-outline' : 'eye-outline'}
+                          size={20}
+                          color={colors.neutral[400]}
+                        />
+                      </TouchableOpacity>
+                    }
+                    required
+                  />
+
+                  <Button
+                    title="Crear cuenta"
+                    onPress={handleRegister}
+                    loading={registerLoading}
+                    disabled={registerLoading}
+                    size="lg"
+                    style={styles.loginButton}
+                  />
+
+                  <TouchableOpacity
+                    style={styles.createAccountLink}
+                    onPress={() => {
+                      setShowRegister(false);
+                      setRegisterError('');
+                      setLoginError('');
+                    }}
+                  >
+                    <Text style={styles.createAccountText}>
+                      ¿Ya tienes cuenta?{' '}
+                      <Text style={styles.createAccountBold}>Inicia sesión</Text>
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              )}
 
               <View style={styles.footer}>
                 <Ionicons name="shield-checkmark" size={16} color="rgba(255,255,255,0.6)" />

@@ -33,13 +33,21 @@ export default function DashboardScreen({ navigation }) {
   const fetchData = useCallback(async () => {
     try {
       const [shipmentsRes, statsRes] = await Promise.allSettled([
-        get('/api/shipments', { limit: 5, sort: '-created_at' }),
+        get('/api/shipments', { limit: 5 }),
         get('/api/shipments/stats'),
       ]);
 
       if (shipmentsRes.status === 'fulfilled') {
         const data = shipmentsRes.value;
-        setRecentShipments(Array.isArray(data) ? data : data?.shipments || data?.data || []);
+        const list = Array.isArray(data) ? data : data?.shipments || data?.data || [];
+        setRecentShipments(
+          [...list]
+            .sort(
+              (a, b) =>
+                new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime()
+            )
+            .slice(0, 5)
+        );
       }
 
       if (statsRes.status === 'fulfilled') {

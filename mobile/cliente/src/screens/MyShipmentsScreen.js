@@ -25,9 +25,13 @@ export default function MyShipmentsScreen({ navigation }) {
 
   const fetchShipments = useCallback(async () => {
     try {
-      const data = await get('/api/shipments', { sort: '-created_at' });
+      const data = await get('/api/shipments');
       const list = Array.isArray(data) ? data : data?.shipments || data?.data || [];
-      setShipments(list);
+      setShipments(
+        [...list].sort(
+          (a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime()
+        )
+      );
     } catch (error) {
       console.error('Shipments fetch error:', error);
     } finally {
@@ -119,7 +123,9 @@ export default function MyShipmentsScreen({ navigation }) {
       ) : (
         <FlatList
           data={shipments}
-          keyExtractor={(item) => (item.id || item._id || Math.random()).toString()}
+          keyExtractor={(item, index) =>
+            String(item.id ?? item._id ?? item.tracking_number ?? item.folio ?? index)
+          }
           renderItem={renderItem}
           contentContainerStyle={styles.listContent}
           refreshControl={

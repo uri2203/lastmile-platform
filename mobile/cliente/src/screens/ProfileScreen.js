@@ -7,6 +7,8 @@ import {
   TouchableOpacity,
   Switch,
   Alert,
+  Modal,
+  ActivityIndicator,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme-context';
@@ -15,15 +17,35 @@ import Card from '../shared/components/Card';
 import Avatar from '../shared/components/Avatar';
 import { get } from '../shared/api';
 import { formatCurrency } from '../shared/formatters';
+import { SUPPORT_EMAIL } from '../shared/constants';
 import { colors, typography, spacing, borderRadius, shadows } from '../shared/theme';
+import {
+  isPushNotificationsEnabled,
+  registerForPushNotifications,
+  unregisterForPushNotifications,
+} from '../services/notifications';
+
+const SECTION_ENDPOINTS = {
+  payments: '/api/mobile/payment-methods',
+  tax: '/api/mobile/fiscal-profile',
+};
 
 export default function ProfileScreen({ navigation }) {
   const { theme, toggleTheme, isDarkMode } = useTheme();
   const { user, logout } = useAuth();
   const [stats, setStats] = useState({ totalShipments: 0, totalSpent: 0 });
+  const [notificationsEnabled, setNotificationsEnabled] = useState(true);
+  const [notificationsLoading, setNotificationsLoading] = useState(false);
+  const [activeSection, setActiveSection] = useState(null);
+  const [sectionLoading, setSectionLoading] = useState(false);
+  const [sectionData, setSectionData] = useState(null);
+  const [sectionError, setSectionError] = useState(null);
 
   useEffect(() => {
     fetchStats();
+    isPushNotificationsEnabled()
+      .then(setNotificationsEnabled)
+      .catch(() => setNotificationsEnabled(false));
   }, []);
 
   const fetchStats = async () => {
@@ -36,6 +58,111 @@ export default function ProfileScreen({ navigation }) {
     } catch (error) {
       console.error('Stats fetch error:', error);
     }
+  };
+
+  const handleNotificationToggle = async (value) => {
+    setNotificationsLoading(true);
+    try {
+      if (value) {
+        const token = await registerForPushNotifications();
+        if (!token) {
+          Alert.alert(
+            'Notificaciones',
+            'No se pudo activar. Revisa los permisos de notificaciones del dispositivo.'
+          );
+          return;
+        }
+      } else {
+        await unregisterForPushNotifications();
+      }
+      setNotificationsEnabled(value);
+    } catch (error) {
+      Alert.alert(
+        'Error',
+        error?.message || 'No se pudo actualizar la preferencia de notificaciones.'
+      );
+    } finally {
+      setNotificationsLoading(false);
+    }
+  };
+
+  const openSection = async (id) => {
+    setActiveSection(id);
+    setSectionLoading(true);
+    setSectionError(null);
+    setSectionData(null);
+    try {
+      const data = await get(SECTION_ENDPOINTS[id]);
+      setSectionData(data);
+    } catch (error) {
+      setSectionError(error?.message || 'No se pudo cargar la información.');
+    } finally {
+      setSectionLoading(false);
+    }
+  };
+
+  const renderSectionContent = () => {
+    if (activeSection === 'payments') {
+      const methods = Array.isArray(sectionData)
+        ? sectionData
+        : sectionData?.payment_methods || sectionData?.methods || sectionData?.data || [];
+      if (methods.length === 0) {
+        return (
+          <Text style={[styles.sectionEmpty, { color: theme.textSecondary }]}>
+            No tienes métodos de pago registrados.
+          </Text>
+        );
+      }
+      return methods.map((method, index) => {
+        const brand = method.brand || method.type || method.metodo || 'Método de pago';
+        const last4 = method.last4 || method.last_four || method.masked_number || '';
+        const label = last4 ? `${brand} ···· ${String(last4).slice(-4)}` : brand;
+        return (
+          <View
+            key={method.id || method.token || String(index)}
+            style={[styles.sectionItem, { borderBottomColor: theme.border }]}
+          >
+            <Ionicons name="card-outline" size={20} color={theme.primary} />
+            <View style={styles.sectionItemBody}>
+              <Text style={[styles.sectionItemTitle, { color: theme.text }]}>{label}</Text>
+              {method.expiry ? (
+                <Text style={[styles.sectionItemSubtitle, { color: theme.textSecondary }]}>
+                  Vence {method.expiry}
+                </Text>
+              ) : null}
+            </View>
+            {method.is_default || method.default ? (
+              <Ionicons name="checkmark-circle" size={18} color={colors.success[500]} />
+            ) : null}
+          </View>
+        );
+      });
+    }
+
+    const profile =
+      sectionData?.fiscal_profile || sectionData?.profile || sectionData?.data || sectionData || {};
+    const rows = [
+      { label: 'Razón social', value: profile.razon_social || profile.nombre || profile.name },
+      { label: 'RFC', value: profile.rfc },
+      { label: 'Correo', value: profile.email || profile.correo },
+      { label: 'Teléfono', value: profile.phone || profile.telefono },
+      { label: 'Dirección', value: profile.address || profile.direccion },
+    ].filter((row) => row.value);
+    if (rows.length === 0) {
+      return (
+        <Text style={[styles.sectionEmpty, { color: theme.textSecondary }]}>
+          Aún no tienes datos fiscales registrados.
+        </Text>
+      );
+    }
+    return rows.map((row) => (
+      <View key={row.label} style={[styles.sectionItem, { borderBottomColor: theme.border }]}>
+        <View style={styles.sectionItemBody}>
+          <Text style={[styles.sectionLabel, { color: theme.textSecondary }]}>{row.label}</Text>
+          <Text style={[styles.sectionItemTitle, { color: theme.text }]}>{String(row.value)}</Text>
+        </View>
+      </View>
+    ));
   };
 
   const handleLogout = () => {
@@ -65,12 +192,6 @@ export default function ProfileScreen({ navigation }) {
       color: '#7c3aed',
     },
     {
-      id: 'notifications',
-      label: 'Notificaciones',
-      icon: 'notifications',
-      color: colors.accent[500],
-    },
-    {
       id: 'support',
       label: 'Soporte',
       icon: 'help-circle',
@@ -85,9 +206,13 @@ export default function ProfileScreen({ navigation }) {
   ];
 
   const handleMenuPress = (id) => {
+    if (id === 'payments' || id === 'tax') {
+      openSection(id);
+      return;
+    }
     switch (id) {
       case 'support':
-        Alert.alert('Soporte', 'Contacta soporte en: soporte@lastmile-platform.onrender.com');
+        Alert.alert('Soporte', `Contacta soporte en: ${SUPPORT_EMAIL}`);
         break;
       case 'about':
         Alert.alert(
@@ -180,6 +305,26 @@ export default function ProfileScreen({ navigation }) {
         </View>
       </Card>
 
+      {/* Push Notifications Toggle */}
+      <Card style={[styles.settingCard, { backgroundColor: theme.surface }]}>
+        <View style={styles.settingRow}>
+          <View style={styles.settingLeft}>
+            <Ionicons name="notifications-outline" size={20} color={theme.primary} />
+            <Text style={[styles.settingLabel, { color: theme.text }]}>Notificaciones</Text>
+          </View>
+          {notificationsLoading ? (
+            <ActivityIndicator size="small" color={theme.primary} />
+          ) : (
+            <Switch
+              value={notificationsEnabled}
+              onValueChange={handleNotificationToggle}
+              trackColor={{ false: colors.neutral[300], true: colors.primary[300] }}
+              thumbColor={notificationsEnabled ? colors.primary[500] : '#f4f3f4'}
+            />
+          )}
+        </View>
+      </Card>
+
       {/* Menu */}
       <Card style={[styles.menuCard, { backgroundColor: theme.surface }]}>
         {menuItems.map((item, index) => (
@@ -215,6 +360,37 @@ export default function ProfileScreen({ navigation }) {
       </Text>
 
       <View style={{ height: 40 }} />
+
+      <Modal
+        visible={activeSection !== null}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setActiveSection(null)}
+      >
+        <TouchableOpacity
+          style={styles.modalOverlay}
+          activeOpacity={1}
+          onPress={() => setActiveSection(null)}
+        >
+          <View style={[styles.modalContent, { backgroundColor: theme.surface }]}>
+            <View style={styles.modalHeader}>
+              <Text style={[styles.modalTitle, { color: theme.text }]}>
+                {activeSection === 'payments' ? 'Métodos de pago' : 'Datos fiscales'}
+              </Text>
+              <TouchableOpacity onPress={() => setActiveSection(null)}>
+                <Ionicons name="close" size={22} color={theme.textSecondary} />
+              </TouchableOpacity>
+            </View>
+            {sectionLoading ? (
+              <ActivityIndicator size="small" color={theme.primary} style={styles.sectionLoader} />
+            ) : sectionError ? (
+              <Text style={[styles.sectionError, { color: colors.error[500] }]}>{sectionError}</Text>
+            ) : (
+              renderSectionContent()
+            )}
+          </View>
+        </TouchableOpacity>
+      </Modal>
     </ScrollView>
   );
 }
@@ -347,5 +523,61 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     fontSize: typography.fontSize.xs,
     marginTop: spacing[4],
+  },
+  modalOverlay: {
+    flex: 1,
+    justifyContent: 'flex-end',
+    backgroundColor: 'rgba(0,0,0,0.5)',
+  },
+  modalContent: {
+    borderTopLeftRadius: borderRadius.xl,
+    borderTopRightRadius: borderRadius.xl,
+    padding: spacing[6],
+    maxHeight: '75%',
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: spacing[4],
+  },
+  modalTitle: {
+    fontSize: typography.fontSize.xl,
+    fontWeight: '700',
+  },
+  sectionLoader: {
+    paddingVertical: spacing[8],
+  },
+  sectionItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing[3],
+    paddingVertical: spacing[3],
+    borderBottomWidth: 1,
+  },
+  sectionItemBody: {
+    flex: 1,
+  },
+  sectionItemTitle: {
+    fontSize: typography.fontSize.base,
+    fontWeight: '600',
+  },
+  sectionItemSubtitle: {
+    fontSize: typography.fontSize.sm,
+    marginTop: 2,
+  },
+  sectionLabel: {
+    fontSize: typography.fontSize.xs,
+    marginBottom: 2,
+  },
+  sectionEmpty: {
+    fontSize: typography.fontSize.sm,
+    textAlign: 'center',
+    paddingVertical: spacing[8],
+  },
+  sectionError: {
+    fontSize: typography.fontSize.sm,
+    textAlign: 'center',
+    paddingVertical: spacing[8],
   },
 });

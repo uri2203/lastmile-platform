@@ -16,6 +16,7 @@ import Badge from '../shared/components/Badge';
 import Button from '../shared/components/Button';
 import { get, del } from '../shared/api';
 import { formatCurrency, formatDateTime, formatPhone } from '../shared/formatters';
+import { API_BASE_URL } from '../shared/constants';
 import { colors, typography, spacing, borderRadius, shadows } from '../shared/theme';
 
 const MAP_HEIGHT = 220;
@@ -94,7 +95,7 @@ export default function ShipmentDetailScreen({ route, navigation }) {
 
   const handleShareTracking = () => {
     const tracking = shipment?.tracking_number || shipment?.folio || shipmentId;
-    const url = `https://lastmile-platform.onrender.com/tracking/${tracking}`;
+    const url = `${API_BASE_URL}/tracking/${tracking}`;
     Alert.alert(
       'Compartir tracking',
       `Número de rastreo: ${tracking}\n\n${url}`,

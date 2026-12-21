@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { StatusBar, View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { NavigationContainer } from '@react-navigation/native';
+import { NavigationContainer, createNavigationContainerRef } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -10,10 +10,13 @@ import LoginScreen from './src/screens/LoginScreen';
 import MainNavigator from './src/navigation';
 import useAuth from './src/hooks/useAuth';
 import {
+  isPushNotificationsEnabled,
   registerForPushNotifications,
+  setupNotificationListeners,
 } from './src/services/notifications';
 
 const Stack = createNativeStackNavigator();
+const navigationRef = createNavigationContainerRef();
 
 class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -129,9 +132,25 @@ function AppContent() {
   };
 
   useEffect(() => {
-    if (isAuthenticated) {
-      registerForPushNotifications();
-    }
+    if (!isAuthenticated) return undefined;
+
+    let cancelled = false;
+    (async () => {
+      try {
+        if (await isPushNotificationsEnabled()) {
+          const token = await registerForPushNotifications();
+          if (!cancelled && !token) console.warn('Push token registration was not completed');
+        }
+      } catch (error) {
+        console.error('Push setup error:', error);
+      }
+    })();
+
+    const unsubscribe = setupNotificationListeners(navigationRef);
+    return () => {
+      cancelled = true;
+      unsubscribe();
+    };
   }, [isAuthenticated]);
 
   if (isLoading) {
@@ -141,7 +160,7 @@ function AppContent() {
   return (
     <ThemeContext.Provider value={{ theme, toggleTheme, isDarkMode }}>
       <SafeAreaProvider>
-        <NavigationContainer>
+        <NavigationContainer ref={navigationRef}>
           <StatusBar
             barStyle={isDarkMode ? 'light-content' : 'dark-content'}
             backgroundColor={isDarkMode ? '#111827' : '#ffffff'}

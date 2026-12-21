@@ -15,6 +15,12 @@ export const REFRESH_TOKEN_KEY = 'lastmile_refresh_token';
 /** @type {string} Key for storing serialized user data. */
 export const USER_KEY = 'lastmile_user';
 
+/** @type {string} Key for storing the Expo push token. */
+export const PUSH_TOKEN_KEY = 'lastmile_push_token';
+
+/** @type {string} Key for storing the user's push notifications preference. */
+export const NOTIFICATIONS_ENABLED_KEY = 'lastmile_notifications_enabled';
+
 /**
  * @typedef {Object} UserData
  * @property {string|number} emp_id - Employee ID.
@@ -109,6 +115,8 @@ export default {
   TOKEN_KEY,
   REFRESH_TOKEN_KEY,
   USER_KEY,
+  PUSH_TOKEN_KEY,
+  NOTIFICATIONS_ENABLED_KEY,
   setToken,
   getToken,
   setRefreshToken,

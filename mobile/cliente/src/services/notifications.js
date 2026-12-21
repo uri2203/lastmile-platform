@@ -2,7 +2,7 @@ import * as Notifications from 'expo-notifications';
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 import { post } from '../shared/api';
-import { TOKEN_KEY } from '../shared/auth';
+import { TOKEN_KEY, PUSH_TOKEN_KEY, NOTIFICATIONS_ENABLED_KEY } from '../shared/auth';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -46,6 +46,15 @@ export async function requestNotificationPermissions() {
   return true;
 }
 
+export async function getStoredPushToken() {
+  return SecureStore.getItemAsync(PUSH_TOKEN_KEY);
+}
+
+export async function isPushNotificationsEnabled() {
+  const flag = await SecureStore.getItemAsync(NOTIFICATIONS_ENABLED_KEY);
+  return flag !== 'false';
+}
+
 export async function registerForPushNotifications() {
   try {
     const hasPermission = await requestNotificationPermissions();
@@ -53,20 +62,18 @@ export async function registerForPushNotifications() {
 
     const tokenData = await Notifications.getExpoPushTokenAsync();
     const pushToken = tokenData.data;
+    await SecureStore.setItemAsync(PUSH_TOKEN_KEY, pushToken);
 
     const storedToken = await SecureStore.getItemAsync(TOKEN_KEY);
     if (storedToken) {
-      try {
-        await post('/api/push/register', {
-          push_token: pushToken,
-          platform: Platform.OS,
-          role: 'cliente',
-        });
-      } catch (error) {
-        console.error('Failed to register push token:', error);
-      }
+      await post('/api/push/register', {
+        push_token: pushToken,
+        platform: Platform.OS,
+        role: 'cliente',
+      });
     }
 
+    await SecureStore.setItemAsync(NOTIFICATIONS_ENABLED_KEY, 'true');
     return pushToken;
   } catch (error) {
     console.error('Error registering for push notifications:', error);
@@ -74,32 +81,109 @@ export async function registerForPushNotifications() {
   }
 }
 
+export async function unregisterForPushNotifications() {
+  const pushToken = await getStoredPushToken();
+  if (pushToken) {
+    await post('/api/push/unregister', {
+      push_token: pushToken,
+      platform: Platform.OS,
+      role: 'cliente',
+    });
+    await SecureStore.deleteItemAsync(PUSH_TOKEN_KEY);
+  }
+  await SecureStore.setItemAsync(NOTIFICATIONS_ENABLED_KEY, 'false');
+}
+
+function firstValue(data, keys) {
+  for (const key of keys) {
+    const value = data[key];
+    if (value !== undefined && value !== null && value !== '') return value;
+  }
+  return null;
+}
+
+export function getNotificationTarget(data) {
+  if (!data) return null;
+
+  const type = String(data.type || data.tipo || '').toLowerCase();
+  const pedId = firstValue(data, ['ped_id', 'pedido_id', 'shipment_id', 'shipmentId']);
+  const invoiceId = firstValue(data, ['invoice_id', 'factura_id', 'invoiceId', 'fac_id']);
+  const isInvoice =
+    /factur|invoice|cfdi|pago|payment/.test(type) || (invoiceId !== null && pedId === null);
+
+  if (isInvoice) {
+    return {
+      tab: 'Envíos',
+      screen: 'Invoices',
+      params: invoiceId !== null ? { invoiceId: String(invoiceId) } : {},
+    };
+  }
+
+  if (pedId !== null) {
+    return {
+      tab: 'Rastrear',
+      screen: 'ShipmentDetail',
+      params: { shipmentId: String(pedId) },
+    };
+  }
+
+  if (/pedido|shipment|envio|entrega|chofer/.test(type) || data.cho_id != null) {
+    return { tab: 'Rastrear', screen: 'TrackingList', params: {} };
+  }
+
+  return null;
+}
+
+function navigateToTarget(target, navigation) {
+  if (!target || !navigation) return;
+
+  const go = () => navigation.navigate(target.tab, { screen: target.screen, params: target.params });
+
+  if (typeof navigation.isReady === 'function' && !navigation.isReady()) {
+    if (typeof navigation.addListener === 'function') {
+      const unsubscribe = navigation.addListener('ready', () => {
+        if (typeof unsubscribe === 'function') unsubscribe();
+        go();
+      });
+      return;
+    }
+    setTimeout(go, 500);
+    return;
+  }
+
+  go();
+}
+
+export function handleNotificationResponse(response, navigation) {
+  const data = response?.notification?.request?.content?.data;
+  navigateToTarget(getNotificationTarget(data), navigation);
+}
+
 export function setupNotificationListeners(navigation) {
   notificationListener = Notifications.addNotificationReceivedListener((notification) => {
-    console.log('Notification received:', notification);
+    console.log('Notification received:', notification?.request?.content?.data);
   });
 
   responseListener = Notifications.addNotificationResponseReceivedListener((response) => {
-    const data = response.notification.request.content.data;
-    if (data?.shipmentId && navigation) {
-      navigation.navigate('Rastrear', {
-        screen: 'ShipmentDetail',
-        params: { shipmentId: data.shipmentId },
-      });
-    } else if (data?.invoiceId && navigation) {
-      navigation.navigate('Envíos', {
-        screen: 'Invoices',
-        params: { invoiceId: data.invoiceId },
-      });
-    }
+    handleNotificationResponse(response, navigation);
   });
+
+  if (typeof Notifications.getLastNotificationResponseAsync === 'function') {
+    Notifications.getLastNotificationResponseAsync()
+      .then((response) => {
+        if (response) handleNotificationResponse(response, navigation);
+      })
+      .catch((error) => console.error('Error reading last notification response:', error));
+  }
 
   return () => {
     if (notificationListener) {
       Notifications.removeNotificationSubscription(notificationListener);
+      notificationListener = null;
     }
     if (responseListener) {
       Notifications.removeNotificationSubscription(responseListener);
+      responseListener = null;
     }
   };
 }
@@ -124,7 +208,12 @@ export async function clearAllNotifications() {
 
 export default {
   requestNotificationPermissions,
+  getStoredPushToken,
+  isPushNotificationsEnabled,
   registerForPushNotifications,
+  unregisterForPushNotifications,
+  getNotificationTarget,
+  handleNotificationResponse,
   setupNotificationListeners,
   sendLocalNotification,
   clearAllNotifications,

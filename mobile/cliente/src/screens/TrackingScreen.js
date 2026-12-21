@@ -30,10 +30,13 @@ export default function TrackingScreen({ navigation }) {
   const fetchShipments = useCallback(async () => {
     try {
       setError(null);
-      const data = await get('/api/shipments', { sort: '-created_at' });
+      const data = await get('/api/shipments');
       const list = Array.isArray(data) ? data : data?.shipments || data?.data || [];
-      setShipments(list);
-      setFiltered(list);
+      const sorted = [...list].sort(
+        (a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime()
+      );
+      setShipments(sorted);
+      setFiltered(sorted);
     } catch (err) {
       setError(err?.message || 'Error al cargar envíos');
     } finally {
@@ -184,7 +187,9 @@ export default function TrackingScreen({ navigation }) {
       ) : (
         <FlatList
           data={filtered}
-          keyExtractor={(item) => (item.id || item._id || Math.random()).toString()}
+          keyExtractor={(item, index) =>
+            String(item.id ?? item._id ?? item.tracking_number ?? item.folio ?? index)
+          }
           renderItem={renderItem}
           contentContainerStyle={styles.listContent}
           refreshControl={

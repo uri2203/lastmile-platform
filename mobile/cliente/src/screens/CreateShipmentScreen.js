@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -7,7 +7,6 @@ import {
   TouchableOpacity,
   Modal,
   Alert,
-  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
@@ -15,9 +14,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme-context';
 import Input from '../shared/components/Input';
 import Button from '../shared/components/Button';
-import Card from '../shared/components/Card';
 import { post } from '../shared/api';
-import { formatCurrency } from '../shared/formatters';
 import { validateRequired, validatePhone } from '../shared/validators';
 import { colors, typography, spacing, borderRadius, shadows } from '../shared/theme';
 
@@ -28,7 +25,6 @@ const SERVICE_TYPES = [
     time: '2-4 hrs',
     icon: 'flash',
     color: colors.error[500],
-    multiplier: 1.5,
   },
   {
     id: 'estandar',
@@ -36,7 +32,6 @@ const SERVICE_TYPES = [
     time: '24-48 hrs',
     icon: 'time',
     color: colors.primary[500],
-    multiplier: 1.0,
   },
   {
     id: 'economico',
@@ -44,7 +39,6 @@ const SERVICE_TYPES = [
     time: '48-72 hrs',
     icon: 'leaf',
     color: colors.success[500],
-    multiplier: 0.7,
   },
 ];
 
@@ -55,11 +49,7 @@ export default function CreateShipmentScreen({ navigation }) {
 
   // Origin
   const [originAddress, setOriginAddress] = useState('');
-  const [originContact, setOriginContact] = useState('');
-  const [originPhone, setOriginPhone] = useState('');
   const [originAddressError, setOriginAddressError] = useState('');
-  const [originContactError, setOriginContactError] = useState('');
-  const [originPhoneError, setOriginPhoneError] = useState('');
 
   // Destination
   const [destAddress, setDestAddress] = useState('');
@@ -71,7 +61,6 @@ export default function CreateShipmentScreen({ navigation }) {
 
   // Package
   const [weight, setWeight] = useState('');
-  const [dimensions, setDimensions] = useState('');
   const [description, setDescription] = useState('');
   const [declaredValue, setDeclaredValue] = useState('');
   const [weightError, setWeightError] = useState('');
@@ -79,24 +68,14 @@ export default function CreateShipmentScreen({ navigation }) {
 
   // Service
   const [serviceType, setServiceType] = useState('estandar');
-  const [pickupTime, setPickupTime] = useState('');
 
-  const baseCost = 85;
   const selectedService = SERVICE_TYPES.find((s) => s.id === serviceType);
-  const weightCost = weight ? parseFloat(weight) * 12 : 0;
-  const estimatedCost = (baseCost + weightCost) * (selectedService?.multiplier || 1);
 
   const validateForm = () => {
     let valid = true;
 
     const addr1 = validateRequired(originAddress, 'Dirección de recogida');
     if (!addr1.valid) { setOriginAddressError(addr1.error); valid = false; } else { setOriginAddressError(''); }
-
-    const cnt1 = validateRequired(originContact, 'Contacto de recogida');
-    if (!cnt1.valid) { setOriginContactError(cnt1.error); valid = false; } else { setOriginContactError(''); }
-
-    const ph1 = validatePhone(originPhone);
-    if (!ph1.valid) { setOriginPhoneError(ph1.error); valid = false; } else { setOriginPhoneError(''); }
 
     const addr2 = validateRequired(destAddress, 'Dirección de entrega');
     if (!addr2.valid) { setDestAddressError(addr2.error); valid = false; } else { setDestAddressError(''); }
@@ -127,22 +106,32 @@ export default function CreateShipmentScreen({ navigation }) {
     try {
       const payload = {
         origin_address: originAddress,
-        origin_contact: originContact,
-        origin_phone: originPhone,
         destination_address: destAddress,
         destination_contact: destContact,
         destination_phone: destPhone,
         weight_kg: parseFloat(weight) || 0,
-        dimensions: dimensions || null,
         description,
         declared_value: parseFloat(declaredValue) || 0,
         service_type: serviceType,
-        estimated_cost: Math.round(estimatedCost * 100) / 100,
-        pickup_time: pickupTime || null,
       };
-      await post('/api/shipments', payload);
+      const response = await post('/api/shipments', payload);
+      const created = response?.shipment || response?.data || response || {};
+      const shipmentId = created.id ?? created.ped_id ?? created.shipmentId ?? created.PED_ID ?? null;
+
       Alert.alert('Envío creado', 'Tu envío ha sido registrado exitosamente.', [
-        { text: 'Ver envío', onPress: () => navigation.goBack() },
+        {
+          text: 'Ver envío',
+          onPress: () => {
+            if (shipmentId !== null) {
+              navigation.navigate('Rastrear', {
+                screen: 'ShipmentDetail',
+                params: { shipmentId },
+              });
+            } else {
+              navigation.navigate('Rastrear', { screen: 'TrackingList' });
+            }
+          },
+        },
       ]);
     } catch (error) {
       Alert.alert('Error', error?.message || 'No se pudo crear el envío. Intenta de nuevo.');
@@ -179,30 +168,6 @@ export default function CreateShipmentScreen({ navigation }) {
             placeholder="Calle, número, colonia, ciudad"
             error={originAddressError}
             icon={<Ionicons name="location-outline" size={20} color={colors.neutral[400]} />}
-            rightIcon={
-              <TouchableOpacity onPress={() => Alert.alert('Ubicación', 'Usando ubicación actual')}>
-                <Ionicons name="navigate" size={20} color={colors.primary[500]} />
-              </TouchableOpacity>
-            }
-            required
-          />
-          <Input
-            label="Nombre del contacto"
-            value={originContact}
-            onChangeText={(t) => { setOriginContact(t); if (originContactError) setOriginContactError(''); }}
-            placeholder="Nombre completo"
-            error={originContactError}
-            icon={<Ionicons name="person-outline" size={20} color={colors.neutral[400]} />}
-            required
-          />
-          <Input
-            label="Teléfono del contacto"
-            value={originPhone}
-            onChangeText={(t) => { setOriginPhone(t); if (originPhoneError) setOriginPhoneError(''); }}
-            placeholder="10 dígitos"
-            error={originPhoneError}
-            keyboardType="phone-pad"
-            icon={<Ionicons name="call-outline" size={20} color={colors.neutral[400]} />}
             required
           />
         </View>
@@ -258,13 +223,6 @@ export default function CreateShipmentScreen({ navigation }) {
             keyboardType="decimal-pad"
             icon={<Ionicons name="scale-outline" size={20} color={colors.neutral[400]} />}
             required
-          />
-          <Input
-            label="Dimensiones (opcional)"
-            value={dimensions}
-            onChangeText={setDimensions}
-            placeholder="L x A x Alto (cm)"
-            icon={<Ionicons name="resize-outline" size={20} color={colors.neutral[400]} />}
           />
           <Input
             label="Descripción del contenido"
@@ -329,14 +287,13 @@ export default function CreateShipmentScreen({ navigation }) {
           </View>
         </View>
 
-        {/* Cost Estimate */}
-        <Card style={[styles.costCard, { backgroundColor: theme.surface }]}>
-          <Text style={[styles.costTitle, { color: theme.textSecondary }]}>Costo estimado</Text>
-          <Text style={[styles.costAmount, { color: theme.primary }]}>{formatCurrency(estimatedCost)}</Text>
-          <Text style={[styles.costNote, { color: theme.textDisabled }]}>
-            El costo final puede variar según la distancia real
+        {/* Cost Note */}
+        <View style={[styles.costNoteCard, { backgroundColor: theme.surface }]}>
+          <Ionicons name="information-circle-outline" size={18} color={theme.textSecondary} />
+          <Text style={[styles.costNoteText, { color: theme.textSecondary }]}>
+            El costo se calcula al registrar el envío según distancia, peso y servicio.
           </Text>
-        </Card>
+        </View>
 
         {/* Create Button */}
         <Button
@@ -360,9 +317,6 @@ export default function CreateShipmentScreen({ navigation }) {
             <View style={styles.summarySection}>
               <Text style={[styles.summaryLabel, { color: theme.textSecondary }]}>Origen</Text>
               <Text style={[styles.summaryValue, { color: theme.text }]}>{originAddress}</Text>
-              <Text style={[styles.summaryContact, { color: theme.textSecondary }]}>
-                {originContact} · {originPhone}
-              </Text>
             </View>
 
             <View style={styles.summaryDivider} />
@@ -385,10 +339,9 @@ export default function CreateShipmentScreen({ navigation }) {
               <Text style={[styles.summaryLabel, { color: theme.textSecondary }]}>Peso</Text>
               <Text style={[styles.summaryValue, { color: theme.text }]}>{weight} kg</Text>
             </View>
-            <View style={styles.summaryRow}>
-              <Text style={[styles.summaryLabel, { color: theme.textSecondary }]}>Costo</Text>
-              <Text style={[styles.summaryCost, { color: theme.primary }]}>{formatCurrency(estimatedCost)}</Text>
-            </View>
+            <Text style={[styles.summaryContact, { color: theme.textSecondary }]}>
+              El costo final lo determina el sistema al crear el envío.
+            </Text>
 
             <View style={styles.modalActions}>
               <Button
@@ -469,23 +422,17 @@ const styles = StyleSheet.create({
   serviceTime: {
     fontSize: typography.fontSize.xs,
   },
-  costCard: {
+  costNoteCard: {
+    flexDirection: 'row',
     alignItems: 'center',
+    gap: spacing[2],
+    padding: spacing[4],
+    borderRadius: borderRadius.lg,
     marginBottom: spacing[6],
-    paddingVertical: spacing[6],
   },
-  costTitle: {
+  costNoteText: {
     fontSize: typography.fontSize.sm,
-    fontWeight: '500',
-    marginBottom: spacing[1],
-  },
-  costAmount: {
-    fontSize: typography.fontSize['3xl'],
-    fontWeight: '800',
-    marginBottom: spacing[1],
-  },
-  costNote: {
-    fontSize: typography.fontSize.xs,
+    flex: 1,
   },
   createButton: {
     width: '100%',
@@ -535,10 +482,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: spacing[2],
-  },
-  summaryCost: {
-    fontSize: typography.fontSize.xl,
-    fontWeight: '800',
   },
   modalActions: {
     flexDirection: 'row',

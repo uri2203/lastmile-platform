@@ -210,7 +210,9 @@ export default function InvoicesScreen({ navigation }) {
       ) : (
         <FlatList
           data={filtered}
-          keyExtractor={(item) => (item.id || Math.random()).toString()}
+          keyExtractor={(item, index) =>
+            String(item.id ?? item._id ?? item.folio ?? item.number ?? index)
+          }
           renderItem={renderItem}
           contentContainerStyle={styles.listContent}
           refreshControl={
