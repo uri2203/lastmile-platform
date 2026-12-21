@@ -10,6 +10,7 @@ import {
   setToken,
   getToken,
   setRefreshToken,
+  getRefreshToken,
   setUserData,
   getUserData,
   logout as clearAuth,
@@ -37,7 +38,7 @@ export default function useAuth() {
     const unsubscribe = subscribe(() => setState({ ...snapshot }));
     const unsubscribeExpired = onSessionExpired(() => {
       snapshot = { token: null, user: null, isLoading: false };
-      setState({ ...snapshot });
+      emit();
     });
     let cancelled = false;
 
@@ -84,6 +85,12 @@ export default function useAuth() {
   }, []);
 
   const logout = useCallback(async () => {
+    try {
+      const refreshToken = await getRefreshToken();
+      await post('/api/auth/logout', { refresh_token: refreshToken || '' });
+    } catch (error) {
+      console.error('Logout API error:', error);
+    }
     try {
       await clearAuth();
     } catch (error) {

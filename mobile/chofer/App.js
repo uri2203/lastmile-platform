@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { StatusBar, View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -12,7 +12,11 @@ import MainNavigator from './src/navigation';
 import useAuth from './src/hooks/useAuth';
 import { post } from './src/shared/api';
 import { startBackgroundLocation, stopBackgroundLocation } from './src/services/location';
-import { registerForPushNotifications } from './src/services/notifications';
+import {
+  loadPushState,
+  registerForPushNotifications,
+  setupNotificationListeners,
+} from './src/services/notifications';
 
 const BACKGROUND_TASK_NAME = 'background-location-task';
 
@@ -107,15 +111,21 @@ const styles = StyleSheet.create({
 function AppContent() {
   const { isLoading, isAuthenticated } = useAuth();
   const [isDarkMode, setIsDarkMode] = useState(false);
+  const navigationRef = useRef(null);
+
+  useEffect(() => {
+    loadPushState().catch((err) => console.error('Failed to load push state:', err));
+    return setupNotificationListeners(navigationRef);
+  }, []);
 
   useEffect(() => {
     if (isAuthenticated) {
       startBackgroundLocation().catch((err) =>
         console.error('Failed to start location:', err)
       );
-      registerForPushNotifications().catch((err) =>
-        console.error('Failed to register push:', err)
-      );
+      loadPushState()
+        .then(() => registerForPushNotifications())
+        .catch((err) => console.error('Failed to register push:', err));
     } else {
       stopBackgroundLocation().catch((err) =>
         console.error('Failed to stop location:', err)
@@ -173,7 +183,7 @@ function AppContent() {
   return (
     <ThemeContext.Provider value={{ theme, toggleTheme, isDarkMode }}>
       <SafeAreaProvider>
-        <NavigationContainer>
+        <NavigationContainer ref={navigationRef}>
           <StatusBar
             barStyle={isDarkMode ? 'light-content' : 'dark-content'}
             backgroundColor={isDarkMode ? '#111827' : '#ffffff'}

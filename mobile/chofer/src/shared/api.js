@@ -2,14 +2,15 @@
  * @module api
  * @description Professional API client for Last Mile Delivery Platform.
  * Features: JWT management, auto-refresh, interceptors, timeout, network error handling.
- * @baseURL https://lastmile-platform.onrender.com
+ * @baseURL Ver API_URL en ./config (Constants.expoConfig.extra.apiUrl).
  */
 
 import * as SecureStore from 'expo-secure-store';
 import { TOKEN_KEY, REFRESH_TOKEN_KEY, USER_KEY } from './auth';
 import { emitSessionExpired } from './session';
+import { API_URL } from './config';
 
-const BASE_URL = 'https://lastmile-platform.onrender.com';
+const BASE_URL = API_URL;
 const TIMEOUT_MS = 30000;
 
 export class ApiError extends Error {

@@ -18,6 +18,7 @@ import useAuth from '../hooks/useAuth';
 import Input from '../shared/components/Input';
 import Button from '../shared/components/Button';
 import { colors, typography, spacing, borderRadius, shadows } from '../shared/theme';
+import { SUPPORT_EMAIL } from '../shared/config';
 
 const { width, height } = Dimensions.get('window');
 
@@ -98,7 +99,7 @@ export default function LoginScreen() {
   const handleForgotPassword = () => {
     Alert.alert(
       'Recuperar contraseña',
-      'Contacta al administrador para restablecer tu contraseña.',
+      `Contacta a soporte para restablecer tu contraseña: ${SUPPORT_EMAIL}`,
       [{ text: 'Entendido' }]
     );
   };

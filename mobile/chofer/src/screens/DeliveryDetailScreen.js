@@ -30,8 +30,19 @@ const TIMELINE_STEPS = [
   { key: 'delivered', label: 'Entregada', icon: 'checkmark-circle-outline' },
 ];
 
+function getPhotoUri(photo) {
+  if (!photo) return null;
+  if (typeof photo === 'string') return photo.trim() || null;
+  if (typeof photo !== 'object') return null;
+  const uri = photo.uri || photo.url || photo.url_foto || photo.evidence_url;
+  return typeof uri === 'string' && uri.trim() ? uri.trim() : null;
+}
+
 export default function DeliveryDetailScreen({ route, navigation }) {
-  const { deliveryId } = route.params;
+  const params = route?.params || {};
+  const rawDeliveryId = params.deliveryId ?? params.ped_id ?? params.id;
+  const deliveryId = Number(rawDeliveryId);
+  const isValidDeliveryId = Number.isInteger(deliveryId) && deliveryId > 0;
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
 
@@ -47,16 +58,23 @@ export default function DeliveryDetailScreen({ route, navigation }) {
   const [reportLoading, setReportLoading] = useState(false);
 
   useEffect(() => {
+    if (!isValidDeliveryId) {
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
     fetchDelivery();
-  }, [deliveryId]);
+  }, [deliveryId, isValidDeliveryId]);
 
   const fetchDelivery = async () => {
+    if (!isValidDeliveryId) {
+      setLoading(false);
+      return;
+    }
     try {
       const data = await get(`/api/deliveries/${deliveryId}`);
-      setDelivery(data);
-      if (data?.evidence_photos) {
-        setPhotos(data.evidence_photos);
-      }
+      setDelivery(data || null);
+      setPhotos(Array.isArray(data?.evidence_photos) ? data.evidence_photos : []);
     } catch (error) {
       console.error('Error fetching delivery:', error);
       Alert.alert('Error', 'No se pudo cargar la entrega');
@@ -66,6 +84,7 @@ export default function DeliveryDetailScreen({ route, navigation }) {
   };
 
   const handleStartRoute = async () => {
+    if (!isValidDeliveryId) return;
     Alert.alert(
       'Iniciar Ruta',
       '¿Deseas iniciar la ruta de entrega? Se activará el rastreo GPS.',
@@ -147,15 +166,16 @@ export default function DeliveryDetailScreen({ route, navigation }) {
   };
 
   const confirmComplete = async (codData = null) => {
+    if (!isValidDeliveryId) return;
     setUpdating(true);
     try {
       const payload = {
         status: 'ENTREGADO',
         // Enviar base64 para que el backend suba la foto a Supabase Storage;
         // las fotos ya subidas (URLs http) se reenvian tal cual.
-        evidence_photos: photos.map((p) =>
-          p.base64 ? `data:image/jpeg;base64,${p.base64}` : p.uri
-        ),
+        evidence_photos: photos
+          .map((p) => (p?.base64 ? `data:image/jpeg;base64,${p.base64}` : getPhotoUri(p)))
+          .filter(Boolean),
       };
       if (codData) {
         payload.cod_amount = codData.amount;
@@ -190,6 +210,7 @@ export default function DeliveryDetailScreen({ route, navigation }) {
   };
 
   const submitReport = async () => {
+    if (!isValidDeliveryId) return;
     if (!reportNotes.trim()) {
       Alert.alert('Nota requerida', 'Describe el problema');
       return;
@@ -217,6 +238,14 @@ export default function DeliveryDetailScreen({ route, navigation }) {
     return map[status] ?? 0;
   };
 
+  if (!isValidDeliveryId) {
+    return (
+      <View style={[styles.loadingContainer, { backgroundColor: theme.background }]}>
+        <Text style={{ color: theme.text }}>Entrega inválida</Text>
+      </View>
+    );
+  }
+
   if (loading) {
     return (
       <View style={[styles.loadingContainer, { backgroundColor: theme.background }]}>
@@ -234,6 +263,9 @@ export default function DeliveryDetailScreen({ route, navigation }) {
   }
 
   const currentStep = getTimelineIndex();
+  const validPhotos = photos
+    .map((photo) => ({ photo, uri: getPhotoUri(photo) }))
+    .filter(({ uri }) => uri);
 
   return (
     <View style={[styles.container, { backgroundColor: theme.background, paddingTop: insets.top }]}>
@@ -328,12 +360,12 @@ export default function DeliveryDetailScreen({ route, navigation }) {
           </View>
         </Card>
 
-        {photos.length > 0 && (
+        {validPhotos.length > 0 && (
           <Card style={[styles.photosCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-            <Text style={[styles.sectionTitle, { color: theme.text }]}>Evidencia ({photos.length})</Text>
+            <Text style={[styles.sectionTitle, { color: theme.text }]}>Evidencia ({validPhotos.length})</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-              {photos.map((photo, index) => (
-                <Image key={index} source={{ uri: photo.uri || photo }} style={styles.photoThumb} />
+              {validPhotos.map(({ uri }, index) => (
+                <Image key={`${uri}-${index}`} source={{ uri }} style={styles.photoThumb} />
               ))}
             </ScrollView>
           </Card>

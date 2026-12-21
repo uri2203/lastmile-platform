@@ -19,6 +19,7 @@ import { get } from '../shared/api';
 import { formatCurrency, formatRelativeTime, formatPhone } from '../shared/formatters';
 import { colors, typography, spacing, borderRadius, shadows } from '../shared/theme';
 import useAuth from '../hooks/useAuth';
+import useTracking from '../shared/hooks/useTracking';
 
 const FILTER_TABS = [
   { key: 'ALL', label: 'Todas' },
@@ -45,7 +46,7 @@ export default function DeliveriesScreen({ navigation }) {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [activeFilter, setActiveFilter] = useState('ALL');
-  const [gpsEnabled, setGpsEnabled] = useState(true);
+  const { isTracking: gpsEnabled, toggleTracking } = useTracking();
 
   const fetchDeliveries = useCallback(async () => {
     try {
@@ -212,7 +213,7 @@ export default function DeliveriesScreen({ navigation }) {
 
       <FlatList
         data={filteredDeliveries}
-        keyExtractor={(item) => String(item.id || item._id)}
+        keyExtractor={(item, index) => getDeliveryKey(item, index)}
         renderItem={renderDeliveryCard}
         contentContainerStyle={styles.listContent}
         refreshControl={
@@ -229,12 +230,16 @@ export default function DeliveriesScreen({ navigation }) {
 
       <TouchableOpacity
         style={[styles.fab, { backgroundColor: gpsEnabled ? colors.success[500] : colors.neutral[400], bottom: insets.bottom + 20 }]}
-        onPress={() => setGpsEnabled(!gpsEnabled)}
+        onPress={toggleTracking}
       >
         <Ionicons name={gpsEnabled ? 'locate' : 'locate-outline'} size={24} color="#ffffff" />
       </TouchableOpacity>
     </View>
   );
+}
+
+function getDeliveryKey(item, index) {
+  return String(item?.id ?? item?.ped_id ?? item?._id ?? `delivery-${index}`);
 }
 
 function getStatusColor(status) {

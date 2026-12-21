@@ -139,7 +139,9 @@ export default function HistoryScreen({ navigation }) {
 
       <FlatList
         data={deliveries}
-        keyExtractor={(item) => String(item.id || item._id)}
+        keyExtractor={(item, index) =>
+          String(item?.id ?? item?.ped_id ?? item?._id ?? `history-${index}`)
+        }
         renderItem={renderItem}
         contentContainerStyle={styles.listContent}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.primary} />}

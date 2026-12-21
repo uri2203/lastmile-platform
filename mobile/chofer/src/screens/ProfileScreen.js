@@ -17,6 +17,9 @@ import Button from '../shared/components/Button';
 import { get } from '../shared/api';
 import { colors, typography, spacing, borderRadius, shadows } from '../shared/theme';
 import useAuth from '../hooks/useAuth';
+import useTracking from '../shared/hooks/useTracking';
+import usePushNotifications from '../shared/hooks/usePushNotifications';
+import { SUPPORT_EMAIL } from '../shared/config';
 
 export default function ProfileScreen() {
   const { user, logout } = useAuth();
@@ -29,8 +32,8 @@ export default function ProfileScreen() {
     month: 0,
     rating: 0,
   });
-  const [gpsEnabled, setGpsEnabled] = useState(true);
-  const [notificationsEnabled, setNotificationsEnabled] = useState(true);
+  const { isTracking: gpsEnabled, toggleTracking } = useTracking();
+  const { enabled: notificationsEnabled, toggle: toggleNotifications } = usePushNotifications();
 
   useEffect(() => {
     fetchStats();
@@ -57,8 +60,12 @@ export default function ProfileScreen() {
     ]);
   };
 
-  const handleMenuPress = (title) => {
-    Alert.alert(title, 'Función próximamente disponible');
+  const handleMenuPress = (item) => {
+    if (item.key === 'support') {
+      Alert.alert('Soporte', `Escríbenos a ${SUPPORT_EMAIL}`);
+      return;
+    }
+    Alert.alert(item.label, 'Función próximamente disponible');
   };
 
   const menuItems = [
@@ -83,7 +90,9 @@ export default function ProfileScreen() {
             </TouchableOpacity>
           </View>
           <Text style={[styles.userName, { color: theme.text }]}>{user?.nombre || 'Chofer'}</Text>
-          <Text style={[styles.userEmail, { color: theme.textSecondary }]}>{user?.email || 'correo@ejemplo.com'}</Text>
+          {user?.email && (
+            <Text style={[styles.userEmail, { color: theme.textSecondary }]}>{user.email}</Text>
+          )}
           {user?.telefono && (
             <Text style={[styles.userPhone, { color: theme.textSecondary }]}>{user.telefono}</Text>
           )}
@@ -93,7 +102,7 @@ export default function ProfileScreen() {
           <ProfileStat icon="cube-outline" label="Hoy" value={stats.today} color={theme.primary} theme={theme} />
           <ProfileStat icon="calendar-outline" label="Semana" value={stats.week} color={colors.accent[500]} theme={theme} />
           <ProfileStat icon="bar-chart-outline" label="Mes" value={stats.month} color={colors.success[500]} theme={theme} />
-          <ProfileStat icon="star-outline" label="Rating" value={stats.rating.toFixed(1)} color={colors.accent[400]} theme={theme} />
+          <ProfileStat icon="star-outline" label="Rating" value={Number(stats.rating || 0).toFixed(1)} color={colors.accent[400]} theme={theme} />
         </View>
 
         <Card style={[styles.settingsCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
@@ -106,7 +115,7 @@ export default function ProfileScreen() {
             </View>
             <Switch
               value={gpsEnabled}
-              onValueChange={setGpsEnabled}
+              onValueChange={toggleTracking}
               trackColor={{ false: theme.border, true: theme.primary + '60' }}
               thumbColor={gpsEnabled ? theme.primary : theme.textDisabled}
             />
@@ -119,7 +128,7 @@ export default function ProfileScreen() {
             </View>
             <Switch
               value={notificationsEnabled}
-              onValueChange={setNotificationsEnabled}
+              onValueChange={toggleNotifications}
               trackColor={{ false: theme.border, true: colors.accent[500] + '60' }}
               thumbColor={notificationsEnabled ? colors.accent[500] : theme.textDisabled}
             />
@@ -147,7 +156,7 @@ export default function ProfileScreen() {
                 styles.menuRow,
                 index < menuItems.length - 1 && { borderBottomColor: theme.border, borderBottomWidth: 1 },
               ]}
-              onPress={() => handleMenuPress(item.label)}
+              onPress={() => handleMenuPress(item)}
             >
               <View style={styles.menuLeft}>
                 <Ionicons name={item.icon} size={22} color={theme.textSecondary} />
