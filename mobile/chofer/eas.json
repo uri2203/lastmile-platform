@@ -25,7 +25,8 @@
       "distribution": "store",
       "android": {
         "buildType": "app-bundle"
-      }
+      },
+      "node": "22.11.0"
     }
   },
   "submit": {
