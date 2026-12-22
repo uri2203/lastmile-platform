@@ -20,6 +20,12 @@
       "ios": {
         "autoIncrement": true
       }
+    },
+    "store": {
+      "distribution": "store",
+      "android": {
+        "buildType": "appBundle"
+      }
     }
   },
   "submit": {
