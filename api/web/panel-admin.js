@@ -69,7 +69,7 @@ function apiDelete(path){return fetch(API_BASE+path,{method:'DELETE',headers:HEA
    DASHBOARD
    ========================================== */
 function loadDashboard(){
-  apiGet('/api/dashboard/1').then(res=>{
+  apiGet(`/api/dashboard/${HEADERS['X-Emp-Id']}`).then(res=>{
     if(!res.success||!res.data)return;
     const d=res.data;
     const el=id=>document.getElementById(id);
@@ -870,7 +870,7 @@ function initCharts(){
     revenueChart=new Chart(document.getElementById('chartRevenue'),{type:'bar',data:{labels:labels,datasets:[{label:'Revenue',data:revData,backgroundColor:'rgba(245,158,11,0.15)',borderColor:'rgba(245,158,11,0.4)',borderWidth:1,borderRadius:4}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{color:tickC,font:{size:10}}},y:{grid:{color:gridC},ticks:{color:tickC,font:{size:10},callback:v=>'$'+(v/1000)+'k'}}}}});
   };
 
-  apiGet('/api/dashboard/charts').then(res=>{
+  apiGet(`/api/dashboard/${HEADERS['X-Emp-Id']}/charts`).then(res=>{
     if(res&&res.success&&res.data){
       renderCharts(res.data.pedidos||demoPedidos,res.data.revenue||demoRevenue);
     }else{
@@ -1336,7 +1336,7 @@ async function loadNotifications(){
   try{
     const [statsRes,pagosRes,chofRes]=await Promise.all([
       apiFetch('/api/pedidos/estadisticas'),
-      apiFetch('/api/pagos'),
+      apiFetch('/api/pagos/resumen'),
       apiFetch('/api/choferes')
     ]);
     if(statsRes&&statsRes.data){

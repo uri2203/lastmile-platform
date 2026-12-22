@@ -469,7 +469,14 @@
 
       // Envios por semana
       const labels = [window.i18n.t('cliente.dia_lun'),window.i18n.t('cliente.dia_mar'),window.i18n.t('cliente.dia_mie'),window.i18n.t('cliente.dia_jue'),window.i18n.t('cliente.dia_vie'),window.i18n.t('cliente.dia_sab'),window.i18n.t('cliente.dia_dom')];
-      const values = labels.map(() => Math.floor(Math.random() * 20) + 5);
+      const counts = [0, 0, 0, 0, 0, 0, 0];
+      (data || []).forEach(p => {
+        const d = new Date(p.PED_FECHA_PEDIDO || p.created_at);
+        if (isNaN(d.getTime())) return;
+        const idx = (d.getDay() + 6) % 7;
+        counts[idx]++;
+      });
+      const values = counts;
       new Chart(document.getElementById('chart-envios'), {
         type: 'bar',
         data: {
@@ -600,31 +607,34 @@
 
     /* ---- Crear Pedido ---- */
     async function crearPedido() {
+      const nombre = document.getElementById('nuevo-nombre').value;
+      const telefono = document.getElementById('nuevo-telefono').value;
+      const destino = document.getElementById('nuevo-direccion').value;
+      const colonia = document.getElementById('nuevo-colonia').value;
       const data = {
-        cliente_nombre: document.getElementById('nuevo-nombre').value,
-        cliente_telefono: document.getElementById('nuevo-telefono').value,
-        destino_dir: document.getElementById('nuevo-direccion').value,
-        destino_col: document.getElementById('nuevo-colonia').value,
-        destino_cp: document.getElementById('nuevo-cp').value,
-        destino_ref: document.getElementById('nuevo-referencias').value,
-        bultos: parseInt(document.getElementById('nuevo-bultos').value),
-        peso_kg: parseFloat(document.getElementById('nuevo-peso').value),
-        prioridad: document.getElementById('nuevo-prioridad').value,
-        indicaciones: document.getElementById('nuevo-indicaciones').value
+        origin_address: 'Mostrador Last Mile',
+        destination_address: [destino, colonia, document.getElementById('nuevo-cp').value,
+          document.getElementById('nuevo-referencias').value].filter(Boolean).join(', '),
+        destination_contact: nombre,
+        destination_phone: telefono,
+        weight_kg: parseFloat(document.getElementById('nuevo-peso').value) || 1,
+        description: document.getElementById('nuevo-indicaciones').value || 'Envío desde portal',
+        service_type: (document.getElementById('nuevo-prioridad').value || 'NORMAL').toLowerCase()
       };
 
-      if (!data.cliente_nombre || !data.cliente_telefono || !data.destino_dir || !data.destino_col) {
+      if (!nombre || !telefono || !destino || !colonia) {
         Utils.toast(window.i18n.t('cliente.completar_campos'), 'warning');
         return;
       }
 
-      const result = await Utils.api('/api/pedidos', {
+      const result = await Utils.api('/api/shipments', {
         method: 'POST',
         body: JSON.stringify(data)
       });
 
-      if (result.success) {
-        Utils.toast(window.i18n.t('cliente.envio_creado') + result.pedido_numero, 'success');
+      if (result && (result.success !== false)) {
+        const folio = (result.shipment && (result.shipment.tracking_number || result.shipment.tracking)) || '';
+        Utils.toast(window.i18n.t('cliente.envio_creado') + ' ' + folio, 'success');
         loadMisEnvios();
         // Clear form
         ['nuevo-nombre','nuevo-telefono','nuevo-direccion','nuevo-colonia','nuevo-cp','nuevo-referencias','nuevo-indicaciones'].forEach(id => {
@@ -691,7 +701,7 @@
 
     /* ---- Facturas ---- */
     async function loadFacturas() {
-      const result = await Utils.api('/api/facturas');
+      const result = await Utils.api('/api/cfdi/facturas');
       const container = document.getElementById('facturas-list');
       container.innerHTML = '';
       if (result.success && result.data && result.data.length > 0) {

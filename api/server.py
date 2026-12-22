@@ -2765,6 +2765,15 @@ def get_dashboard_charts(emp_id):
 # ========================================
 # MODULO: PEDIDOS
 # ========================================
+def _cliente_email_scope(emp_id):
+    """Email del cliente autenticado, o None si no es rol cliente."""
+    if getattr(g, 'rol', '') != 'cliente':
+        return None
+    rows = query("SELECT USU_EMAIL FROM USUARIOS WHERE USU_ID=? AND USU_EMP_ID=?",
+                 [getattr(g, 'usu_id', None), emp_id])
+    return (rows[0].get('USU_EMAIL') or '').strip().lower() if rows else ''
+
+
 @app.route('/api/pedidos', methods=['GET'])
 def get_pedidos():
     emp_id = get_emp_id()
@@ -2777,6 +2786,12 @@ def get_pedidos():
 
     sql = 'SELECT * FROM V_PEDIDOS_COMPLETO WHERE EMP_ID = ?'
     params = [emp_id]
+    cliente_email = _cliente_email_scope(emp_id)
+    if cliente_email is not None:
+        if not cliente_email:
+            return jsonify({'success': True, 'data': [], 'total': 0})
+        sql += " AND LOWER(COALESCE(PED_CLIENTE_EMAIL,'')) = ?"
+        params.append(cliente_email)
     if estado:
         sql += ' AND PED_ESTADO = ?'
         params.append(estado)
@@ -2789,7 +2804,15 @@ def get_pedidos():
 @app.route('/api/pedidos/<int:ped_id>', methods=['GET'])
 def get_pedido(ped_id):
     emp_id = get_emp_id()
-    data = query('SELECT * FROM V_PEDIDOS_COMPLETO WHERE PED_ID = ? AND EMP_ID = ?', [ped_id, emp_id])
+    cliente_email = _cliente_email_scope(emp_id)
+    sql = 'SELECT * FROM V_PEDIDOS_COMPLETO WHERE PED_ID = ? AND EMP_ID = ?'
+    params = [ped_id, emp_id]
+    if cliente_email is not None:
+        if not cliente_email:
+            return jsonify({'success': True, 'data': None})
+        sql += " AND LOWER(COALESCE(PED_CLIENTE_EMAIL,'')) = ?"
+        params.append(cliente_email)
+    data = query(sql, params)
     return jsonify({'success': True, 'data': data[0] if data else None})
 
 

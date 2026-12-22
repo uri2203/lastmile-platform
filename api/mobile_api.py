@@ -687,15 +687,14 @@ def mobile_shipments_list():
         limit = 50
 
     if rol == 'cliente':
-        email, nombre = _cliente_email()
+        email, _nombre = _cliente_email()
         sql = 'SELECT * FROM PEDIDOS WHERE EMP_ID = ? AND PED_ESTADO != ?'
         params = [emp_id, 'ELIMINADO']
         if email:
-            sql += " AND (LOWER(COALESCE(PED_CLIENTE_EMAIL,'')) = ? OR LOWER(COALESCE(PED_CLIENTE_NOMBRE,'')) = ?)"
-            params.extend([email, nombre.lower()])
+            sql += " AND LOWER(COALESCE(PED_CLIENTE_EMAIL,'')) = ?"
+            params.append(email)
         else:
-            sql += " AND LOWER(COALESCE(PED_CLIENTE_NOMBRE,'')) = ?"
-            params.append(nombre.lower())
+            return jsonify([])
         sql += ' ORDER BY PED_FECHA_PEDIDO DESC LIMIT ?'
         params.append(limit)
         rows = query(sql, params)
@@ -719,10 +718,15 @@ def mobile_shipments_list():
 @requiere_rol('cliente', 'admin', 'operacion', 'superadmin')
 def mobile_shipments_stats():
     emp_id = _emp_id()
-    rows = query(
-        "SELECT PED_ESTADO, PED_COSTO_TOTAL FROM PEDIDOS WHERE EMP_ID = ? AND PED_ESTADO != 'ELIMINADO'",
-        [emp_id],
-    )
+    sql = "SELECT PED_ESTADO, PED_COSTO_TOTAL FROM PEDIDOS WHERE EMP_ID = ? AND PED_ESTADO != 'ELIMINADO'"
+    params = [emp_id]
+    if getattr(g, 'rol', '') == 'cliente':
+        email, _nombre = _cliente_email()
+        if not email:
+            return jsonify({'total': 0, 'pendientes': 0, 'entregados': 0, 'total_spent': 0})
+        sql += " AND LOWER(COALESCE(PED_CLIENTE_EMAIL,'')) = ?"
+        params.append(email)
+    rows = query(sql, params)
     total = len(rows)
     pending = sum(1 for r in rows if (r.get('PED_ESTADO') or '') in ('PENDIENTE', 'ASIGNADO', 'EN_RUTA'))
     delivered = sum(1 for r in rows if (r.get('PED_ESTADO') or '') == 'ENTREGADO')

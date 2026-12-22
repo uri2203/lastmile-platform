@@ -158,7 +158,7 @@ function AppContent() {
   }
 
   return (
-    <ThemeContext.Provider value={{ theme, toggleTheme, isDarkMode }}>
+    <ThemeContext.Provider value={{ theme: { ...theme.colors, dark: theme.dark }, toggleTheme, isDarkMode }}>
       <SafeAreaProvider>
         <NavigationContainer ref={navigationRef}>
           <StatusBar

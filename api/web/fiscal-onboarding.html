@@ -153,7 +153,7 @@
 </div>
 
 <script>
-const TOKEN = localStorage.getItem('lm_token') || '';
+const TOKEN = sessionStorage.getItem('lm_token') || localStorage.getItem('lm_token') || '';
 const API = window.location.origin;
 const COUNTRIES = [
     {code:'MX',name:'Mexico',flag:'🇲🇽',currency:'MXN',provider:'MexicoProvider',help:'Obten tu API key en facturapi.io/dashboard > API Keys'},
