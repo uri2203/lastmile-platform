@@ -24,7 +24,7 @@
     "store": {
       "distribution": "store",
       "android": {
-        "buildType": "appBundle"
+        "buildType": "app-bundle"
       }
     }
   },
