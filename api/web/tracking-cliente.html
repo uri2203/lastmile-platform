@@ -253,6 +253,7 @@
       .sheet-handle { display: none; }
     }
   </style>
+<script src="js/esc.js"></script>
 </head>
 <body>
 
@@ -472,6 +473,11 @@
         }
       } catch(e) { Utils.toast(window.i18n.t('tracking.connection_error'), 'error'); }
     }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const q = new URLSearchParams(window.location.search).get('pedido');
+      if (q) { const input = document.getElementById('pedidoInput'); if (input) { input.value = q; buscarPorPedido(); } }
+    });
 
     async function buscarPorPedido() {
       const ped = document.getElementById('pedidoInput').value.trim();

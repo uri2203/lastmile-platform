@@ -99,8 +99,8 @@ function loadDashboard(){
     el.innerHTML=sorted.map(t=>{
       const color=['var(--accent)','var(--success)','var(--warning)','var(--danger)','#8b5cf6'][Math.floor(Math.random()*5)];
       return '<div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border-primary);">'+
-        '<div class="avatar" style="background:'+color+'20;color:'+color+';">'+(t.EMP_NOMBRE||'?').substring(0,2).toUpperCase()+'</div>'+
-        '<div style="flex:1;"><div style="font-size:12px;font-weight:500;">'+(t.EMP_NOMBRE||'-')+'</div><div style="font-size:10px;color:var(--text-muted);">'+(t.EMP_PLAN||'STARTER')+'</div></div>'+
+        '<div class="avatar" style="background:'+color+'20;color:'+color+';">'+escHtml(t.EMP_NOMBRE||'?').substring(0,2).toUpperCase()+'</div>'+
+        '<div style="flex:1;"><div style="font-size:12px;font-weight:500;">'+escHtml(t.EMP_NOMBRE||'-')+'</div><div style="font-size:10px;color:var(--text-muted);">'+escHtml(t.EMP_PLAN||'STARTER')+'</div></div>'+
         '<div style="text-align:right;"><div style="font-size:12px;font-weight:600;">'+(t.TOTAL_PEDIDOS||0)+'</div><div style="font-size:10px;color:var(--text-muted);">'+window.i18n.t('saas.col_pedidos')+'</div></div></div>';
     }).join('');
   });
@@ -176,7 +176,7 @@ function renderTenants(){
     const estatus=t.EMP_ESTATUS||'ACTIVA';
     return '<tr class="tenant-row" onclick="viewTenant('+id+')">'+
       '<td>#'+id+'</td>'+
-      '<td><div style="display:flex;align-items:center;gap:8px;"><div class="avatar" style="background:var(--accent-bg);color:var(--accent);">'+(t.EMP_NOMBRE||'?').substring(0,2).toUpperCase()+'</div><div><div style="font-weight:500;">'+(t.EMP_NOMBRE||'-')+'</div><div style="font-size:10px;color:var(--text-muted);">'+(t.EMP_EMAIL||'')+'</div></div></div></td>'+
+      '<td><div style="display:flex;align-items:center;gap:8px;"><div class="avatar" style="background:var(--accent-bg);color:var(--accent);">'+escHtml(t.EMP_NOMBRE||'?').substring(0,2).toUpperCase()+'</div><div><div style="font-weight:500;">'+escHtml(t.EMP_NOMBRE||'-')+'</div><div style="font-size:10px;color:var(--text-muted);">'+(t.EMP_EMAIL||'')+'</div></div></div></td>'+
       '<td>'+planBadge(t.EMP_PLAN||'STARTER')+'</td>'+
       '<td style="font-weight:500;">'+(t.TOTAL_PEDIDOS||0)+'</td>'+
       '<td>'+(t.TOTAL_CHOFERES||0)+'</td>'+
@@ -423,7 +423,7 @@ function loadPedidosGlobal(){
     const sel=document.getElementById('pedGlobalTenant');
     if(sel){
       const current=sel.value;
-      sel.innerHTML='<option value="">'+window.i18n.t('saas.filtro_todos_tenants')+'</option>'+tenants.map(t=>'<option value="'+t+'">'+t+'</option>').join('');
+      sel.innerHTML='<option value="">'+window.i18n.t('saas.filtro_todos_tenants')+'</option>'+tenants.map(t=>'<option value="'+escHtml(t)+'">'+escHtml(t)+'</option>').join('');
       sel.value=current;
     }
     renderPedidosGlobal();
@@ -443,10 +443,10 @@ function renderPedidosGlobal(){
   const tbody=document.getElementById('pedidosGlobalBody');
   if(!tbody)return;
   tbody.innerHTML=filtered.map(p=>'<tr>'+
-    '<td style="font-weight:500;">#'+(p.PED_NUMERO||p.PED_ID)+'</td>'+
-    '<td style="font-size:12px;">'+(p.EMP_NOMBRE||'-')+'</td>'+
-    '<td>'+(p.PED_CLIENTE_NOMBRE||'-')+'</td>'+
-    '<td style="font-size:12px;">'+(p.PED_DESTINO_DIR||'')+'</td>'+
+    '<td style="font-weight:500;">#'+escHtml(p.PED_NUMERO||p.PED_ID)+'</td>'+
+    '<td style="font-size:12px;">'+escHtml(p.EMP_NOMBRE||'-')+'</td>'+
+    '<td>'+escHtml(p.PED_CLIENTE_NOMBRE||'-')+'</td>'+
+    '<td style="font-size:12px;">'+escHtml(p.PED_DESTINO_DIR||'')+'</td>'+
     '<td>'+statusBadge((p.PED_ESTADO||'').toLowerCase())+'</td>'+
     '<td style="font-size:11px;">'+(p.PED_FECHA_PEDIDO||'')+'</td>'+
     '<td style="font-weight:500;">'+formatCurrency(p.PED_COSTO_TOTAL||p.PED_TOTAL||0)+'</td>'+

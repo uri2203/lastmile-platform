@@ -95,7 +95,7 @@ export default function ShipmentDetailScreen({ route, navigation }) {
 
   const handleShareTracking = () => {
     const tracking = shipment?.tracking_number || shipment?.folio || shipmentId;
-    const url = `${API_BASE_URL}/tracking/${tracking}`;
+    const url = `${API_BASE_URL}/tracking-cliente.html?pedido=${encodeURIComponent(tracking)}`;
     Alert.alert(
       'Compartir tracking',
       `Número de rastreo: ${tracking}\n\n${url}`,

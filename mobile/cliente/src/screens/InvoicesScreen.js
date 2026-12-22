@@ -26,7 +26,8 @@ const FILTERS = [
   { id: 'cancelled', label: 'Canceladas' },
 ];
 
-export default function InvoicesScreen({ navigation }) {
+export default function InvoicesScreen({ navigation, route }) {
+  const highlightId = route?.params?.invoiceId;
   const { theme } = useTheme();
   const [invoices, setInvoices] = useState([]);
   const [filtered, setFiltered] = useState([]);
@@ -40,7 +41,6 @@ export default function InvoicesScreen({ navigation }) {
       const data = await get('/api/invoices');
       const list = Array.isArray(data) ? data : data?.invoices || data?.data || [];
       setInvoices(list);
-      applyFilter(list, activeFilter);
 
       const now = new Date();
       const thisMonth = list.filter((inv) => {
@@ -54,7 +54,11 @@ export default function InvoicesScreen({ navigation }) {
     } finally {
       setLoading(false);
     }
-  }, [activeFilter]);
+  }, []);
+
+  useEffect(() => {
+    applyFilter(invoices, activeFilter);
+  }, [invoices, activeFilter]);
 
   useEffect(() => {
     fetchInvoices();
@@ -67,6 +71,10 @@ export default function InvoicesScreen({ navigation }) {
   }, [fetchInvoices]);
 
   const applyFilter = (list, filter) => {
+    if (highlightId != null) {
+      setFiltered(list.filter((inv) => String(inv.id) === String(highlightId)));
+      return;
+    }
     switch (filter) {
       case 'pending':
         setFiltered(list.filter((i) => i.status === 'pending' || i.status === 'PENDING'));

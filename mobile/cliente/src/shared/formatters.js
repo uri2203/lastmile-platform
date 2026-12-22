@@ -91,8 +91,9 @@ export function formatRelativeTime(date) {
  */
 export function formatPhone(phone) {
   if (!phone) return '';
-  const digits = phone.replace(/\D/g, '');
-  if (digits.length !== 10) return phone;
+  const str = String(phone);
+  const digits = str.replace(/\D/g, '');
+  if (digits.length !== 10) return str;
   return `(${digits.slice(0, 2)}) ${digits.slice(2, 6)}-${digits.slice(6)}`;
 }
 

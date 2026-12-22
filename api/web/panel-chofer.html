@@ -185,6 +185,7 @@
     .modal-overlay.active { display: flex; }
     select option{background:#1a1a24;color:#e8e8ed}
   </style>
+<script src="js/esc.js"></script>
 </head>
 <body>
   <!-- Header -->
@@ -456,11 +457,11 @@
           div.className = `delivery-card ${cardClass}`;
           div.innerHTML = `
             <div class="delivery-header">
-              <span class="delivery-number">${e.PED_NUMERO || ''}</span>
+              <span class="delivery-number">${escHtml(e.PED_NUMERO || '')}</span>
               ${Utils.badge(e.ENT_ESTADO)}
             </div>
-            <div class="delivery-address"><i class="fas fa-map-marker-alt" style="color:var(--accent);margin-right:4px;"></i>${e.PED_DESTINO_DIR || ''}, ${e.PED_DESTINO_COL || ''}</div>
-            <div class="delivery-client"><i class="fas fa-user" style="margin-right:4px;"></i>${e.PED_CLIENTE_NOMBRE || ''} &middot; <a href="tel:${e.PED_CLIENTE_TELEFONO}" style="color:var(--accent);">${e.PED_CLIENTE_TELEFONO || ''}</a></div>
+            <div class="delivery-address"><i class="fas fa-map-marker-alt" style="color:var(--accent);margin-right:4px;"></i>${escHtml(e.PED_DESTINO_DIR || '')}, ${escHtml(e.PED_DESTINO_COL || '')}</div>
+            <div class="delivery-client"><i class="fas fa-user" style="margin-right:4px;"></i>${escHtml(e.PED_CLIENTE_NOMBRE || '')} &middot; <a href="tel:${encodeURIComponent(e.PED_CLIENTE_TELEFONO || '')}" style="color:var(--accent);">${escHtml(e.PED_CLIENTE_TELEFONO || '')}</a></div>
             <div class="delivery-meta">
               <span><i class="fas fa-box"></i> ${e.PED_BULTOS || 0} ${window.i18n.t('chofer.bultos')}</span>
               <span><i class="fas fa-dollar-sign"></i> ${Utils.$(e.PED_COSTO_TOTAL)}</span>
@@ -521,8 +522,8 @@
               <i class="fas fa-check"></i>
             </div>
             <div class="history-info">
-              <div class="history-num">${e.PED_NUMERO || ''}</div>
-              <div class="history-addr">${e.PED_DESTINO_DIR || ''}, ${e.PED_DESTINO_COL || ''}</div>
+              <div class="history-num">${escHtml(e.PED_NUMERO || '')}</div>
+              <div class="history-addr">${escHtml(e.PED_DESTINO_DIR || '')}, ${escHtml(e.PED_DESTINO_COL || '')}</div>
             </div>
             <div class="history-right">
               <div class="history-date">${Utils.date(e.ENT_HORA_ENTREGA || e.PED_FECHA_PEDIDO)}</div>

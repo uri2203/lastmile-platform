@@ -46,6 +46,7 @@
         .hidden { display: none; }
         @media (max-width: 600px) { .country-grid { grid-template-columns: 1fr 1fr; } }
     </style>
+<script src="js/esc.js"></script>
 </head>
 <body>
     <div class="header">
@@ -167,7 +168,7 @@
                 if (d.data && d.data.length) {
                     el.innerHTML = d.data.map(m => {
                         const cls = m.PMC_PROVIDER || '';
-                        return `<span class="payment-tag ${cls}">${m.PMC_METHOD_NAME}${cls ? ' (' + cls + ')' : ''}</span>`;
+                        return `<span class="payment-tag ${cls}">${escHtml(m.PMC_METHOD_NAME)}${cls ? ' (' + escHtml(cls) + ')' : ''}</span>`;
                     }).join('');
                 } else {
                     el.innerHTML = '<span class="payment-tag">No hay metodos configurados</span>';

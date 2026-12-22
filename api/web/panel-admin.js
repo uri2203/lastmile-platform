@@ -114,10 +114,10 @@ function renderPedidos(){
     if(!tbody)return;
     tbody.innerHTML=filtered.slice(0,50).map(p=>{
       const id=p.PED_ID||p.id;
-      const folio=p.PED_NUMERO||'PED-'+id;
-      const cliente=p.PED_CLIENTE_NOMBRE||'-';
-      const destino=p.PED_DESTINO_DIR||'-';
-      const chofer=p.CHOFER_ASIGNADO||'-';
+      const folio=escHtml(p.PED_NUMERO||'PED-'+id);
+      const cliente=escHtml(p.PED_CLIENTE_NOMBRE||'-');
+      const destino=escHtml(p.PED_DESTINO_DIR||'-');
+      const chofer=escHtml(p.CHOFER_ASIGNADO||'-');
       const estado=(p.PED_ESTADO||'pendiente').toLowerCase();
       const fecha=p.PED_FECHA_PEDIDO?new Date(p.PED_FECHA_PEDIDO).toLocaleDateString():'-';
       const total=p.PED_COSTO_TOTAL||0;
@@ -144,18 +144,18 @@ function verPedido(id){
   if(!el)return;
   el.innerHTML=
     '<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">'+
-    '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">Folio</label><div style="font-size:14px;font-weight:600;color:var(--accent);">'+(p.PED_NUMERO||'PED-'+p.PED_ID)+'</div></div>'+
+    '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">Folio</label><div style="font-size:14px;font-weight:600;color:var(--accent);">'+escHtml(p.PED_NUMERO||'PED-'+p.PED_ID)+'</div></div>'+
     '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">Estado</label><div>'+statusBadge((p.PED_ESTADO||'pendiente').toLowerCase())+'</div></div>'+
-    '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">Cliente</label><div style="font-size:14px;">'+(p.PED_CLIENTE_NOMBRE||'-')+'</div></div>'+
-    '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">Telefono</label><div style="font-size:14px;">'+(p.PED_CLIENTE_TELEFONO||'-')+'</div></div>'+
-    '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">Origen</label><div style="font-size:14px;">'+(p.PED_ORIGEN_DIR||'-')+'</div></div>'+
-    '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">Destino</label><div style="font-size:14px;">'+(p.PED_DESTINO_DIR||'-')+'</div></div>'+
-    '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">Colonia Destino</label><div style="font-size:14px;">'+(p.PED_DESTINO_COL||'-')+'</div></div>'+
-    '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">CP Destino</label><div style="font-size:14px;">'+(p.PED_DESTINO_CP||'-')+'</div></div>'+
-    '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">Ciudad</label><div style="font-size:14px;">'+(p.PED_DESTINO_CIUDAD||'-')+'</div></div>'+
-    '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">Estado Destino</label><div style="font-size:14px;">'+(p.PED_DESTINO_ESTADO||'-')+'</div></div>'+
-    '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">Chofer</label><div style="font-size:14px;">'+(p.CHOFER_ASIGNADO||'Sin asignar')+'</div></div>'+
-    '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">Vehiculo</label><div style="font-size:14px;">'+(p.UNIDAD_ASIGNADA||'-')+'</div></div>'+
+    '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">Cliente</label><div style="font-size:14px;">'+escHtml(p.PED_CLIENTE_NOMBRE||'-')+'</div></div>'+
+    '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">Telefono</label><div style="font-size:14px;">'+escHtml(p.PED_CLIENTE_TELEFONO||'-')+'</div></div>'+
+    '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">Origen</label><div style="font-size:14px;">'+escHtml(p.PED_ORIGEN_DIR||'-')+'</div></div>'+
+    '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">Destino</label><div style="font-size:14px;">'+escHtml(p.PED_DESTINO_DIR||'-')+'</div></div>'+
+    '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">Colonia Destino</label><div style="font-size:14px;">'+escHtml(p.PED_DESTINO_COL||'-')+'</div></div>'+
+    '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">CP Destino</label><div style="font-size:14px;">'+escHtml(p.PED_DESTINO_CP||'-')+'</div></div>'+
+    '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">Ciudad</label><div style="font-size:14px;">'+escHtml(p.PED_DESTINO_CIUDAD||'-')+'</div></div>'+
+    '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">Estado Destino</label><div style="font-size:14px;">'+escHtml(p.PED_DESTINO_ESTADO||'-')+'</div></div>'+
+    '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">Chofer</label><div style="font-size:14px;">'+escHtml(p.CHOFER_ASIGNADO||'Sin asignar')+'</div></div>'+
+    '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">Vehiculo</label><div style="font-size:14px;">'+escHtml(p.UNIDAD_ASIGNADA||'-')+'</div></div>'+
     '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">Bultos</label><div style="font-size:14px;">'+(p.PED_BULTOS||1)+'</div></div>'+
     '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">Peso (kg)</label><div style="font-size:14px;">'+(p.PED_PESO_KG||0)+'</div></div>'+
     '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">Costo Envio</label><div style="font-size:14px;font-weight:600;">'+formatCurrency(p.PED_COSTO_ENVIO||0)+'</div></div>'+
@@ -347,10 +347,10 @@ function renderClientes(){
 
     tbody.innerHTML=DB_CLIENTES.map(c=>{
       const id=c.CLI_ID||c.id;
-      const nombre=c.CLI_RAZON_SOCIAL||c.CLI_NOMBRE||c.nombre||c.empresa||'-';
-      const contacto=c.CLI_CONTACTO||c.contacto||'-';
-      const email=c.CLI_EMAIL||c.email||'-';
-      const tel=c.CLI_TELEFONO||c.telefono||'-';
+      const nombre=escHtml(c.CLI_RAZON_SOCIAL||c.CLI_NOMBRE||c.nombre||c.empresa||'-');
+      const contacto=escHtml(c.CLI_CONTACTO||c.contacto||'-');
+      const email=escHtml(c.CLI_EMAIL||c.email||'-');
+      const tel=escHtml(c.CLI_TELEFONO||c.telefono||'-');
       const estado=(c.CLI_ESTATUS||c.CLI_ESTADO||c.estado||'ACTIVO');
       return '<tr>'+
         '<td style="font-weight:500;">'+nombre+'</td>'+
@@ -417,7 +417,7 @@ function eliminarCliente(id,nombre){
    FACTURAS CFDI
    ========================================== */
 function renderCFDI(){
-  apiGet('/api/cfdi/facturas?emp_id=1').then(res=>{
+  apiGet(`/api/cfdi/facturas?emp_id=${HEADERS['X-Emp-Id']}`).then(res=>{
     if(!res.data)return;
     DB_FACTURAS=res.data;
     const tbody=document.getElementById('cfdiTableBody');
@@ -797,7 +797,7 @@ function eliminarUsuario(id,nombre){
 let allAuditData = [];
 
 function renderAudit(){
-  apiGet('/api/audit?emp_id=1').then(res=>{
+  apiGet(`/api/audit?emp_id=${HEADERS['X-Emp-Id']}`).then(res=>{
     if(!res.data)return;
     allAuditData = res.data;
     // Populate user filter
@@ -902,7 +902,7 @@ function initDashboardMap(){
 }
 
 function initDashboardMapFromChofres(){
-  apiGet('/api/tracking/live?emp_id=1').then(res=>{
+  apiGet(`/api/tracking/live?emp_id=${HEADERS['X-Emp-Id']}`).then(res=>{
     if(!res.data||!res.data.length||!dashboardMap)return;
     res.data.forEach(d=>{
       const lat=d.TRK_LATITUD||19.43;
@@ -917,7 +917,7 @@ function initDashboardMapFromChofres(){
       dashboardMap.fitBounds(bounds.pad(0.2));
     }
   }).catch(()=>{
-    apiGet('/api/choferes?emp_id=1').then(res=>{
+    apiGet(`/api/choferes?emp_id=${HEADERS['X-Emp-Id']}`).then(res=>{
       if(!res.data||!dashboardMap)return;
       res.data.forEach(c=>{
         const lat=19.43+(Math.random()-0.5)*0.08;
@@ -1034,7 +1034,7 @@ function guardarNuevaZona(){
 }
 
 function loadZonas(){
-  apiGet('/api/zonas?emp_id=1').then(res=>{
+  apiGet(`/api/zonas?emp_id=${HEADERS['X-Emp-Id']}`).then(res=>{
     if(res.success){DB_ZONAS=res.data;renderZonasMap();renderZonasList();}
   }).catch(()=>{
     DB_ZONAS=[];renderZonasMap();renderZonasList();
@@ -1422,7 +1422,7 @@ function connectAdminWS() {
     const API_BASE = window.location.origin;
     adminWs = io(API_BASE, { transports: ['websocket', 'polling'], reconnection: true, auth: { token: LMAuth.getToken() || '' } });
     adminWs.on('connect', () => {
-      adminWs.emit('subscribe', { emp_id: 1 });
+      adminWs.emit('subscribe', { emp_id: Number(HEADERS['X-Emp-Id']) || 1 });
       console.log('[WS-ADMIN] Connected');
     });
     adminWs.on('driver_location', (data) => {
@@ -1431,7 +1431,7 @@ function connectAdminWS() {
       if (adminWsMarkers[id]) {
         adminWsMarkers[id].setLatLng([data.lat, data.lng]);
         adminWsMarkers[id].setPopupContent(
-          '<b>' + data.nombre + ' ' + (data.apellido || '') + '</b><br>' +
+          '<b>' + escHtml(data.nombre) + ' ' + escHtml(data.apellido || '') + '</b><br>' +
           'GPS: ' + data.lat.toFixed(4) + ', ' + data.lng.toFixed(4) + '<br>' +
           'Vel: ' + data.speed + ' km/h<br>Bat: ' + data.battery + '%'
         );
@@ -1439,7 +1439,7 @@ function connectAdminWS() {
         const marker = L.circleMarker([data.lat, data.lng], {
           radius: 6, color: '#10b981', fillColor: '#10b981', fillOpacity: 0.9, weight: 2
         }).addTo(dashboardMap);
-        marker.bindPopup(data.nombre);
+        marker.bindPopup(escHtml(data.nombre));
         adminWsMarkers[id] = marker;
       }
     });
@@ -1480,12 +1480,12 @@ async function loadTickets() {
     const estadoColors = { ABIERTO: 'var(--danger)', EN_PROCESO: 'var(--warning)', RESUELTO: 'var(--success)', CERRADO: 'var(--text-muted)' };
     tbody.innerHTML = tickets.map(t => `
       <tr>
-        <td style="font-size:11px;font-weight:600;">${t.TICKET_NUM || t.TICKET_ID}</td>
-        <td style="font-size:11px;">${t.TICKET_ASUNTO || ''}</td>
-        <td style="font-size:11px;">${t.TICKET_CATEGORIA || ''}</td>
+        <td style="font-size:11px;font-weight:600;">${escHtml(t.TICKET_NUM || t.TICKET_ID)}</td>
+        <td style="font-size:11px;">${escHtml(t.TICKET_ASUNTO || '')}</td>
+        <td style="font-size:11px;">${escHtml(t.TICKET_CATEGORIA || '')}</td>
         <td><span style="font-size:10px;padding:2px 8px;border-radius:10px;background:${prioridadColors[t.TICKET_PRIORIDAD] || 'var(--text-muted)'}22;color:${prioridadColors[t.TICKET_PRIORIDAD] || 'var(--text-muted)'};">${t.TICKET_PRIORIDAD || ''}</span></td>
         <td><span style="font-size:10px;padding:2px 8px;border-radius:10px;background:${estadoColors[t.TICKET_ESTADO] || 'var(--text-muted)'}22;color:${estadoColors[t.TICKET_ESTADO] || 'var(--text-muted)'};">${t.TICKET_ESTADO || ''}</span></td>
-        <td style="font-size:11px;">${t.TICKET_ASIGNADO_A || '-'}</td>
+        <td style="font-size:11px;">${escHtml(t.TICKET_ASIGNADO_A || '-')}</td>
         <td style="font-size:10px;color:var(--text-muted);">${t.TICKET_FECHA_CREACION ? new Date(t.TICKET_FECHA_CREACION).toLocaleDateString() : ''}</td>
         <td><button class="btn btn-ghost btn-sm" onclick="viewTicket(${t.TICKET_ID})" style="font-size:10px;"><i class="fas fa-eye"></i></button></td>
       </tr>

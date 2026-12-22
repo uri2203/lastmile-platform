@@ -44,12 +44,15 @@ class I18n {
 
     t(key) {
         const keys = key.split('.');
-        let val = this.translations[this.lang];
-        for (const k of keys) {
-            if (val && typeof val === 'object') val = val[k];
-            else return key;
+        for (const lang of [this.lang, 'es']) {
+            let val = this.translations[lang];
+            for (const k of keys) {
+                if (val && typeof val === 'object') val = val[k];
+                else { val = null; break; }
+            }
+            if (val) return val;
         }
-        return val || key;
+        return key;
     }
 
     onLanguageChange(fn) {
