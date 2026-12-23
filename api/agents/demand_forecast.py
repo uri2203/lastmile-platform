@@ -6,8 +6,8 @@ Predice volumen de pedidos por zona y hora usando:
 - Días especiales
 """
 from typing import Dict, List
-from datetime import datetime, timedelta
-import math
+from datetime import datetime
+
 
 class DemandForecaster:
     def __init__(self):
@@ -21,25 +21,35 @@ class DemandForecaster:
             0: 1.0, 1: 1.0, 2: 1.05, 3: 1.0, 4: 1.1, 5: 1.2, 6: 0.7
         }
         self.zones_data = {}
-    
+
     def get_demand_level(self, hour: int, day_of_week: int) -> str:
         hourly = self.hourly_patterns.get(hour, 0.5)
         weekly = self.weekly_patterns.get(day_of_week, 1.0)
         combined = hourly * weekly
-        
-        if combined > 0.8: return 'high'
-        if combined > 0.5: return 'medium'
-        if combined > 0.2: return 'low'
+
+        if combined > 0.8:
+            return 'high'
+        if combined > 0.5:
+            return 'medium'
+        if combined > 0.2:
+            return 'low'
         return 'minimal'
-    
+
+    def forecast_for_tenant(self, emp_id, zone: str = None) -> Dict:
+        """Pronostico con el historico REAL de PEDIDOS del tenant (por hora,
+        dia de la semana y zona). Los metodos de abajo son la curva de
+        referencia que se usaba antes para todo."""
+        from ai_real import demand_forecast
+        return demand_forecast(emp_id, zone)
+
     def predict_hourly_volume(self, zone: str, base_daily: int = 100) -> List[Dict]:
         now = datetime.now()
         predictions = []
-        
+
         for h in range(24):
             hourly_factor = self.hourly_patterns.get(h, 0.5)
             predicted = round(base_daily * hourly_factor / 24)
-            
+
             predictions.append({
                 'hour': h,
                 'time_label': f'{h:02d}:00',
@@ -47,17 +57,17 @@ class DemandForecaster:
                 'demand_level': self.get_demand_level(h, now.weekday()),
                 'recommended_drivers': max(1, round(predicted / 10))
             })
-        
+
         return predictions
-    
+
     def predict_weekly(self, zone: str, base_daily: int = 100) -> List[Dict]:
         days = ['Lunes', 'Martes', 'Miercoles', 'Jueves', 'Viernes', 'Sabado', 'Domingo']
         predictions = []
-        
+
         for d in range(7):
             weekly_factor = self.weekly_patterns.get(d, 1.0)
             predicted = round(base_daily * weekly_factor)
-            
+
             predictions.append({
                 'day': d,
                 'day_name': days[d],
@@ -65,12 +75,12 @@ class DemandForecaster:
                 'peak_hour': max(self.hourly_patterns, key=self.hourly_patterns.get),
                 'recommended_drivers': max(1, round(predicted / 80))
             })
-        
+
         return predictions
-    
+
     def get_recommendations(self, zone: str, current_hour: int) -> Dict:
         level = self.get_demand_level(current_hour, datetime.now().weekday())
-        
+
         recommendations = {
             'high': {
                 'action': 'Activar todos los choferes disponibles',
@@ -93,18 +103,19 @@ class DemandForecaster:
                 'surge_pricing': False
             }
         }
-        
+
         return {
             'zone': zone,
             'current_level': level,
             'recommendations': recommendations.get(level, recommendations['medium']),
             'next_peak_hour': self._find_next_peak(current_hour)
         }
-    
+
     def _find_next_peak(self, current_hour: int) -> int:
         for h in range(current_hour + 1, 24):
             if self.hourly_patterns.get(h, 0) > 0.8:
                 return h
         return 8  # Default morning peak
+
 
 demand_forecaster = DemandForecaster()

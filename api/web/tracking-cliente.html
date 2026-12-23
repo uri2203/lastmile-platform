@@ -397,6 +397,14 @@
         </div>
       </div>
 
+      <!-- Calificacion (solo con el link de tracking y pedido terminado) -->
+      <div id="rateBox" style="display:none;margin:12px 0;padding:12px;border:1px solid var(--border-primary,#333);border-radius:10px;text-align:center">
+        <div style="font-size:var(--font-sm);margin-bottom:6px">Califica tu entrega</div>
+        <div id="rateStars" style="font-size:24px;cursor:pointer;letter-spacing:4px"></div>
+        <textarea id="rateComment" maxlength="1000" placeholder="Comentario (opcional)" style="width:100%;margin-top:8px;min-height:50px"></textarea>
+        <button class="share-btn" style="margin-top:8px" onclick="enviarCalificacion()">Enviar calificacion</button>
+      </div>
+
       <!-- Share -->
       <button class="share-btn" onclick="compartir()">
         <i class="fas fa-share-nodes"></i><span data-i18n="tracking.share_status">Compartir estado del envio</span>
@@ -418,12 +426,19 @@
     let driverMarker = null;
     let wsTracking = null;
 
-    function connectTrackingWS(pedidoId) {
+    let trackingToken = null;
+
+    function connectTrackingWS(pedidoId, token) {
+      // El servidor solo une al socket a la sala del pedido si presentamos el
+      // token de tracking (el que llego por correo/SMS). Sin token (busqueda por
+      // numero de pedido) seguimos en vivo con el refresco de 10 s.
+      if (!token || typeof io === 'undefined') return;
       try {
+        if (wsTracking) { try { wsTracking.disconnect(); } catch (e) {} }
         const API_BASE = window.location.hostname === 'localhost' ? 'http://localhost:5000' : window.location.origin;
         wsTracking = io(API_BASE, { transports: ['websocket', 'polling'], reconnection: true, query: { client: '1' } });
         wsTracking.on('connect', () => {
-          wsTracking.emit('client_subscribe_order', { pedido_id: pedidoId });
+          wsTracking.emit('client_subscribe_order', { token: token, pedido_id: pedidoId });
         });
         wsTracking.on('driver_location', (data) => {
           if (driverMarker && map) {
@@ -439,7 +454,9 @@
       setInterval(async () => {
         if (!trackingData) return;
         try {
-          const res = await fetch(`/api/cliente-final/buscar?pedido=${trackingData.PED_NUMERO || pedidoId}`);
+          const res = trackingToken
+            ? await fetch(`/api/cliente-final/${encodeURIComponent(trackingToken)}`)
+            : await fetch(`/api/cliente-final/buscar?pedido=${encodeURIComponent(trackingData.PED_NUMERO || pedidoId)}`);
           const d = await res.json();
           if (d.success && d.data && d.data.UBICACION_ACTUAL && driverMarker && map) {
             const coords = d.data.UBICACION_ACTUAL.split(',');
@@ -463,9 +480,10 @@
       const token = document.getElementById('tokenInput').value.trim();
       if (!token) { Utils.toast(window.i18n.t('tracking.enter_token'), 'warning'); return; }
       try {
-        const r = await fetch(`${API}/api/cliente-final/${token}`);
+        const r = await fetch(`${API}/api/cliente-final/${encodeURIComponent(token)}`);
         const d = await r.json();
         if (d.success && d.data) {
+          trackingToken = token;
           trackingData = d.data;
           mostrarTracking(d.data);
         } else {
@@ -475,7 +493,16 @@
     }
 
     document.addEventListener('DOMContentLoaded', () => {
-      const q = new URLSearchParams(window.location.search).get('pedido');
+      const params = new URLSearchParams(window.location.search);
+      // Link de las notificaciones: /tracking?token=<token de tracking>
+      const tk = params.get('token') || params.get('t');
+      if (tk) {
+        const tInput = document.getElementById('tokenInput');
+        if (tInput) tInput.value = tk;
+        buscarPedido();
+        return;
+      }
+      const q = params.get('pedido');
       if (q) { const input = document.getElementById('pedidoInput'); if (input) { input.value = q; buscarPorPedido(); } }
     });
 
@@ -488,6 +515,7 @@
         const r = await fetch(`${API}/api/cliente-final/buscar?pedido=${encodeURIComponent(ped)}`);
         const d = await r.json();
         if (d.success && d.data) {
+          trackingToken = null;
           trackingData = d.data;
           mostrarTracking(d.data);
         } else {
@@ -502,7 +530,7 @@
       document.getElementById('mapHero').style.display = 'block';
       document.getElementById('bottomSheet').style.display = 'block';
       if (d.PED_ID) {
-        connectTrackingWS(d.PED_ID);
+        connectTrackingWS(d.PED_ID, trackingToken);
         startAutoRefresh(d.PED_ID);
       }
 
@@ -529,6 +557,37 @@
 
       setTimelineStep(d.PED_ESTADO);
       initMap(d);
+      mostrarCalificacion(d);
+    }
+
+    let rateValue = 0;
+    function pintarEstrellas() {
+      const el = document.getElementById('rateStars');
+      el.innerHTML = '';
+      for (let i = 1; i <= 5; i++) {
+        const st = document.createElement('span');
+        st.textContent = i <= rateValue ? '\u2605' : '\u2606';
+        st.onclick = () => { rateValue = i; pintarEstrellas(); };
+        el.appendChild(st);
+      }
+    }
+    function mostrarCalificacion(d) {
+      const box = document.getElementById('rateBox');
+      const terminado = ['ENTREGADO', 'NO_ENTREGADO', 'FALLIDO', 'DEVUELTO'].includes(d.PED_ESTADO);
+      box.style.display = (trackingToken && terminado) ? 'block' : 'none';
+      if (box.style.display === 'block') pintarEstrellas();
+    }
+    async function enviarCalificacion() {
+      if (!trackingToken || !rateValue) { Utils.toast('Elige de 1 a 5 estrellas', 'warning'); return; }
+      try {
+        const r = await fetch(`${API}/api/cliente/rate`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token: trackingToken, rating: rateValue, comment: document.getElementById('rateComment').value })
+        });
+        const d = await r.json();
+        Utils.toast(d.success ? (d.message || 'Gracias') : (d.error || 'No se pudo guardar'), d.success ? 'success' : 'error');
+        if (d.success) document.getElementById('rateBox').style.display = 'none';
+      } catch (e) { Utils.toast(window.i18n.t('tracking.connection_error'), 'error'); }
     }
 
     function setEstadoBadge(estado) {

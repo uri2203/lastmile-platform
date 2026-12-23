@@ -351,17 +351,50 @@ def cron_backup_download():
         return jsonify({'error': 'Backup failed'}), 500
 
 
+# Estado por conexion Socket.IO. Flask-SocketIO crea un objeto `request`
+# NUEVO para cada evento, asi que lo que se guardaba en `request.emp_id_ws`
+# durante `connect` ya no existia en `subscribe`/`gps_update`: el chequeo de
+# tenant nunca corria. Se guarda aqui, por sid, la identidad verificada.
+_ws_sessions = {}
+_WS_FLEET_ROLES = ('admin', 'operacion', 'chofer', 'superadmin')
+
+
+def _ws_identity():
+    return _ws_sessions.get(request.sid) or {}
+
+
+def _ws_tracking_order(tracking_token):
+    """Valida un token de tracking de cliente final (CLIF_TOKEN_TRACKING) y
+    devuelve (ped_id, emp_id) del pedido, o None. El pedido debe existir en el
+    mismo tenant que registro el token."""
+    if not tracking_token or not isinstance(tracking_token, str) or len(tracking_token) > 128:
+        return None
+    try:
+        rows = query('''SELECT CF.PED_ID, CF.EMP_ID FROM CLIENTE_FINAL CF
+                        JOIN PEDIDOS P ON P.PED_ID = CF.PED_ID AND P.EMP_ID = CF.EMP_ID
+                        WHERE CF.CLIF_TOKEN_TRACKING = ?''', [tracking_token])
+    except Exception:
+        return None
+    if not rows:
+        return None
+    return int(rows[0]['PED_ID']), int(rows[0]['EMP_ID'])
+
+
 @socketio.on('connect')
-def handle_connect():
+def handle_connect(auth=None):
     from auth import verify_access_token
     token = None
     # Prefer auth dict (Socket.IO 5.x+), fallback to query param for backward compat
-    auth_data = getattr(request, 'auth', None)
-    if isinstance(auth_data, dict):
-        token = auth_data.get('token', '')
+    if isinstance(auth, dict):
+        token = auth.get('token') or ''
+    if not token:
+        auth_data = getattr(request, 'auth', None)
+        if isinstance(auth_data, dict):
+            token = auth_data.get('token', '')
     if not token:
         token = request.args.get('token', '')
-    # Allow unauthenticated connections for public client tracking
+    # Conexion anonima SOLO para el tracking del cliente final: no puede
+    # entrar a ninguna sala hasta presentar un token de tracking valido.
     is_client_tracking = request.args.get('client', '') == '1'
     # Solo un token de ACCESO vigente (firma, tipo, blacklist, usuario activo y
     # version de token) identifica al socket; un refresh token no sirve.
@@ -369,36 +402,50 @@ def handle_connect():
     if not ident and not is_client_tracking:
         print(f'[WS] Client rejected (no valid token): {request.sid}')
         return False
-    if ident:
-        request.user_id = ident.get('usu_id')
-        request.emp_id_ws = ident.get('emp_id')
-        request.rol_ws = ident.get('rol')
-    print(f'[WS] Client connected: {request.sid} user={getattr(request, "user_id", "anonymous")} emp={getattr(request, "emp_id_ws", "N/A")}')
+    _ws_sessions[request.sid] = {
+        'usu_id': ident.get('usu_id') if ident else None,
+        'emp_id': ident.get('emp_id') if ident else None,
+        'rol': ident.get('rol') if ident else None,
+        'orders': set(),
+    }
+    print(f'[WS] Client connected: {request.sid} user={_ws_sessions[request.sid]["usu_id"] or "anonymous"}')
 
 
 @socketio.on('disconnect')
-def handle_disconnect():
+def handle_disconnect(*args):
+    _ws_sessions.pop(request.sid, None)
     print(f'[WS] Client disconnected: {request.sid}')
 
 
 @socketio.on('subscribe')
 def handle_subscribe(data):
-    emp_id = data.get('emp_id')
-    if not emp_id:
+    """Une al socket a la sala de su flota (emp_<id>). Solo con un JWT
+    verificado de un rol de flota y del MISMO tenant (superadmin: cualquiera).
+    Un anonimo o un token de otro tenant no entra (antes recibia nombre y GPS
+    de los choferes de cualquier empresa)."""
+    ident = _ws_identity()
+    rol = ident.get('rol')
+    if not ident.get('emp_id') or rol not in _WS_FLEET_ROLES:
+        emit('subscribe_error', {'error': 'No autorizado'})
         return
-    # Verify client can only subscribe to their own tenant
-    client_emp = getattr(request, 'emp_id_ws', None)
-    if client_emp and int(client_emp) != int(emp_id):
+    try:
+        emp_id = int((data or {}).get('emp_id') or ident['emp_id'])
+    except (TypeError, ValueError):
+        emit('subscribe_error', {'error': 'emp_id invalido'})
+        return
+    if rol != 'superadmin' and emp_id != int(ident['emp_id']):
         print(f'[WS] Unauthorized subscribe: {request.sid} tried emp_{emp_id}')
+        emit('subscribe_error', {'error': 'No autorizado'})
         return
     room = f'emp_{emp_id}'
     join_room(room)
+    emit('subscribed', {'room': room})
     print(f'[WS] Client {request.sid} subscribed to room {room}')
 
 
 @socketio.on('unsubscribe')
 def handle_unsubscribe(data):
-    emp_id = data.get('emp_id')
+    emp_id = (data or {}).get('emp_id')
     if emp_id:
         room = f'emp_{emp_id}'
         leave_room(room)
@@ -406,18 +453,28 @@ def handle_unsubscribe(data):
 
 @socketio.on('gps_update')
 def handle_gps_update(data):
-    emp_id = data.get('emp_id')
+    ident = _ws_identity()
+    data = data or {}
     cho_id = data.get('choId')
-    if not emp_id or not cho_id:
+    client_rol = ident.get('rol')
+    if not ident.get('emp_id') or client_rol not in ('admin', 'chofer', 'operacion', 'superadmin') or not cho_id:
         return
-    # Verify driver belongs to client's tenant
-    client_emp = getattr(request, 'emp_id_ws', None)
-    if client_emp and int(client_emp) != int(emp_id):
-        print(f'[WS] Unauthorized GPS update: {request.sid} tried emp_{emp_id}')
+    emp_id = int(ident['emp_id'])
+    if client_rol == 'superadmin' and data.get('emp_id'):
+        emp_id = int(data.get('emp_id'))
+    elif data.get('emp_id') and int(data.get('emp_id')) != emp_id:
+        print(f'[WS] Unauthorized GPS update: {request.sid} tried emp_{data.get("emp_id")}')
         return
-    # Only drivers and admins can send GPS updates
-    client_rol = getattr(request, 'rol_ws', '')
-    if client_rol not in ('admin', 'chofer', 'operacion', 'superadmin'):
+    try:
+        cho = query('SELECT CHO_ID, CHO_NOMBRE, CHO_APELLIDO, CHO_USU_ID FROM CHOFERES WHERE CHO_ID = ? AND EMP_ID = ?',
+                    [cho_id, emp_id])
+    except Exception:
+        cho = query('SELECT CHO_ID, CHO_NOMBRE, CHO_APELLIDO FROM CHOFERES WHERE CHO_ID = ? AND EMP_ID = ?',
+                    [cho_id, emp_id])
+    if not cho:
+        return
+    # Un chofer solo reporta su propia posicion (si su usuario esta ligado).
+    if client_rol == 'chofer' and cho[0].get('CHO_USU_ID') and int(cho[0]['CHO_USU_ID']) != int(ident.get('usu_id') or 0):
         return
     try:
         execute(
@@ -430,8 +487,8 @@ def handle_gps_update(data):
         room = f'emp_{emp_id}'
         emit('driver_location', {
             'choId': cho_id,
-            'nombre': data.get('nombre', ''),
-            'apellido': data.get('apellido', ''),
+            'nombre': cho[0].get('CHO_NOMBRE') or '',
+            'apellido': cho[0].get('CHO_APELLIDO') or '',
             'lat': data.get('latitud'),
             'lng': data.get('longitud'),
             'speed': data.get('velocidad', 0),
@@ -445,16 +502,40 @@ def handle_gps_update(data):
 
 @socketio.on('client_subscribe_order')
 def handle_client_subscribe(data):
-    pedido_id = data.get('pedido_id')
-    if pedido_id:
-        room = f'order_{pedido_id}'
-        join_room(room)
-        print(f'[WS] Client subscribed to order {room}')
+    """El cliente final se une a order_<PED_ID> SOLO presentando su token de
+    tracking (el que recibio por correo/SMS). Los PED_ID son secuenciales:
+    aceptar un pedido_id suelto dejaba a cualquiera seguir cualquier pedido.
+    Un usuario de flota autenticado puede seguir pedidos de su propio tenant."""
+    data = data or {}
+    tracking = _ws_tracking_order(data.get('token') or data.get('tracking_token'))
+    ped_id = None
+    if tracking:
+        ped_id = tracking[0]
+    else:
+        ident = _ws_identity()
+        if ident.get('emp_id') and ident.get('rol') in _WS_FLEET_ROLES and data.get('pedido_id'):
+            try:
+                rows = query('SELECT PED_ID FROM PEDIDOS WHERE PED_ID = ? AND EMP_ID = ?',
+                             [int(data.get('pedido_id')), int(ident['emp_id'])])
+            except (TypeError, ValueError):
+                rows = []
+            if rows:
+                ped_id = int(rows[0]['PED_ID'])
+    if not ped_id:
+        emit('subscribe_error', {'error': 'Token de tracking invalido'})
+        return
+    room = f'order_{ped_id}'
+    join_room(room)
+    sess = _ws_sessions.get(request.sid)
+    if sess is not None:
+        sess['orders'].add(ped_id)
+    emit('subscribed', {'room': room})
+    print(f'[WS] Client subscribed to order {room}')
 
 
 @socketio.on('client_unsubscribe_order')
 def handle_client_unsubscribe(data):
-    pedido_id = data.get('pedido_id')
+    pedido_id = (data or {}).get('pedido_id')
     if pedido_id:
         room = f'order_{pedido_id}'
         leave_room(room)
@@ -809,17 +890,17 @@ def ensure_views():
             LEFT JOIN EMPRESAS e ON p.EMP_ID = e.EMP_ID"""),
         ("V_RENDIMIENTO_CHOFERES", """CREATE OR REPLACE VIEW V_RENDIMIENTO_CHOFERES AS
             SELECT c.CHO_ID, c.EMP_ID, c.CHO_NOMBRE, c.CHO_APELLIDO,
-                (SELECT COUNT(*) FROM PEDIDOS p WHERE p.CHO_ID = c.CHO_ID AND p.PED_ESTADO = 'ENTREGADO') as ENTREGAS_REALIZADAS,
-                (SELECT COUNT(*) FROM PEDIDOS p WHERE p.CHO_ID = c.CHO_ID) as TOTAL_ASIGNACIONES,
-                CASE WHEN (SELECT COUNT(*) FROM PEDIDOS p WHERE p.CHO_ID = c.CHO_ID) > 0
-                    THEN ROUND(CAST((SELECT COUNT(*) FROM PEDIDOS p WHERE p.CHO_ID = c.CHO_ID AND p.PED_ESTADO = 'ENTREGADO') AS NUMERIC) * 100.0 / (SELECT COUNT(*) FROM PEDIDOS p WHERE p.CHO_ID = c.CHO_ID), 1)
+                (SELECT COUNT(*) FROM PEDIDOS p WHERE p.CHO_ID = c.CHO_ID AND p.EMP_ID = c.EMP_ID AND p.PED_ESTADO = 'ENTREGADO') as ENTREGAS_REALIZADAS,
+                (SELECT COUNT(*) FROM PEDIDOS p WHERE p.CHO_ID = c.CHO_ID AND p.EMP_ID = c.EMP_ID) as TOTAL_ASIGNACIONES,
+                CASE WHEN (SELECT COUNT(*) FROM PEDIDOS p WHERE p.CHO_ID = c.CHO_ID AND p.EMP_ID = c.EMP_ID) > 0
+                    THEN ROUND(CAST((SELECT COUNT(*) FROM PEDIDOS p WHERE p.CHO_ID = c.CHO_ID AND p.EMP_ID = c.EMP_ID AND p.PED_ESTADO = 'ENTREGADO') AS NUMERIC) * 100.0 / (SELECT COUNT(*) FROM PEDIDOS p WHERE p.CHO_ID = c.CHO_ID AND p.EMP_ID = c.EMP_ID), 1)
                     ELSE 0 END as TASA_EXITO,
                 (SELECT AVG(CASE WHEN p.PED_FECHA_ENTREGA_REAL IS NOT NULL AND p.PED_FECHA_RECOLECTA IS NOT NULL
                     THEN EXTRACT(EPOCH FROM (p.PED_FECHA_ENTREGA_REAL::timestamp - p.PED_FECHA_RECOLECTA::timestamp)) / 3600
                     ELSE NULL END)
-                    FROM PEDIDOS p WHERE p.CHO_ID = c.CHO_ID AND p.PED_ESTADO = 'ENTREGADO') as PROMEDIO_HORAS,
+                    FROM PEDIDOS p WHERE p.CHO_ID = c.CHO_ID AND p.EMP_ID = c.EMP_ID AND p.PED_ESTADO = 'ENTREGADO') as PROMEDIO_HORAS,
                 (SELECT COALESCE(SUM(t.TRK_VELOCIDAD), 0) / CASE WHEN COUNT(t.TRK_ID) > 0 THEN COUNT(t.TRK_ID) ELSE 1 END
-                    FROM TRACKING t WHERE t.CHO_ID = c.CHO_ID) as VELOCIDAD_PROMEDIO
+                    FROM TRACKING t WHERE t.CHO_ID = c.CHO_ID AND t.EMP_ID = c.EMP_ID) as VELOCIDAD_PROMEDIO
             FROM CHOFERES c"""),
         ("V_DASHBOARD_RESUMEN", """CREATE OR REPLACE VIEW V_DASHBOARD_RESUMEN AS
             SELECT e.EMP_ID, e.EMP_NOMBRE,
@@ -902,6 +983,13 @@ def _run_deferred_postgres_migrations():
 
 _run_deferred_postgres_migrations()
 
+if not USE_POSTGRES:
+    try:
+        from database import ensure_tenant_views
+        ensure_tenant_views()
+    except Exception as _tv_err:
+        print(f'[DB] tenant views check skipped: {_tv_err}')
+
 
 def ensure_security_tables():
     """Migraciones de sesiones y login (PostgreSQL y SQLite): USU_TOKEN_VERSION,
@@ -957,9 +1045,11 @@ PUBLIC_API_PATHS = {
     '/api/legal/consent',
     '/api/legal/accept',
     '/api/legal/age-verify',
+    '/api/cliente/rate',          # publico: autenticado por token de tracking
+    '/api/ecommerce/webhook',     # publico: autenticado por firma HMAC del tenant
 }
 # Prefijos publicos: tracking del cliente final por token opaco en la URL.
-PUBLIC_API_PREFIXES = ('/api/cliente-final/', '/api/saas/planes', '/api/webhooks/')
+PUBLIC_API_PREFIXES = ('/api/cliente-final/', '/api/cliente/tracking/', '/api/saas/planes', '/api/webhooks/')
 # Endpoint(s) servicio-a-servicio: autenticados por CRON_API_KEY, no por JWT.
 CRON_API_PATHS = {'/api/billing/auto-charge', '/api/cron/backup', '/api/cron/backup/download'}
 # Prefijos de gestion GLOBAL de la plataforma: solo 'superadmin'.
@@ -1413,7 +1503,7 @@ def onboarding_register():
             "INSERT INTO LEGAL_ACCEPTANCE (EMP_ID, USR_ID, LA_IP, LA_USER_AGENT, "
             "LA_TERMINOS, LA_PRIVACIDAD, LA_PAGOS, LA_DESLINDE, LA_SLA, LA_COOKIES, LA_MAYOR_EDAD, "
             "LA_FECHA, LA_ACCEPTED_ALL) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), 'S')",
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, 'S')",
             [emp_id, usr_id, client_ip, user_agent,
              'S' if legal_data.get('terminos') else 'N',
              'S' if legal_data.get('privacidad') else 'N',
@@ -1712,7 +1802,7 @@ def admin_legal_acceptance():
             rows = query(
                 "SELECT la.*, u.USU_NOMBRE, u.USU_EMAIL, e.EMP_NOMBRE "
                 "FROM LEGAL_ACCEPTANCE la "
-                "LEFT JOIN USUARIOS u ON la.USR_ID = u.USR_ID "
+                "LEFT JOIN USUARIOS u ON la.USR_ID = u.USU_ID "
                 "LEFT JOIN EMPRESAS e ON la.EMP_ID = e.EMP_ID "
                 "WHERE la.EMP_ID=? ORDER BY la.LA_FECHA DESC", [emp_id]
             )
@@ -1720,7 +1810,7 @@ def admin_legal_acceptance():
             rows = query(
                 "SELECT la.*, u.USU_NOMBRE, u.USU_EMAIL, e.EMP_NOMBRE "
                 "FROM LEGAL_ACCEPTANCE la "
-                "LEFT JOIN USUARIOS u ON la.USR_ID = u.USR_ID "
+                "LEFT JOIN USUARIOS u ON la.USR_ID = u.USU_ID "
                 "LEFT JOIN EMPRESAS e ON la.EMP_ID = e.EMP_ID "
                 "ORDER BY la.LA_FECHA DESC LIMIT 500"
             )
@@ -1729,24 +1819,68 @@ def admin_legal_acceptance():
         return safe_error(e, 'admin_legal_acceptance')
 
 
+def ensure_legal_acceptance_table():
+    """LEGAL_ACCEPTANCE en SQLite y Postgres (idempotente), con las columnas
+    LA_DOCUMENTO/LA_VERSION para registrar cada aceptacion individual."""
+    if USE_POSTGRES:
+        from db import run_setup_sql
+        run_setup_sql([
+            """CREATE TABLE IF NOT EXISTS LEGAL_ACCEPTANCE (
+                ID SERIAL PRIMARY KEY, EMP_ID INTEGER NOT NULL REFERENCES EMPRESAS(EMP_ID), USR_ID INTEGER,
+                LA_IP TEXT, LA_USER_AGENT TEXT, LA_TERMINOS TEXT DEFAULT 'N', LA_PRIVACIDAD TEXT DEFAULT 'N',
+                LA_PAGOS TEXT DEFAULT 'N', LA_DESLINDE TEXT DEFAULT 'N', LA_SLA TEXT DEFAULT 'N',
+                LA_COOKIES TEXT DEFAULT 'N', LA_MAYOR_EDAD TEXT DEFAULT 'N', LA_FECHA TIMESTAMP DEFAULT NOW(),
+                LA_ACCEPTED_ALL TEXT DEFAULT 'N')""",
+            "ALTER TABLE LEGAL_ACCEPTANCE ADD COLUMN IF NOT EXISTS LA_DOCUMENTO TEXT",
+            "ALTER TABLE LEGAL_ACCEPTANCE ADD COLUMN IF NOT EXISTS LA_VERSION TEXT",
+            "CREATE INDEX IF NOT EXISTS IDX_LEGAL_EMP ON LEGAL_ACCEPTANCE(EMP_ID)",
+            "CREATE INDEX IF NOT EXISTS IDX_LEGAL_USR ON LEGAL_ACCEPTANCE(USR_ID)",
+        ])
+        return
+    execute("""CREATE TABLE IF NOT EXISTS LEGAL_ACCEPTANCE (
+        ID INTEGER PRIMARY KEY AUTOINCREMENT, EMP_ID INTEGER NOT NULL, USR_ID INTEGER,
+        LA_IP TEXT, LA_USER_AGENT TEXT, LA_TERMINOS TEXT DEFAULT 'N', LA_PRIVACIDAD TEXT DEFAULT 'N',
+        LA_PAGOS TEXT DEFAULT 'N', LA_DESLINDE TEXT DEFAULT 'N', LA_SLA TEXT DEFAULT 'N',
+        LA_COOKIES TEXT DEFAULT 'N', LA_MAYOR_EDAD TEXT DEFAULT 'N', LA_FECHA TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        LA_ACCEPTED_ALL TEXT DEFAULT 'N', LA_DOCUMENTO TEXT, LA_VERSION TEXT)""")
+    cols = {r['name'].upper() for r in query("PRAGMA table_info(LEGAL_ACCEPTANCE)")}
+    for col in ('LA_DOCUMENTO', 'LA_VERSION'):
+        if col not in cols:
+            execute(f"ALTER TABLE LEGAL_ACCEPTANCE ADD COLUMN {col} TEXT")
+    execute("CREATE INDEX IF NOT EXISTS IDX_LEGAL_EMP ON LEGAL_ACCEPTANCE(EMP_ID)")
+    execute("CREATE INDEX IF NOT EXISTS IDX_LEGAL_USR ON LEGAL_ACCEPTANCE(USR_ID)")
+
+
+try:
+    ensure_legal_acceptance_table()
+except Exception as _la_err:
+    print(f'[DB] LEGAL_ACCEPTANCE check skipped: {_la_err}')
+
+# document_id de /api/legal/documents -> columna de LEGAL_ACCEPTANCE
+_LEGAL_DOC_COLUMNS = {
+    'terminos-condiciones': 'LA_TERMINOS', 'terminos': 'LA_TERMINOS',
+    'aviso-privacidad': 'LA_PRIVACIDAD', 'privacidad': 'LA_PRIVACIDAD',
+    'politica-cobros': 'LA_PAGOS', 'pagos': 'LA_PAGOS',
+    'deslinde': 'LA_DESLINDE',
+    'sla': 'LA_SLA',
+    'politica-cookies': 'LA_COOKIES', 'cookies': 'LA_COOKIES',
+    'mayor-edad': 'LA_MAYOR_EDAD',
+    'politica-ia': None,
+}
+_LEGAL_ALL_COLS = ('LA_TERMINOS', 'LA_PRIVACIDAD', 'LA_PAGOS', 'LA_DESLINDE', 'LA_SLA', 'LA_COOKIES')
+
+
 @app.route('/api/legal/my-acceptance', methods=['GET'])
+@requiere_auth
 def my_legal_acceptance():
-    """Get current user's legal acceptance records."""
+    """Aceptaciones legales del usuario AUTENTICADO (antes tomaba usr_id del
+    query y, sin el, devolvia las de todo el tenant con sus IP)."""
     emp_id = get_emp_id()
-    usr_id = request.args.get('usr_id')
     if not emp_id:
         return jsonify({'success': False, 'error': 'Emp ID required'}), 400
     try:
-        if usr_id:
-            rows = query(
-                "SELECT * FROM LEGAL_ACCEPTANCE WHERE EMP_ID=? AND USR_ID=? ORDER BY LA_FECHA DESC",
-                [emp_id, usr_id]
-            )
-        else:
-            rows = query(
-                "SELECT * FROM LEGAL_ACCEPTANCE WHERE EMP_ID=? ORDER BY LA_FECHA DESC",
-                [emp_id]
-            )
+        rows = query("SELECT * FROM LEGAL_ACCEPTANCE WHERE EMP_ID=? AND USR_ID=? ORDER BY LA_FECHA DESC, ID DESC",
+                     [emp_id, g.usu_id])
         return jsonify({'success': True, 'data': rows})
     except Exception as e:
         return safe_error(e, 'get_my_legal_acceptance')
@@ -1808,17 +1942,42 @@ def legal_documents():
 @app.route('/api/legal/accept', methods=['POST'])
 @requiere_auth
 def accept_legal():
-    """Record user acceptance of legal terms."""
-    data = request.get_json() or {}
-    doc_id = data.get('document_id')
-    accepted = data.get('accepted', False)
+    """Registra la aceptacion de un documento legal en LEGAL_ACCEPTANCE (antes
+    solo escribia el log y no guardaba nada). Cada aceptacion es una fila nueva
+    (historial con IP, user agent, documento y version) que arrastra las
+    aceptaciones previas del usuario, asi /api/legal/verify sigue funcionando."""
+    data = request.get_json(silent=True) or {}
+    doc_id = str(data.get('document_id') or '').strip()
+    accepted = bool(data.get('accepted', False))
     if not doc_id:
         return jsonify({'error': 'document_id required'}), 400
+    if doc_id not in _LEGAL_DOC_COLUMNS:
+        return jsonify({'success': False, 'error': 'document_id desconocido'}), 400
+    emp_id = get_emp_id()
+    if not accepted:
+        log_audit('LEGAL_ACCEPT', f'Document: {doc_id}, Accepted: False')
+        return jsonify({'success': True, 'document_id': doc_id, 'accepted': False, 'recorded': False})
     try:
-        log_audit('LEGAL_ACCEPT', f'Document: {doc_id}, Accepted: {accepted}')
-    except Exception:
-        pass
-    return jsonify({'success': True, 'document_id': doc_id, 'accepted': accepted})
+        prev = query("SELECT * FROM LEGAL_ACCEPTANCE WHERE EMP_ID=? AND USR_ID=? ORDER BY LA_FECHA DESC, ID DESC LIMIT 1",
+                     [emp_id, g.usu_id])
+        flags = {c: (prev[0].get(c) if prev else 'N') or 'N' for c in _LEGAL_ALL_COLS + ('LA_MAYOR_EDAD',)}
+        col = _LEGAL_DOC_COLUMNS[doc_id]
+        if col:
+            flags[col] = 'S'
+        all_ok = 'S' if all(flags[c] == 'S' for c in _LEGAL_ALL_COLS) else 'N'
+        version = str(data.get('version') or '1.0')[:20]
+        client_ip = request.headers.get('X-Forwarded-For', request.remote_addr or 'unknown')
+        execute(
+            "INSERT INTO LEGAL_ACCEPTANCE (EMP_ID, USR_ID, LA_IP, LA_USER_AGENT, LA_TERMINOS, LA_PRIVACIDAD, LA_PAGOS, "
+            "LA_DESLINDE, LA_SLA, LA_COOKIES, LA_MAYOR_EDAD, LA_FECHA, LA_ACCEPTED_ALL, LA_DOCUMENTO, LA_VERSION) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, ?, ?, ?)",
+            [emp_id, g.usu_id, client_ip[:200], request.headers.get('User-Agent', 'unknown')[:500],
+             flags['LA_TERMINOS'], flags['LA_PRIVACIDAD'], flags['LA_PAGOS'], flags['LA_DESLINDE'],
+             flags['LA_SLA'], flags['LA_COOKIES'], flags['LA_MAYOR_EDAD'], all_ok, doc_id, version])
+    except Exception as e:
+        return safe_error(e, 'accept_legal')
+    log_audit('LEGAL_ACCEPT', f'Document: {doc_id}, Accepted: True', 'LEGAL_ACCEPTANCE', g.usu_id)
+    return jsonify({'success': True, 'document_id': doc_id, 'accepted': True, 'recorded': True, 'accepted_all': all_ok == 'S'})
 
 
 @app.route('/api/legal/consent', methods=['POST'])
@@ -3129,6 +3288,19 @@ def _cliente_email_scope(emp_id):
     return (rows[0].get('USU_EMAIL') or '').strip().lower() if rows else ''
 
 
+_STAFF_ROLES = ('admin', 'operacion', 'superadmin')
+
+
+def _own_cho_id(emp_id):
+    """CHO_ID del chofer autenticado (perfil ligado por CHO_USU_ID) o None."""
+    rows = query("SELECT CHO_ID FROM CHOFERES WHERE CHO_USU_ID=? AND EMP_ID=?", [getattr(g, 'usu_id', None), emp_id])
+    return rows[0]['CHO_ID'] if rows else None
+
+
+def _forbidden():
+    return jsonify({'success': False, 'error': 'No autorizado'}), 403
+
+
 @app.route('/api/pedidos', methods=['GET'])
 def get_pedidos():
     emp_id = get_emp_id()
@@ -3147,6 +3319,15 @@ def get_pedidos():
             return jsonify({'success': True, 'data': [], 'total': 0})
         sql += " AND LOWER(COALESCE(PED_CLIENTE_EMAIL,'')) = ?"
         params.append(cliente_email)
+    elif g.rol == 'chofer':
+        # Un chofer solo ve los pedidos que tiene asignados.
+        own = _own_cho_id(emp_id)
+        if not own:
+            return jsonify({'success': True, 'data': [], 'total': 0})
+        sql += ' AND CHO_ID = ?'
+        params.append(own)
+    elif g.rol not in _STAFF_ROLES:
+        return _forbidden()
     if estado:
         sql += ' AND PED_ESTADO = ?'
         params.append(estado)
@@ -3167,6 +3348,14 @@ def get_pedido(ped_id):
             return jsonify({'success': True, 'data': None})
         sql += " AND LOWER(COALESCE(PED_CLIENTE_EMAIL,'')) = ?"
         params.append(cliente_email)
+    elif g.rol == 'chofer':
+        own = _own_cho_id(emp_id)
+        if not own:
+            return jsonify({'success': True, 'data': None})
+        sql += ' AND CHO_ID = ?'
+        params.append(own)
+    elif g.rol not in _STAFF_ROLES:
+        return _forbidden()
     data = query(sql, params)
     return jsonify({'success': True, 'data': data[0] if data else None})
 
@@ -3247,27 +3436,43 @@ def create_pedido():
 @app.route('/api/pedidos/<int:ped_id>/asignar', methods=['POST'])
 @requiere_rol('admin', 'operacion', 'superadmin')
 def asignar_pedido(ped_id):
+    """Asigna chofer (y vehiculo) a un pedido. 404 si el pedido, el chofer o el
+    vehiculo no son del tenant, ANTES de cualquier efecto (antes respondia 200 e
+    insertaba historial sobre pedidos ajenos)."""
     emp_id = get_emp_id()
-    data = request.json or {}
+    data = request.get_json(silent=True) or {}
     cho_id = data.get('cho_id')
     veh_id = data.get('veh_id')
     notas = data.get('notas', '')
+    ped = query("SELECT PED_ID, PED_ESTADO FROM PEDIDOS WHERE PED_ID=? AND EMP_ID=?", [ped_id, emp_id])
+    if not ped:
+        return jsonify({'success': False, 'error': 'Pedido no encontrado'}), 404
+    ch = []
+    try:
+        if cho_id:
+            ch = query("SELECT CHO_NOMBRE, CHO_APELLIDO FROM CHOFERES WHERE CHO_ID=? AND EMP_ID=?", [int(cho_id), emp_id])
+            if not ch:
+                return jsonify({'success': False, 'error': 'Chofer no encontrado'}), 404
+        if veh_id and not query("SELECT 1 AS X FROM VEHICULOS WHERE VEH_ID=? AND EMP_ID=?", [int(veh_id), emp_id]):
+            return jsonify({'success': False, 'error': 'Vehiculo no encontrado'}), 404
+    except (TypeError, ValueError):
+        return jsonify({'success': False, 'error': 'IDs invalidos'}), 400
     try:
         updates = ["CHO_ID=?"]
         params = [cho_id]
         if veh_id:
             updates.append("VEH_ID=?")
             params.append(veh_id)
-        if cho_id:
-            ch = query("SELECT CHO_NOMBRE, CHO_APELLIDO FROM CHOFERES WHERE CHO_ID=? AND EMP_ID=?", [cho_id, emp_id])
-            if ch:
-                nombre = (ch[0].get('CHO_NOMBRE', '') or '') + ' ' + (ch[0].get('CHO_APELLIDO', '') or '')
-                updates.append("CHOFER_ASIGNADO=?")
-                params.append(nombre.strip())
+        if ch:
+            nombre = (ch[0].get('CHO_NOMBRE', '') or '') + ' ' + (ch[0].get('CHO_APELLIDO', '') or '')
+            updates.append("CHOFER_ASIGNADO=?")
+            params.append(nombre.strip())
+        if cho_id and ped[0].get('PED_ESTADO') == 'PENDIENTE':
+            updates.append("PED_ESTADO='ASIGNADO'")
         params.extend([ped_id, emp_id])
         execute(f"UPDATE PEDIDOS SET {', '.join(updates)} WHERE PED_ID=? AND EMP_ID=?", params)
         execute("INSERT INTO PEDIDO_HISTORIAL (PED_ID, HIS_ESTADO, HIS_USUARIO, HIS_OBSERVACIONES) VALUES (?, 'ASIGNADO', ?, ?)",
-                [ped_id, data.get('usuario', 'SYSTEM'), notas])
+                [ped_id, getattr(g, 'usuario', None) or 'SYSTEM', notas])
         if cho_id:
             _ensure_entrega_row(ped_id, emp_id, cho_id, veh_id)
         return jsonify({'success': True, 'message': 'Chofer asignado al pedido'})
@@ -3311,24 +3516,64 @@ def _notify_clientes_push(emp_id, ped_id, title, body):
         app.logger.warning(f'send_push_to_clientes error: {str(e)}')
 
 
+# Estados validos de un pedido y transiciones permitidas.
+PEDIDO_TRANSICIONES = {
+    'PENDIENTE': {'ASIGNADO', 'RECOLECTADO', 'EN_RUTA', 'CANCELADO'},
+    'ASIGNADO': {'PENDIENTE', 'RECOLECTADO', 'EN_RUTA', 'NO_ENTREGADO', 'CANCELADO'},
+    'RECOLECTADO': {'EN_RUTA', 'ENTREGADO', 'NO_ENTREGADO', 'FALLIDO', 'CANCELADO'},
+    'EN_RUTA': {'ENTREGADO', 'NO_ENTREGADO', 'FALLIDO', 'DEVUELTO', 'ASIGNADO', 'CANCELADO'},
+    'NO_ENTREGADO': {'PENDIENTE', 'ASIGNADO', 'EN_RUTA', 'DEVUELTO', 'CANCELADO'},
+    'FALLIDO': {'PENDIENTE', 'ASIGNADO', 'EN_RUTA', 'DEVUELTO', 'CANCELADO'},
+    'DEVUELTO': {'PENDIENTE'},
+    'ENTREGADO': set(),
+    'CANCELADO': {'PENDIENTE'},
+}
+# Lo que un chofer puede marcar desde su app sobre SUS pedidos.
+PEDIDO_TRANSICIONES_CHOFER = {'RECOLECTADO', 'EN_RUTA', 'ENTREGADO', 'NO_ENTREGADO', 'FALLIDO'}
+
+
 @app.route('/api/pedidos/<int:ped_id>/estado', methods=['PUT', 'POST'])
 @requiere_rol('admin', 'operacion', 'chofer', 'superadmin')
 def update_estado_pedido(ped_id):
     emp_id = get_emp_id()
-    data = request.json or {}
-    estado = data.get('estado')
-    usuario = data.get('usuario', 'SYSTEM')
+    data = request.get_json(silent=True) or {}
+    estado = str(data.get('estado') or '').strip().upper()
+    usuario = getattr(g, 'usuario', None) or 'SYSTEM'  # del token, nunca del body
+
+    # 404 si el pedido no es del tenant, ANTES de cualquier efecto (antes
+    # respondia 200, insertaba historial y mandaba correo con datos ajenos).
+    actual = query("SELECT PED_ESTADO, CHO_ID FROM PEDIDOS WHERE PED_ID=? AND EMP_ID=?", [ped_id, emp_id])
+    if not actual:
+        return jsonify({'success': False, 'error': 'Pedido no encontrado'}), 404
+    if estado not in PEDIDO_TRANSICIONES:
+        return jsonify({'success': False, 'error': f'Estado invalido: {estado or "(vacio)"}',
+                        'estados_validos': sorted(PEDIDO_TRANSICIONES)}), 400
+    estado_actual = (actual[0].get('PED_ESTADO') or 'PENDIENTE').upper()
 
     if g.rol == 'chofer':
         # Un chofer solo puede cambiar el estado de pedidos que tiene asignados.
         own = query("SELECT CHO_ID FROM CHOFERES WHERE CHO_USU_ID=? AND EMP_ID=?", [g.usu_id, emp_id])
         own_cho_id = own[0]['CHO_ID'] if own else None
-        pedido_check = query("SELECT CHO_ID FROM PEDIDOS WHERE PED_ID=? AND EMP_ID=?", [ped_id, emp_id])
-        if not pedido_check or not own_cho_id or pedido_check[0].get('CHO_ID') != own_cho_id:
+        if not own_cho_id or actual[0].get('CHO_ID') != own_cho_id:
             return jsonify({'success': False, 'error': 'No autorizado: este pedido no esta asignado a tu perfil de chofer'}), 403
+        if estado not in PEDIDO_TRANSICIONES_CHOFER:
+            return jsonify({'success': False, 'error': f'Un chofer no puede marcar un pedido como {estado}'}), 403
+
+    if estado == estado_actual:
+        return jsonify({'success': True, 'message': f'El pedido ya estaba en {estado}'})
+    if estado not in PEDIDO_TRANSICIONES.get(estado_actual, set()):
+        return jsonify({'success': False, 'error': f'Transicion no permitida: {estado_actual} -> {estado}',
+                        'permitidas': sorted(PEDIDO_TRANSICIONES.get(estado_actual, set()))}), 409
 
     execute('UPDATE PEDIDOS SET PED_ESTADO = ? WHERE PED_ID = ? AND EMP_ID = ?', [estado, ped_id, emp_id])
-    execute('INSERT INTO PEDIDO_HISTORIAL (PED_ID, HIS_ESTADO, HIS_USUARIO) VALUES (?, ?, ?)', [ped_id, estado, usuario])
+    if estado == 'ENTREGADO':
+        try:
+            execute("UPDATE PEDIDOS SET PED_FECHA_ENTREGA_REAL = ? WHERE PED_ID = ? AND EMP_ID = ? AND PED_FECHA_ENTREGA_REAL IS NULL",
+                    [datetime.now().strftime('%Y-%m-%dT%H:%M:%S'), ped_id, emp_id])
+        except Exception:
+            pass
+    execute('INSERT INTO PEDIDO_HISTORIAL (PED_ID, HIS_ESTADO, HIS_USUARIO, HIS_OBSERVACIONES) VALUES (?, ?, ?, ?)',
+            [ped_id, estado, usuario, str(data.get('razon') or data.get('notas') or '')[:500] or None])
 
     # Send notification based on status change
     try:
@@ -3369,7 +3614,7 @@ def update_estado_pedido(ped_id):
             if notification_service:
                 notification_service.send('pedido_cancelado', ped_id, emp_id,
                                           cli_id=cli_id,
-                                          extra={'razon': request.json.get('razon', 'Sin especificar')})
+                                          extra={'razon': data.get('razon', 'Sin especificar')})
             _notify_clientes_push(emp_id, ped_id, 'Pedido cancelado', f'{numero} fue cancelado')
     except Exception as e:
         app.logger.warning(f'Notification error: {str(e)}')
@@ -3412,13 +3657,23 @@ def update_pedido(ped_id):
 @app.route('/api/pedidos/estadisticas', methods=['GET'])
 def get_pedidos_estadisticas():
     emp_id = get_emp_id()
+    where, params = 'EMP_ID = ?', [emp_id]
+    cliente_email = _cliente_email_scope(emp_id)
+    if cliente_email is not None:
+        where += " AND LOWER(COALESCE(PED_CLIENTE_EMAIL,'')) = ?"
+        params.append(cliente_email or '__sin_email__')
+    elif g.rol == 'chofer':
+        where += ' AND CHO_ID = ?'
+        params.append(_own_cho_id(emp_id) or -1)
+    elif g.rol not in _STAFF_ROLES:
+        return _forbidden()
     data = query(
         "SELECT COUNT(*) as total, SUM(CASE WHEN PED_ESTADO = 'PENDIENTE' THEN 1 ELSE 0 END) as pendientes, "
         "SUM(CASE WHEN PED_ESTADO = 'EN_RUTA' THEN 1 ELSE 0 END) as en_ruta, "
         "SUM(CASE WHEN PED_ESTADO = 'ENTREGADO' THEN 1 ELSE 0 END) as entregados, "
         "SUM(CASE WHEN PED_ESTADO = 'CANCELADO' THEN 1 ELSE 0 END) as cancelados, "
         "COALESCE(SUM(PED_COSTO_TOTAL), 0) as ingresos_totales "
-        "FROM PEDIDOS WHERE EMP_ID = ?", [emp_id])
+        "FROM PEDIDOS WHERE " + where, params)
     row = data[0] if data else {}
     stats = {str(k).lower(): v for k, v in row.items()}
     return jsonify({'success': True, 'data': stats})
@@ -3677,8 +3932,14 @@ def get_tarifas():
 # ========================================
 @app.route('/api/choferes', methods=['GET'])
 def get_choferes():
+    """Staff: toda la flota. Chofer: solo su propio perfil. Cliente: no
+    (antes leia RFC, licencia y telefono de todos los choferes)."""
     emp_id = get_emp_id()
-    return jsonify({'success': True, 'data': query('SELECT * FROM CHOFERES WHERE EMP_ID = ? ORDER BY CHO_NOMBRE', [emp_id])})
+    if g.rol in _STAFF_ROLES:
+        return jsonify({'success': True, 'data': query('SELECT * FROM CHOFERES WHERE EMP_ID = ? ORDER BY CHO_NOMBRE', [emp_id])})
+    if g.rol == 'chofer':
+        return jsonify({'success': True, 'data': query('SELECT * FROM CHOFERES WHERE EMP_ID = ? AND CHO_USU_ID = ?', [emp_id, g.usu_id])})
+    return _forbidden()
 
 
 @app.route('/api/choferes/rendimiento', methods=['GET'])
@@ -3841,16 +4102,34 @@ def reportar_percance(cho_id):
 # ========================================
 # MODULO: VEHICULOS
 # ========================================
+_VEH_DEL_CHOFER = ('(SELECT VEH_ID FROM PEDIDOS WHERE EMP_ID = ? AND CHO_ID = ? AND VEH_ID IS NOT NULL '
+                   'UNION SELECT VEH_ID FROM ENTREGAS WHERE EMP_ID = ? AND CHO_ID = ? AND VEH_ID IS NOT NULL)')
+
+
+def get_vehiculos_scoped(source):
+    emp_id = get_emp_id()
+    order = ' ORDER BY VEH_UNIDAD' if source == 'VEHICULOS' else ''
+    if g.rol in _STAFF_ROLES:
+        return jsonify({'success': True, 'data': query(f'SELECT * FROM {source} WHERE EMP_ID = ?{order}', [emp_id])})
+    if g.rol == 'chofer':
+        own = _own_cho_id(emp_id)
+        if not own:
+            return jsonify({'success': True, 'data': []})
+        return jsonify({'success': True, 'data': query(
+            f'SELECT * FROM {source} WHERE EMP_ID = ? AND VEH_ID IN {_VEH_DEL_CHOFER}{order}',
+            [emp_id, emp_id, own, emp_id, own])})
+    return _forbidden()
+
+
 @app.route('/api/vehiculos', methods=['GET'])
 def get_vehiculos():
-    emp_id = get_emp_id()
-    return jsonify({'success': True, 'data': query('SELECT * FROM VEHICULOS WHERE EMP_ID = ? ORDER BY VEH_UNIDAD', [emp_id])})
+    """Staff: toda la flota. Chofer: los vehiculos de sus pedidos/entregas."""
+    return get_vehiculos_scoped('VEHICULOS')
 
 
 @app.route('/api/vehiculos/flota', methods=['GET'])
 def get_flota():
-    emp_id = get_emp_id()
-    return jsonify({'success': True, 'data': query('SELECT * FROM V_ESTADO_FLOTA WHERE EMP_ID = ?', [emp_id])})
+    return get_vehiculos_scoped('V_ESTADO_FLOTA')
 
 
 @app.route('/api/vehiculos/<int:veh_id>', methods=['DELETE'])
@@ -3915,11 +4194,22 @@ def update_vehiculo(veh_id):
 # ========================================
 @app.route('/api/clientes', methods=['GET'])
 def get_clientes():
+    """Staff: todos los clientes. Cliente: solo su propia ficha (por correo).
+    Chofer: no."""
     emp_id = get_emp_id()
-    return jsonify({'success': True, 'data': query('SELECT * FROM CLIENTES_LM WHERE EMP_ID = ? ORDER BY CLI_RAZON_SOCIAL', [emp_id])})
+    if g.rol in _STAFF_ROLES:
+        return jsonify({'success': True, 'data': query('SELECT * FROM CLIENTES_LM WHERE EMP_ID = ? ORDER BY CLI_RAZON_SOCIAL', [emp_id])})
+    if g.rol == 'cliente':
+        email = _cliente_email_scope(emp_id)
+        if not email:
+            return jsonify({'success': True, 'data': []})
+        return jsonify({'success': True, 'data': query(
+            "SELECT * FROM CLIENTES_LM WHERE EMP_ID = ? AND LOWER(COALESCE(CLI_EMAIL,'')) = ?", [emp_id, email])})
+    return _forbidden()
 
 
 @app.route('/api/clientes/top', methods=['GET'])
+@requiere_rol(*_STAFF_ROLES)
 def get_top_clientes():
     emp_id = get_emp_id()
     return jsonify({'success': True, 'data': query('SELECT * FROM V_TOP_CLIENTES WHERE EMP_ID = ? ORDER BY TOTAL_GASTADO DESC LIMIT 10', [emp_id])})
@@ -4019,6 +4309,7 @@ def update_cliente(cli_id):
 # MODULO: RUTAS / ENTREGAS
 # ========================================
 @app.route('/api/rutas', methods=['GET'])
+@requiere_rol(*_STAFF_ROLES)
 def get_rutas():
     emp_id = get_emp_id()
     return jsonify({'success': True, 'data': query('SELECT * FROM V_COSTOS_RUTA WHERE EMP_ID = ? ORDER BY PED_FECHA_PEDIDO DESC', [emp_id])})
@@ -4026,12 +4317,26 @@ def get_rutas():
 
 @app.route('/api/entregas', methods=['GET'])
 def get_entregas():
+    """Staff: todas. Chofer: las suyas. Cliente: las de sus pedidos."""
     emp_id = get_emp_id()
-    limit = min(int(request.args.get('limit', 50)), 200)
-    offset = max(int(request.args.get('offset', 0)), 0)
-    total = query('SELECT COUNT(*) as cnt FROM ENTREGAS WHERE EMP_ID = ?', [emp_id])
-    total_count = total[0].get('cnt', 0) if total else 0
-    data = query('SELECT * FROM ENTREGAS WHERE EMP_ID = ? ORDER BY ENT_FECHA_LLEGADA DESC LIMIT ? OFFSET ?', [emp_id, limit, offset])
+    try:
+        limit = min(int(request.args.get('limit', 50)), 200)
+        offset = max(int(request.args.get('offset', 0)), 0)
+    except (TypeError, ValueError):
+        return jsonify({'success': False, 'error': 'limit/offset invalidos'}), 400
+    where, params = 'EMP_ID = ?', [emp_id]
+    if g.rol == 'chofer':
+        where += ' AND CHO_ID = ?'
+        params.append(_own_cho_id(emp_id) or -1)
+    elif g.rol == 'cliente':
+        where += (" AND PED_ID IN (SELECT PED_ID FROM PEDIDOS WHERE EMP_ID = ? "
+                  "AND LOWER(COALESCE(PED_CLIENTE_EMAIL,'')) = ?)")
+        params += [emp_id, _cliente_email_scope(emp_id) or '__sin_email__']
+    elif g.rol not in _STAFF_ROLES:
+        return _forbidden()
+    total = query(f'SELECT COUNT(*) AS CNT FROM ENTREGAS WHERE {where}', params)
+    total_count = (total[0].get('CNT') or total[0].get('cnt') or 0) if total else 0
+    data = query(f'SELECT * FROM ENTREGAS WHERE {where} ORDER BY ENT_FECHA_LLEGADA DESC LIMIT ? OFFSET ?', params + [limit, offset])
     resp = jsonify({'success': True, 'data': data, 'total': total_count})
     resp.headers['X-Total-Count'] = str(total_count)
     resp.headers['Link'] = f'</api/entregas?limit={limit}&offset={offset}>; rel="self"'
@@ -4156,11 +4461,18 @@ def get_kpis_diario():
 # ========================================
 @app.route('/api/incidencias', methods=['GET'])
 def get_incidencias():
+    """Staff: todas. Chofer: las suyas."""
     emp_id = get_emp_id()
-    return jsonify({'success': True, 'data': query('SELECT * FROM INCIDENCIAS WHERE EMP_ID = ? ORDER BY INC_FECHA DESC', [emp_id])})
+    if g.rol in _STAFF_ROLES:
+        return jsonify({'success': True, 'data': query('SELECT * FROM INCIDENCIAS WHERE EMP_ID = ? ORDER BY INC_FECHA DESC', [emp_id])})
+    if g.rol == 'chofer':
+        return jsonify({'success': True, 'data': query('SELECT * FROM INCIDENCIAS WHERE EMP_ID = ? AND CHO_ID = ? ORDER BY INC_FECHA DESC',
+                                                       [emp_id, _own_cho_id(emp_id) or -1])})
+    return _forbidden()
 
 
 @app.route('/api/incidencias/resumen', methods=['GET'])
+@requiere_rol(*_STAFF_ROLES)
 def get_incidencias_resumen():
     emp_id = get_emp_id()
     return jsonify({'success': True, 'data': query('SELECT * FROM V_INCIDENCIAS_RESUMEN WHERE EMP_ID = ?', [emp_id])})
@@ -4864,6 +5176,44 @@ def _sanitize_whitelabel(data):
     }
 
 
+_TENANT_CONFIG_COLS = """
+    EMP_ID INTEGER NOT NULL UNIQUE,
+    TC_NOMBRE TEXT DEFAULT '',
+    TC_LOGO_URL TEXT DEFAULT '',
+    TC_COLOR_PRIMARY TEXT DEFAULT '#4F46E5',
+    TC_COLOR_SECONDARY TEXT DEFAULT '#7C3AED',
+    TC_COLOR_BG TEXT DEFAULT '#F9FAFB',
+    TC_DOMINIO TEXT DEFAULT '',
+    TC_FOOTER_TEXT TEXT DEFAULT '',
+    TC_CUSTOM_CSS TEXT DEFAULT '',
+    TC_CUSTOM_JS TEXT DEFAULT '',
+    TC_FEATURES TEXT DEFAULT '{}',"""
+
+
+def ensure_tenant_config_table():
+    """TENANT_CONFIG (whitelabel + politicas del tenant en TC_FEATURES) en SQLite
+    y Postgres, idempotente. Antes solo se creaba al guardar el whitelabel, asi que
+    en una base nueva el chat de soporte (ai_real.tenant_policies) la leia sin que
+    existiera."""
+    if USE_POSTGRES:
+        from db import run_setup_sql
+        run_setup_sql([
+            "CREATE TABLE IF NOT EXISTS TENANT_CONFIG (TC_ID SERIAL PRIMARY KEY," + _TENANT_CONFIG_COLS + """
+                TC_FECHA_REGISTRO TIMESTAMP DEFAULT NOW(),
+                TC_FECHA_ACTUALIZACION TIMESTAMP DEFAULT NOW())""",
+        ])
+        return
+    execute("CREATE TABLE IF NOT EXISTS TENANT_CONFIG (TC_ID INTEGER PRIMARY KEY AUTOINCREMENT," + _TENANT_CONFIG_COLS + """
+        TC_FECHA_REGISTRO TEXT DEFAULT (datetime('now')),
+        TC_FECHA_ACTUALIZACION TEXT DEFAULT (datetime('now')))""")
+
+
+try:
+    ensure_tenant_config_table()
+except Exception as _tc_err:
+    print(f'[DB] TENANT_CONFIG check skipped: {_tc_err}')
+
+
 @app.route('/api/whitelabel/config', methods=['POST'])
 @requiere_rol('admin', 'superadmin')
 def update_whitelabel():
@@ -4872,40 +5222,7 @@ def update_whitelabel():
         if not emp_id:
             return jsonify({'success': False, 'error': 'No autenticado'}), 401
         data = _sanitize_whitelabel(request.json or {})
-        if USE_POSTGRES:
-            execute('''CREATE TABLE IF NOT EXISTS TENANT_CONFIG (
-                TC_ID SERIAL PRIMARY KEY,
-                EMP_ID INTEGER NOT NULL UNIQUE,
-                TC_NOMBRE TEXT DEFAULT '',
-                TC_LOGO_URL TEXT DEFAULT '',
-                TC_COLOR_PRIMARY TEXT DEFAULT '#4F46E5',
-                TC_COLOR_SECONDARY TEXT DEFAULT '#7C3AED',
-                TC_COLOR_BG TEXT DEFAULT '#F9FAFB',
-                TC_DOMINIO TEXT DEFAULT '',
-                TC_FOOTER_TEXT TEXT DEFAULT '',
-                TC_CUSTOM_CSS TEXT DEFAULT '',
-                TC_CUSTOM_JS TEXT DEFAULT '',
-                TC_FEATURES TEXT DEFAULT '{}',
-                TC_FECHA_REGISTRO TIMESTAMP DEFAULT NOW(),
-                TC_FECHA_ACTUALIZACION TIMESTAMP DEFAULT NOW()
-            )''')
-        else:
-            execute('''CREATE TABLE IF NOT EXISTS TENANT_CONFIG (
-                TC_ID INTEGER PRIMARY KEY AUTOINCREMENT,
-                EMP_ID INTEGER NOT NULL UNIQUE,
-                TC_NOMBRE TEXT DEFAULT '',
-                TC_LOGO_URL TEXT DEFAULT '',
-                TC_COLOR_PRIMARY TEXT DEFAULT '#4F46E5',
-                TC_COLOR_SECONDARY TEXT DEFAULT '#7C3AED',
-                TC_COLOR_BG TEXT DEFAULT '#F9FAFB',
-                TC_DOMINIO TEXT DEFAULT '',
-                TC_FOOTER_TEXT TEXT DEFAULT '',
-                TC_CUSTOM_CSS TEXT DEFAULT '',
-                TC_CUSTOM_JS TEXT DEFAULT '',
-                TC_FEATURES TEXT DEFAULT '{}',
-                TC_FECHA_REGISTRO TEXT DEFAULT (datetime('now')),
-                TC_FECHA_ACTUALIZACION TEXT DEFAULT (datetime('now'))
-            )''')
+        ensure_tenant_config_table()
         existing = query('SELECT TC_ID FROM TENANT_CONFIG WHERE EMP_ID = ?', [emp_id])
         fecha_actualizacion_sql = 'NOW()' if USE_POSTGRES else "datetime('now')"
         if existing:
@@ -5678,10 +5995,11 @@ def _cliente_final_tracking_data(cliente_final_row):
 
 @app.route('/api/cliente-final/<token>', methods=['GET'])
 def get_cliente_tracking(token):
-    cf = query('SELECT * FROM CLIENTE_FINAL WHERE CLIF_TOKEN_TRACKING = ?', [token])
-    if not cf:
+    from tracking_tokens import order_for_token
+    found = order_for_token(token)
+    if not found:
         return jsonify({'success': False, 'error': 'Token no encontrado'}), 404
-    data = _cliente_final_tracking_data(cf[0])
+    data = _cliente_final_tracking_data(found[2])
     if not data:
         return jsonify({'success': False, 'error': 'Pedido no encontrado'}), 404
     return jsonify({'success': True, 'data': data})
@@ -5708,31 +6026,52 @@ def get_cliente_tracking_por_pedido():
 
 @app.route('/api/cliente-final/<token>/timeline', methods=['GET'])
 def get_cliente_timeline(token):
-    pedido = query('SELECT PED_ID FROM CLIENTE_FINAL WHERE CLIF_TOKEN_TRACKING = ?', [token])
-    if not pedido:
+    """Linea de tiempo publica del pedido del token: por PED_ID **y** EMP_ID
+    del registro (antes leia el pedido solo por PED_ID)."""
+    from tracking_tokens import order_for_token
+    found = order_for_token(token)
+    if not found:
         return jsonify({'success': False, 'error': 'Token invalido'}), 404
-    ped_id = pedido[0]['PED_ID']
+    ped_id, emp_id, _ = found
 
     timeline = []
-    p = query('SELECT * FROM PEDIDOS WHERE PED_ID = ?', [ped_id])
+    p = query('SELECT PED_FECHA_PEDIDO FROM PEDIDOS WHERE PED_ID = ? AND EMP_ID = ?', [ped_id, emp_id])
     if p:
         timeline.append({'estado': 'Creado', 'fecha': str(p[0].get('PED_FECHA_PEDIDO', '')), 'icono': 'package'})
-    hist = query('SELECT * FROM PEDIDO_HISTORIAL WHERE PED_ID = ? ORDER BY HIS_FECHA DESC', [ped_id])
+    hist = query('SELECT H.HIS_ESTADO, H.HIS_FECHA FROM PEDIDO_HISTORIAL H JOIN PEDIDOS P ON P.PED_ID = H.PED_ID '
+                 'WHERE H.PED_ID = ? AND P.EMP_ID = ? ORDER BY H.HIS_FECHA DESC', [ped_id, emp_id])
     for h in hist:
-        timeline.append({'estado': h.get('HIS_ESTADO', ''), 'fecha': str(h.get('HIS_FECHA', '')), 'usuario': h.get('HIS_USUARIO', '')})
+        # Sin HIS_USUARIO: es el usuario interno del staff, no un dato para el publico.
+        timeline.append({'estado': h.get('HIS_ESTADO', ''), 'fecha': str(h.get('HIS_FECHA', ''))})
 
     return jsonify({'success': True, 'data': timeline})
 
 
 @app.route('/api/cliente-final', methods=['POST'])
+@requiere_rol('admin', 'operacion', 'superadmin')
 def create_cliente_final():
-    emp_id = get_emp_id()
+    """Genera el link de tracking de un pedido DEL TENANT (antes cualquier rol,
+    con cualquier pedId, incluso de otra empresa)."""
+    from tracking_tokens import ensure_tracking_token
     import secrets
-    c = request.json
-    token = secrets.token_hex(32)
-    execute("INSERT INTO CLIENTE_FINAL (EMP_ID, PED_ID, CLIF_NOMBRE, CLIF_TELEFONO, CLIF_EMAIL, CLIF_TOKEN_TRACKING) VALUES (?, ?, ?, ?, ?, ?)",
-            [emp_id, c.get('pedId'), c.get('nombre'), c.get('telefono'), c.get('email'), token])
-    return jsonify({'success': True, 'token': token, 'message': 'Tracking link generado'})
+    emp_id = get_emp_id()
+    c = request.get_json(silent=True) or {}
+    try:
+        ped_id = int(c.get('pedId'))
+    except (TypeError, ValueError):
+        return jsonify({'success': False, 'error': 'pedId requerido'}), 400
+    if not query('SELECT 1 AS X FROM PEDIDOS WHERE PED_ID = ? AND EMP_ID = ?', [ped_id, emp_id]):
+        return jsonify({'success': False, 'error': 'Pedido no encontrado'}), 404
+    if c.get('nombre') or c.get('telefono') or c.get('email'):
+        token = secrets.token_hex(32)
+        execute("INSERT INTO CLIENTE_FINAL (EMP_ID, PED_ID, CLIF_NOMBRE, CLIF_TELEFONO, CLIF_EMAIL, CLIF_TOKEN_TRACKING) VALUES (?, ?, ?, ?, ?, ?)",
+                [emp_id, ped_id, c.get('nombre'), c.get('telefono'), c.get('email'), token])
+    else:
+        token = ensure_tracking_token(emp_id, ped_id)
+    log_audit('tracking_link_created', f'ped_id={ped_id}', 'CLIENTE_FINAL', ped_id)
+    base_url = os.environ.get('BASE_URL', request.host_url.rstrip('/'))
+    return jsonify({'success': True, 'token': token, 'tracking_url': f'{base_url}/tracking?token={token}',
+                    'message': 'Tracking link generado'})
 
 
 # ========================================
@@ -5778,23 +6117,110 @@ except Exception as _ai_err:
     print(f'[WARN] AI endpoints disabled: {_ai_err}')
 
 
+# Envios MANUALES de notificaciones (no los automaticos de cambio de estado):
+# destinatarios acotados a contactos del tenant, auditoria y cupo diario.
+_NOTIF_MANUAL_ACTIONS = ('notif_send', 'notif_custom', 'notif_test', 'whatsapp_send')
+
+
+def _notif_daily_limit():
+    try:
+        return max(1, int(os.environ.get('NOTIF_DAILY_LIMIT_PER_TENANT', '500')))
+    except ValueError:
+        return 500
+
+
+def _notif_sent_today(emp_id):
+    hoy = datetime.utcnow().strftime('%Y-%m-%d')
+    rows = query("SELECT COUNT(*) AS N FROM AUDIT_LOG WHERE EMP_ID = ? AND AUD_FECHA >= ? AND AUD_ACCION IN ("
+                 + ','.join('?' * len(_NOTIF_MANUAL_ACTIONS)) + ")", [emp_id, hoy] + list(_NOTIF_MANUAL_ACTIONS))
+    return int(rows[0].get('N') or 0) if rows else 0
+
+
+def _notif_quota_error(emp_id):
+    limit = _notif_daily_limit()
+    if _notif_sent_today(emp_id) >= limit:
+        return jsonify({'success': False, 'error': f'Cupo diario de envios manuales alcanzado ({limit}). Intenta manana.'}), 429
+    return None
+
+
+def _phone_key(p):
+    d = re.sub(r'\D', '', str(p or ''))
+    return d[-10:] if len(d) >= 10 else None
+
+
+def _tenant_contact_ok(emp_id, email=None, phone=None):
+    """True si el correo/telefono pertenece a un contacto del tenant: usuarios,
+    choferes, clientes, destinatarios de tracking o clientes de sus pedidos."""
+    if email:
+        e = str(email).strip().lower()
+        sources = [
+            ("SELECT 1 AS X FROM USUARIOS WHERE USU_EMP_ID = ? AND LOWER(USU_EMAIL) = ? LIMIT 1"),
+            ("SELECT 1 AS X FROM CHOFERES WHERE EMP_ID = ? AND LOWER(CHO_EMAIL) = ? LIMIT 1"),
+            ("SELECT 1 AS X FROM CLIENTES_LM WHERE EMP_ID = ? AND LOWER(CLI_EMAIL) = ? LIMIT 1"),
+            ("SELECT 1 AS X FROM CLIENTE_FINAL WHERE EMP_ID = ? AND LOWER(CLIF_EMAIL) = ? LIMIT 1"),
+            ("SELECT 1 AS X FROM PEDIDOS WHERE EMP_ID = ? AND LOWER(PED_CLIENTE_EMAIL) = ? LIMIT 1"),
+        ]
+        if not any(query(sql, [emp_id, e]) for sql in sources):
+            return False
+    if phone:
+        k = _phone_key(phone)
+        if not k:
+            return False
+        found = False
+        for sql in ("SELECT USU_TELEFONO AS T FROM USUARIOS WHERE USU_EMP_ID = ?",
+                    "SELECT CHO_TELEFONO AS T FROM CHOFERES WHERE EMP_ID = ?",
+                    "SELECT CLI_TELEFONO AS T FROM CLIENTES_LM WHERE EMP_ID = ?",
+                    "SELECT CLIF_TELEFONO AS T FROM CLIENTE_FINAL WHERE EMP_ID = ?",
+                    "SELECT DISTINCT PED_CLIENTE_TELEFONO AS T FROM PEDIDOS WHERE EMP_ID = ?"):
+            if any(_phone_key(r.get('T')) == k for r in query(sql, [emp_id])):
+                found = True
+                break
+        if not found:
+            return False
+    return True
+
+
+def _mask_contact(v):
+    v = str(v or '')
+    if '@' in v:
+        user, _, dom = v.partition('@')
+        return (user[:2] + '***@' + dom) if user else v
+    return ('***' + v[-4:]) if len(v) > 4 else '***'
+
+
 @app.route('/api/notifications/send', methods=['POST'])
 @requiere_rol('admin', 'superadmin')
 def send_notification():
     if not notification_service:
         return jsonify({'success': False, 'error': 'Notification service not configured'}), 503
-    data = request.get_json() or {}
+    data = request.get_json(silent=True) or {}
     template = data.get('template')
     pedido_id = data.get('pedido_id')
     emp_id = get_emp_id()
     chofer_id = data.get('chofer_id')
     cli_id = data.get('cli_id')
-    extra = data.get('extra', {})
+    extra = data.get('extra') or {}
+    if not isinstance(extra, dict):
+        extra = {}
 
     if not template:
         return jsonify({'success': False, 'error': 'Template requerido'}), 400
+    # Los tres IDs deben ser del tenant del token (antes se buscaban sin EMP_ID).
+    try:
+        if pedido_id is not None and not query("SELECT 1 AS X FROM PEDIDOS WHERE PED_ID=? AND EMP_ID=?", [int(pedido_id), emp_id]):
+            return jsonify({'success': False, 'error': 'Pedido no encontrado'}), 404
+        if cli_id is not None and not query("SELECT 1 AS X FROM CLIENTES_LM WHERE CLI_ID=? AND EMP_ID=?", [int(cli_id), emp_id]):
+            return jsonify({'success': False, 'error': 'Cliente no encontrado'}), 404
+        if chofer_id is not None and not query("SELECT 1 AS X FROM CHOFERES WHERE CHO_ID=? AND EMP_ID=?", [int(chofer_id), emp_id]):
+            return jsonify({'success': False, 'error': 'Chofer no encontrado'}), 404
+    except (TypeError, ValueError):
+        return jsonify({'success': False, 'error': 'IDs invalidos'}), 400
+    quota = _notif_quota_error(emp_id)
+    if quota:
+        return quota
 
     result = notification_service.send(template, pedido_id, emp_id, chofer_id, cli_id, extra)
+    log_audit('notif_send', f'template={template} pedido={pedido_id} cli={cli_id} chofer={chofer_id}', 'NOTIFICACIONES', pedido_id)
     return jsonify({'success': True, 'data': result})
 
 
@@ -5803,14 +6229,24 @@ def send_notification():
 def send_custom_notification():
     if not notification_service:
         return jsonify({'success': False, 'error': 'Notification service not configured'}), 503
-    data = request.get_json() or {}
+    emp_id = get_emp_id()
+    data = request.get_json(silent=True) or {}
+    to_email, to_phone = data.get('to_email'), data.get('to_phone')
+    if not to_email and not to_phone:
+        return jsonify({'success': False, 'error': 'to_email o to_phone requerido'}), 400
+    if not _tenant_contact_ok(emp_id, to_email, to_phone):
+        return jsonify({'success': False, 'error': 'El destinatario no es un contacto de tu empresa'}), 403
+    quota = _notif_quota_error(emp_id)
+    if quota:
+        return quota
     result = notification_service.send_custom(
-        to_email=data.get('to_email'),
-        to_phone=data.get('to_phone'),
+        to_email=to_email,
+        to_phone=to_phone,
         subject=data.get('subject'),
         html=data.get('html'),
         sms_text=data.get('sms_text')
     )
+    log_audit('notif_custom', f'email={_mask_contact(to_email)} phone={_mask_contact(to_phone)}', 'NOTIFICACIONES')
     return jsonify({'success': True, 'data': result})
 
 
@@ -5819,17 +6255,30 @@ def send_custom_notification():
 def test_notification():
     if not notification_service:
         return jsonify({'success': False, 'error': 'Notification service not configured'}), 503
-    data = request.get_json() or {}
+    emp_id = get_emp_id()
+    data = request.get_json(silent=True) or {}
     test_type = data.get('type', 'email')
     to = data.get('to')
+    if test_type not in ('email', 'sms'):
+        return jsonify({'success': False, 'error': 'Tipo invalido'}), 400
+    if not to:
+        me = query("SELECT USU_EMAIL, USU_TELEFONO FROM USUARIOS WHERE USU_ID=? AND USU_EMP_ID=?", [g.usu_id, emp_id])
+        if me:
+            to = me[0].get('USU_EMAIL') if test_type == 'email' else me[0].get('USU_TELEFONO')
+    if not to:
+        return jsonify({'success': False, 'error': 'Destinatario requerido'}), 400
+    ok = _tenant_contact_ok(emp_id, email=to) if test_type == 'email' else _tenant_contact_ok(emp_id, phone=to)
+    if not ok:
+        return jsonify({'success': False, 'error': 'El destinatario no es un contacto de tu empresa'}), 403
+    quota = _notif_quota_error(emp_id)
+    if quota:
+        return quota
 
     if test_type == 'email':
         result = notification_service.email.send(to, 'Test - Last Mile', '<h1>Funciona!</h1><p>El sistema de email esta configurado correctamente.</p>')
-    elif test_type == 'sms':
-        result = notification_service.sms.send(to, 'Last Mile: SMS configurado correctamente.')
     else:
-        return jsonify({'success': False, 'error': 'Tipo invalido'}), 400
-
+        result = notification_service.sms.send(to, 'Last Mile: SMS configurado correctamente.')
+    log_audit('notif_test', f'type={test_type} to={_mask_contact(to)}', 'NOTIFICACIONES')
     return jsonify({'success': True, 'data': result})
 
 
@@ -5856,9 +6305,9 @@ def get_notification_config():
 @requiere_rol('admin', 'superadmin')
 def send_whatsapp():
     """Send a WhatsApp message. Requires auth."""
-    data = request.get_json() or {}
-    to = data.get('to', '').strip()
-    message = data.get('message', '').strip()
+    data = request.get_json(silent=True) or {}
+    to = str(data.get('to') or '').strip()
+    message = str(data.get('message') or '').strip()
     template_sid = data.get('template_sid')
     template_vars = data.get('template_vars')
 
@@ -5869,41 +6318,109 @@ def send_whatsapp():
 
     if not notification_service or not notification_service.whatsapp:
         return jsonify({'success': False, 'error': 'WhatsApp service not available'}), 503
+    emp_id = get_emp_id()
+    if not _tenant_contact_ok(emp_id, phone=to):
+        return jsonify({'success': False, 'error': 'El destinatario no es un contacto de tu empresa'}), 403
+    quota = _notif_quota_error(emp_id)
+    if quota:
+        return quota
+    log_audit('whatsapp_send', f'to={_mask_contact(to)} template={template_sid or "-"}', 'NOTIFICACIONES')
 
     if template_sid:
         result = notification_service.whatsapp.send_template(to, template_sid, variables=template_vars)
     else:
         result = notification_service.whatsapp.send(to, message)
 
+    if result.get('success') and result.get('sid'):
+        # Se guarda el SID para conciliar el recibo de entrega del webhook.
+        try:
+            execute("INSERT INTO SMS_ENVIADOS (EMP_ID, SMS_TELEFONO, SMS_MENSAJE, SMS_PLATAFORMA, SMS_ENVIADO, SMS_SID, SMS_ESTATUS) "
+                    "VALUES (?, ?, ?, 'WHATSAPP', 'S', ?, ?)",
+                    [emp_id, to, (message or f'template:{template_sid}')[:1000], result['sid'], result.get('status')])
+        except Exception as e:
+            print(f'[WHATSAPP] no se pudo registrar el envio: {e}')
+
     return jsonify(result), 200 if result.get('success') else 500
 
 
+def ensure_sms_tracking_columns():
+    """SMS_SID / SMS_ESTATUS en SMS_ENVIADOS para conciliar los recibos de Twilio."""
+    if USE_POSTGRES:
+        from db import run_setup_sql
+        run_setup_sql(["ALTER TABLE SMS_ENVIADOS ADD COLUMN IF NOT EXISTS SMS_SID TEXT",
+                       "ALTER TABLE SMS_ENVIADOS ADD COLUMN IF NOT EXISTS SMS_ESTATUS TEXT",
+                       "CREATE INDEX IF NOT EXISTS idx_sms_sid ON SMS_ENVIADOS(SMS_SID)"])
+        return
+    cols = {r['name'].upper() for r in query("PRAGMA table_info(SMS_ENVIADOS)")}
+    if not cols:
+        return
+    if 'SMS_SID' not in cols:
+        execute("ALTER TABLE SMS_ENVIADOS ADD COLUMN SMS_SID TEXT")
+    if 'SMS_ESTATUS' not in cols:
+        execute("ALTER TABLE SMS_ENVIADOS ADD COLUMN SMS_ESTATUS TEXT")
+    execute("CREATE INDEX IF NOT EXISTS idx_sms_sid ON SMS_ENVIADOS(SMS_SID)")
+
+
+try:
+    ensure_sms_tracking_columns()
+except Exception as _sms_err:
+    print(f'[DB] SMS tracking columns check skipped: {_sms_err}')
+
+_TWILIO_SID_RE = re.compile(r'^(SM|MM)[0-9a-fA-F]{32}$')
+_TWILIO_STATUSES = {'accepted', 'queued', 'sending', 'sent', 'delivered', 'undelivered', 'failed', 'read',
+                    'receiving', 'received', 'scheduled', 'canceled'}
+
+
+def _twilio_signature_ok():
+    """Valida X-Twilio-Signature con TWILIO_AUTH_TOKEN (fail-closed). Se prueba
+    la URL tal cual y con https (Render termina TLS en el proxy)."""
+    token = os.environ.get('TWILIO_AUTH_TOKEN', '')
+    sig = request.headers.get('X-Twilio-Signature', '')
+    if not token or not sig:
+        return False
+    try:
+        from twilio.request_validator import RequestValidator
+    except Exception:
+        return False
+    validator = RequestValidator(token)
+    params = request.form.to_dict(flat=True)
+    urls = {request.url}
+    if request.url.startswith('http://'):
+        urls.add('https://' + request.url[len('http://'):])
+    base = os.environ.get('BASE_URL', '').rstrip('/')
+    if base:
+        urls.add(base + request.full_path.rstrip('?'))
+    return any(validator.validate(u, params, sig) for u in urls)
+
+
 @app.route('/api/whatsapp/webhook', methods=['GET', 'POST'])
+@limiter.limit('300 per minute')
 def whatsapp_webhook():
-    """Twilio WhatsApp webhook for delivery receipts and incoming messages."""
+    """Twilio WhatsApp webhook para recibos de entrega y mensajes entrantes.
+    Solo acepta peticiones firmadas por Twilio (X-Twilio-Signature) y concilia
+    por SID EXACTO (antes un LIKE con el SID del body: MessageSid='%' tocaba
+    todas las filas)."""
     if request.method == 'GET':
         # Webhook verification
         return jsonify({'status': 'ok'})
 
+    if not _twilio_signature_ok():
+        return jsonify({'status': 'forbidden'}), 403
     try:
-        data = request.form or request.get_json() or {}
-        message_sid = data.get('MessageSid', '')
-        message_status = data.get('MessageStatus', '')
-        to_number = data.get('To', '')
-        from_number = data.get('From', '')
+        data = request.form
+        message_sid = (data.get('MessageSid') or data.get('SmsSid') or '').strip()
+        message_status = (data.get('MessageStatus') or data.get('SmsStatus') or '').strip().lower()
 
-        print(f'[WHATSAPP WEBHOOK] SID={message_sid} Status={message_status} From={from_number} To={to_number}')
+        print(f'[WHATSAPP WEBHOOK] SID={message_sid[:6]}... Status={message_status}')
 
-        # Update SMS_ENVIADOS table if message was tracked
-        if message_sid:
+        if message_sid and _TWILIO_SID_RE.match(message_sid) and message_status in _TWILIO_STATUSES:
             try:
                 execute(
-                    "UPDATE SMS_ENVIADOS SET SMS_PLATAFORMA='WHATSAPP', SMS_FECHA_ENVIO=NOW() "
-                    "WHERE SMS_ERROR LIKE ?",
-                    [f'%{message_sid}%']
+                    "UPDATE SMS_ENVIADOS SET SMS_ESTATUS=?, SMS_FECHA_ENVIO=CURRENT_TIMESTAMP WHERE SMS_SID = ?",
+                    [message_status, message_sid]
                 )
-            except Exception:
-                pass
+            except Exception as e:
+                print(f'[WHATSAPP WEBHOOK] update error: {e}')
 
         return jsonify({'status': 'received'}), 200
     except Exception as e:
@@ -6147,30 +6664,104 @@ def get_fiscal_countries():
     return jsonify({'success': True, 'data': service.get_available_countries()})
 
 
+_FISCAL_SECRET_COLS = ('TFC_API_KEY', 'TFC_API_SECRET')
+
+
+def _fiscal_config_row(emp_id):
+    """Config fiscal del tenant con las llaves DESCIFRADAS (uso interno: emitir,
+    cancelar, probar conexion). Migra en caliente valores en claro."""
+    from field_crypto import decrypt, encrypt, is_encrypted
+    rows = query("SELECT * FROM TENANT_FISCAL_CONFIG WHERE EMP_ID=?", [emp_id])
+    if not rows:
+        return None
+    cfg = dict(rows[0])
+    plain_left = [c for c in _FISCAL_SECRET_COLS if cfg.get(c) and not is_encrypted(cfg.get(c))]
+    if plain_left:
+        try:
+            execute("UPDATE TENANT_FISCAL_CONFIG SET " + ", ".join(f"{c}=?" for c in plain_left) + " WHERE EMP_ID=?",
+                    [encrypt(cfg[c]) for c in plain_left] + [emp_id])
+        except Exception as e:
+            print(f'[FISCAL] migracion de llaves en claro fallo: {e}')
+    for c in _FISCAL_SECRET_COLS:
+        cfg[c] = decrypt(cfg.get(c))
+    return cfg
+
+
+def migrate_fiscal_keys_encryption():
+    """Cifra las llaves de PAC que sigan en claro (idempotente, al arrancar)."""
+    from field_crypto import encrypt, is_encrypted
+    try:
+        rows = query("SELECT EMP_ID, TFC_API_KEY, TFC_API_SECRET FROM TENANT_FISCAL_CONFIG")
+    except Exception:
+        return 0
+    n = 0
+    for r in rows:
+        cols = [c for c in _FISCAL_SECRET_COLS if r.get(c) and not is_encrypted(r.get(c))]
+        if cols:
+            execute("UPDATE TENANT_FISCAL_CONFIG SET " + ", ".join(f"{c}=?" for c in cols) + " WHERE EMP_ID=?",
+                    [encrypt(r[c]) for c in cols] + [r['EMP_ID']])
+            n += 1
+    if n:
+        print(f'[FISCAL] {n} configuraciones fiscales migradas a llaves cifradas')
+    return n
+
+
+try:
+    migrate_fiscal_keys_encryption()
+except Exception as _fk_err:
+    print(f'[FISCAL] migracion de llaves skipped: {_fk_err}')
+
+
 @app.route('/api/fiscal/config', methods=['GET'])
+@requiere_rol('admin', 'superadmin')
 def get_fiscal_config():
+    """Config fiscal del tenant. Las llaves del PAC van ENMASCARADAS (****1234):
+    antes cualquier chofer o cliente leia TFC_API_KEY/TFC_API_SECRET completas."""
+    from field_crypto import mask
     emp_id = g.emp_id
-    config = query("SELECT * FROM TENANT_FISCAL_CONFIG WHERE EMP_ID=?", [emp_id])
+    cfg = _fiscal_config_row(emp_id)
+    if cfg:
+        for c in _FISCAL_SECRET_COLS:
+            cfg[c] = mask(cfg.get(c))
+        cfg['TFC_API_KEY_SET'] = bool(cfg.get('TFC_API_KEY'))
+        cfg['TFC_API_SECRET_SET'] = bool(cfg.get('TFC_API_SECRET'))
     fiscal_data = query("SELECT * FROM TENANT_FISCAL_DATA WHERE EMP_ID=?", [emp_id])
-    return jsonify({'success': True, 'config': config[0] if config else None, 'fiscal_data': fiscal_data[0] if fiscal_data else None})
+    return jsonify({'success': True, 'config': cfg, 'fiscal_data': fiscal_data[0] if fiscal_data else None})
 
 
 @app.route('/api/fiscal/config', methods=['PUT'])
 @requiere_rol('admin', 'superadmin')
 def update_fiscal_config():
+    """Guarda la config fiscal. Las llaves se guardan cifradas; si llegan
+    vacias o enmascaradas (****1234, lo que devuelve el GET) se conserva la
+    llave guardada en lugar de pisarla."""
+    from field_crypto import encrypt, is_masked
     emp_id = g.emp_id
-    data = request.get_json()
+    data = request.get_json(silent=True) or {}
     cc = data.get('country_code', 'MX')
     provider = data.get('provider', 'MEXICO')
-    api_key = data.get('api_key', '')
     base_url = data.get('base_url', '')
     test_mode = data.get('test_mode', 'S')
     existing = query("SELECT * FROM TENANT_FISCAL_CONFIG WHERE EMP_ID=?", [emp_id])
+    current = dict(existing[0]) if existing else {}
+    secrets_in = {}
+    for field, col in (('api_key', 'TFC_API_KEY'), ('api_secret', 'TFC_API_SECRET')):
+        val = data.get(field)
+        if val is None or val == '' or is_masked(val):
+            secrets_in[col] = current.get(col)  # conservar (ya cifrada o se migra)
+            if secrets_in[col]:
+                secrets_in[col] = encrypt(secrets_in[col])
+        else:
+            secrets_in[col] = encrypt(str(val))
     if existing:
-        execute("UPDATE TENANT_FISCAL_CONFIG SET TFC_COUNTRY_CODE=?, TFC_PROVIDER=?, TFC_API_KEY=?, TFC_BASE_URL=?, TFC_TEST_MODE=?, TFC_FECHA_ACTUALIZACION=NOW() WHERE EMP_ID=?", [cc, provider, api_key, base_url, test_mode, emp_id])
+        execute("UPDATE TENANT_FISCAL_CONFIG SET TFC_COUNTRY_CODE=?, TFC_PROVIDER=?, TFC_API_KEY=?, TFC_API_SECRET=?, TFC_BASE_URL=?, "
+                "TFC_TEST_MODE=?, TFC_FECHA_ACTUALIZACION=CURRENT_TIMESTAMP WHERE EMP_ID=?",
+                [cc, provider, secrets_in['TFC_API_KEY'], secrets_in['TFC_API_SECRET'], base_url, test_mode, emp_id])
     else:
-        execute("INSERT INTO TENANT_FISCAL_CONFIG (EMP_ID, TFC_COUNTRY_CODE, TFC_PROVIDER, TFC_API_KEY, TFC_BASE_URL, TFC_TEST_MODE) VALUES (?, ?, ?, ?, ?, ?)", [emp_id, cc, provider, api_key, base_url, test_mode])
-    log_audit('FISCAL_CONFIG_UPDATED')
+        execute("INSERT INTO TENANT_FISCAL_CONFIG (EMP_ID, TFC_COUNTRY_CODE, TFC_PROVIDER, TFC_API_KEY, TFC_API_SECRET, TFC_BASE_URL, TFC_TEST_MODE) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                [emp_id, cc, provider, secrets_in['TFC_API_KEY'], secrets_in['TFC_API_SECRET'], base_url, test_mode])
+    log_audit('FISCAL_CONFIG_UPDATED', f'country={cc} provider={provider}', 'TENANT_FISCAL_CONFIG', emp_id)
     return jsonify({'success': True})
 
 
@@ -6192,10 +6783,9 @@ def test_fiscal_connection():
         if provider:
             return jsonify(provider.test_connection())
         return jsonify({'success': False, 'error': f'Provider {country_code} not found'})
-    config = query("SELECT * FROM TENANT_FISCAL_CONFIG WHERE EMP_ID=?", [emp_id])
-    if not config:
+    cfg = _fiscal_config_row(emp_id)
+    if not cfg:
         return jsonify({'success': False, 'error': 'No config for this tenant'})
-    cfg = config[0]
     provider = FiscalProviderRegistry.get_provider(cfg['TFC_COUNTRY_CODE'], {'api_key': cfg.get('TFC_API_KEY', ''), 'base_url': cfg.get('TFC_BASE_URL', '')})
     if provider:
         return jsonify(provider.test_connection())
@@ -6208,10 +6798,9 @@ def emit_fiscal_document():
     emp_id = g.emp_id
     from fiscal_providers import MultiCountryFiscalService
     service = MultiCountryFiscalService()
-    config = query("SELECT * FROM TENANT_FISCAL_CONFIG WHERE EMP_ID=?", [emp_id])
-    if not config:
+    cfg = _fiscal_config_row(emp_id)
+    if not cfg:
         return jsonify({'success': False, 'error': 'No config'})
-    cfg = config[0]
     service.configure_tenant(emp_id, cfg['TFC_COUNTRY_CODE'], {'api_key': cfg.get('TFC_API_KEY', ''), 'base_url': cfg.get('TFC_BASE_URL', '')})
     result = service.emit_invoice(emp_id, request.get_json())
     if result.get('success'):
@@ -6225,10 +6814,9 @@ def cancel_fiscal_document():
     emp_id = g.emp_id
     from fiscal_providers import MultiCountryFiscalService
     service = MultiCountryFiscalService()
-    config = query("SELECT * FROM TENANT_FISCAL_CONFIG WHERE EMP_ID=?", [emp_id])
-    if not config:
+    cfg = _fiscal_config_row(emp_id)
+    if not cfg:
         return jsonify({'success': False, 'error': 'No config'})
-    cfg = config[0]
     service.configure_tenant(emp_id, cfg['TFC_COUNTRY_CODE'], {'api_key': cfg.get('TFC_API_KEY', ''), 'base_url': cfg.get('TFC_BASE_URL', '')})
     data = request.get_json()
     result = service.cancel_invoice(emp_id, data.get('document_id', ''), data.get('reason', ''))
@@ -6307,6 +6895,18 @@ def get_ots_mantto():
 # ========================================
 # AGENTES INTELIGENTES (AI)
 # ========================================
+# Todos trabajan con datos REALES del tenant del token (ai_real.py) y dejan
+# registro en AI_DECISION_LOG. Los que aceptan coordenadas sueltas en el body
+# lo hacen como simulacion ("que pasaria si"), marcado en la respuesta.
+from ai_real import (BUSINESS_ROLES as _AI_ROLES, log_ai_decision, ensure_ai_decision_log,
+                     get_pedido as _ai_get_pedido, get_drivers as _ai_get_drivers,
+                     chofer_position as _ai_chofer_position, pedido_destino as _ai_destino,
+                     pedido_origen as _ai_origen, tenant_speed_profile as _ai_speed,
+                     tenant_tariff as _ai_tariff, current_demand_level as _ai_demand_now,
+                     customer_history as _ai_customer_history, haversine_km as _ai_km,
+                     DEFAULT_DEPOT as _AI_DEPOT)
+from ai_endpoints import tenant_orders as _ai_tenant_orders, tenant_drivers as _ai_tenant_drivers
+
 route_optimizer = RouteOptimizer()
 smart_assignment = SmartAssignment()
 eta_predictor = ETAPredictor()
@@ -6316,98 +6916,106 @@ dynamic_pricing = DynamicPricing()
 fraud_detector = FraudDetector()
 sentiment_analyzer = SentimentAnalyzer()
 
+try:
+    ensure_ai_decision_log()
+except Exception as _ai_log_err:
+    print(f'[DB] AI_DECISION_LOG check skipped: {_ai_log_err}')
+
+
+def _ai_point(obj):
+    """{'lat','lng'} numericos y en rango, o None."""
+    try:
+        lat, lng = float(obj.get('lat')), float(obj.get('lng'))
+    except (AttributeError, TypeError, ValueError):
+        return None
+    if not (-90 <= lat <= 90 and -180 <= lng <= 180):
+        return None
+    return {'lat': lat, 'lng': lng}
+
+
+def _ai_chofer_of_user():
+    rows = query('SELECT CHO_ID FROM CHOFERES WHERE CHO_USU_ID = ? AND EMP_ID = ?', [g.usu_id, get_emp_id()])
+    return int(rows[0]['CHO_ID']) if rows else None
+
 
 @app.route('/api/ai/route', methods=['POST'])
-@requiere_rol('admin', 'operacion', 'superadmin')
+@requiere_rol(*_AI_ROLES)
 def ai_optimize_route():
-    """Agente 1: Optimiza ruta para múltiples entregas"""
-    data = request.json
-    origin = data.get('origin', {})
-    deliveries = data.get('deliveries', [])
-    constraints = data.get('constraints', {})
-    if not origin or not deliveries:
-        return jsonify({'error': 'origin y deliveries requeridos'}), 400
+    """Agente 1: ruta optima. Datos reales: {"cho_id": X} (sale de la posicion
+    real del chofer y ordena SUS pedidos activos) o {"pedido_ids": [...]}.
+    Simulacion: {"origin": {...}, "deliveries": [...]} con coordenadas."""
+    emp_id = get_emp_id()
+    data = request.get_json(silent=True) or {}
+    cho_id = data.get('cho_id')
+    pedido_ids = data.get('pedido_ids')
+    deliveries = data.get('deliveries') or []
+    origin = _ai_point(data.get('origin') or {})
+    constraints = dict(data.get('constraints') or {})
+    speed = _ai_speed(emp_id)
+    if speed['avg_kmh']:
+        constraints['avg_speed_kmh'] = speed['avg_kmh']
+    mode = 'simulacion'
+    sin = []
+    try:
+        if cho_id or pedido_ids or not deliveries:
+            mode = 'datos_reales'
+            if cho_id:
+                if not _ai_get_drivers(emp_id, ids=[int(cho_id)], only_active=False):
+                    return jsonify({'success': False, 'error': 'Chofer no encontrado'}), 404
+                pos = _ai_chofer_position(emp_id, int(cho_id))
+                if pos and not origin:
+                    origin = {'lat': pos['lat'], 'lng': pos['lng']}
+            deliveries, sin = _ai_tenant_orders(pedido_ids, cho_id=int(cho_id) if (cho_id and not pedido_ids) else None)
+        else:
+            clean = []
+            for d in deliveries:
+                pt = _ai_point(d)
+                if not pt:
+                    return jsonify({'success': False, 'error': 'Cada entrega necesita lat/lng numericos'}), 400
+                clean.append({**d, **pt})
+            deliveries = clean
+    except (TypeError, ValueError):
+        return jsonify({'success': False, 'error': 'Parametros invalidos'}), 400
+    if not origin:
+        origin = {'lat': _AI_DEPOT[0], 'lng': _AI_DEPOT[1]}
+    if not deliveries:
+        return jsonify({'success': False, 'error': 'No hay entregas con coordenadas para optimizar',
+                        'orders_without_coordinates': sin}), 400
     result = route_optimizer.optimize_route(origin, deliveries, constraints)
-    return jsonify({'success': True, 'result': result})
+    result['mode'] = mode
+    result['orders_without_coordinates'] = sin
+    result['speed_basis'] = 'velocidad real de tu flota' if speed['avg_kmh'] else 'velocidad urbana de referencia'
+    log_ai_decision('/api/ai/route', {'mode': mode, 'cho_id': cho_id, 'stops': len(deliveries)},
+                    {'total_distance_km': result.get('total_distance_km'), 'stops': result.get('stops'),
+                     'order': [s.get('id') for s in result.get('route', [])]}, 'nearest-neighbor+2opt')
+    return jsonify({'success': True, 'result': result, 'data': result})
 
 
 @app.route('/api/ai/batch-optimize', methods=['POST'])
-@requiere_rol('admin', 'operacion', 'superadmin')
+@requiere_rol(*_AI_ROLES)
 def ai_batch_optimize():
-    """Optimiza rutas para TODOS los pedidos pendientes y choferes del tenant.
-    Body: {"depot_lat": 19.43, "depot_lng": -99.13} (optional)
-    Pulls real PEDIDOS + CHOFERES from DB."""
-    emp_id = get_emp_id()
-    data = request.json or {}
-    depot_lat = data.get('depot_lat', 19.4326)
-    depot_lng = data.get('depot_lng', -99.1332)
+    """Optimiza rutas para TODOS los pedidos activos con coordenadas y los
+    choferes activos del tenant (posicion y carga reales).
+    Body: {"depot_lat": 19.43, "depot_lng": -99.13} (opcional)."""
+    data = request.get_json(silent=True) or {}
+    try:
+        depot_lat = float(data.get('depot_lat', _AI_DEPOT[0]))
+        depot_lng = float(data.get('depot_lng', _AI_DEPOT[1]))
+    except (TypeError, ValueError):
+        return jsonify({'success': False, 'error': 'depot invalido'}), 400
     start_location = {'lat': depot_lat, 'lng': depot_lng}
-
-    # Get pending orders with coordinates
-    try:
-        pedidos = query(
-            "SELECT PED_ID, PED_CLIENTE_NOMBRE, PED_DESTINO_DIR, "
-            "COALESCE(PED_LATITUD, 0) as PED_LATITUD, COALESCE(PED_LONGITUD, 0) as PED_LONGITUD, "
-            "PED_PRIORIDAD, PED_BULTOS, PED_COSTO_TOTAL "
-            "FROM PEDIDOS WHERE EMP_ID=? AND PED_ESTADO IN ('PENDIENTE','ASIGNADO')",
-            [emp_id]
-        )
-    except Exception:
-        pedidos = query(
-            "SELECT PED_ID, PED_CLIENTE_NOMBRE, PED_DESTINO_DIR, "
-            "0 as PED_LATITUD, 0 as PED_LONGITUD, "
-            "PED_PRIORIDAD, PED_BULTOS, PED_COSTO_TOTAL "
-            "FROM PEDIDOS WHERE EMP_ID=? AND PED_ESTADO IN ('PENDIENTE','ASIGNADO')",
-            [emp_id]
-        )
-    orders = []
-    for p in pedidos:
-        orders.append({
-            'id': p['PED_ID'],
-            'lat': float(p['PED_LATITUD']),
-            'lng': float(p['PED_LONGITUD']),
-            'priority': (p.get('PED_PRIORIDAD') or 'normal').lower(),
-            'name': p.get('PED_CLIENTE_NOMBRE', ''),
-            'address': p.get('PED_DESTINO_DIR', ''),
-            'packages': p.get('PED_BULTOS', 1) or 1,
-            'cost': float(p.get('PED_COSTO_TOTAL', 0) or 0)
-        })
-
-    # Get active drivers
-    try:
-        choferes = query(
-            "SELECT CHO_ID, CHO_NOMBRE, CHO_APELLIDO, "
-            "COALESCE(CHO_LAT_ACTUAL, 0) as CHO_LAT_ACTUAL, COALESCE(CHO_LNG_ACTUAL, 0) as CHO_LNG_ACTUAL "
-            "FROM CHOFERES WHERE EMP_ID=? AND CHO_ESTATUS='ACTIVO'",
-            [emp_id]
-        )
-    except Exception:
-        choferes = query(
-            "SELECT CHO_ID, CHO_NOMBRE, CHO_APELLIDO, 0 as CHO_LAT_ACTUAL, 0 as CHO_LNG_ACTUAL "
-            "FROM CHOFERES WHERE EMP_ID=?",
-            [emp_id]
-        )
-    drivers = []
-    for c in choferes:
-        lat = float(c.get('CHO_LAT_ACTUAL') or depot_lat)
-        lng = float(c.get('CHO_LNG_ACTUAL') or depot_lng)
-        drivers.append({
-            'id': c['CHO_ID'],
-            'lat': lat,
-            'lng': lng,
-            'name': f"{c['CHO_NOMBRE']} {c['CHO_APELLIDO']}",
-            'capacity': 10,
-            'current_orders': []
-        })
+    orders, sin = _ai_tenant_orders(None, estados=('PENDIENTE', 'ASIGNADO'))
+    drivers = _ai_tenant_drivers(None, start_location)
 
     if not orders:
-        return jsonify({'success': True, 'data': {'routes': {}, 'summary': {'total_orders': 0, 'message': 'No hay pedidos pendientes con coordenadas'}}})
+        return jsonify({'success': True, 'data': {'routes': {}, 'orders_without_coordinates': sin,
+                                                  'summary': {'total_orders': 0, 'message': 'No hay pedidos pendientes con coordenadas'}}})
     if not drivers:
         return jsonify({'success': True, 'data': {'routes': {}, 'summary': {'total_orders': len(orders), 'drivers_used': 0, 'message': 'No hay choferes activos'}}})
 
     result = optimize_routes(orders, drivers, start_location)
+    result['orders_without_coordinates'] = sin
 
-    # Save optimized routes as PEDIDO_HISTORIAL entries
     routes = result.get('routes', {})
     for driver_id, route_data in routes.items():
         for idx, stop in enumerate(route_data.get('route', [])):
@@ -6416,132 +7024,245 @@ def ai_batch_optimize():
                     execute(
                         "INSERT INTO PEDIDO_HISTORIAL (PED_ID, HIS_ESTADO, HIS_USUARIO, HIS_OBSERVACIONES) "
                         "VALUES (?, 'RUTA_OPTIMIZADA', 'AI', ?)",
-                        [stop['id'], f"Posición #{idx + 1} en ruta optimizada del chofer {driver_id}"]
+                        [stop['id'], f"Posición #{idx} en ruta optimizada del chofer {driver_id}"]
                     )
                 except Exception:
                     pass
-
+    log_ai_decision('/api/ai/batch-optimize', {'orders': len(orders), 'drivers': len(drivers), 'depot': start_location},
+                    result.get('summary'), 'nearest-neighbor+2opt')
     return jsonify({'success': True, 'data': result})
 
 
 @app.route('/api/ai/route-stats', methods=['GET'])
+@requiere_rol(*_AI_ROLES)
 def ai_route_stats():
-    """Estadísticas de optimización de rutas del tenant."""
+    """Estadísticas de optimización de rutas del tenant (solo SUS pedidos)."""
     emp_id = get_emp_id()
+    hoy = datetime.now().strftime('%Y-%m-%d')
     try:
         today_routes = query(
-            "SELECT COUNT(*) as cnt FROM PEDIDO_HISTORIAL "
-            "WHERE HIS_ESTADO='RUTA_OPTIMIZADA' AND DATE(HIS_FECHA) = CURRENT_DATE",
-            []
+            "SELECT COUNT(*) AS CNT FROM PEDIDO_HISTORIAL H JOIN PEDIDOS P ON P.PED_ID = H.PED_ID "
+            "WHERE P.EMP_ID = ? AND H.HIS_ESTADO='RUTA_OPTIMIZADA' AND H.HIS_FECHA >= ?",
+            [emp_id, hoy]
         )
-        total_optimized = today_routes[0].get('CNT', 0) if today_routes else 0
+        total_optimized = int(today_routes[0].get('CNT', 0) or 0) if today_routes else 0
     except Exception:
         total_optimized = 0
-
-    pending = query(
-        "SELECT COUNT(*) as cnt FROM PEDIDOS WHERE EMP_ID=? AND PED_ESTADO IN ('PENDIENTE','ASIGNADO')",
-        [emp_id]
-    )
-    active_drivers = query(
-        "SELECT COUNT(*) as cnt FROM CHOFERES WHERE EMP_ID=? AND CHO_ESTATUS='ACTIVO'",
-        [emp_id]
-    )
+    pending = query("SELECT COUNT(*) AS CNT FROM PEDIDOS WHERE EMP_ID=? AND PED_ESTADO IN ('PENDIENTE','ASIGNADO')", [emp_id])
+    active_drivers = query("SELECT COUNT(*) AS CNT FROM CHOFERES WHERE EMP_ID=? AND CHO_ESTATUS='ACTIVO'", [emp_id])
     return jsonify({
         'success': True,
         'data': {
-            'pending_orders': pending[0].get('CNT', 0) if pending else 0,
-            'active_drivers': active_drivers[0].get('CNT', 0) if active_drivers else 0,
+            'pending_orders': int(pending[0].get('CNT', 0) or 0) if pending else 0,
+            'active_drivers': int(active_drivers[0].get('CNT', 0) or 0) if active_drivers else 0,
             'optimized_today': total_optimized
         }
     })
 
 
 @app.route('/api/ai/assign', methods=['POST'])
-@requiere_rol('admin', 'operacion', 'superadmin')
+@requiere_rol(*_AI_ROLES)
 def ai_smart_assign():
-    """Agente 2: Asigna pedido al chofer óptimo"""
-    data = request.json
-    order = data.get('order', {})
-    drivers = data.get('drivers', [])
-    if not order or not drivers:
-        return jsonify({'error': 'order y drivers requeridos'}), 400
+    """Agente 2: sugiere el chofer optimo entre los choferes REALES del tenant
+    (posicion, carga de pedidos ASIGNADO/EN_RUTA, calificacion y colonias
+    habituales). Body: {"ped_id": X} o {"order": {pickup_lat, pickup_lng, zone}};
+    "drivers": [{id}, ...] opcional para limitar a esos choferes del tenant.
+    No asigna: para asignar usa POST /api/pedidos/<id>/asignar."""
+    emp_id = get_emp_id()
+    data = request.get_json(silent=True) or {}
+    order = dict(data.get('order') or {})
+    ped_id = data.get('ped_id') or order.get('ped_id')
+    try:
+        if ped_id:
+            p = _ai_get_pedido(emp_id, int(ped_id))
+            if not p:
+                return jsonify({'success': False, 'error': 'Pedido no encontrado'}), 404
+            pick = _ai_origen(p) or _ai_destino(p)
+            order = {'ped_id': p['PED_ID'], 'pickup_lat': pick[0] if pick else None,
+                     'pickup_lng': pick[1] if pick else None, 'zone': p.get('PED_DESTINO_COL') or ''}
+        elif not _ai_point({'lat': order.get('pickup_lat'), 'lng': order.get('pickup_lng')}):
+            return jsonify({'success': False, 'error': 'ped_id u order con pickup_lat/pickup_lng requeridos'}), 400
+        ids = [int(d['id']) for d in (data.get('drivers') or []) if isinstance(d, dict) and d.get('id') is not None]
+    except (TypeError, ValueError):
+        return jsonify({'success': False, 'error': 'Parametros invalidos'}), 400
+    drivers = _ai_get_drivers(emp_id, ids=ids or None)
+    if not drivers:
+        return jsonify({'success': False, 'error': 'No hay choferes activos en tu empresa'}), 400
     result = smart_assignment.assign_order(order, drivers)
-    return jsonify({'success': True, 'result': result})
+    result['drivers_considered'] = len(drivers)
+    log_ai_decision('/api/ai/assign', {'ped_id': ped_id, 'drivers': len(drivers)},
+                    {k: result.get(k) for k in ('driver_id', 'score', 'distance_km', 'reason')}, 'scoring-ponderado')
+    return jsonify({'success': True, 'result': result, 'data': result})
 
 
 @app.route('/api/ai/eta', methods=['POST'])
+@requiere_rol('admin', 'operacion', 'superadmin', 'chofer')
 def ai_predict_eta():
-    """Agente 3: Predice tiempo real de llegada"""
-    data = request.json
-    origin = data.get('origin', {})
-    destination = data.get('destination', {})
-    context = data.get('context', {})
+    """Agente 3: ETA con distancia real (haversine desde la posicion del
+    chofer en TRACKING) y la velocidad/tiempos historicos del tenant.
+    Body: {"ped_id": X} o {"origin": {...}, "destination": {...}}."""
+    emp_id = get_emp_id()
+    data = request.get_json(silent=True) or {}
+    ped_id = data.get('ped_id')
+    origin = _ai_point(data.get('origin') or {})
+    destination = _ai_point(data.get('destination') or {})
+    source = 'body'
+    if ped_id:
+        try:
+            p = _ai_get_pedido(emp_id, int(ped_id))
+        except (TypeError, ValueError):
+            p = None
+        if p and g.rol == 'chofer':
+            mine = _ai_chofer_of_user()
+            if not mine or p.get('CHO_ID') is None or int(p['CHO_ID']) != mine:
+                p = None
+        if not p:
+            return jsonify({'success': False, 'error': 'Pedido no encontrado'}), 404
+        d = _ai_destino(p)
+        if not d:
+            return jsonify({'success': False, 'error': 'El pedido no tiene coordenadas de destino'}), 400
+        destination = {'lat': d[0], 'lng': d[1]}
+        if not origin and p.get('CHO_ID'):
+            pos = _ai_chofer_position(emp_id, int(p['CHO_ID']))
+            if pos:
+                origin, source = {'lat': pos['lat'], 'lng': pos['lng']}, f"chofer ({pos['source']})"
+        if not origin:
+            o = _ai_origen(p)
+            if o:
+                origin, source = {'lat': o[0], 'lng': o[1]}, 'origen del pedido'
     if not origin or not destination:
-        return jsonify({'error': 'origin y destination requeridos'}), 400
-    result = eta_predictor.predict_eta(origin, destination, context)
-    return jsonify({'success': True, 'result': result})
-
-
-@app.route('/api/ai/chat', methods=['POST'])
-def ai_chatbot():
-    """Agente 4: Chatbot de soporte 24/7"""
-    data = request.json
-    message = data.get('message', '')
-    context = data.get('context', {})
-    if not message:
-        return jsonify({'error': 'message requerido'}), 400
-    result = support_chatbot.get_response(message, context)
-    return jsonify({'success': True, 'result': result})
+        return jsonify({'success': False, 'error': 'origin y destination (o ped_id con chofer/origen) requeridos'}), 400
+    result = eta_predictor.predict_for_tenant(emp_id, origin, destination, data.get('context') or {})
+    result['origin_source'] = source
+    log_ai_decision('/api/ai/eta', {'ped_id': ped_id, 'origin': origin, 'destination': destination},
+                    {k: result.get(k) for k in ('eta_minutes', 'distance_km', 'confidence')}, 'historico-tenant')
+    return jsonify({'success': True, 'result': result, 'data': result})
 
 
 @app.route('/api/ai/demand', methods=['POST'])
+@requiere_rol(*_AI_ROLES)
 def ai_demand_forecast():
-    """Agente 5: Predice volumen de pedidos"""
-    data = request.json
-    zone = data.get('zone', '')
-    if not zone:
-        return jsonify({'error': 'zone requerido'}), 400
-    # Use hourly prediction + recommendations
-    hourly = demand_forecaster.predict_hourly_volume(zone)
-    now = datetime.now()
-    recommendations = demand_forecaster.get_recommendations(zone, now.hour)
-    result = {'hourly_forecast': hourly, 'recommendations': recommendations}
-    return jsonify({'success': True, 'result': result})
+    """Agente 5: pronostico de demanda con el historico REAL de PEDIDOS del
+    tenant por hora, dia de la semana y zona (id/nombre de ZONA, colonia o CP;
+    vacio = todas)."""
+    data = request.get_json(silent=True) or {}
+    zone = str(data.get('zone') or '')
+    result = demand_forecaster.forecast_for_tenant(get_emp_id(), zone)
+    log_ai_decision('/api/ai/demand', {'zone': zone},
+                    {'orders_analyzed': result['basis']['orders_analyzed'],
+                     'current_level': result['recommendations']['current_level']}, 'historico-tenant')
+    return jsonify({'success': True, 'result': result, 'data': result})
 
 
 @app.route('/api/ai/pricing', methods=['POST'])
+@requiere_rol(*_AI_ROLES)
 def ai_dynamic_pricing():
-    """Agente 6: Calcula precio dinámico"""
-    data = request.json
-    order = data.get('order', {})
-    demand_level = data.get('demand_level', 'medium')
+    """Agente 6: precio dinamico sobre la tarifa del tenant (ZONA_TARIFAS) y
+    la demanda real del momento (demand_level "auto" o ausente)."""
+    emp_id = get_emp_id()
+    data = request.get_json(silent=True) or {}
+    order = dict(data.get('order') or {})
+    ped_id = data.get('ped_id') or order.get('ped_id')
+    if ped_id:
+        try:
+            p = _ai_get_pedido(emp_id, int(ped_id))
+        except (TypeError, ValueError):
+            p = None
+        if not p:
+            return jsonify({'success': False, 'error': 'Pedido no encontrado'}), 404
+        o, d = _ai_origen(p), _ai_destino(p)
+        if o and d:
+            order['distance_km'] = round(_ai_km(o[0], o[1], d[0], d[1]) * 1.3, 2)
+        order.setdefault('weight_kg', float(p.get('PED_PESO_KG') or 1))
+        order.setdefault('priority', (p.get('PED_PRIORIDAD') or 'normal').lower())
+        order.setdefault('zone', (p.get('PED_DESTINO_COL') or '').lower())
     if not order:
-        return jsonify({'error': 'order requerido'}), 400
-    result = dynamic_pricing.calculate_price(order, demand_level)
-    return jsonify({'success': True, 'result': result})
+        return jsonify({'error': 'order o ped_id requerido'}), 400
+    demand_level = data.get('demand_level') or 'auto'
+    demand_info = None
+    if demand_level == 'auto':
+        demand_info = _ai_demand_now(emp_id)
+        demand_level = demand_info['level']
+    servicio = {'express': 'EXPRESS', 'urgent': 'EXPRESS', 'urgente': 'EXPRESS'}.get(str(order.get('priority', '')).lower(), 'ESTANDAR')
+    tariff = _ai_tariff(emp_id, servicio)
+    result = dynamic_pricing.calculate_price(order, demand_level, tariff=tariff)
+    if demand_info:
+        result['demand_basis'] = demand_info
+    log_ai_decision('/api/ai/pricing', {'ped_id': ped_id, 'order': order, 'demand_level': demand_level},
+                    {'price': result.get('price'), 'tariff_source': result.get('tariff_source')}, 'tarifa-tenant')
+    return jsonify({'success': True, 'result': result, 'data': result})
 
 
 @app.route('/api/ai/fraud', methods=['POST'])
+@requiere_rol(*_AI_ROLES)
 def ai_fraud_detect():
-    """Agente 7: Detecta pedidos sospechosos"""
-    data = request.json
-    order = data.get('order', {})
-    customer_history = data.get('customer_history', {})
+    """Agente 7: riesgo de fraude con el historial REAL del cliente dentro del
+    tenant (pedidos ultima hora, cancelados/fallidos, incidencias) y el ticket
+    promedio del tenant. Body: {"ped_id": X} o {"order": {...}}."""
+    emp_id = get_emp_id()
+    data = request.get_json(silent=True) or {}
+    order = dict(data.get('order') or {})
+    ped_id = data.get('ped_id') or order.get('ped_id')
+    cli_id = None
+    if ped_id:
+        try:
+            p = _ai_get_pedido(emp_id, int(ped_id))
+        except (TypeError, ValueError):
+            p = None
+        if not p:
+            return jsonify({'success': False, 'error': 'Pedido no encontrado'}), 404
+        cli_id = p.get('CLI_ID')
+        order = {'total': float(p.get('PED_COSTO_TOTAL') or 0),
+                 'address': ' '.join(str(p.get(k) or '') for k in ('PED_DESTINO_DIR', 'PED_DESTINO_COL', 'PED_DESTINO_CIUDAD')).strip(),
+                 'phone': p.get('PED_CLIENTE_TELEFONO') or '', 'email': p.get('PED_CLIENTE_EMAIL') or ''}
     if not order:
-        return jsonify({'error': 'order requerido'}), 400
-    result = fraud_detector.analyze_order(order, customer_history)
-    return jsonify({'success': True, 'result': result})
+        return jsonify({'error': 'order o ped_id requerido'}), 400
+    history = _ai_customer_history(emp_id, phone=order.get('phone') or None, email=order.get('email') or None,
+                                   cli_id=cli_id, exclude_ped_id=ped_id)
+    history_source = 'tenant'
+    if not history:
+        history = data.get('customer_history') or {}
+        history_source = 'body (simulacion)' if history else 'sin identificadores del cliente'
+    stats = query("SELECT COUNT(*) AS N, AVG(PED_COSTO_TOTAL) AS A FROM PEDIDOS WHERE EMP_ID = ? AND PED_COSTO_TOTAL > 0", [emp_id])
+    tenant_stats = {'orders': int(stats[0].get('N') or 0), 'avg_order_total': float(stats[0].get('A') or 0)} if stats else None
+    result = fraud_detector.analyze_order(order, history, tenant_stats)
+    result['customer_history'] = history
+    result['history_source'] = history_source
+    log_ai_decision('/api/ai/fraud', {'ped_id': ped_id, 'history_source': history_source},
+                    {k: result.get(k) for k in ('risk_score', 'risk_level', 'risk_factors')}, 'reglas+historial-tenant')
+    return jsonify({'success': True, 'result': result, 'data': result})
 
 
 @app.route('/api/ai/sentiment', methods=['POST'])
+@requiere_rol(*_AI_ROLES)
 def ai_sentiment():
-    """Agente 8: Analiza sentimiento de feedback"""
-    data = request.json
-    text = data.get('text', '')
-    if not text:
-        return jsonify({'error': 'text requerido'}), 400
-    result = sentiment_analyzer.analyze(text)
-    return jsonify({'success': True, 'result': result})
+    """Agente 8: sentimiento. Body: {"text": "..."}, {"ped_id": X} (comentario
+    del pedido) o {} (lote con los comentarios recientes de tus clientes)."""
+    emp_id = get_emp_id()
+    data = request.get_json(silent=True) or {}
+    text = str(data.get('text') or '').strip()
+    ped_id = data.get('ped_id')
+    if text:
+        result = sentiment_analyzer.analyze(text[:5000])
+        src = 'texto'
+    else:
+        try:
+            if ped_id:
+                rows = query("SELECT PED_COMENTARIO FROM PEDIDOS WHERE PED_ID = ? AND EMP_ID = ?", [int(ped_id), emp_id])
+            else:
+                rows = query("SELECT PED_COMENTARIO FROM PEDIDOS WHERE EMP_ID = ? AND PED_COMENTARIO IS NOT NULL "
+                             "AND PED_COMENTARIO <> '' ORDER BY PED_ID DESC LIMIT 100", [emp_id])
+        except Exception:
+            rows = []
+        comments = [str(r.get('PED_COMENTARIO')) for r in rows if r.get('PED_COMENTARIO')]
+        if not comments:
+            return jsonify({'error': 'text requerido (no hay comentarios de clientes para analizar)'}), 400
+        result = sentiment_analyzer.analyze(comments[0]) if ped_id else sentiment_analyzer.batch_analyze(comments)
+        src = 'comentario del pedido' if ped_id else 'comentarios recientes del tenant'
+    result['source'] = src
+    log_ai_decision('/api/ai/sentiment', {'source': src, 'ped_id': ped_id, 'chars': len(text)},
+                    {k: result.get(k) for k in ('sentiment', 'score', 'average_score', 'total')}, 'lexico')
+    return jsonify({'success': True, 'result': result, 'data': result})
 
 
 # ========================================
@@ -6673,42 +7394,214 @@ def ecommerce_sync():
     return jsonify({'success': True, 'message': f'Pedido {numero} creado desde {platform}', 'numero': numero})
 
 
-@app.route('/api/ecommerce/webhook', methods=['POST'])
-def ecommerce_webhook():
-    """Webhook genérico para recibir pedidos de cualquier plataforma."""
+def ensure_ecommerce_webhook_tables():
+    """Secreto HMAC por tenant y registro de pedidos externos (idempotencia)."""
+    if USE_POSTGRES:
+        from db import run_setup_sql
+        run_setup_sql([
+            """CREATE TABLE IF NOT EXISTS ECOMMERCE_WEBHOOK_SECRETS (
+                EMP_ID INTEGER PRIMARY KEY, EWS_SECRET TEXT NOT NULL,
+                EWS_CREATED TIMESTAMP DEFAULT NOW(), EWS_ROTATED TIMESTAMP DEFAULT NOW())""",
+            """CREATE TABLE IF NOT EXISTS ECOMMERCE_ORDERS_IN (
+                EOI_ID SERIAL PRIMARY KEY, EMP_ID INTEGER NOT NULL, EOI_PLATFORM TEXT NOT NULL,
+                EOI_EXTERNAL_ID TEXT NOT NULL, PED_ID INTEGER, PED_NUMERO TEXT,
+                EOI_CREATED TIMESTAMP DEFAULT NOW(), UNIQUE (EMP_ID, EOI_PLATFORM, EOI_EXTERNAL_ID))""",
+        ])
+        return
+    execute("""CREATE TABLE IF NOT EXISTS ECOMMERCE_WEBHOOK_SECRETS (
+        EMP_ID INTEGER PRIMARY KEY, EWS_SECRET TEXT NOT NULL,
+        EWS_CREATED TIMESTAMP DEFAULT CURRENT_TIMESTAMP, EWS_ROTATED TIMESTAMP DEFAULT CURRENT_TIMESTAMP)""")
+    execute("""CREATE TABLE IF NOT EXISTS ECOMMERCE_ORDERS_IN (
+        EOI_ID INTEGER PRIMARY KEY AUTOINCREMENT, EMP_ID INTEGER NOT NULL, EOI_PLATFORM TEXT NOT NULL,
+        EOI_EXTERNAL_ID TEXT NOT NULL, PED_ID INTEGER, PED_NUMERO TEXT,
+        EOI_CREATED TIMESTAMP DEFAULT CURRENT_TIMESTAMP, UNIQUE (EMP_ID, EOI_PLATFORM, EOI_EXTERNAL_ID))""")
+
+
+try:
+    ensure_ecommerce_webhook_tables()
+except Exception as _ew_err:
+    print(f'[DB] ecommerce webhook tables check skipped: {_ew_err}')
+
+
+def _ecommerce_webhook_url(emp_id):
+    base_url = os.environ.get('BASE_URL', request.host_url.rstrip('/'))
+    return f'{base_url}/api/ecommerce/webhook?tenant={emp_id}'
+
+
+@app.route('/api/ecommerce/webhook/secret', methods=['POST'])
+@requiere_rol('admin', 'superadmin')
+def ecommerce_webhook_rotate_secret():
+    """Genera (o rota) el secreto HMAC del webhook de pedidos del tenant. El
+    secreto se muestra UNA sola vez; se guarda cifrado."""
+    import secrets as _sec
+    from field_crypto import encrypt
     emp_id = get_emp_id()
-    data = request.json or {}
-    platform = request.headers.get('X-Platform', 'webhook')
+    secret = 'whsec_' + _sec.token_hex(32)
+    existing = query("SELECT EMP_ID FROM ECOMMERCE_WEBHOOK_SECRETS WHERE EMP_ID=?", [emp_id])
+    if existing:
+        execute("UPDATE ECOMMERCE_WEBHOOK_SECRETS SET EWS_SECRET=?, EWS_ROTATED=CURRENT_TIMESTAMP WHERE EMP_ID=?",
+                [encrypt(secret), emp_id])
+    else:
+        execute("INSERT INTO ECOMMERCE_WEBHOOK_SECRETS (EMP_ID, EWS_SECRET) VALUES (?, ?)", [emp_id, encrypt(secret)])
+    log_audit('ecommerce_webhook_secret_rotated', None, 'ECOMMERCE_WEBHOOK_SECRETS', emp_id)
+    return jsonify({
+        'success': True,
+        'secret': secret,
+        'webhook_url': _ecommerce_webhook_url(emp_id),
+        'instructions': ('Firma cada POST con HMAC-SHA256 del cuerpo crudo usando este secreto y mandalo en el '
+                         'header X-Webhook-Signature: sha256=<hex> (tambien se acepta X-Shopify-Hmac-Sha256 en '
+                         'base64). Incluye un id unico del pedido (order.id) para evitar duplicados. '
+                         'Guarda el secreto: no se vuelve a mostrar.'),
+    })
 
+
+@app.route('/api/ecommerce/webhook/config', methods=['GET'])
+@requiere_rol('admin', 'superadmin')
+def ecommerce_webhook_config():
+    emp_id = get_emp_id()
+    row = query("SELECT EWS_CREATED, EWS_ROTATED FROM ECOMMERCE_WEBHOOK_SECRETS WHERE EMP_ID=?", [emp_id])
+    return jsonify({'success': True, 'configured': bool(row), 'webhook_url': _ecommerce_webhook_url(emp_id),
+                    'rotated_at': str(row[0].get('EWS_ROTATED')) if row else None})
+
+
+def _ecommerce_signature_ok(secret, raw_body):
+    import base64
+    import hashlib
+    mac = _hmac.new(secret.encode(), raw_body, hashlib.sha256)
+    sig = (request.headers.get('X-Webhook-Signature') or '').strip()
+    if sig:
+        sig = sig.split('=', 1)[1] if sig.lower().startswith('sha256=') else sig
+        return _hmac.compare_digest(sig.lower(), mac.hexdigest())
+    shop = (request.headers.get('X-Shopify-Hmac-Sha256') or '').strip()
+    if shop:
+        return _hmac.compare_digest(shop, base64.b64encode(mac.digest()).decode())
+    return False
+
+
+def _clean_str(v, n):
+    return str(v).strip()[:n] if v is not None else ''
+
+
+@app.route('/api/ecommerce/webhook', methods=['POST'])
+@limiter.limit('120 per minute')
+def ecommerce_webhook():
+    """Webhook generico para recibir pedidos de cualquier plataforma.
+
+    Publico (sin JWT) y autenticado por firma HMAC-SHA256 del cuerpo con el
+    secreto del tenant (?tenant=<emp_id> o header X-Emp-Id). Antes exigia el
+    JWT de un usuario (ninguna plataforma lo tiene) y dejaba que choferes o
+    clientes crearan pedidos. Idempotente por id externo del pedido."""
+    from field_crypto import decrypt
+    try:
+        emp_id = int(request.args.get('tenant') or request.headers.get('X-Emp-Id') or 0)
+    except (TypeError, ValueError):
+        emp_id = 0
+    row = query("SELECT EWS_SECRET FROM ECOMMERCE_WEBHOOK_SECRETS WHERE EMP_ID=?", [emp_id]) if emp_id else []
+    secret = decrypt(row[0]['EWS_SECRET']) if row else None
+    raw = request.get_data(cache=True) or b''
+    if not secret or not _ecommerce_signature_ok(secret, raw):
+        return jsonify({'success': False, 'error': 'Firma invalida'}), 401
+    try:
+        data = json.loads(raw.decode('utf-8') or '{}')
+    except (ValueError, UnicodeDecodeError):
+        return jsonify({'success': False, 'error': 'JSON invalido'}), 400
+    if not isinstance(data, dict):
+        return jsonify({'success': False, 'error': 'JSON invalido'}), 400
     order = data.get('order', data.get('data', data))
-    numero = f"WH-{platform[:5].upper()}-{int(__import__('time').time()) % 100000}"
+    if not isinstance(order, dict):
+        return jsonify({'success': False, 'error': 'order debe ser un objeto'}), 400
+    platform = re.sub(r'[^a-z0-9_-]', '', (request.headers.get('X-Platform') or data.get('platform') or 'webhook').lower())[:20] or 'webhook'
+    external_id = _clean_str(order.get('id') or order.get('external_id') or order.get('order_id') or order.get('order_number'), 100)
+    nombre = _strip_html_tags(_clean_str(order.get('customer_name', order.get('name')), 200))
+    direccion = order.get('address', order.get('shipping_address', ''))
+    if isinstance(direccion, dict):
+        direccion = ', '.join(str(direccion.get(k)) for k in ('address1', 'address2', 'city', 'zip') if direccion.get(k))
+    direccion = _strip_html_tags(_clean_str(direccion, 500))
+    telefono = _clean_str(order.get('phone', order.get('phone_number')), 30)
+    errores = []
+    if not external_id:
+        errores.append('order.id (id unico del pedido en tu plataforma) requerido')
+    if not nombre:
+        errores.append('customer_name requerido')
+    if not direccion:
+        errores.append('address requerido')
+    try:
+        bultos = int(order.get('packages', order.get('quantity', 1)) or 1)
+        total = float(order.get('total', order.get('amount', 0)) or 0)
+        if not (1 <= bultos <= 1000) or not (0 <= total <= 10_000_000):
+            raise ValueError
+    except (TypeError, ValueError):
+        errores.append('packages (1-1000) y total (>= 0) deben ser numericos')
+        bultos, total = 1, 0
+    if errores:
+        return jsonify({'success': False, 'error': '; '.join(errores)}), 400
 
+    prev = query("SELECT PED_ID, PED_NUMERO FROM ECOMMERCE_ORDERS_IN WHERE EMP_ID=? AND EOI_PLATFORM=? AND EOI_EXTERNAL_ID=?",
+                 [emp_id, platform, external_id])
+    if prev:
+        return jsonify({'success': True, 'duplicate': True, 'numero': prev[0].get('PED_NUMERO'), 'ped_id': prev[0].get('PED_ID')})
+
+    import secrets as _sec
+    numero = f"WH-{platform[:5].upper()}-{_sec.token_hex(4).upper()}"
+    try:
+        execute("INSERT INTO ECOMMERCE_ORDERS_IN (EMP_ID, EOI_PLATFORM, EOI_EXTERNAL_ID, PED_NUMERO) VALUES (?, ?, ?, ?)",
+                [emp_id, platform, external_id, numero])
+    except Exception:
+        # Otro envio simultaneo del mismo pedido gano la carrera.
+        prev = query("SELECT PED_ID, PED_NUMERO FROM ECOMMERCE_ORDERS_IN WHERE EMP_ID=? AND EOI_PLATFORM=? AND EOI_EXTERNAL_ID=?",
+                     [emp_id, platform, external_id])
+        return jsonify({'success': True, 'duplicate': True, 'numero': prev[0].get('PED_NUMERO') if prev else None})
     execute(
-        '''INSERT INTO PEDIDOS (EMP_ID, PED_NUMERO, PED_CLIENTE_NOMBRE, PED_CLIENTE_TELEFONO,
-           PED_DESTINO_DIR, PED_BULTOS, PED_COSTO_TOTAL, PED_ESTADO, PED_TIPO_ENVIO)
-           VALUES (?, ?, ?, ?, ?, ?, ?, 'PENDIENTE', 'ECOMMERCE')''',
-        [emp_id, numero,
-         order.get('customer_name', order.get('name', '')),
-         order.get('phone', order.get('phone_number', '')),
-         order.get('address', order.get('shipping_address', '')),
-         order.get('packages', order.get('quantity', 1)),
-         order.get('total', order.get('amount', 0))]
+        '''INSERT INTO PEDIDOS (EMP_ID, PED_NUMERO, PED_CLIENTE_NOMBRE, PED_CLIENTE_TELEFONO, PED_CLIENTE_EMAIL,
+           PED_DESTINO_DIR, PED_DESTINO_COL, PED_DESTINO_CIUDAD, PED_DESTINO_CP, PED_REFERENCIA,
+           PED_BULTOS, PED_COSTO_TOTAL, PED_ESTADO, PED_TIPO_ENVIO, PED_FECHA_PEDIDO)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDIENTE', 'ECOMMERCE', ?)''',
+        [emp_id, numero, nombre, telefono, _clean_str(order.get('email'), 200) or None, direccion,
+         _clean_str(order.get('neighborhood'), 200) or None, _clean_str(order.get('city'), 100) or None,
+         _clean_str(order.get('zip', order.get('cp')), 10) or None, f'{platform}:{external_id}'[:100],
+         bultos, total, datetime.now().strftime('%Y-%m-%dT%H:%M:%S')]
     )
-    return jsonify({'success': True, 'numero': numero})
+    ped = query("SELECT PED_ID FROM PEDIDOS WHERE EMP_ID=? AND PED_NUMERO=?", [emp_id, numero])
+    if ped:
+        execute("UPDATE ECOMMERCE_ORDERS_IN SET PED_ID=? WHERE EMP_ID=? AND EOI_PLATFORM=? AND EOI_EXTERNAL_ID=?",
+                [ped[0]['PED_ID'], emp_id, platform, external_id])
+    return jsonify({'success': True, 'numero': numero, 'ped_id': ped[0]['PED_ID'] if ped else None}), 201
 
 
 # ========================================
 # FEATURE 7: APP CLIENTE FINAL
 # ========================================
+def _pedido_por_token_publico(token):
+    """(PED_ID, EMP_ID) para un token de tracking: CLIENTE_FINAL.CLIF_TOKEN_TRACKING
+    (el que mandan las notificaciones) o el PED_TOKEN heredado."""
+    from tracking_tokens import order_for_token
+    found = order_for_token(token)
+    if found:
+        return found[0], found[1]
+    if not token or len(str(token)) < 16 or len(str(token)) > 128:
+        return None
+    try:
+        rows = query("SELECT PED_ID, EMP_ID FROM PEDIDOS WHERE PED_TOKEN=?", [token])
+    except Exception:
+        rows = []
+    return (int(rows[0]['PED_ID']), int(rows[0]['EMP_ID'])) if rows else None
+
+
 @app.route('/api/cliente/tracking/<token>', methods=['GET'])
+@limiter.limit('60 per minute')
 def cliente_tracking(token):
-    """Tracking público para el cliente final por token opaco."""
+    """Tracking publico para el cliente final por token (sin JWT: antes la
+    ruta decia ser publica pero el gate exigia token de sesion)."""
+    found = _pedido_por_token_publico(token)
+    if not found:
+        return jsonify({'success': False, 'error': 'Pedido no encontrado'}), 404
+    ped_id, emp_id = found
     pedidos = query(
         "SELECT PED_ID, PED_NUMERO, PED_ESTADO, PED_DESTINO_DIR, PED_DESTINO_CIUDAD, "
         "PED_FECHA_PEDIDO, PED_FECHA_ENTREGA_REAL, "
         "PED_COSTO_TOTAL "
-        "FROM PEDIDOS WHERE PED_TOKEN=?",
-        [token]
+        "FROM PEDIDOS WHERE PED_ID=? AND EMP_ID=?",
+        [ped_id, emp_id]
     )
     if not pedidos:
         return jsonify({'success': False, 'error': 'Pedido no encontrado'}), 404
@@ -6718,8 +7611,8 @@ def cliente_tracking(token):
     if p.get('PED_ESTADO') in ('EN_RUTA', 'ASIGNADO'):
         ch = query(
             "SELECT c.CHO_NOMBRE, c.CHO_APELLIDO, c.CHO_TELEFONO "
-            "FROM PEDIDOS p JOIN CHOFERES c ON p.CHO_ID = c.CHO_ID WHERE p.PED_ID=?",
-            [p['PED_ID']]
+            "FROM PEDIDOS p JOIN CHOFERES c ON p.CHO_ID = c.CHO_ID AND c.EMP_ID = p.EMP_ID WHERE p.PED_ID=? AND p.EMP_ID=?",
+            [ped_id, emp_id]
         )
         if ch:
             chofer = ch[0]
@@ -6729,7 +7622,7 @@ def cliente_tracking(token):
         tracking_history = query(
             "SELECT HIS_ESTADO, HIS_FECHA, HIS_OBSERVACIONES "
             "FROM PEDIDO_HISTORIAL WHERE PED_ID=? ORDER BY HIS_FECHA DESC LIMIT 20",
-            [p['PED_ID']]
+            [ped_id]
         )
     except Exception:
         pass
@@ -6751,37 +7644,52 @@ def cliente_tracking(token):
     })
 
 
+def ensure_pedido_rating_columns():
+    """PED_CALIFICACION / PED_COMENTARIO en SQLite y Postgres (idempotente)."""
+    if USE_POSTGRES:
+        from db import run_setup_sql
+        run_setup_sql(["ALTER TABLE PEDIDOS ADD COLUMN IF NOT EXISTS PED_CALIFICACION INTEGER",
+                       "ALTER TABLE PEDIDOS ADD COLUMN IF NOT EXISTS PED_COMENTARIO TEXT"])
+        return
+    cols = {r['name'].upper() for r in query("PRAGMA table_info(PEDIDOS)")}
+    if 'PED_CALIFICACION' not in cols:
+        execute("ALTER TABLE PEDIDOS ADD COLUMN PED_CALIFICACION INTEGER")
+    if 'PED_COMENTARIO' not in cols:
+        execute("ALTER TABLE PEDIDOS ADD COLUMN PED_COMENTARIO TEXT")
+
+
+try:
+    ensure_pedido_rating_columns()
+except Exception as _rc_err:
+    print(f'[DB] rating columns check skipped: {_rc_err}')
+
+_RATEABLE_STATES = ('ENTREGADO', 'NO_ENTREGADO', 'FALLIDO', 'DEVUELTO')
+
+
 @app.route('/api/cliente/rate', methods=['POST'])
+@limiter.limit('20 per minute')
 def cliente_rate():
-    """El cliente final califica su entrega."""
-    data = request.json or {}
+    """El cliente final califica su entrega con su token de tracking (publico)."""
+    data = request.get_json(silent=True) or {}
     token = data.get('token')
-    rating = data.get('rating', 0)
-    comment = data.get('comment', '')
-
-    if not token or not rating:
-        return jsonify({'success': False, 'error': 'token and rating required'}), 400
-
-    pedidos = query("SELECT PED_ID, EMP_ID FROM PEDIDOS WHERE PED_TOKEN=?", [token])
-    if not pedidos:
-        return jsonify({'success': False, 'error': 'Pedido no encontrado'}), 404
-
-    ped_id = pedidos[0]['PED_ID']
-
+    comment = str(data.get('comment') or '')[:1000]
     try:
-        execute(
-            "ALTER TABLE PEDIDOS ADD COLUMN IF NOT EXISTS PED_CALIFICACION INTEGER",
-            []
-        )
-        execute(
-            "ALTER TABLE PEDIDOS ADD COLUMN IF NOT EXISTS PED_COMENTARIO TEXT",
-            []
-        )
-    except Exception:
-        pass
+        rating = int(data.get('rating') or 0)
+    except (TypeError, ValueError):
+        rating = 0
+    if not token or not (1 <= rating <= 5):
+        return jsonify({'success': False, 'error': 'token y rating (1 a 5) requeridos'}), 400
 
-    execute("UPDATE PEDIDOS SET PED_CALIFICACION=?, PED_COMENTARIO=? WHERE PED_ID=?",
-            [int(rating), comment, ped_id])
+    found = _pedido_por_token_publico(token)
+    if not found:
+        return jsonify({'success': False, 'error': 'Pedido no encontrado'}), 404
+    ped_id, emp_id = found
+    est = query("SELECT PED_ESTADO FROM PEDIDOS WHERE PED_ID=? AND EMP_ID=?", [ped_id, emp_id])
+    if not est or (est[0].get('PED_ESTADO') or '') not in _RATEABLE_STATES:
+        return jsonify({'success': False, 'error': 'Podras calificar cuando el pedido termine'}), 409
+
+    execute("UPDATE PEDIDOS SET PED_CALIFICACION=?, PED_COMENTARIO=? WHERE PED_ID=? AND EMP_ID=?",
+            [rating, comment, ped_id, emp_id])
     return jsonify({'success': True, 'message': 'Gracias por tu calificación'})
 
 

@@ -51,7 +51,7 @@ class AIChat {
               <div class="ai-chat-title">${typeof window.i18n !== 'undefined' ? window.i18n.t('chat.titulo') : 'Asistente Last Mile'}</div>
               <div class="ai-chat-status">
                 <span class="ai-status-dot online"></span>
-                ${typeof window.i18n !== 'undefined' ? window.i18n.t('chat.en_linea') : 'En linea'}
+                ${typeof window.i18n !== 'undefined' ? window.i18n.t('chat.en_linea') : 'En linea'} · Asistente con IA (no es una persona)
               </div>
             </div>
           </div>
@@ -250,7 +250,7 @@ class AIChat {
       if (meta.quickReplies && meta.quickReplies.length > 0) {
         html += `<div class="ai-msg-quick-replies">`;
         meta.quickReplies.forEach(qr => {
-          html += `<button class="ai-quick-reply" onclick="window.aiChat.sendSuggestion('${this.escapeHtml(qr)}')">${qr}</button>`;
+          html += `<button class="ai-quick-reply" onclick="window.aiChat.sendSuggestion('${this.escapeHtml(qr).replace(/\\/g, '\\\\')}')">${this.escapeHtml(qr)}</button>`;
         });
         html += `</div>`;
       }
@@ -291,8 +291,9 @@ class AIChat {
   }
   
   formatMessage(text) {
-    // Simple markdown: **bold**, *italic*, newlines
-    return text
+    // Escapa primero (la respuesta puede venir de un LLM) y luego aplica un
+    // markdown minimo: **bold**, *italic*, newlines.
+    return this.escapeHtml(String(text == null ? '' : text))
       .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
       .replace(/\*(.*?)\*/g, '<em>$1</em>')
       .replace(/\n/g, '<br>')

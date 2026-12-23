@@ -640,35 +640,7 @@ def init_db():
         LEFT JOIN EMPRESAS e ON p.EMP_ID = e.EMP_ID
     """)
 
-    # Rendimiento choferes
-    c.execute("DROP VIEW IF EXISTS V_RENDIMIENTO_CHOFERES")
-    c.execute("""CREATE VIEW V_RENDIMIENTO_CHOFERES AS
-        SELECT c.CHO_ID, c.EMP_ID, c.CHO_NOMBRE, c.CHO_APELLIDO,
-            (SELECT COUNT(*) FROM PEDIDOS p WHERE p.CHO_ID = c.CHO_ID AND p.PED_ESTADO = 'ENTREGADO') as ENTREGAS_REALIZADAS,
-            (SELECT COUNT(*) FROM PEDIDOS p WHERE p.CHO_ID = c.CHO_ID) as TOTAL_ASIGNACIONES,
-            CASE WHEN (SELECT COUNT(*) FROM PEDIDOS p WHERE p.CHO_ID = c.CHO_ID) > 0
-                THEN ROUND(CAST((SELECT COUNT(*) FROM PEDIDOS p WHERE p.CHO_ID = c.CHO_ID AND p.PED_ESTADO = 'ENTREGADO') AS REAL) * 100.0 / (SELECT COUNT(*) FROM PEDIDOS p WHERE p.CHO_ID = c.CHO_ID), 1)
-                ELSE 0 END as TASA_EXITO,
-            (SELECT AVG(CASE WHEN p.PED_FECHA_ENTREGA_REAL IS NOT NULL AND p.PED_FECHA_RECOLECTA IS NOT NULL
-                THEN (julianday(p.PED_FECHA_ENTREGA_REAL) - julianday(p.PED_FECHA_RECOLECTA)) * 24
-                ELSE NULL END)
-                FROM PEDIDOS p WHERE p.CHO_ID = c.CHO_ID AND p.PED_ESTADO = 'ENTREGADO') as PROMEDIO_HORAS,
-            (SELECT COALESCE(SUM(t.TRK_VELOCIDAD), 0) / CASE WHEN COUNT(t.TRK_ID) > 0 THEN COUNT(t.TRK_ID) ELSE 1 END
-                FROM TRACKING t WHERE t.CHO_ID = c.CHO_ID) as VELOCIDAD_PROMEDIO
-        FROM CHOFERES c
-    """)
-
-    # Estado flota
-    c.execute("DROP VIEW IF EXISTS V_ESTADO_FLOTA")
-    c.execute("""CREATE VIEW V_ESTADO_FLOTA AS
-        SELECT v.*, c.CHO_NOMBRE, c.CHO_APELLIDO,
-            (SELECT COUNT(*) FROM PEDIDOS p WHERE p.VEH_ID = v.VEH_ID AND p.PED_ESTADO = 'EN_RUTA') as ENVIOS_ACTIVOS,
-            (SELECT t.TRK_LATITUD FROM TRACKING t WHERE t.VEH_ID = v.VEH_ID ORDER BY t.TRK_FECHA DESC LIMIT 1) as ULT_LAT,
-            (SELECT t.TRK_LONGITUD FROM TRACKING t WHERE t.VEH_ID = v.VEH_ID ORDER BY t.TRK_FECHA DESC LIMIT 1) as ULT_LNG,
-            (SELECT t.TRK_VELOCIDAD FROM TRACKING t WHERE t.VEH_ID = v.VEH_ID ORDER BY t.TRK_FECHA DESC LIMIT 1) as ULT_VELOCIDAD
-        FROM VEHICULOS v
-        LEFT JOIN CHOFERES c ON v.VEH_ID = c.CHO_ID
-    """)
+    create_tenant_views(c)
 
     # Costos ruta
     c.execute("DROP VIEW IF EXISTS V_COSTOS_RUTA")
@@ -872,6 +844,51 @@ def init_db():
     conn.commit()
     conn.close()
     print(f"Database created at {DB_PATH}")
+
+
+def create_tenant_views(c):
+    """Vistas de rendimiento de choferes y estado de flota, con los conteos
+    acotados al EMP_ID del chofer/vehiculo (antes contaban por CHO_ID/VEH_ID
+    sin tenant). Se llama desde init_db y al arrancar sobre bases existentes."""
+    # Rendimiento choferes
+    c.execute("DROP VIEW IF EXISTS V_RENDIMIENTO_CHOFERES")
+    c.execute("""CREATE VIEW V_RENDIMIENTO_CHOFERES AS
+        SELECT c.CHO_ID, c.EMP_ID, c.CHO_NOMBRE, c.CHO_APELLIDO,
+            (SELECT COUNT(*) FROM PEDIDOS p WHERE p.CHO_ID = c.CHO_ID AND p.EMP_ID = c.EMP_ID AND p.PED_ESTADO = 'ENTREGADO') as ENTREGAS_REALIZADAS,
+            (SELECT COUNT(*) FROM PEDIDOS p WHERE p.CHO_ID = c.CHO_ID AND p.EMP_ID = c.EMP_ID) as TOTAL_ASIGNACIONES,
+            CASE WHEN (SELECT COUNT(*) FROM PEDIDOS p WHERE p.CHO_ID = c.CHO_ID AND p.EMP_ID = c.EMP_ID) > 0
+                THEN ROUND(CAST((SELECT COUNT(*) FROM PEDIDOS p WHERE p.CHO_ID = c.CHO_ID AND p.EMP_ID = c.EMP_ID AND p.PED_ESTADO = 'ENTREGADO') AS REAL) * 100.0 / (SELECT COUNT(*) FROM PEDIDOS p WHERE p.CHO_ID = c.CHO_ID AND p.EMP_ID = c.EMP_ID), 1)
+                ELSE 0 END as TASA_EXITO,
+            (SELECT AVG(CASE WHEN p.PED_FECHA_ENTREGA_REAL IS NOT NULL AND p.PED_FECHA_RECOLECTA IS NOT NULL
+                THEN (julianday(p.PED_FECHA_ENTREGA_REAL) - julianday(p.PED_FECHA_RECOLECTA)) * 24
+                ELSE NULL END)
+                FROM PEDIDOS p WHERE p.CHO_ID = c.CHO_ID AND p.EMP_ID = c.EMP_ID AND p.PED_ESTADO = 'ENTREGADO') as PROMEDIO_HORAS,
+            (SELECT COALESCE(SUM(t.TRK_VELOCIDAD), 0) / CASE WHEN COUNT(t.TRK_ID) > 0 THEN COUNT(t.TRK_ID) ELSE 1 END
+                FROM TRACKING t WHERE t.CHO_ID = c.CHO_ID AND t.EMP_ID = c.EMP_ID) as VELOCIDAD_PROMEDIO
+        FROM CHOFERES c
+    """)
+
+    # Estado flota
+    c.execute("DROP VIEW IF EXISTS V_ESTADO_FLOTA")
+    c.execute("""CREATE VIEW V_ESTADO_FLOTA AS
+        SELECT v.*, c.CHO_NOMBRE, c.CHO_APELLIDO,
+            (SELECT COUNT(*) FROM PEDIDOS p WHERE p.VEH_ID = v.VEH_ID AND p.EMP_ID = v.EMP_ID AND p.PED_ESTADO = 'EN_RUTA') as ENVIOS_ACTIVOS,
+            (SELECT t.TRK_LATITUD FROM TRACKING t WHERE t.VEH_ID = v.VEH_ID AND t.EMP_ID = v.EMP_ID ORDER BY t.TRK_FECHA DESC LIMIT 1) as ULT_LAT,
+            (SELECT t.TRK_LONGITUD FROM TRACKING t WHERE t.VEH_ID = v.VEH_ID AND t.EMP_ID = v.EMP_ID ORDER BY t.TRK_FECHA DESC LIMIT 1) as ULT_LNG,
+            (SELECT t.TRK_VELOCIDAD FROM TRACKING t WHERE t.VEH_ID = v.VEH_ID AND t.EMP_ID = v.EMP_ID ORDER BY t.TRK_FECHA DESC LIMIT 1) as ULT_VELOCIDAD
+        FROM VEHICULOS v
+        LEFT JOIN CHOFERES c ON v.VEH_ID = c.CHO_ID
+    """)
+
+
+def ensure_tenant_views():
+    """Recrea las vistas en una base SQLite existente (idempotente)."""
+    conn = get_db()
+    try:
+        create_tenant_views(conn.cursor())
+        conn.commit()
+    finally:
+        conn.close()
 
 
 if __name__ == '__main__':

@@ -73,3 +73,21 @@ def auth_headers(client, _seed):
 @pytest.fixture
 def auth_headers_operador(client, _seed):
     return _headers_for(client, 'operador', 'oper123')
+
+
+@pytest.fixture(scope='session')
+def chofer1_cho_id(client, _seed):
+    """CHO_ID del perfil de CHOFERES ligado a la cuenta chofer1 (tenant 1).
+    El seed no liga CHOFERES con USUARIOS: se liga con el endpoint real
+    (PUT /api/choferes/<id>/link-usuario) en vez de depender del orden de las
+    pruebas o de que chofer1 tenga un USU_ID fijo."""
+    from db import query
+    usu = query("SELECT USU_ID FROM USUARIOS WHERE USU_USUARIO='chofer1'")[0]['USU_ID']
+    rows = query("SELECT CHO_ID FROM CHOFERES WHERE EMP_ID=1 AND CHO_USU_ID=? ORDER BY CHO_ID", [usu])
+    if rows:
+        return rows[0]['CHO_ID']
+    cho = query("SELECT CHO_ID FROM CHOFERES WHERE EMP_ID=1 ORDER BY CHO_ID LIMIT 1")[0]['CHO_ID']
+    r = client.put(f'/api/choferes/{cho}/link-usuario', headers=_headers_for(client, 'admin', 'admin123'),
+                   json={'usu_id': usu})
+    assert r.status_code == 200, r.get_data(as_text=True)
+    return cho

@@ -474,35 +474,70 @@ def payment_status_summary():
 
 @webhook_bp.route('/api/analytics/multi-country', methods=['GET'])
 def multi_country_analytics():
-    import traceback as _tb
+    """Analytics multi-pais.
+
+    - Admin/operacion de un tenant: SOLO los numeros de su empresa (su pais
+      fiscal, sus documentos, los metodos de pago de su pais, sus pedidos).
+    - Superadmin: el agregado global de la plataforma (todos los tenants).
+    Antes cualquier usuario autenticado veia el agregado de todos los tenants.
+    """
+    rol = getattr(g, 'rol', None)
+    emp_id = getattr(g, 'emp_id', None)
+    if rol not in ('admin', 'operacion', 'superadmin'):
+        return jsonify({'success': False, 'error': 'No autorizado'}), 403
     try:
         from db import query
+
+        def _n(row, key):
+            return row.get(key, row.get(key.upper(), row.get(key.lower(), 0))) or 0
+
         data = {'countries_supported': list(COUNTRY_CURRENCIES.keys()), 'currencies': dict(COUNTRY_CURRENCIES)}
+        if rol == 'superadmin':
+            data['scope'] = 'global'
+            w_tfc, w_fd, w_ped, params = '', '', '', []
+        else:
+            data['scope'] = 'tenant'
+            w_tfc, w_fd, w_ped, params = ' WHERE EMP_ID=?', ' WHERE EMP_ID=?', ' WHERE EMP_ID=?', [emp_id]
         try:
-            rows = query("SELECT TFC_COUNTRY_CODE, COUNT(*) as cnt FROM TENANT_FISCAL_CONFIG GROUP BY TFC_COUNTRY_CODE")
-            data['fiscal_configured'] = [{'country': r.get('TFC_COUNTRY_CODE',''), 'tenants': r.get('cnt',0)} for r in rows]
+            rows = query("SELECT TFC_COUNTRY_CODE, COUNT(*) AS CNT FROM TENANT_FISCAL_CONFIG" + w_tfc
+                         + " GROUP BY TFC_COUNTRY_CODE", params)
+            data['fiscal_configured'] = [{'country': r.get('TFC_COUNTRY_CODE', ''), 'tenants': _n(r, 'CNT')} for r in rows]
         except Exception:
             data['fiscal_configured'] = []
         try:
-            rows = query("SELECT FD_COUNTRY_CODE, FD_ESTATUS, COUNT(*) as cnt FROM FISCAL_DOCUMENTS GROUP BY FD_COUNTRY_CODE, FD_ESTATUS")
-            data['fiscal_documents'] = [{'country': r.get('FD_COUNTRY_CODE',''), 'status': r.get('FD_ESTATUS',''), 'count': r.get('cnt',0)} for r in rows]
+            rows = query("SELECT FD_COUNTRY_CODE, FD_ESTATUS, COUNT(*) AS CNT FROM FISCAL_DOCUMENTS" + w_fd
+                         + " GROUP BY FD_COUNTRY_CODE, FD_ESTATUS", params)
+            data['fiscal_documents'] = [{'country': r.get('FD_COUNTRY_CODE', ''), 'status': r.get('FD_ESTATUS', ''), 'count': _n(r, 'CNT')} for r in rows]
         except Exception:
             data['fiscal_documents'] = []
         try:
-            rows = query("SELECT PMC_COUNTRY_CODE, COUNT(*) as cnt FROM PAYMENT_METHODS_COUNTRY WHERE PMC_ACTIVO='S' GROUP BY PMC_COUNTRY_CODE")
-            data['payment_methods'] = [{'country': r.get('PMC_COUNTRY_CODE',''), 'methods': r.get('cnt',0)} for r in rows]
+            if data['scope'] == 'tenant':
+                # Catalogo de metodos del pais fiscal del tenant (MX si no lo ha configurado).
+                country = (data['fiscal_configured'][0]['country'] if data['fiscal_configured'] else 'MX') or 'MX'
+                data['tenant_country'] = country
+                rows = query("SELECT PMC_COUNTRY_CODE, COUNT(*) AS CNT FROM PAYMENT_METHODS_COUNTRY WHERE PMC_ACTIVO='S' "
+                             "AND PMC_COUNTRY_CODE=? GROUP BY PMC_COUNTRY_CODE", [country])
+            else:
+                rows = query("SELECT PMC_COUNTRY_CODE, COUNT(*) AS CNT FROM PAYMENT_METHODS_COUNTRY WHERE PMC_ACTIVO='S' "
+                             "GROUP BY PMC_COUNTRY_CODE")
+            data['payment_methods'] = [{'country': r.get('PMC_COUNTRY_CODE', ''), 'methods': _n(r, 'CNT')} for r in rows]
         except Exception:
             data['payment_methods'] = []
+        if data['scope'] == 'global':
+            try:
+                rows = query("SELECT COUNT(*) AS CNT FROM EMPRESAS")
+                data['total_tenants'] = _n(rows[0], 'CNT') if rows else 0
+            except Exception:
+                data['total_tenants'] = 0
+        else:
+            data['total_tenants'] = 1  # solo su propia empresa
         try:
-            rows = query("SELECT COUNT(*) as cnt FROM EMPRESAS")
-            data['total_tenants'] = rows[0].get('cnt', 0) if rows else 0
-        except Exception:
-            data['total_tenants'] = 0
-        try:
-            rows = query("SELECT PED_ESTADO, COUNT(*) as cnt, COALESCE(SUM(PED_COSTO_TOTAL), 0) as revenue FROM PEDIDOS GROUP BY PED_ESTADO ORDER BY cnt DESC LIMIT 10")
-            data['orders_by_status'] = [{'status': r.get('PED_ESTADO',''), 'orders': r.get('cnt',0), 'revenue': float(r.get('revenue',0))} for r in rows]
+            rows = query("SELECT PED_ESTADO, COUNT(*) AS CNT, COALESCE(SUM(PED_COSTO_TOTAL), 0) AS REVENUE FROM PEDIDOS" + w_ped
+                         + " GROUP BY PED_ESTADO ORDER BY CNT DESC LIMIT 10", params)
+            data['orders_by_status'] = [{'status': r.get('PED_ESTADO', ''), 'orders': _n(r, 'CNT'), 'revenue': float(_n(r, 'REVENUE'))} for r in rows]
         except Exception:
             data['orders_by_status'] = []
+        data['total_orders'] = sum(x['orders'] for x in data['orders_by_status'])
         return jsonify({'success': True, 'data': data})
     except Exception as e:
         print(f'[WEBHOOK] analytics error: {type(e).__name__}: {e}')
