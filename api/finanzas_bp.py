@@ -182,7 +182,8 @@ def descargar_xml(fac_id):
     from cfdi_service import cfdi_service
     data, nombre, err = cfdi_service.obtener_xml(_emp(), fac_id)
     if err:
-        return jsonify({'success': False, 'error': err}), 404
+        # La representacion impresa siempre sale: el panel la ofrece en su lugar (#43).
+        return jsonify({'success': False, 'error': err, 'representacion': _ruta_representacion(fac_id)}), 404
     return _archivo(data, nombre, 'application/xml')
 
 
@@ -194,8 +195,74 @@ def descargar_pdf(fac_id):
     from cfdi_service import cfdi_service
     data, nombre, err = cfdi_service.obtener_pdf(_emp(), fac_id)
     if err:
-        return jsonify({'success': False, 'error': err}), 404
+        # La representacion impresa siempre sale: el panel la ofrece en su lugar (#43).
+        return jsonify({'success': False, 'error': err, 'representacion': _ruta_representacion(fac_id)}), 404
     return _archivo(data, nombre, 'application/pdf')
+
+
+def _ruta_representacion(fac_id):
+    return '/api/cfdi/facturas/%s/representacion' % int(fac_id)
+
+
+@finanzas_bp.route('/api/cfdi/facturas/<int:fac_id>/representacion', methods=['GET'])
+@requiere_rol('admin', 'superadmin', 'cliente')
+def representacion_factura(fac_id):
+    """Representacion impresa (HTML) para ver, imprimir o guardar como PDF. Sale
+    tambien en modo PRUEBA y cuando el PAC no entrega PDF. Solo de la propia
+    empresa; un cliente, solo de sus facturas timbradas (igual que XML/PDF)."""
+    if not _cliente_puede_factura(fac_id):
+        return jsonify({'success': False, 'error': 'Factura no encontrada'}), 404
+    from cfdi_service import cfdi_service
+    html = cfdi_service.representacion_html(_emp(), fac_id)
+    if html is None:
+        return jsonify({'success': False, 'error': 'Factura no encontrada'}), 404
+    return Response(html, mimetype='text/html', headers={'Cache-Control': 'no-store'})
+
+
+@finanzas_bp.route('/api/cfdi/facturas/desde-pedido', methods=['POST'])
+@requiere_rol(*ADMIN)
+def crear_factura_desde_pedido():
+    """Factura un pedido con sus datos fiscales reales y, si se pide, la timbra
+    en el mismo paso (#43). Usa el mismo alta que POST /api/cfdi/facturas con
+    pedId: no duplica la factura de un pedido ni consume folio si algo falta."""
+    from cfdi_service import cfdi_service
+    data = request.get_json(silent=True) or {}
+    ped_id = data.get('ped_id') or data.get('pedId')
+    if not ped_id:
+        return jsonify({'success': False, 'error': 'Falta el pedido'}), 400
+    body, status = cfdi_service.crear_factura(_emp(), {'pedId': ped_id})
+    if not body.get('success'):
+        return jsonify(body), status
+    fac_id = body.get('fac_id')
+    _audit('factura_creada', f'fac_id={fac_id} ped_id={ped_id} total={body.get("total")}', 'CFDI_FACTURAS', fac_id)
+    fac = query("SELECT * FROM CFDI_FACTURAS WHERE FAC_ID=? AND EMP_ID=?", [fac_id, _emp()])
+    fac = fac[0] if fac else {}
+    body['receptor'] = {
+        'rfc': fac.get('FAC_RECEPTOR_RFC'), 'nombre': fac.get('FAC_RECEPTOR_RAZON'),
+        'regimen_fiscal': fac.get('FAC_RECEPTOR_REGIMEN'), 'cp': fac.get('FAC_RECEPTOR_CP'),
+        'uso_cfdi': fac.get('FAC_RECEPTOR_USO_CFDI'), 'email': fac.get('FAC_RECEPTOR_EMAIL') or None,
+    }
+    body['pago'] = {'forma_pago': fac.get('FAC_FORMA_PAGO'), 'metodo_pago': fac.get('FAC_METODO_PAGO')}
+    if data.get('timbrar'):
+        res, st = cfdi_service.timbrar_factura(_emp(), fac_id)
+        body['timbrada'] = bool(res.get('success'))
+        if res.get('success'):
+            _audit('factura_timbrada', f'fac_id={fac_id} uuid={res.get("uuid")} mode={res.get("mode")}',
+                   'CFDI_FACTURAS', fac_id)
+            body.update({'uuid': res.get('uuid'), 'mode': res.get('mode'), 'prueba': bool(res.get('prueba')),
+                         'message': res.get('message') or body.get('message')})
+        else:
+            body['error_timbrado'] = res.get('error', 'Error al timbrar')
+    return jsonify(body), 200
+
+
+@finanzas_bp.route('/api/cfdi/pedidos-facturables', methods=['GET'])
+@requiere_rol(*ADMIN)
+def pedidos_facturables():
+    """Pedidos entregados, con importe y sin factura, con la vista previa de la
+    factura que saldria (a quien, importe, forma y metodo de pago, avisos)."""
+    from cfdi_service import cfdi_service
+    return jsonify({'success': True, 'data': cfdi_service.pedidos_facturables(_emp())})
 
 
 @finanzas_bp.route('/api/cfdi/facturas/export-xml', methods=['GET'])
@@ -285,6 +352,18 @@ def update_empresa_fiscal():
 @requiere_rol(*ADMIN)
 def get_folios():
     return jsonify({'success': True, 'data': query('SELECT * FROM CFDI_FOLIOS WHERE EMP_ID = ?', [_emp()])})
+
+
+@finanzas_bp.route('/api/cfdi/folios', methods=['POST'])
+@requiere_rol(*ADMIN)
+def configurar_folios():
+    """Da de alta o reactiva la serie de folios activa (#43)."""
+    from cfdi_service import cfdi_service
+    f = request.get_json(silent=True) or {}
+    body, status = cfdi_service.configurar_serie(_emp(), f.get('serie'), f.get('inicio'), f.get('final'))
+    if body.get('success'):
+        _audit('folios_configurados', f'serie={body.get("serie")} desde={body.get("siguiente")}', 'CFDI_FOLIOS')
+    return jsonify(body), status
 
 
 @finanzas_bp.route('/api/cfdi/timbrado-log', methods=['GET'])
