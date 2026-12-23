@@ -286,6 +286,32 @@ class TestMultiCountryAnalytics:
         assert 'fiscal_configured' in d['data']
         assert isinstance(d['data']['fiscal_configured'], list)
 
+    def test_analytics_tenant_solo_ve_sus_numeros(self, client, auth_token):
+        # Un admin de tenant recibe SOLO los numeros de su empresa: nada del
+        # agregado global de la plataforma.
+        from db import query
+        r = client.get('/api/analytics/multi-country', headers=auth_header(auth_token))
+        d = r.get_json()['data']
+        assert d['scope'] == 'tenant'
+        assert d['total_tenants'] == 1
+        propios = query("SELECT COUNT(*) AS N FROM PEDIDOS WHERE EMP_ID=1")[0]['N']
+        assert d['total_orders'] == propios
+        assert all(x['tenants'] <= 1 for x in d['fiscal_configured'])
+
+    def test_analytics_global_solo_superadmin(self, client):
+        from db import query
+        from create_superadmin import create_or_update_superadmin
+        create_or_update_superadmin('superadmin', 'super123')
+        t = client.post('/api/auth/login', json={'user': 'superadmin', 'pass': 'super123'}).get_json()['token']
+        d = client.get('/api/analytics/multi-country', headers=auth_header(t)).get_json()['data']
+        assert d['scope'] == 'global'
+        assert d['total_tenants'] == query("SELECT COUNT(*) AS N FROM EMPRESAS")[0]['N']
+
+    def test_analytics_cerrado_a_chofer_y_cliente(self, client):
+        for u, p in (('chofer1', 'chof123'), ('cliente1', 'clie123')):
+            t = client.post('/api/auth/login', json={'user': u, 'pass': p}).get_json()['token']
+            assert client.get('/api/analytics/multi-country', headers=auth_header(t)).status_code == 403
+
     def test_analytics_has_payment_methods(self, client, auth_token):
         r = client.get('/api/analytics/multi-country', headers=auth_header(auth_token))
         d = r.get_json()

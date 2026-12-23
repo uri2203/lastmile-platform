@@ -1387,7 +1387,15 @@ async function loadMultiCountryAnalytics(){
     const r=await apiGet('/api/analytics/multi-country');
     if(!r||!r.success)return;
     const d=r.data;
-    document.getElementById('mc-tenants').textContent=d.total_tenants||0;
+    const mcT=document.getElementById('mc-tenants');
+    if(d.scope==='tenant'){
+      // Un tenant solo ve SUS numeros: en lugar de "Tenants Totales" (dato global
+      // de la plataforma) la tarjeta muestra los pedidos de su empresa.
+      mcT.textContent=d.total_orders||0;
+      if(mcT.nextElementSibling)mcT.nextElementSibling.textContent='Pedidos de tu empresa'+(d.tenant_country?' ('+d.tenant_country+')':'');
+    }else{
+      mcT.textContent=d.total_tenants||0;
+    }
     document.getElementById('mc-countries').textContent=(d.countries_supported||[]).length;
     const totalDocs=(d.fiscal_documents||[]).reduce((s,x)=>s+x.count,0);
     document.getElementById('mc-docs').textContent=totalDocs;
