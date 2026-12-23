@@ -5797,35 +5797,96 @@ def send_whatsapp():
     else:
         result = notification_service.whatsapp.send(to, message)
 
+    if result.get('success') and result.get('sid'):
+        # Se guarda el SID para conciliar el recibo de entrega del webhook.
+        try:
+            execute("INSERT INTO SMS_ENVIADOS (EMP_ID, SMS_TELEFONO, SMS_MENSAJE, SMS_PLATAFORMA, SMS_ENVIADO, SMS_SID, SMS_ESTATUS) "
+                    "VALUES (?, ?, ?, 'WHATSAPP', 'S', ?, ?)",
+                    [emp_id, to, (message or f'template:{template_sid}')[:1000], result['sid'], result.get('status')])
+        except Exception as e:
+            print(f'[WHATSAPP] no se pudo registrar el envio: {e}')
+
     return jsonify(result), 200 if result.get('success') else 500
 
 
+def ensure_sms_tracking_columns():
+    """SMS_SID / SMS_ESTATUS en SMS_ENVIADOS para conciliar los recibos de Twilio."""
+    if USE_POSTGRES:
+        from db import run_setup_sql
+        run_setup_sql(["ALTER TABLE SMS_ENVIADOS ADD COLUMN IF NOT EXISTS SMS_SID TEXT",
+                       "ALTER TABLE SMS_ENVIADOS ADD COLUMN IF NOT EXISTS SMS_ESTATUS TEXT",
+                       "CREATE INDEX IF NOT EXISTS idx_sms_sid ON SMS_ENVIADOS(SMS_SID)"])
+        return
+    cols = {r['name'].upper() for r in query("PRAGMA table_info(SMS_ENVIADOS)")}
+    if not cols:
+        return
+    if 'SMS_SID' not in cols:
+        execute("ALTER TABLE SMS_ENVIADOS ADD COLUMN SMS_SID TEXT")
+    if 'SMS_ESTATUS' not in cols:
+        execute("ALTER TABLE SMS_ENVIADOS ADD COLUMN SMS_ESTATUS TEXT")
+    execute("CREATE INDEX IF NOT EXISTS idx_sms_sid ON SMS_ENVIADOS(SMS_SID)")
+
+
+try:
+    ensure_sms_tracking_columns()
+except Exception as _sms_err:
+    print(f'[DB] SMS tracking columns check skipped: {_sms_err}')
+
+_TWILIO_SID_RE = re.compile(r'^(SM|MM)[0-9a-fA-F]{32}$')
+_TWILIO_STATUSES = {'accepted', 'queued', 'sending', 'sent', 'delivered', 'undelivered', 'failed', 'read',
+                    'receiving', 'received', 'scheduled', 'canceled'}
+
+
+def _twilio_signature_ok():
+    """Valida X-Twilio-Signature con TWILIO_AUTH_TOKEN (fail-closed). Se prueba
+    la URL tal cual y con https (Render termina TLS en el proxy)."""
+    token = os.environ.get('TWILIO_AUTH_TOKEN', '')
+    sig = request.headers.get('X-Twilio-Signature', '')
+    if not token or not sig:
+        return False
+    try:
+        from twilio.request_validator import RequestValidator
+    except Exception:
+        return False
+    validator = RequestValidator(token)
+    params = request.form.to_dict(flat=True)
+    urls = {request.url}
+    if request.url.startswith('http://'):
+        urls.add('https://' + request.url[len('http://'):])
+    base = os.environ.get('BASE_URL', '').rstrip('/')
+    if base:
+        urls.add(base + request.full_path.rstrip('?'))
+    return any(validator.validate(u, params, sig) for u in urls)
+
+
 @app.route('/api/whatsapp/webhook', methods=['GET', 'POST'])
+@limiter.limit('300 per minute')
 def whatsapp_webhook():
-    """Twilio WhatsApp webhook for delivery receipts and incoming messages."""
+    """Twilio WhatsApp webhook para recibos de entrega y mensajes entrantes.
+    Solo acepta peticiones firmadas por Twilio (X-Twilio-Signature) y concilia
+    por SID EXACTO (antes un LIKE con el SID del body: MessageSid='%' tocaba
+    todas las filas)."""
     if request.method == 'GET':
         # Webhook verification
         return jsonify({'status': 'ok'})
 
+    if not _twilio_signature_ok():
+        return jsonify({'status': 'forbidden'}), 403
     try:
-        data = request.form or request.get_json() or {}
-        message_sid = data.get('MessageSid', '')
-        message_status = data.get('MessageStatus', '')
-        to_number = data.get('To', '')
-        from_number = data.get('From', '')
+        data = request.form
+        message_sid = (data.get('MessageSid') or data.get('SmsSid') or '').strip()
+        message_status = (data.get('MessageStatus') or data.get('SmsStatus') or '').strip().lower()
 
-        print(f'[WHATSAPP WEBHOOK] SID={message_sid} Status={message_status} From={from_number} To={to_number}')
+        print(f'[WHATSAPP WEBHOOK] SID={message_sid[:6]}... Status={message_status}')
 
-        # Update SMS_ENVIADOS table if message was tracked
-        if message_sid:
+        if message_sid and _TWILIO_SID_RE.match(message_sid) and message_status in _TWILIO_STATUSES:
             try:
                 execute(
-                    "UPDATE SMS_ENVIADOS SET SMS_PLATAFORMA='WHATSAPP', SMS_FECHA_ENVIO=NOW() "
-                    "WHERE SMS_ERROR LIKE ?",
-                    [f'%{message_sid}%']
+                    "UPDATE SMS_ENVIADOS SET SMS_ESTATUS=?, SMS_FECHA_ENVIO=CURRENT_TIMESTAMP WHERE SMS_SID = ?",
+                    [message_status, message_sid]
                 )
-            except Exception:
-                pass
+            except Exception as e:
+                print(f'[WHATSAPP WEBHOOK] update error: {e}')
 
         return jsonify({'status': 'received'}), 200
     except Exception as e:
