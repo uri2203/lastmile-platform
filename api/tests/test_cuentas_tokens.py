@@ -483,3 +483,23 @@ def test_reset_cierra_sesiones(client, monkeypatch, reset_user):
     assert client.get('/api/pedidos?limite=1', headers=_h(acc)).status_code == 401
     assert client.post('/api/auth/refresh', json={'refresh_token': ref}).status_code == 401
     assert _login(client, 'tt_reset', 'Restablecida789').get_json().get('success') is True
+
+
+def test_alta_saas_de_tenant_exige_contrasena_fuerte(client):
+    from create_superadmin import create_or_update_superadmin
+    create_or_update_superadmin('tt_root3', PW)
+    try:
+        tok, _ = _tokens(client, 'tt_root3')
+        r = client.post('/api/saas/tenants', headers=_h(tok),
+                        json={'nombre': 'TT Tenant Debil', 'admin_user': 'tt_tadm', 'admin_pass': 'admin123'})
+        assert r.status_code == 400
+        assert not query("SELECT 1 FROM EMPRESAS WHERE EMP_NOMBRE='TT Tenant Debil'")
+    finally:
+        _rm_user('tt_root3')
+
+
+def test_limpieza_de_contadores_viejos():
+    import login_throttle
+    execute("INSERT INTO LOGIN_ATTEMPTS (LA_KEY, LA_FAILS, LA_LAST_FAIL, LA_BLOCKED_UNTIL) VALUES ('tt:viejo', 9, 1, NULL)")
+    login_throttle.cleanup()
+    assert not query("SELECT 1 FROM LOGIN_ATTEMPTS WHERE LA_KEY='tt:viejo'")

@@ -110,9 +110,16 @@ def blocked_seconds(keys):
     return int(worst) + (1 if worst > int(worst) else 0)
 
 
+_last_cleanup = 0.0
+
+
 def register_failure(keys):
     """Suma un fallo a cada llave y aplica el retardo progresivo."""
+    global _last_cleanup
     now = time.time()
+    if now - _last_cleanup > 3600:  # limpieza periodica de llaves viejas
+        _last_cleanup = now
+        cleanup()
     rules = _rules()
     current = _get(keys)
     for key in keys:

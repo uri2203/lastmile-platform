@@ -5187,6 +5187,12 @@ def create_saas_tenant():
     nombre = data.get('nombre', '').strip()
     if not nombre:
         return jsonify({'success': False, 'error': 'Nombre requerido'})
+    # El admin del tenant nace con contrasena fuerte (antes default admin123).
+    admin_user = data.get('admin_user', 'admin')
+    admin_pass = (data.get('admin_pass') or '').strip()
+    pwd_ok, pwd_err = validate_password_strength(admin_pass)
+    if not pwd_ok:
+        return jsonify({'success': False, 'error': f'Contrasena del admin: {pwd_err}'}), 400
 
     execute("INSERT INTO EMPRESAS (EMP_NOMBRE, EMP_RFC, EMP_EMAIL, EMP_TELEFONO, EMP_ESTATUS, EMP_PLAN) VALUES (?, ?, ?, ?, 'ACTIVA', ?)",
             [nombre, data.get('rfc', ''), data.get('email', ''), data.get('telefono', ''), data.get('plan', 'STARTER')])
@@ -5195,19 +5201,10 @@ def create_saas_tenant():
     emp_id = emp[0]['EMP_ID'] if emp else 0
 
     if emp_id:
-        admin_user = data.get('admin_user', 'admin')
-        admin_pass = (data.get('admin_pass') or '').strip()
-        pwd_ok, pwd_err = validate_password_strength(admin_pass)
-        if not pwd_ok:
-            # Sin contrasena valida no hay empresa a medias: se deshace el alta.
-            try:
-                execute("DELETE FROM EMPRESAS WHERE EMP_ID = ?", [emp_id])
-            except Exception:
-                pass
-            return jsonify({'success': False, 'error': f'Contrasena del admin: {pwd_err}'}), 400
         pass_hash = hash_password(admin_pass)
         execute("INSERT INTO USUARIOS (USU_EMP_ID, USU_USUARIO, USU_PASS, USU_NOMBRE, USU_EMAIL, USU_ROL) VALUES (?, ?, ?, ?, ?, 'admin')",
                 [emp_id, admin_user, pass_hash, f'Admin {nombre}', data.get('email', '')])
+        log_audit('tenant_created', f'emp_id={emp_id} admin={admin_user}', 'EMPRESAS', emp_id)
 
     return jsonify({'success': True, 'message': f'Tenant "{nombre}" creado', 'emp_id': emp_id})
 
