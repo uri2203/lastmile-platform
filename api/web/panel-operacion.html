@@ -1192,7 +1192,7 @@
     // INIT
     // ========================================
     document.addEventListener('DOMContentLoaded', () => {
-      const empName = localStorage.getItem('emp-name') || ((window.LMBrand && LMBrand.cached()) || {}).nombre || '';
+      const empName = localStorage.getItem('empNombre') || localStorage.getItem('emp-name') || ((window.LMBrand && LMBrand.cached()) || {}).nombre || '';
       const userName = localStorage.getItem('user') || 'Operador';
       document.getElementById('sidebar-empresa').textContent = empName;
       const iso = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
