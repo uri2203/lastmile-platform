@@ -14,6 +14,9 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import * as ImagePicker from 'expo-image-picker';
+import * as ImageManipulator from 'expo-image-manipulator';
+import SignatureScreen from 'react-native-signature-canvas';
 import { useTheme } from '../theme-context';
 import Card from '../shared/components/Card';
 import Button from '../shared/components/Button';
@@ -21,6 +24,16 @@ import Badge from '../shared/components/Badge';
 import { get, put, post } from '../shared/api';
 import { formatCurrency, formatPhone, formatDateTime } from '../shared/formatters';
 import { colors, typography, spacing, borderRadius, shadows } from '../shared/theme';
+
+// El backend acepta hasta 10 MB por peticion (MAX_CONTENT_LENGTH) y hasta 6
+// fotos: se comprimen a ~1280 px de ancho y calidad 0.5 antes de enviarlas.
+const MAX_PHOTO_WIDTH = 1280;
+const PHOTO_QUALITY = 0.5;
+const COD_METHODS = ['COD', 'EFECTIVO', 'CONTRA_ENTREGA', 'CONTRAENTREGA', 'CASH'];
+
+function isCashMethod(method) {
+  return COD_METHODS.includes(String(method || '').trim().toUpperCase().replace(/\s+/g, '_'));
+}
 
 const TIMELINE_STEPS = [
   { key: 'created', label: 'Creada', icon: 'document-text-outline' },
@@ -56,6 +69,9 @@ export default function DeliveryDetailScreen({ route, navigation }) {
   const [showReportModal, setShowReportModal] = useState(false);
   const [reportNotes, setReportNotes] = useState('');
   const [reportLoading, setReportLoading] = useState(false);
+  const [signature, setSignature] = useState(null);
+  const [showSignatureModal, setShowSignatureModal] = useState(false);
+  const signatureRef = useRef(null);
 
   useEffect(() => {
     if (!isValidDeliveryId) {
@@ -133,19 +149,35 @@ export default function DeliveryDetailScreen({ route, navigation }) {
 
   const handleCaptureEvidence = async () => {
     try {
-      const { ImagePicker } = await import('expo-image-picker');
+      const permission = await ImagePicker.requestCameraPermissionsAsync();
+      if (!permission?.granted) {
+        Alert.alert(
+          'Permiso de cámara',
+          'Para tomar la evidencia de entrega necesitamos acceso a la cámara. Actívalo en los ajustes del teléfono.'
+        );
+        return;
+      }
       const result = await ImagePicker.launchCameraAsync({
         mediaTypes: ImagePicker.MediaTypeOptions.Images,
-        quality: 0.8,
+        quality: PHOTO_QUALITY,
         allowsEditing: false,
-        base64: true,
+        base64: false,
+        exif: false,
       });
 
       if (!result.canceled && result.assets?.[0]) {
         const asset = result.assets[0];
+        const actions = asset.width && asset.width > MAX_PHOTO_WIDTH
+          ? [{ resize: { width: MAX_PHOTO_WIDTH } }]
+          : [];
+        const compressed = await ImageManipulator.manipulateAsync(asset.uri, actions, {
+          compress: PHOTO_QUALITY,
+          format: ImageManipulator.SaveFormat.JPEG,
+          base64: true,
+        });
         setPhotos((prev) => [...prev, {
-          uri: asset.uri,
-          base64: asset.base64 || null,
+          uri: compressed.uri,
+          base64: compressed.base64 || null,
           timestamp: new Date().toISOString(),
         }]);
         Alert.alert('Evidencia', 'Foto capturada correctamente');
@@ -156,9 +188,21 @@ export default function DeliveryDetailScreen({ route, navigation }) {
     }
   };
 
+  const handleSignatureOK = (dataUrl) => {
+    // react-native-signature-canvas entrega "data:image/png;base64,..."
+    setSignature(dataUrl || null);
+    setShowSignatureModal(false);
+  };
+
+  const requiresCod = () => {
+    if (typeof delivery?.cod_required === 'boolean') return delivery.cod_required;
+    return isCashMethod(delivery?.metodo_pago || delivery?.payment_method);
+  };
+
   const handleCompleteDelivery = () => {
-    const requiresCod = delivery?.metodo_pago === 'COD' || delivery?.payment_method === 'COD';
-    if (requiresCod) {
+    if (requiresCod()) {
+      const expected = Number(delivery?.monto || delivery?.amount || 0);
+      setCodAmount(expected > 0 ? expected.toFixed(2) : '');
       setShowCodModal(true);
     } else {
       confirmComplete();
@@ -171,12 +215,15 @@ export default function DeliveryDetailScreen({ route, navigation }) {
     try {
       const payload = {
         status: 'ENTREGADO',
-        // Enviar base64 para que el backend suba la foto a Supabase Storage;
+        // Enviar base64 para que el backend suba la foto al storage privado;
         // las fotos ya subidas (URLs http) se reenvian tal cual.
         evidence_photos: photos
           .map((p) => (p?.base64 ? `data:image/jpeg;base64,${p.base64}` : getPhotoUri(p)))
           .filter(Boolean),
       };
+      if (signature) {
+        payload.signature = signature;
+      }
       if (codData) {
         payload.cod_amount = codData.amount;
         payload.cod_collected = true;
@@ -186,23 +233,31 @@ export default function DeliveryDetailScreen({ route, navigation }) {
       setShowCodModal(false);
       Alert.alert('Éxito', 'Entrega completada correctamente');
     } catch (error) {
-      Alert.alert('Error', 'No se pudo completar la entrega');
+      if (error?.data?.code === 'COBRO_REQUERIDO') {
+        const expected = Number(error.data.monto_esperado || delivery?.monto || 0);
+        setCodAmount(expected > 0 ? expected.toFixed(2) : '');
+        setShowCodModal(true);
+        Alert.alert('Cobro contra entrega', 'Registra el monto que cobraste para cerrar la entrega.');
+      } else {
+        Alert.alert('Error', error?.message || 'No se pudo completar la entrega');
+      }
     } finally {
       setUpdating(false);
     }
   };
 
-  const handleConfirmCod = () => {
-    const amount = parseFloat(codAmount);
+  const handleConfirmCod = async () => {
+    const amount = parseFloat(String(codAmount).replace(',', '.'));
     if (isNaN(amount) || amount <= 0) {
       Alert.alert('Monto inválido', 'Ingresa un monto válido');
       return;
     }
     setCodLoading(true);
-    setTimeout(() => {
-      confirmComplete({ amount });
+    try {
+      await confirmComplete({ amount });
+    } finally {
       setCodLoading(false);
-    }, 500);
+    }
   };
 
   const handleReportProblem = () => {
@@ -404,6 +459,13 @@ export default function DeliveryDetailScreen({ route, navigation }) {
                 theme={theme}
               />
               <ActionButton
+                icon="create-outline"
+                label={signature ? 'Firma ✓' : 'Firma'}
+                color={colors.accent[500]}
+                onPress={() => setShowSignatureModal(true)}
+                theme={theme}
+              />
+              <ActionButton
                 icon="checkmark-done"
                 label="Entregado"
                 color={colors.success[600]}
@@ -452,6 +514,41 @@ export default function DeliveryDetailScreen({ route, navigation }) {
                 style={styles.modalBtn}
               />
             </View>
+          </View>
+        </View>
+      </Modal>
+
+      <Modal visible={showSignatureModal} animationType="slide" onRequestClose={() => setShowSignatureModal(false)}>
+        <View style={[styles.signatureContainer, { backgroundColor: theme.background, paddingTop: insets.top }]}>
+          <Text style={[styles.modalTitle, { color: theme.text, margin: spacing[4] }]}>Firma de quien recibe</Text>
+          <View style={styles.signaturePad}>
+            <SignatureScreen
+              ref={signatureRef}
+              onOK={handleSignatureOK}
+              onEmpty={() => Alert.alert('Firma vacía', 'Pide a quien recibe que firme en el recuadro.')}
+              descriptionText="Firme dentro del recuadro"
+              clearText="Borrar"
+              confirmText="Guardar"
+              imageType="image/png"
+              autoClear={false}
+              webStyle={'.m-signature-pad--footer { margin: 0 8px; } body,html { height: 100%; }'}
+            />
+          </View>
+          <View style={[styles.modalActions, { padding: spacing[4] }]}>
+            <Button
+              title="Cancelar"
+              variant="ghost"
+              onPress={() => setShowSignatureModal(false)}
+              style={styles.modalBtn}
+            />
+            {signature && (
+              <Button
+                title="Quitar firma"
+                variant="danger"
+                onPress={() => { setSignature(null); setShowSignatureModal(false); }}
+                style={styles.modalBtn}
+              />
+            )}
           </View>
         </View>
       </Modal>
@@ -582,4 +679,6 @@ const styles = StyleSheet.create({
   modalTextArea: { height: 120 },
   modalActions: { flexDirection: 'row', justifyContent: 'space-between' },
   modalBtn: { flex: 1, marginHorizontal: spacing[2] },
+  signatureContainer: { flex: 1 },
+  signaturePad: { flex: 1, marginHorizontal: spacing[4], borderRadius: borderRadius.lg, overflow: 'hidden' },
 });
