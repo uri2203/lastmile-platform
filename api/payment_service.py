@@ -89,6 +89,12 @@ class StripeService:
         self.webhook_secret = os.environ.get('STRIPE_WEBHOOK_SECRET', '')
         self.enabled = bool(self.secret_key)
 
+    def _headers(self):
+        # Solo autenticacion: la API REST de Stripe recibe cuerpos de formulario
+        # (requests pone el Content-Type correcto con data=). Antes se mandaba
+        # 'application/json' con cuerpo de formulario y Stripe lo rechazaba.
+        return {'Authorization': f'Bearer {self.secret_key}'}
+
     def _sdk(self):
         import stripe
         stripe.api_key = self.secret_key
