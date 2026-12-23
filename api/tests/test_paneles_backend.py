@@ -4,7 +4,6 @@ Ejecutar: cd api && python -m pytest tests/test_paneles_backend.py -v
 """
 import base64
 import io
-import sqlite3
 import time
 import zipfile
 
@@ -147,10 +146,9 @@ def test_tracking_chofer_usa_su_propio_cho_id(client, H, chofer_ctx):
     r = client.post('/api/tracking', headers=H['chofer'],
                     json={'choId': chofer_ctx['otro'], 'latitud': 19.5, 'longitud': -99.2})
     assert r.status_code == 200
-    con = sqlite3.connect('lastmile.db')
-    ultimo = con.execute("SELECT CHO_ID FROM TRACKING ORDER BY rowid DESC LIMIT 1").fetchone()[0]
+    ultimo = query("SELECT CHO_ID FROM TRACKING ORDER BY TRK_ID DESC LIMIT 1")[0]['CHO_ID']
     assert int(ultimo) == chofer_ctx['cho_id']
-    otro = con.execute("SELECT CHO_LAT_ACTUAL FROM CHOFERES WHERE CHO_ID=?", [chofer_ctx['otro']]).fetchone()[0]
+    otro = query("SELECT CHO_LAT_ACTUAL FROM CHOFERES WHERE CHO_ID=?", [chofer_ctx['otro']])[0]['CHO_LAT_ACTUAL']
     assert otro != 19.5
     r = client.post('/api/tracking', headers=H['oper'], json={'choId': 'chofer1', 'latitud': 1, 'longitud': 1})
     assert r.status_code == 400
