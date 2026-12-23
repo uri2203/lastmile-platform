@@ -639,7 +639,11 @@
       const msg = input.value.trim();
       if (!msg) return;
       const body = document.getElementById('chatBody');
-      body.innerHTML += `<div class="chat-msg user">${msg}</div>`;
+      // Lo que escribe la persona va como texto: si no, "<b>hola</b>" se pintaba en negritas.
+      const burbuja = document.createElement('div');
+      burbuja.className = 'chat-msg user';
+      burbuja.textContent = msg;
+      body.appendChild(burbuja);
       input.value = '';
       body.scrollTop = body.scrollHeight;
 

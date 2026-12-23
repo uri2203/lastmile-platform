@@ -26,7 +26,10 @@
     "deslinde": "अस्वीकरण",
     "sla": "SLA",
     "cookies": "कुकीज़",
-    "crear_cuenta": "खाता बनाएं"
+    "crear_cuenta": "खाता बनाएं",
+    "reenviar": "सत्यापन ईमेल फिर भेजें",
+    "reenviando": "भेजा जा रहा है...",
+    "reenviado": "हमने नया ईमेल भेजा है। अपना इनबॉक्स देखें।"
   },
   "nav": {
     "dashboard": "डैशबोर्ड",
@@ -45,7 +48,8 @@
     "login": "लॉग इन",
     "pricing": "कीमतें",
     "product": "प्लेटफ़ॉर्म",
-    "register": "कंपनी बनाएँ"
+    "register": "कंपनी बनाएँ",
+    "fiscal_key": "कर कुंजी (PAC)"
   },
   "dashboard": {
     "title": "डैशबोर्ड",

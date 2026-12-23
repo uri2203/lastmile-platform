@@ -26,7 +26,10 @@
     "deslinde": "Disclaimer",
     "sla": "SLA",
     "cookies": "Cookies",
-    "crear_cuenta": "Create account"
+    "crear_cuenta": "Create account",
+    "reenviar": "Resend the verification email",
+    "reenviando": "Sending...",
+    "reenviado": "We sent you a new email. Check your inbox."
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -45,7 +48,8 @@
     "login": "Sign in",
     "pricing": "Pricing",
     "product": "Platform",
-    "register": "Create company"
+    "register": "Create company",
+    "fiscal_key": "Tax key (PAC)"
   },
   "dashboard": {
     "title": "Dashboard",

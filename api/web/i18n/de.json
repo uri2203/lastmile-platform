@@ -26,7 +26,10 @@
     "deslinde": "Haftungsausschluss",
     "sla": "SLA",
     "cookies": "Cookies",
-    "crear_cuenta": "Konto erstellen"
+    "crear_cuenta": "Konto erstellen",
+    "reenviar": "Bestatigungs-E-Mail erneut senden",
+    "reenviando": "Wird gesendet...",
+    "reenviado": "Wir haben Ihnen eine neue E-Mail geschickt. Bitte Posteingang prufen."
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -45,7 +48,8 @@
     "login": "Anmelden",
     "pricing": "Preise",
     "product": "Plattform",
-    "register": "Unternehmen anlegen"
+    "register": "Unternehmen anlegen",
+    "fiscal_key": "Steuerschlussel (PAC)"
   },
   "dashboard": {
     "title": "Dashboard",

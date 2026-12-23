@@ -507,7 +507,7 @@ function renderCFDIModo(){
   apiGet('/api/cfdi/status').then(res=>{
     const d=(res&&res.data)||{};
     if(!res.success){el.innerHTML='';return;}
-    if(d.mode==='mock'){el.innerHTML='<div class="card" style="border-left:3px solid var(--danger);padding:12px 16px;margin-bottom:16px;font-size:13px;"><strong style="color:var(--danger);">Modo PRUEBA:</strong> no hay llave de FacturAPI. Las facturas que timbres aqui NO se envian al SAT y no tienen validez fiscal. Configura tu llave en Configuracion fiscal.</div>';}
+    if(d.mode==='mock'){el.innerHTML='<div class="card" style="border-left:3px solid var(--danger);padding:12px 16px;margin-bottom:16px;font-size:13px;"><strong style="color:var(--danger);">Modo PRUEBA:</strong> no hay llave de FacturAPI. Las facturas que timbres aqui NO se envian al SAT y no tienen validez fiscal. Configura tu llave en <a href="fiscal-onboarding.html" style="color:var(--accent);text-decoration:underline;">Configuracion fiscal</a> (te lleva paso a paso).</div>';}
     else if(d.mode==='test'){el.innerHTML='<div class="card" style="border-left:3px solid var(--warning);padding:12px 16px;margin-bottom:16px;font-size:13px;"><strong style="color:var(--warning);">Llave de pruebas de FacturAPI:</strong> se timbra con certificados de prueba (sin validez fiscal).'+(d.ok?'':' '+escHtml(d.message||''))+'</div>';}
     else if(d.ok===false){el.innerHTML='<div class="card" style="border-left:3px solid var(--danger);padding:12px 16px;margin-bottom:16px;font-size:13px;">FacturAPI: '+escHtml(d.message||'error de conexion')+'</div>';}
     else{el.innerHTML='';}

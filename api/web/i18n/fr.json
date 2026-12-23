@@ -26,7 +26,10 @@
     "deslinde": "Avertissement",
     "sla": "SLA",
     "cookies": "Cookies",
-    "crear_cuenta": "Créer un compte"
+    "crear_cuenta": "Créer un compte",
+    "reenviar": "Renvoyer le courriel de verification",
+    "reenviando": "Envoi...",
+    "reenviado": "Nous vous avons envoye un nouveau courriel. Verifiez votre boite."
   },
   "nav": {
     "dashboard": "Tableau de bord",
@@ -45,7 +48,8 @@
     "login": "Se connecter",
     "pricing": "Tarifs",
     "product": "Plateforme",
-    "register": "Créer une entreprise"
+    "register": "Créer une entreprise",
+    "fiscal_key": "Cle fiscale (PAC)"
   },
   "dashboard": {
     "title": "Tableau de Bord",

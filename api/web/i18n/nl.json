@@ -26,7 +26,10 @@
     "deslinde": "Disclaimer",
     "sla": "SLA",
     "cookies": "Cookies",
-    "crear_cuenta": "Account aanmaken"
+    "crear_cuenta": "Account aanmaken",
+    "reenviar": "Verificatiemail opnieuw sturen",
+    "reenviando": "Versturen...",
+    "reenviado": "We hebben een nieuwe e-mail gestuurd. Check je inbox."
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -45,7 +48,8 @@
     "login": "Inloggen",
     "pricing": "Prijzen",
     "product": "Platform",
-    "register": "Bedrijf aanmaken"
+    "register": "Bedrijf aanmaken",
+    "fiscal_key": "Fiscale sleutel (PAC)"
   },
   "dashboard": {
     "title": "Dashboard",

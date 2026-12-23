@@ -26,7 +26,10 @@
     "deslinde": "免责声明",
     "sla": "服务协议",
     "cookies": "Cookie政策",
-    "crear_cuenta": "创建账户"
+    "crear_cuenta": "创建账户",
+    "reenviar": "重新发送验证邮件",
+    "reenviando": "发送中...",
+    "reenviado": "我们已发送新邮件，请查收。"
   },
   "nav": {
     "dashboard": "仪表盘",
@@ -45,7 +48,8 @@
     "login": "登录",
     "pricing": "价格",
     "product": "平台",
-    "register": "创建企业"
+    "register": "创建企业",
+    "fiscal_key": "税务密钥 (PAC)"
   },
   "dashboard": {
     "title": "控制面板",

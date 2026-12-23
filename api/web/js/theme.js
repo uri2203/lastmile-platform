@@ -138,7 +138,9 @@ const Utils = {
     const icons = { success: 'check-circle', error: 'times-circle', warning: 'exclamation-triangle', info: 'info-circle' };
     const toast = document.createElement('div');
     toast.className = `toast ${type}`;
-    toast.innerHTML = `<i class="fas fa-${icons[type] || 'info-circle'}"></i><span>${message}</span>`;
+    // El mensaje puede venir del servidor (data.error): va como texto, no como HTML.
+    toast.innerHTML = `<i class="fas fa-${icons[type] || 'info-circle'}"></i><span></span>`;
+    toast.querySelector('span').textContent = message == null ? '' : String(message);
     container.appendChild(toast);
     requestAnimationFrame(() => toast.classList.add('show'));
     setTimeout(() => {

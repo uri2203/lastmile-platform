@@ -26,7 +26,10 @@
     "deslinde": "면책조항",
     "sla": "SLA",
     "cookies": "쿠키",
-    "crear_cuenta": "계정 만들기"
+    "crear_cuenta": "계정 만들기",
+    "reenviar": "인증 메일 다시 보내기",
+    "reenviando": "보내는 중...",
+    "reenviado": "새 메일을 보냈습니다. 받은편지함을 확인하세요."
   },
   "nav": {
     "dashboard": "대시보드",
@@ -45,7 +48,8 @@
     "login": "로그인",
     "pricing": "요금제",
     "product": "플랫폼",
-    "register": "회사 등록"
+    "register": "회사 등록",
+    "fiscal_key": "세무 키 (PAC)"
   },
   "dashboard": {
     "title": "대시보드",
