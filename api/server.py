@@ -5699,30 +5699,104 @@ def get_fiscal_countries():
     return jsonify({'success': True, 'data': service.get_available_countries()})
 
 
+_FISCAL_SECRET_COLS = ('TFC_API_KEY', 'TFC_API_SECRET')
+
+
+def _fiscal_config_row(emp_id):
+    """Config fiscal del tenant con las llaves DESCIFRADAS (uso interno: emitir,
+    cancelar, probar conexion). Migra en caliente valores en claro."""
+    from field_crypto import decrypt, encrypt, is_encrypted
+    rows = query("SELECT * FROM TENANT_FISCAL_CONFIG WHERE EMP_ID=?", [emp_id])
+    if not rows:
+        return None
+    cfg = dict(rows[0])
+    plain_left = [c for c in _FISCAL_SECRET_COLS if cfg.get(c) and not is_encrypted(cfg.get(c))]
+    if plain_left:
+        try:
+            execute("UPDATE TENANT_FISCAL_CONFIG SET " + ", ".join(f"{c}=?" for c in plain_left) + " WHERE EMP_ID=?",
+                    [encrypt(cfg[c]) for c in plain_left] + [emp_id])
+        except Exception as e:
+            print(f'[FISCAL] migracion de llaves en claro fallo: {e}')
+    for c in _FISCAL_SECRET_COLS:
+        cfg[c] = decrypt(cfg.get(c))
+    return cfg
+
+
+def migrate_fiscal_keys_encryption():
+    """Cifra las llaves de PAC que sigan en claro (idempotente, al arrancar)."""
+    from field_crypto import encrypt, is_encrypted
+    try:
+        rows = query("SELECT EMP_ID, TFC_API_KEY, TFC_API_SECRET FROM TENANT_FISCAL_CONFIG")
+    except Exception:
+        return 0
+    n = 0
+    for r in rows:
+        cols = [c for c in _FISCAL_SECRET_COLS if r.get(c) and not is_encrypted(r.get(c))]
+        if cols:
+            execute("UPDATE TENANT_FISCAL_CONFIG SET " + ", ".join(f"{c}=?" for c in cols) + " WHERE EMP_ID=?",
+                    [encrypt(r[c]) for c in cols] + [r['EMP_ID']])
+            n += 1
+    if n:
+        print(f'[FISCAL] {n} configuraciones fiscales migradas a llaves cifradas')
+    return n
+
+
+try:
+    migrate_fiscal_keys_encryption()
+except Exception as _fk_err:
+    print(f'[FISCAL] migracion de llaves skipped: {_fk_err}')
+
+
 @app.route('/api/fiscal/config', methods=['GET'])
+@requiere_rol('admin', 'superadmin')
 def get_fiscal_config():
+    """Config fiscal del tenant. Las llaves del PAC van ENMASCARADAS (****1234):
+    antes cualquier chofer o cliente leia TFC_API_KEY/TFC_API_SECRET completas."""
+    from field_crypto import mask
     emp_id = g.emp_id
-    config = query("SELECT * FROM TENANT_FISCAL_CONFIG WHERE EMP_ID=?", [emp_id])
+    cfg = _fiscal_config_row(emp_id)
+    if cfg:
+        for c in _FISCAL_SECRET_COLS:
+            cfg[c] = mask(cfg.get(c))
+        cfg['TFC_API_KEY_SET'] = bool(cfg.get('TFC_API_KEY'))
+        cfg['TFC_API_SECRET_SET'] = bool(cfg.get('TFC_API_SECRET'))
     fiscal_data = query("SELECT * FROM TENANT_FISCAL_DATA WHERE EMP_ID=?", [emp_id])
-    return jsonify({'success': True, 'config': config[0] if config else None, 'fiscal_data': fiscal_data[0] if fiscal_data else None})
+    return jsonify({'success': True, 'config': cfg, 'fiscal_data': fiscal_data[0] if fiscal_data else None})
 
 
 @app.route('/api/fiscal/config', methods=['PUT'])
 @requiere_rol('admin', 'superadmin')
 def update_fiscal_config():
+    """Guarda la config fiscal. Las llaves se guardan cifradas; si llegan
+    vacias o enmascaradas (****1234, lo que devuelve el GET) se conserva la
+    llave guardada en lugar de pisarla."""
+    from field_crypto import encrypt, is_masked
     emp_id = g.emp_id
-    data = request.get_json()
+    data = request.get_json(silent=True) or {}
     cc = data.get('country_code', 'MX')
     provider = data.get('provider', 'MEXICO')
-    api_key = data.get('api_key', '')
     base_url = data.get('base_url', '')
     test_mode = data.get('test_mode', 'S')
     existing = query("SELECT * FROM TENANT_FISCAL_CONFIG WHERE EMP_ID=?", [emp_id])
+    current = dict(existing[0]) if existing else {}
+    secrets_in = {}
+    for field, col in (('api_key', 'TFC_API_KEY'), ('api_secret', 'TFC_API_SECRET')):
+        val = data.get(field)
+        if val is None or val == '' or is_masked(val):
+            secrets_in[col] = current.get(col)  # conservar (ya cifrada o se migra)
+            if secrets_in[col]:
+                secrets_in[col] = encrypt(secrets_in[col])
+        else:
+            secrets_in[col] = encrypt(str(val))
     if existing:
-        execute("UPDATE TENANT_FISCAL_CONFIG SET TFC_COUNTRY_CODE=?, TFC_PROVIDER=?, TFC_API_KEY=?, TFC_BASE_URL=?, TFC_TEST_MODE=?, TFC_FECHA_ACTUALIZACION=NOW() WHERE EMP_ID=?", [cc, provider, api_key, base_url, test_mode, emp_id])
+        execute("UPDATE TENANT_FISCAL_CONFIG SET TFC_COUNTRY_CODE=?, TFC_PROVIDER=?, TFC_API_KEY=?, TFC_API_SECRET=?, TFC_BASE_URL=?, "
+                "TFC_TEST_MODE=?, TFC_FECHA_ACTUALIZACION=CURRENT_TIMESTAMP WHERE EMP_ID=?",
+                [cc, provider, secrets_in['TFC_API_KEY'], secrets_in['TFC_API_SECRET'], base_url, test_mode, emp_id])
     else:
-        execute("INSERT INTO TENANT_FISCAL_CONFIG (EMP_ID, TFC_COUNTRY_CODE, TFC_PROVIDER, TFC_API_KEY, TFC_BASE_URL, TFC_TEST_MODE) VALUES (?, ?, ?, ?, ?, ?)", [emp_id, cc, provider, api_key, base_url, test_mode])
-    log_audit('FISCAL_CONFIG_UPDATED')
+        execute("INSERT INTO TENANT_FISCAL_CONFIG (EMP_ID, TFC_COUNTRY_CODE, TFC_PROVIDER, TFC_API_KEY, TFC_API_SECRET, TFC_BASE_URL, TFC_TEST_MODE) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                [emp_id, cc, provider, secrets_in['TFC_API_KEY'], secrets_in['TFC_API_SECRET'], base_url, test_mode])
+    log_audit('FISCAL_CONFIG_UPDATED', f'country={cc} provider={provider}', 'TENANT_FISCAL_CONFIG', emp_id)
     return jsonify({'success': True})
 
 
@@ -5744,10 +5818,9 @@ def test_fiscal_connection():
         if provider:
             return jsonify(provider.test_connection())
         return jsonify({'success': False, 'error': f'Provider {country_code} not found'})
-    config = query("SELECT * FROM TENANT_FISCAL_CONFIG WHERE EMP_ID=?", [emp_id])
-    if not config:
+    cfg = _fiscal_config_row(emp_id)
+    if not cfg:
         return jsonify({'success': False, 'error': 'No config for this tenant'})
-    cfg = config[0]
     provider = FiscalProviderRegistry.get_provider(cfg['TFC_COUNTRY_CODE'], {'api_key': cfg.get('TFC_API_KEY', ''), 'base_url': cfg.get('TFC_BASE_URL', '')})
     if provider:
         return jsonify(provider.test_connection())
@@ -5760,10 +5833,9 @@ def emit_fiscal_document():
     emp_id = g.emp_id
     from fiscal_providers import MultiCountryFiscalService
     service = MultiCountryFiscalService()
-    config = query("SELECT * FROM TENANT_FISCAL_CONFIG WHERE EMP_ID=?", [emp_id])
-    if not config:
+    cfg = _fiscal_config_row(emp_id)
+    if not cfg:
         return jsonify({'success': False, 'error': 'No config'})
-    cfg = config[0]
     service.configure_tenant(emp_id, cfg['TFC_COUNTRY_CODE'], {'api_key': cfg.get('TFC_API_KEY', ''), 'base_url': cfg.get('TFC_BASE_URL', '')})
     result = service.emit_invoice(emp_id, request.get_json())
     if result.get('success'):
@@ -5777,10 +5849,9 @@ def cancel_fiscal_document():
     emp_id = g.emp_id
     from fiscal_providers import MultiCountryFiscalService
     service = MultiCountryFiscalService()
-    config = query("SELECT * FROM TENANT_FISCAL_CONFIG WHERE EMP_ID=?", [emp_id])
-    if not config:
+    cfg = _fiscal_config_row(emp_id)
+    if not cfg:
         return jsonify({'success': False, 'error': 'No config'})
-    cfg = config[0]
     service.configure_tenant(emp_id, cfg['TFC_COUNTRY_CODE'], {'api_key': cfg.get('TFC_API_KEY', ''), 'base_url': cfg.get('TFC_BASE_URL', '')})
     data = request.get_json()
     result = service.cancel_invoice(emp_id, data.get('document_id', ''), data.get('reason', ''))
