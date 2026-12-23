@@ -107,16 +107,11 @@ def blacklist_token(token_str, payload=None):
     with _blacklist_lock:
         _blacklist[key] = exp
     try:
-        db = _db()
-        if db.USE_POSTGRES:
-            db.execute(
-                "INSERT INTO TOKEN_BLACKLIST (TB_JTI, TB_USU_ID, TB_EXPIRES_AT) VALUES (?, ?, ?) "
-                "ON CONFLICT (TB_JTI) DO NOTHING",
-                [key, payload.get('usu_id'), exp])
-        else:
-            db.execute(
-                "INSERT OR IGNORE INTO TOKEN_BLACKLIST (TB_JTI, TB_USU_ID, TB_EXPIRES_AT) VALUES (?, ?, ?)",
-                [key, payload.get('usu_id'), exp])
+        # ON CONFLICT ... DO NOTHING sirve igual en PostgreSQL y en SQLite (>= 3.24).
+        _db().execute(
+            "INSERT INTO TOKEN_BLACKLIST (TB_JTI, TB_USU_ID, TB_EXPIRES_AT) VALUES (?, ?, ?) "
+            "ON CONFLICT (TB_JTI) DO NOTHING",
+            [key, payload.get('usu_id'), exp])
     except Exception as e:
         print(f'[AUTH] blacklist DB write failed: {e}')
 

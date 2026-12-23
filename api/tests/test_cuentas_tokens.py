@@ -184,6 +184,9 @@ def test_admin_de_tenant_nuevo_no_llega_a_superadmin(client):
         tok2, _ = _tokens(client, f'tt_nuevo_{emp}')
         assert client.get('/api/saas/tenants', headers=_h(tok2)).status_code == 403
     finally:
+        # AUDIT_LOG tiene FK a EMPRESAS (Postgres la hace cumplir): las altas
+        # rechazadas de arriba dejan su rastro y hay que quitarlo antes.
+        execute("DELETE FROM AUDIT_LOG WHERE EMP_ID=?", [emp])
         execute("DELETE FROM USUARIOS WHERE USU_EMP_ID=?", [emp])
         execute("DELETE FROM EMPRESAS WHERE EMP_ID=?", [emp])
 
@@ -272,8 +275,10 @@ def test_blacklist_persiste_fuera_de_memoria(client, ops_user):
 
 def test_limpieza_de_blacklist_borra_expirados():
     import auth
-    execute("INSERT OR IGNORE INTO TOKEN_BLACKLIST (TB_JTI, TB_USU_ID, TB_EXPIRES_AT) VALUES ('tt-viejo', 0, ?)",
+    execute("DELETE FROM TOKEN_BLACKLIST WHERE TB_JTI='tt-viejo'")
+    execute("INSERT INTO TOKEN_BLACKLIST (TB_JTI, TB_USU_ID, TB_EXPIRES_AT) VALUES ('tt-viejo', 0, ?)",
             [time.time() - 10])
+    assert query("SELECT 1 FROM TOKEN_BLACKLIST WHERE TB_JTI='tt-viejo'")
     auth.cleanup_blacklist(force=True)
     assert not query("SELECT 1 FROM TOKEN_BLACKLIST WHERE TB_JTI='tt-viejo'")
 

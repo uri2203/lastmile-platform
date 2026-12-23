@@ -218,8 +218,12 @@ def _translate_sql(sql):
     if not USE_POSTGRES:
         return sql
 
+    # psycopg2 siempre interpola (le pasamos params o []), asi que un '%' literal
+    # (p.ej. LIKE 'abc%') truena con IndexError. Se escapa a '%%'; se respetan
+    # los '%s' y '%%' que algun codigo ya escribe al estilo psycopg2.
+    result = re.sub(r'%[s%]?', lambda m: m.group(0) if len(m.group(0)) == 2 else '%%', sql)
+
     # Replace ? with %s for psycopg2
-    result = sql
     result = result.replace('?', '%s')
 
     # SQLite date functions -> PostgreSQL
