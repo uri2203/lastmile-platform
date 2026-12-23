@@ -565,7 +565,7 @@
           <td>${Utils.$(p.PED_COSTO_TOTAL)}</td>
           <td>${p.CHOFER_ASIGNADO || '<span style="color:var(--text-muted);">' + window.i18n.t('cliente.sin_asignar') + '</span>'}</td>
           <td>${Utils.badge(p.PED_ESTADO)}</td>
-          <td><button class="btn btn-ghost btn-sm" onclick="trackEnvio('${p.PED_NUMERO}')"><i class="fas fa-map-marker-alt"></i></button></td>
+          <td><button class="btn btn-ghost btn-sm" onclick="trackEnvio('${p.PED_NUMERO}')"><i class="fas fa-map-marker-alt"></i></button>${botonPagarEnvio(p)}</td>
         `;
         tbody.appendChild(tr);
       });
@@ -591,7 +591,7 @@
             <span><i class="fas fa-calendar"></i> ${Utils.date(p.PED_FECHA_PEDIDO)}</span>
           </div>
           <div style="margin-top:10px;">
-            <button class="btn btn-primary btn-sm" onclick="trackEnvio('${p.PED_NUMERO}')"><i class="fas fa-map-marker-alt"></i> ${window.i18n.t('cliente.rastrear')}</button>
+            <button class="btn btn-primary btn-sm" onclick="trackEnvio('${p.PED_NUMERO}')"><i class="fas fa-map-marker-alt"></i> ${window.i18n.t('cliente.rastrear')}</button>${botonPagarEnvio(p)}
           </div>
         `;
         mobileContainer.appendChild(div);
@@ -709,14 +709,18 @@
         result.data.forEach(f => {
           const div = document.createElement('div');
           div.className = 'invoice-item';
+          const facId = parseInt(f.FAC_ID, 10);
+          const folio = escHtml((f.FAC_SERIE || '') + '-' + (f.FAC_FOLIO || facId));
+          const prueba = f.PRUEBA ? ' <span class="badge badge-danger" title="Sin validez fiscal">PRUEBA</span>' : '';
           div.innerHTML = `
             <div class="invoice-info">
-              <span class="invoice-num">${f.FAC_NUMERO || 'FAC-' + (f.FAC_ID || '')}</span>
-              <span class="invoice-date">${Utils.date(f.FAC_FECHA)} &middot; ${Utils.$(f.FAC_TOTAL)}</span>
+              <span class="invoice-num">${folio}${prueba}</span>
+              <span class="invoice-date">${Utils.date(f.FAC_FECHA_TIMBRADO || f.FAC_FECHA_EMISION)} &middot; ${Utils.$(f.FAC_TOTAL)}</span>
             </div>
             <div style="display:flex;align-items:center;gap:8px;">
-              ${Utils.badge(f.FAC_ESTADO || 'PENDIENTE')}
-              <button class="btn btn-ghost btn-sm"><i class="fas fa-download"></i> PDF</button>
+              ${Utils.badge(f.FAC_ESTATUS || 'PENDIENTE')}
+              <button class="btn btn-ghost btn-sm" onclick="descargarFactura(${facId},'pdf')"><i class="fas fa-download"></i> PDF</button>
+              <button class="btn btn-ghost btn-sm" onclick="descargarFactura(${facId},'xml')"><i class="fas fa-file-code"></i> XML</button>
             </div>
           `;
           container.appendChild(div);
@@ -743,6 +747,70 @@
     });
   </script>
 
+  <script>
+    /* ---- Pago de envios (OXXO / SPEI via Stripe) y descarga de facturas (w5) ---- */
+    function botonPagarEnvio(p) {
+      const st = String(p.PED_PAGO_ESTATUS || '').toUpperCase();
+      if (st === 'PAGADO' || st === 'COBRADO' || String(p.PED_ESTADO || '').toUpperCase().startsWith('CANCEL')) return '';
+      return ' <button class="btn btn-ghost btn-sm" onclick="abrirPagoEnvio(' + parseInt(p.PED_ID, 10) + ')"><i class="fas fa-money-bill-wave"></i> Pagar</button>';
+    }
+    function cerrarPagoEnvio() { const o = document.getElementById('pago-envio-overlay'); if (o) o.remove(); }
+    async function abrirPagoEnvio(pedId) {
+      cerrarPagoEnvio();
+      const o = document.createElement('div');
+      o.id = 'pago-envio-overlay';
+      o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:9999;display:flex;align-items:center;justify-content:center;';
+      o.innerHTML = '<div class="card" style="max-width:440px;width:92%;padding:20px;"><h3 style="margin-bottom:12px;">Pagar envio</h3><div id="pago-envio-body">Cargando...</div><div style="text-align:right;margin-top:14px;"><button class="btn btn-ghost btn-sm" onclick="cerrarPagoEnvio()">Cerrar</button></div></div>';
+      document.body.appendChild(o);
+      const body = document.getElementById('pago-envio-body');
+      try {
+        const r = await fetch('/api/pedidos/' + pedId + '/metodos-pago');
+        const j = await r.json();
+        if (!j.success) { body.textContent = j.error || 'No disponible'; return; }
+        const d = j.data;
+        let h = '<p style="margin-bottom:10px;">Total: <strong>' + Utils.$(d.monto) + ' MXN</strong></p>';
+        d.metodos.filter(m => m.metodo === 'OXXO' || m.metodo === 'SPEI').forEach(m => {
+          h += m.disponible
+            ? '<button class="btn btn-primary btn-sm" style="margin:4px;" onclick="generarPagoEnvio(' + pedId + ',\'' + m.metodo.toLowerCase() + '\')">' + escHtml(m.nombre) + '</button>'
+            : '<div style="font-size:12px;color:var(--text-muted);margin:4px;">' + escHtml(m.nombre) + ': ' + escHtml(m.motivo || 'no disponible') + '</div>';
+        });
+        body.innerHTML = h + '<div id="pago-envio-ref" style="margin-top:12px;"></div>';
+      } catch (e) { body.textContent = 'Error de red'; }
+    }
+    async function generarPagoEnvio(pedId, metodo) {
+      const out = document.getElementById('pago-envio-ref');
+      out.textContent = 'Generando...';
+      try {
+        const r = await fetch('/api/pedidos/' + pedId + '/pago/' + metodo, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}'});
+        const d = await r.json();
+        if (!d.success) { out.textContent = d.error || 'No se pudo generar'; return; }
+        let h = '';
+        if (d.tipo === 'OXXO') {
+          h += '<div>Referencia OXXO: <strong style="font-family:monospace;">' + escHtml(d.referencia) + '</strong></div>';
+          if (d.expira) h += '<div style="font-size:12px;">Vence: ' + escHtml(new Date(d.expira * 1000).toLocaleString('es-MX')) + '</div>';
+          if (d.voucher_url && /^https:\/\//.test(d.voucher_url)) h += '<div><a href="' + escHtml(d.voucher_url) + '" target="_blank" rel="noopener">Abrir ficha para pagar en OXXO</a></div>';
+        } else {
+          h += '<div>CLABE: <strong style="font-family:monospace;">' + escHtml(d.clabe || '') + '</strong> (' + escHtml(d.banco || '') + ')</div>';
+          h += '<div>Referencia: <strong style="font-family:monospace;">' + escHtml(d.referencia || '') + '</strong></div>';
+          if (d.instrucciones_url && /^https:\/\//.test(d.instrucciones_url)) h += '<div><a href="' + escHtml(d.instrucciones_url) + '" target="_blank" rel="noopener">Ver instrucciones</a></div>';
+        }
+        out.innerHTML = h + '<div style="font-size:11px;color:var(--text-muted);margin-top:6px;">Tu envio se marca pagado en cuanto el banco/OXXO confirma el pago.</div>';
+      } catch (e) { out.textContent = 'Error de red'; }
+    }
+    async function descargarFactura(facId, fmt) {
+      try {
+        const r = await fetch('/api/cfdi/facturas/' + facId + '/' + fmt);
+        if (!r.ok) { const j = await r.json().catch(() => ({})); Utils.toast(escHtml(j.error || 'No disponible'), 'error'); return; }
+        const cd = r.headers.get('Content-Disposition') || '';
+        const m = cd.match(/filename="([^"]+)"/);
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(await r.blob());
+        a.download = m ? m[1] : ('factura-' + facId + '.' + fmt);
+        document.body.appendChild(a); a.click();
+        setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+      } catch (e) { Utils.toast('Error de red', 'error'); }
+    }
+  </script>
   <script src="js/pwa-install.js"></script>
   <script src="js/cookie-consent.js"></script>
   <div style="text-align:center; padding:1rem; color:#666; font-size:0.75rem; border-top:1px solid #eee; margin-top:2rem;">

@@ -242,6 +242,15 @@ html[data-theme="light"] .toast-info{background:rgba(37,99,235,0.9)}
     <div class="card" style="padding:0;overflow:hidden;">
       <table><thead><tr><th data-i18n="saas.col_id">ID</th><th data-i18n="saas.col_tenant">Tenant</th><th data-i18n="saas.col_plan">Plan</th><th data-i18n="saas.col_total">Monto</th><th data-i18n="saas.col_concepto">Concepto</th><th data-i18n="saas.col_metodo">Metodo</th><th data-i18n="saas.col_estado">Estado</th><th data-i18n="saas.col_fecha">Fecha</th></tr></thead><tbody id="cobrosBody"></tbody></table>
     </div>
+    <!-- CFDI de las mensualidades (la plataforma factura a cada tenant) -->
+    <div style="display:flex;justify-content:space-between;align-items:center;margin:28px 0 12px;">
+      <h3 style="font-size:15px;font-weight:600;">CFDI de mensualidades</h3>
+      <div style="display:flex;gap:8px;"><button class="btn btn-primary btn-sm" onclick="emitirCfdiSaasPendientes()"><i class="fas fa-stamp" style="font-size:10px;"></i> Emitir pendientes</button><button class="btn btn-ghost btn-sm" onclick="loadCfdiSaas()"><i class="fas fa-sync-alt" style="font-size:10px;"></i></button></div>
+    </div>
+    <div id="cfdiSaasAviso"></div>
+    <div class="card" style="padding:0;overflow:hidden;">
+      <table><thead><tr><th>Cobro</th><th>Tenant</th><th>Monto</th><th>Fecha cobro</th><th>CFDI</th><th>Detalle</th><th>Acciones</th></tr></thead><tbody id="cfdiSaasBody"><tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:20px;">Abre esta seccion para cargar</td></tr></tbody></table>
+    </div>
   </div>
 
   <!-- ============ PLANES ============ -->
