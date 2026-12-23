@@ -241,7 +241,7 @@ def cron_backup_download():
 
 @socketio.on('connect')
 def handle_connect():
-    from auth import decode_token, is_token_blacklisted
+    from auth import verify_access_token
     token = None
     # Prefer auth dict (Socket.IO 5.x+), fallback to query param for backward compat
     auth_data = getattr(request, 'auth', None)
@@ -251,15 +251,16 @@ def handle_connect():
         token = request.args.get('token', '')
     # Allow unauthenticated connections for public client tracking
     is_client_tracking = request.args.get('client', '') == '1'
-    if (not token or is_token_blacklisted(token)) and not is_client_tracking:
+    # Solo un token de ACCESO vigente (firma, tipo, blacklist, usuario activo y
+    # version de token) identifica al socket; un refresh token no sirve.
+    ident = verify_access_token(token) if token else None
+    if not ident and not is_client_tracking:
         print(f'[WS] Client rejected (no valid token): {request.sid}')
         return False
-    if token and not is_token_blacklisted(token):
-        ident = decode_token(token)
-        if ident:
-            request.user_id = ident.get('usu_id')
-            request.emp_id_ws = ident.get('emp_id')
-            request.rol_ws = ident.get('rol')
+    if ident:
+        request.user_id = ident.get('usu_id')
+        request.emp_id_ws = ident.get('emp_id')
+        request.rol_ws = ident.get('rol')
     print(f'[WS] Client connected: {request.sid} user={getattr(request, "user_id", "anonymous")} emp={getattr(request, "emp_id_ws", "N/A")}')
 
 
@@ -717,6 +718,22 @@ def _run_deferred_postgres_migrations():
 _run_deferred_postgres_migrations()
 
 
+def ensure_security_tables():
+    """Migraciones de sesiones y login (PostgreSQL y SQLite): USU_TOKEN_VERSION,
+    TOKEN_BLACKLIST, LOGIN_ATTEMPTS. Idempotente; corre en cada arranque."""
+    from auth import ensure_auth_tables
+    from login_throttle import ensure_login_attempts_table
+    for label, fn in (('Auth tables', ensure_auth_tables),
+                      ('Login attempts table', ensure_login_attempts_table)):
+        try:
+            fn()
+        except Exception as e:
+            print(f'[DB] {label} check skipped: {e}')
+
+
+ensure_security_tables()
+
+
 def get_emp_id():
     """Tenant de la request, derivado del TOKEN verificado (nunca del header)."""
     return getattr(g, 'emp_id', None)
@@ -774,6 +791,25 @@ def _is_public_api(path, method):
     return any(path.startswith(p) for p in PUBLIC_API_PREFIXES)
 
 
+def _licencia_bloqueo_de_token(token):
+    """Si un access token bien firmado fue rechazado porque su tenant esta
+    suspendido/vencido, devuelve el bloqueo de licencia (para responder con su
+    code en vez de un 401 mudo). No autoriza nada."""
+    if not token:
+        return None
+    try:
+        from auth import decode_token
+        payload = decode_token(token)
+        if not payload or payload.get('type') != 'access' or payload.get('rol') == 'superadmin':
+            return None
+        if not payload.get('emp_id'):
+            return None
+        from billing_service import licencia_bloqueo
+        return licencia_bloqueo(payload['emp_id'])
+    except Exception:
+        return None
+
+
 # ========================================
 # REQUEST MIDDLEWARE (gate de autenticacion/autorizacion, fail-closed)
 # ========================================
@@ -802,9 +838,13 @@ def before_request():
     if path in CRON_API_PATHS:
         return
 
-    # A partir de aqui se EXIGE un token valido.
+    # A partir de aqui se EXIGE un token valido (access, vigente en BD).
     ident = current_identity()
     if not ident:
+        bloqueo = _licencia_bloqueo_de_token(current_token())
+        if bloqueo:
+            # Sesion cerrada por suspension: se dice por que (las apps cierran sesion con el code).
+            return jsonify({'success': False, 'error': bloqueo['mensaje'], 'code': bloqueo['code']}), 403
         return jsonify({'success': False, 'error': 'No autenticado'}), 401
     g.emp_id = ident.get('emp_id')
     g.rol = ident.get('rol')
@@ -1714,15 +1754,33 @@ def swagger_ui():
 # ========================================
 # AUTH: Login
 # ========================================
-LOGIN_MAX_ATTEMPTS = 3
-LOGIN_LOCKOUT_MINUTES = 15
+LOGIN_FAIL_MESSAGE = 'Usuario o contrasena incorrectos'
 _lockout_cols_migrated = False
+_DUMMY_HASH = None
+
+
+def _dummy_password_check(plain):
+    """bcrypt contra un hash de relleno: el tiempo de respuesta no delata si el
+    usuario existe."""
+    global _DUMMY_HASH
+    if _DUMMY_HASH is None:
+        _DUMMY_HASH = hash_password('relleno-' + secrets.token_hex(8))
+    verify_password(plain, _DUMMY_HASH)
+
+
+def _throttled_response(seconds):
+    return jsonify({
+        'success': False,
+        'error': f'Demasiados intentos fallidos. Intenta de nuevo en {max(1, int(seconds))} segundos',
+        'retry_after': max(1, int(seconds)),
+    }), 429
 
 
 @app.route('/api/auth/login', methods=['POST'])
 @limiter.limit("10 per minute")
 def auth_login():
     global _lockout_cols_migrated
+    import login_throttle
     data = request.get_json() or {}
     user = (data.get('user') or '').strip()
     passwd = data.get('pass') or ''
@@ -1740,20 +1798,32 @@ def auth_login():
             pass
 
     plain = passwd.strip()
+    ip = request.remote_addr or '-'  # IP real (ProxyFix)
+    try:
+        emp_scope = int(emp_id_param) if emp_id_param else None
+    except (TypeError, ValueError):
+        emp_scope = None
+    uip = login_throttle.user_ip_key(user, emp_scope, ip)
+    ipk = login_throttle.ip_key(ip)
+
+    # Freno de quien se equivoca (misma respuesta exista o no la cuenta).
+    wait = login_throttle.blocked_seconds([uip, ipk])
+    if wait:
+        return _throttled_response(wait)
 
     try:
         sql = (
-            "SELECT U.USU_ID, U.USU_USUARIO, U.USU_NOMBRE, U.USU_ROL, "
+            "SELECT U.USU_ID, U.USU_USUARIO, U.USU_NOMBRE, U.USU_ROL, U.USU_EMAIL, "
             "U.USU_EMP_ID, U.USU_PASS, E.EMP_NOMBRE, E.EMP_EMAIL_VERIFIED, "
-            "U.USU_FAILED_ATTEMPTS, U.USU_LOCKED_UNTIL "
+            "COALESCE(U.USU_TOKEN_VERSION, 0) AS USU_TOKEN_VERSION "
             "FROM USUARIOS U "
             "LEFT JOIN EMPRESAS E ON U.USU_EMP_ID = E.EMP_ID "
             "WHERE UPPER(U.USU_USUARIO) = UPPER(?) AND U.USU_ACTIVO = 'S'"
         )
         params = [user]
-        if emp_id_param:
+        if emp_scope:
             sql += " AND U.USU_EMP_ID = ?"
-            params.append(emp_id_param)
+            params.append(emp_scope)
         rows = query(sql, params)
     except Exception:
         try:
@@ -1765,35 +1835,17 @@ def auth_login():
                 "WHERE UPPER(U.USU_USUARIO) = UPPER(?) AND U.USU_ACTIVO = 'S'"
             )
             params = [user]
-            if emp_id_param:
+            if emp_scope:
                 sql += " AND U.USU_EMP_ID = ?"
-                params.append(emp_id_param)
+                params.append(emp_scope)
             rows = query(sql, params)
         except Exception:
             return jsonify({'success': False, 'error': 'Tabla USUARIOS no existe. Ejecuta el script de setup.'})
 
-    if not rows:
-        return jsonify({'success': False, 'error': 'Usuario o contrasena incorrectos'})
-
-    # Check account lockout
-    now = datetime.utcnow()
-    for row in rows:
-        locked_until = row.get('USU_LOCKED_UNTIL')
-        if locked_until:
-            if isinstance(locked_until, str):
-                try:
-                    locked_until = datetime.fromisoformat(locked_until.replace('Z', '+00:00'))
-                except Exception:
-                    locked_until = None
-            if locked_until and locked_until > now:
-                remaining = int((locked_until - now).total_seconds() / 60) + 1
-                return jsonify({
-                    'success': False,
-                    'error': f'Cuenta bloqueada. Intenta de nuevo en {remaining} minutos'
-                }), 429
-
     # Verifica la contrasena de cada usuario que coincide (usuarios duplicados entre tenants)
     matched = None
+    if not rows:
+        _dummy_password_check(plain)
     for row in rows:
         db_pass = str(row.get('USU_PASS', '')).strip()
         if verify_password(plain, db_pass):
@@ -1801,35 +1853,35 @@ def auth_login():
             break
 
     if not matched:
-        # Increment failed attempts for all matching users
-        for row in rows:
+        # Fallo: cuenta por (usuario, tenant) de cada cuenta candidata, por
+        # (usuario, IP) y por IP. Nunca bloquea a otros tenants por si solo.
+        emps = sorted({r.get('USU_EMP_ID') for r in rows if r.get('USU_EMP_ID')}) or [emp_scope]
+        keys = [uip, ipk] + [login_throttle.user_key(user, e) for e in emps]
+        login_throttle.register_failure(keys)
+        for row in rows:  # informativo para /api/usuarios/lock-status
             try:
-                attempts = (row.get('USU_FAILED_ATTEMPTS') or 0) + 1
-                if attempts >= LOGIN_MAX_ATTEMPTS:
-                    lock_until = now + timedelta(minutes=LOGIN_LOCKOUT_MINUTES)
-                    execute(
-                        "UPDATE USUARIOS SET USU_FAILED_ATTEMPTS=?, USU_LOCKED_UNTIL=?, USU_LAST_FAILED_AT=NOW() WHERE USU_ID=?",
-                        [attempts, lock_until, row['USU_ID']]
-                    )
-                else:
-                    execute(
-                        "UPDATE USUARIOS SET USU_FAILED_ATTEMPTS=?, USU_LAST_FAILED_AT=NOW() WHERE USU_ID=?",
-                        [attempts, row['USU_ID']]
-                    )
+                acct_wait = login_throttle.blocked_seconds([login_throttle.user_key(user, row.get('USU_EMP_ID'))])
+                execute(
+                    "UPDATE USUARIOS SET USU_FAILED_ATTEMPTS=COALESCE(USU_FAILED_ATTEMPTS, 0)+1, "
+                    "USU_LAST_FAILED_AT=NOW(), USU_LOCKED_UNTIL=? WHERE USU_ID=?",
+                    [datetime.utcnow() + timedelta(seconds=acct_wait) if acct_wait else None, row['USU_ID']])
             except Exception:
                 pass
-        remaining_attempts = LOGIN_MAX_ATTEMPTS - ((rows[0].get('USU_FAILED_ATTEMPTS') or 0) + 1)
-        if remaining_attempts <= 0:
-            return jsonify({
-                'success': False,
-                'error': f'Cuenta bloqueada por {LOGIN_LOCKOUT_MINUTES} minutos por múltiples intentos fallidos'
-            }), 429
-        return jsonify({
-            'success': False,
-            'error': f'Usuario o contrasena incorrectos. Te quedan {remaining_attempts} intentos'
-        })
+        wait = login_throttle.blocked_seconds(keys)
+        if wait:
+            return _throttled_response(wait)
+        # 200 como antes: las apps moviles tratan un 401 como sesion vencida.
+        return jsonify({'success': False, 'error': LOGIN_FAIL_MESSAGE})
 
-    # Login exitoso: reset failed attempts
+    # Contrasena correcta, pero la cuenta esta frenada por fuerza bruta distribuida:
+    # misma respuesta que con contrasena incorrecta frenada.
+    ukey = login_throttle.user_key(user, matched.get('USU_EMP_ID'))
+    wait = login_throttle.blocked_seconds([ukey])
+    if wait:
+        return _throttled_response(wait)
+
+    # Login exitoso: reset de contadores de esa cuenta
+    login_throttle.clear([uip, ukey])
     try:
         execute(
             "UPDATE USUARIOS SET USU_FAILED_ATTEMPTS=0, USU_LOCKED_UNTIL=NULL, USU_LAST_FAILED_AT=NULL WHERE USU_ID=?",
@@ -1870,11 +1922,12 @@ def auth_login():
         except Exception:
             pass
 
+    tv = matched.get('USU_TOKEN_VERSION')
     token = generate_token(
-        matched['USU_ID'], matched['USU_EMP_ID'], matched['USU_ROL'], matched['USU_USUARIO']
+        matched['USU_ID'], matched['USU_EMP_ID'], matched['USU_ROL'], matched['USU_USUARIO'], tv=tv
     )
     refresh = generate_refresh_token(
-        matched['USU_ID'], matched['USU_EMP_ID'], matched['USU_ROL'], matched['USU_USUARIO']
+        matched['USU_ID'], matched['USU_EMP_ID'], matched['USU_ROL'], matched['USU_USUARIO'], tv=tv
     )
     return jsonify({
         'success': True,
@@ -1895,7 +1948,9 @@ def auth_login():
 @app.route('/api/auth/refresh', methods=['POST'])
 @limiter.limit("30 per minute")
 def auth_refresh():
-    """Intercambia un refresh token por un nuevo access token."""
+    """Intercambia un refresh token por un nuevo access token.
+
+    Revisa blacklist, usuario activo, version de token y rol vigente en BD."""
     data = request.get_json() or {}
     refresh_token = data.get('refresh_token') or ''
     if not refresh_token:
@@ -1921,22 +1976,26 @@ def auth_refresh():
 @app.route('/api/auth/logout', methods=['POST'])
 @requiere_auth
 def auth_logout():
-    """Cierra sesion: invalida el token actual (blacklist)."""
+    """Cierra sesion: invalida el token actual y su refresh (blacklist persistente)."""
+    from auth import decode_token
     token = current_token()
     if token:
         blacklist_token(token)
-    # También blacklistear el refresh token si viene en el body
-    data = request.get_json() or {}
+    # También blacklistear el refresh token si viene en el body (solo si es del mismo usuario)
+    data = request.get_json(silent=True) or {}
     refresh_tok = data.get('refresh_token', '')
     if refresh_tok:
-        blacklist_token(refresh_tok)
+        payload = decode_token(refresh_tok)
+        if payload and str(payload.get('usu_id')) == str(g.usu_id):
+            blacklist_token(refresh_tok, payload)
     return jsonify({'success': True, 'message': 'Sesion cerrada'})
 
 
 @app.route('/api/auth/change-password', methods=['POST'])
 @requiere_auth
 def change_password():
-    """Cambia la contrasena del usuario autenticado. Invalida todos los tokens."""
+    """Cambia la contrasena del usuario autenticado. Invalida TODAS sus sesiones."""
+    from auth import bump_token_version
     data = request.get_json() or {}
     current_pass = data.get('current_password', '')
     new_pass = data.get('new_password', '')
@@ -1972,13 +2031,14 @@ def change_password():
     except Exception:
         return jsonify({'success': False, 'error': 'Error actualizando contraseña'}), 500
 
-    # Invalidar TODOS los tokens del usuario
+    # Invalidar TODOS los tokens del usuario (access y refresh de cualquier sesion)
+    bump_token_version(g.usu_id)
     token = current_token()
     if token:
         blacklist_token(token)
+    log_audit('password_changed', f'usu_id={g.usu_id}', 'USUARIOS', g.usu_id)
 
     return jsonify({'success': True, 'message': 'Contraseña actualizada. Inicia sesion nuevamente.'})
-
 
 # ========================================
 # AUTH: Email Verification
@@ -2335,6 +2395,10 @@ def reset_password():
         )
     except Exception:
         pass
+
+    # Quien tenia la sesion abierta (o el token robado) queda fuera.
+    from auth import bump_token_version
+    bump_token_version(token_record['USU_ID'])
 
     return jsonify({
         'success': True,
@@ -4255,6 +4319,11 @@ def unlock_usuario(usu_id):
             "UPDATE USUARIOS SET USU_FAILED_ATTEMPTS=0, USU_LOCKED_UNTIL=NULL, USU_LAST_FAILED_AT=NULL WHERE USU_ID=? AND USU_EMP_ID=?",
             [usu_id, emp_id]
         )
+        rows = query("SELECT USU_USUARIO FROM USUARIOS WHERE USU_ID=? AND USU_EMP_ID=?", [usu_id, emp_id])
+        if rows:
+            import login_throttle
+            login_throttle.clear_user(rows[0].get('USU_USUARIO'), emp_id)
+        log_audit('usuario_unlocked', f'usu_id={usu_id}', 'USUARIOS', usu_id)
         return jsonify({'success': True, 'message': 'Cuenta desbloqueada'})
     except Exception as e:
         return safe_error(e, 'unlock_usuario')
@@ -4823,6 +4892,11 @@ def update_saas_tenant(emp_id):
         invalidar_cache_licencia(emp_id)
     except Exception:
         pass
+    if (data.get('estatus') or 'ACTIVA') != 'ACTIVA':
+        # Tenant suspendido/baja: todas sus sesiones dejan de valer.
+        from auth import bump_tenant_token_version
+        bump_tenant_token_version(emp_id)
+    log_audit('tenant_updated', f'emp_id={emp_id} estatus={data.get("estatus", "ACTIVA")}', 'EMPRESAS', emp_id)
     return jsonify({'success': True, 'message': 'Tenant actualizado'})
 
 
