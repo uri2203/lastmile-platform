@@ -597,6 +597,39 @@ for tk, langs in TEMPLATES_I18N.items():
 
 
 # ========================================
+# MARCA DEL TENANT Y LINK DE SEGUIMIENTO
+# ========================================
+def _tenant_brand(emp_id):
+    """Marca del tenant (whitelabel) para los correos; None si no tiene."""
+    if not emp_id:
+        return None
+    try:
+        from paneles import branding_for
+        return branding_for(emp_id=emp_id)
+    except Exception:
+        return None
+
+
+def _apply_brand(html, brand):
+    """Aplica nombre comercial, logo, color y pie del tenant al correo."""
+    if not brand:
+        return html
+    from html import escape as _esc
+    nombre = _esc(brand.get('nombre') or 'Last Mile Delivery')
+    cabecera = nombre
+    if brand.get('logo_url', '').startswith('https://'):
+        cabecera = (f'<img src="{_esc(brand["logo_url"])}" alt="{nombre}" '
+                    f'style="max-height:40px;vertical-align:middle;margin-right:8px;">{nombre}')
+    html = html.replace('>Last Mile Delivery</h1>', f'>{cabecera}</h1>')
+    color = brand.get('color_primary') or '#6366f1'
+    for c in ('#6366f1', '#059669', '#2563eb'):
+        html = html.replace(f'background:{c};color:white', f'background:{color};color:white')
+    pie = _esc(brand.get('footer_text') or f'{brand.get("nombre") or "Last Mile Delivery"}')
+    html = html.replace('Last Mile Delivery Platform &copy; 2026', pie)
+    return html
+
+
+# ========================================
 # NOTIFICATION SERVICE
 # ========================================
 
@@ -756,16 +789,20 @@ class NotificationService:
             dest['name'] = pedido_data.get('PED_CLIENTE_NOMBRE')
         return dest
 
-    def _enviar_canales(self, template_key, template, vars, email, phone, pais, folio):
+    def _enviar_canales(self, template_key, template, vars, email, phone, pais, folio, brand=None, usar=None):
+        """Envia por correo/SMS/WhatsApp. `brand`: marca del tenant (whitelabel) en el
+        correo; `usar`: canales que el tenant dejo encendidos (por defecto todos)."""
+        usar = usar or {}
         out = {'email': None, 'sms': None, 'whatsapp': None}
-        if email:
+        if email and usar.get('email', True):
             subject = template['email_subject'].format(**vars)
-            html = template['email_html'].format(**vars)
+            html = _apply_brand(template['email_html'].format(**vars), brand)
             out['email'] = self.email.send(email, subject, html)
         if phone:
             sms_text = template['sms'].format(**vars)
-            out['sms'] = self.sms.send(phone, sms_text, pais=pais)
-            if self.whatsapp:
+            if usar.get('sms', True):
+                out['sms'] = self.sms.send(phone, sms_text, pais=pais)
+            if self.whatsapp and usar.get('whatsapp', True):
                 if hasattr(self.whatsapp, 'send_evento'):
                     out['whatsapp'] = self.whatsapp.send_evento(
                         phone, template_key, sms_text, _wa_variables(template_key, folio, vars), pais=pais)
@@ -834,8 +871,25 @@ class NotificationService:
             'tracking_url': tracking_url,
         }
         folio = pedido_data.get('PED_NUMERO') or pedido_id
+        brand = _tenant_brand(emp_id)
 
         results = {'email': None, 'sms': None, 'whatsapp': None}
+
+        # Preferencias del tenant (Config > Notificaciones): eventos y canales
+        # apagados no se envian.
+        try:
+            from paneles import canal_activo, evento_activo
+        except Exception:
+            def canal_activo(_e, _c):
+                return True
+
+            def evento_activo(_e, _k):
+                return True
+        if not evento_activo(emp_id, template_key):
+            return {'success': True, 'skipped': 'evento desactivado por el tenant', 'estado': 'DESACTIVADO'}
+        usar = {'email': canal_activo(emp_id, 'email'), 'sms': canal_activo(emp_id, 'sms'),
+                'whatsapp': canal_activo(emp_id, 'whatsapp')}
+        usar_email = usar['email']
 
         # Cliente final: solo plantillas pensadas para el (antes tambien le
         # llegaba "Te asignaron el pedido" del chofer).
@@ -843,7 +897,7 @@ class NotificationService:
             dest = self.get_destinatario_pedido(pedido_data, cli_id, emp_id)
             if dest.get('email') or dest.get('phone'):
                 canales = self._enviar_canales(template_key, template, vars, dest.get('email'),
-                                               dest.get('phone'), pais, folio)
+                                               dest.get('phone'), pais, folio, brand=brand, usar=usar)
                 results['cliente'] = canales
                 results.update(canales)
 
@@ -851,15 +905,15 @@ class NotificationService:
             contacts = self.get_chofer_contacts(chofer_id, emp_id)
             if contacts.get('email') or contacts.get('phone'):
                 canales = self._enviar_canales(template_key, template, vars, contacts.get('email'),
-                                               contacts.get('phone'), pais, folio)
+                                               contacts.get('phone'), pais, folio, brand=brand, usar=usar)
                 results['chofer'] = canales
                 results.update(canales)
 
         if emp_id and template_key in EMPRESA_TEMPLATES:
             contacts = self.get_empresa_contacts(emp_id)
-            if contacts['emails']:
+            if usar_email and contacts['emails']:
                 subject = template['email_subject'].format(**vars)
-                html = template['email_html'].format(**vars)
+                html = _apply_brand(template['email_html'].format(**vars), brand)
                 results['empresa'] = [self.email.send(email, subject, html)
                                       for email in contacts['emails'][:MAX_COPIAS_EMPRESA]]
 

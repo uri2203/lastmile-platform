@@ -189,6 +189,10 @@ def firmar_referencias(valores):
                 out.append(url)
         elif isinstance(v, str) and v.startswith(('http://', 'https://')):
             out.append(v)
+        elif isinstance(v, str) and v.startswith(('data:image/jpeg;base64,', 'data:image/png;base64,',
+                                                 'data:image/webp;base64,')):
+            # Respaldo de #49: sin Storage la evidencia se guarda como data URL.
+            out.append(v)
     return out
 
 

@@ -118,13 +118,13 @@ const Utils = {
       'MANTENIMIENTO': 'warning',
     };
     const variant = map[status] || 'neutral';
-    return `<span class="badge badge-${variant}">${status}</span>`;
+    return `<span class="badge badge-${variant}">${String(status == null ? '' : status).replace(/[&<>"']/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; })}</span>`;
   },
   
   // Plan badge
   planBadge(plan) {
     const map = { 'STARTER': 'neutral', 'PRO': 'accent', 'ENTERPRISE': 'warning' };
-    return `<span class="badge badge-${map[plan] || 'neutral'}">${plan}</span>`;
+    return `<span class="badge badge-${map[plan] || 'neutral'}">${String(plan == null ? '' : plan).replace(/[&<>"']/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; })}</span>`;
   },
   
   // Toast notification

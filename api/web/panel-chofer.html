@@ -187,14 +187,14 @@
   </style>
 <script src="js/esc.js"></script>
 </head>
-<body>
+<body data-own-offline-bar>
   <!-- Header -->
   <header class="app-header">
     <div class="app-header-brand">
       <button class="btn btn-icon btn-ghost" onclick="toggleSidebar()" style="display:none;"><i class="fas fa-bars"></i></button>
-      <img src="img/logo-ta.jpg" alt="Logo" style="height:40px;width:40px;border-radius:10px;object-fit:contain;background:#fff;padding:3px;box-shadow:0 2px 8px rgba(0,0,0,0.3);">
+      <img src="img/logo-ta.jpg" alt="Logo" data-brand-logo style="height:40px;width:40px;border-radius:10px;object-fit:contain;background:#fff;padding:3px;box-shadow:0 2px 8px rgba(0,0,0,0.3);">
       <div>
-        <h1>Last Mile</h1>
+        <h1 data-brand-name>Last Mile</h1>
         <small data-i18n="chofer.subtitle">Chofer</small>
       </div>
     </div>
@@ -353,12 +353,13 @@
       </div>
       <div class="modal-body">
         <div style="text-align:center;">
-          <video id="camera-preview" autoplay playsinline style="width:100%;max-height:300px;border-radius:var(--radius-lg);background:var(--bg-input);"></video>
-          <canvas id="camera-canvas" style="display:none;"></canvas>
-          <div style="margin-top:12px;display:flex;gap:8px;justify-content:center;">
-            <button class="btn btn-primary btn-lg" onclick="capturePhoto()"><i class="fas fa-camera"></i> <span data-i18n="chofer.btn_capturar">Capturar</span></button>
+          <input type="file" id="evidence-file" accept="image/*" capture="environment" style="display:none;" onchange="onEvidenceFile(this)">
+          <div style="margin-top:4px;display:flex;gap:8px;justify-content:center;">
+            <button class="btn btn-primary btn-lg" onclick="document.getElementById('evidence-file').click()"><i class="fas fa-camera"></i> <span data-i18n="chofer.btn_capturar">Capturar</span></button>
           </div>
-          <img id="captured-photo" style="display:none;width:100%;border-radius:var(--radius-lg);margin-top:12px;">
+          <canvas id="camera-canvas" style="display:none;"></canvas>
+          <img id="captured-photo" alt="" style="display:none;width:100%;border-radius:var(--radius-lg);margin-top:12px;">
+          <p id="evidence-info" class="text-muted" style="font-size:12px;margin-top:8px;"></p>
         </div>
       </div>
       <div class="modal-footer">
@@ -389,15 +390,23 @@
   </div>
 
   <script src="js/app.js"></script>
-  <script>if(window.LMAuth)LMAuth.requireAuth();</script>
+  <script src="js/branding.js"></script>
+  <script>if(window.LMAuth)LMAuth.requireAuth();if(window.LMBrand)LMBrand.loadForTenant();</script>
   <script>
     let CHOFER_ACTUAL_ID = null;
+    let CHOFER_PERFIL = null;
 
     async function resolveChoferId() {
       try {
         const result = await Utils.api('/api/choferes/me');
         if (result.success && result.data) {
           CHOFER_ACTUAL_ID = result.data.CHO_ID;
+          CHOFER_PERFIL = result.data;
+          try { localStorage.setItem('lm-chofer-perfil', JSON.stringify({ CHO_ID: result.data.CHO_ID, CHO_NOMBRE: result.data.CHO_NOMBRE, CHO_APELLIDO: result.data.CHO_APELLIDO })); } catch (e) {}
+        } else if (!navigator.onLine) {
+          // Sin conexion: se usa el perfil guardado la ultima vez.
+          try { CHOFER_PERFIL = JSON.parse(localStorage.getItem('lm-chofer-perfil') || 'null'); } catch (e) {}
+          CHOFER_ACTUAL_ID = CHOFER_PERFIL ? CHOFER_PERFIL.CHO_ID : null;
         } else {
           console.error('No se pudo resolver el perfil de chofer del usuario logueado:', result.error);
         }
@@ -407,7 +416,26 @@
     }
     let map = null;
     let currentDeliveryId = null;
-    let cameraStream = null;
+    const EVIDENCIA = {};  // entId -> { foto: dataURL, firma: dataURL }
+
+    /* ---- Llamadas que distinguen "sin red" de "el servidor dijo que no" ---- */
+    async function apiCall(path, opts) {
+      opts = opts || {};
+      const headers = Object.assign({ 'Content-Type': 'application/json' }, opts.headers || {});
+      try {
+        const resp = await fetch(window.location.origin + path, Object.assign({}, opts, { headers }));
+        let data = null;
+        try { data = await resp.json(); } catch (e) {}
+        return { ok: resp.ok, status: resp.status, data: data || {}, network: false };
+      } catch (e) {
+        return { ok: false, status: 0, data: {}, network: true };
+      }
+    }
+
+    /* ---- Cola offline (marca visual de lo pendiente) ---- */
+    function pendientes() { try { return JSON.parse(localStorage.getItem('lm-pending-ents') || '{}'); } catch (e) { return {}; } }
+    function marcarPendiente(entId, estado) { const p = pendientes(); p[entId] = estado; localStorage.setItem('lm-pending-ents', JSON.stringify(p)); actualizarBannerOffline(); }
+    function quitarPendiente(entId) { const p = pendientes(); delete p[entId]; localStorage.setItem('lm-pending-ents', JSON.stringify(p)); actualizarBannerOffline(); }
 
     /* ---- Navigation ---- */
     document.querySelectorAll('.bottom-nav-item').forEach(item => {
@@ -422,99 +450,106 @@
     });
 
     /* ---- Load Entregas ---- */
+    let ENTREGAS = [];
     async function loadMisEntregas() {
       const container = document.getElementById('entregas-list');
       if (!CHOFER_ACTUAL_ID) {
         container.innerHTML = '<div class="empty-state"><i class="fas fa-exclamation-triangle"></i><p>Tu usuario no tiene un perfil de chofer vinculado. Contacta a tu administrador.</p></div>';
         return;
       }
-      try {
-        const result = await Utils.api(`/api/entregas/chofer/${CHOFER_ACTUAL_ID}`);
-        if (!result.success) {
-          container.innerHTML = '<div class="empty-state"><i class="fas fa-exclamation-triangle"></i><p>Error cargando entregas</p></div>';
-          return;
-        }
-        if (!result.data || result.data.length === 0) {
-          container.innerHTML = '<div class="empty-state"><i class="fas fa-inbox"></i><p>No tienes entregas asignadas hoy</p></div>';
-          document.getElementById('kpi-total').textContent = 0;
-          document.getElementById('kpi-entregados').textContent = 0;
-          document.getElementById('kpi-pendientes').textContent = 0;
-          return;
-        }
-        let pendientes = 0, entregados = 0;
-        container.innerHTML = '';
-
-        result.data.forEach(e => {
-          if (e.ENT_ESTADO === 'PENDIENTE' || e.ENT_ESTADO === 'ASIGNADO') pendientes++;
-          if (e.ENT_ESTADO === 'ENTREGADO') entregados++;
-
-          const esUrgente = e.PED_PRIORIDAD === 'URGENTE';
-          const esEnRuta = e.ENT_ESTADO === 'EN_RUTA';
-          const esCompletada = e.ENT_ESTADO === 'ENTREGADO';
-          const cardClass = esCompletada ? 'completada' : esUrgente ? 'urgente' : esEnRuta ? 'en-ruta' : '';
-
-          const div = document.createElement('div');
-          div.className = `delivery-card ${cardClass}`;
-          div.innerHTML = `
-            <div class="delivery-header">
-              <span class="delivery-number">${escHtml(e.PED_NUMERO || '')}</span>
-              ${Utils.badge(e.ENT_ESTADO)}
-            </div>
-            <div class="delivery-address"><i class="fas fa-map-marker-alt" style="color:var(--accent);margin-right:4px;"></i>${escHtml(e.PED_DESTINO_DIR || '')}, ${escHtml(e.PED_DESTINO_COL || '')}</div>
-            <div class="delivery-client"><i class="fas fa-user" style="margin-right:4px;"></i>${escHtml(e.PED_CLIENTE_NOMBRE || '')} &middot; <a href="tel:${encodeURIComponent(e.PED_CLIENTE_TELEFONO || '')}" style="color:var(--accent);">${escHtml(e.PED_CLIENTE_TELEFONO || '')}</a></div>
-            <div class="delivery-meta">
-              <span><i class="fas fa-box"></i> ${e.PED_BULTOS || 0} ${window.i18n.t('chofer.bultos')}</span>
-              <span><i class="fas fa-dollar-sign"></i> ${Utils.$(e.PED_COSTO_TOTAL)}</span>
-              ${e.ENT_EVIDENCIA ? `<span><i class="fas fa-camera"></i> ${window.i18n.t('chofer.evidencia_badge')}</span>` : ''}
-              ${e.ENT_FIRMA ? `<span><i class="fas fa-signature"></i> ${window.i18n.t('chofer.firmado_badge')}</span>` : ''}
-            </div>
-            ${!esCompletada ? `
-            <div class="delivery-actions">
-              <button class="btn btn-success" onclick="markDelivered(${e.ENT_ID})"><i class="fas fa-check"></i> ${window.i18n.t('chofer.btn_entregar')}</button>
-              <button class="btn btn-danger" onclick="markFailed(${e.ENT_ID})"><i class="fas fa-times"></i> ${window.i18n.t('chofer.btn_fallido')}</button>
-              <button class="btn btn-primary" onclick="openEvidenceModal(${e.ENT_ID})"><i class="fas fa-camera"></i> ${window.i18n.t('chofer.btn_foto')}</button>
-              <button class="btn btn-warning" onclick="openSignatureModal(${e.ENT_ID})"><i class="fas fa-signature"></i> ${window.i18n.t('chofer.btn_firma')}</button>
-              <button class="btn btn-ghost" onclick="navigate('${e.PED_DESTINO_DIR}')"><i class="fas fa-directions"></i> ${window.i18n.t('chofer.btn_ruta')}</button>
-            </div>
-            ` : `
-            <div style="display:flex;align-items:center;gap:6px;font-size:var(--font-sm);color:var(--success);font-weight:600;">
-              <i class="fas fa-check-circle"></i> ${window.i18n.t('chofer.entregado_label')} ${e.ENT_HORA_ENTREGA ? Utils.datetime(e.ENT_HORA_ENTREGA) : ''}
-            </div>
-            `}
-          `;
-          container.appendChild(div);
-        });
-
-        document.getElementById('kpi-total').textContent = result.data.length;
-        document.getElementById('kpi-entregados').textContent = entregados;
-        document.getElementById('kpi-pendientes').textContent = pendientes;
-      } catch(e) {
-        container.innerHTML = '<div class="empty-state"><i class="fas fa-wifi"></i><p>Sin conexion. Verifica tu red.</p></div>';
+      const r = await apiCall(`/api/entregas/chofer/${CHOFER_ACTUAL_ID}`);
+      if (!r.ok || !r.data.success) {
+        container.innerHTML = r.network
+          ? '<div class="empty-state"><i class="fas fa-wifi"></i><p>Sin conexion y sin datos guardados todavia.</p></div>'
+          : '<div class="empty-state"><i class="fas fa-exclamation-triangle"></i><p>Error cargando entregas</p></div>';
+        return;
       }
+      ENTREGAS = r.data.data || [];
+      renderEntregas();
+    }
+
+    function renderEntregas() {
+      const container = document.getElementById('entregas-list');
+      const pend = pendientes();
+      if (!ENTREGAS.length) {
+        container.innerHTML = '<div class="empty-state"><i class="fas fa-inbox"></i><p>No tienes entregas asignadas</p></div>';
+        ['kpi-total', 'kpi-entregados', 'kpi-pendientes'].forEach(id => document.getElementById(id).textContent = 0);
+        return;
+      }
+      let pendientesN = 0, entregados = 0;
+      container.innerHTML = '';
+      ENTREGAS.forEach(e => {
+        const enCola = pend[e.ENT_ID];
+        const estado = enCola || e.ENT_ESTADO;
+        if (estado === 'PENDIENTE' || estado === 'ASIGNADO' || estado === 'EN_RUTA') pendientesN++;
+        if (estado === 'ENTREGADO') entregados++;
+        const esUrgente = e.PED_PRIORIDAD === 'URGENTE';
+        const esEnRuta = estado === 'EN_RUTA';
+        const esCompletada = estado === 'ENTREGADO' || estado === 'NO_ENTREGADO';
+        const cardClass = estado === 'ENTREGADO' ? 'completada' : esUrgente ? 'urgente' : esEnRuta ? 'en-ruta' : '';
+        const ev = EVIDENCIA[e.ENT_ID] || {};
+        const entId = Number(e.ENT_ID);
+        const div = document.createElement('div');
+        div.className = `delivery-card ${cardClass}`;
+        div.innerHTML = `
+          <div class="delivery-header">
+            <span class="delivery-number">${escHtml(e.PED_NUMERO || '')}</span>
+            ${Utils.badge(estado)}
+          </div>
+          ${enCola ? '<div style="font-size:12px;color:var(--warning);margin:4px 0;"><i class="fas fa-cloud-upload-alt"></i> Guardada sin conexion: se enviara al volver la senal</div>' : ''}
+          <div class="delivery-address"><i class="fas fa-map-marker-alt" style="color:var(--accent);margin-right:4px;"></i>${escHtml([e.PED_DESTINO_DIR, e.PED_DESTINO_COL].filter(Boolean).join(', '))}</div>
+          <div class="delivery-client"><i class="fas fa-user" style="margin-right:4px;"></i>${escHtml(e.PED_CLIENTE_NOMBRE || '')} &middot; <a href="tel:${encodeURIComponent(e.PED_CLIENTE_TELEFONO || '')}" style="color:var(--accent);">${escHtml(e.PED_CLIENTE_TELEFONO || '')}</a></div>
+          <div class="delivery-meta">
+            <span><i class="fas fa-box"></i> ${Number(e.PED_BULTOS) || 0} ${window.i18n.t('chofer.bultos')}</span>
+            <span><i class="fas fa-dollar-sign"></i> ${Utils.$(e.PED_COSTO_TOTAL)}${e.PED_FORMA_PAGO === 'EFECTIVO' ? ' (cobrar)' : ''}</span>
+            ${(e.ENT_EVIDENCIA || ev.foto) ? `<span><i class="fas fa-camera"></i> ${window.i18n.t('chofer.evidencia_badge')}</span>` : ''}
+            ${(e.ENT_FIRMA || ev.firma) ? `<span><i class="fas fa-signature"></i> ${window.i18n.t('chofer.firmado_badge')}</span>` : ''}
+          </div>
+          ${!esCompletada ? `
+          <div class="delivery-actions">
+            <button class="btn btn-success" onclick="markDelivered(${entId})"><i class="fas fa-check"></i> ${window.i18n.t('chofer.btn_entregar')}</button>
+            <button class="btn btn-danger" onclick="markFailed(${entId})"><i class="fas fa-times"></i> ${window.i18n.t('chofer.btn_fallido')}</button>
+            <button class="btn btn-primary" onclick="openEvidenceModal(${entId})"><i class="fas fa-camera"></i> ${window.i18n.t('chofer.btn_foto')}</button>
+            <button class="btn btn-warning" onclick="openSignatureModal(${entId})"><i class="fas fa-signature"></i> ${window.i18n.t('chofer.btn_firma')}</button>
+            <button class="btn btn-ghost" data-dir="${escHtml(e.PED_DESTINO_DIR || '')}" data-lat="${escHtml(e.PED_DESTINO_LAT || e.PED_LATITUD || '')}" data-lng="${escHtml(e.PED_DESTINO_LON || e.PED_LONGITUD || '')}" onclick="navigate(this)"><i class="fas fa-directions"></i> ${window.i18n.t('chofer.btn_ruta')}</button>
+          </div>
+          ` : `
+          <div style="display:flex;align-items:center;gap:6px;font-size:var(--font-sm);color:${estado === 'ENTREGADO' ? 'var(--success)' : 'var(--danger)'};font-weight:600;">
+            <i class="fas fa-${estado === 'ENTREGADO' ? 'check' : 'times'}-circle"></i> ${estado === 'ENTREGADO' ? window.i18n.t('chofer.entregado_label') : 'No entregado'} ${e.ENT_HORA_ENTREGA ? escHtml(Utils.datetime(e.ENT_HORA_ENTREGA)) : ''}
+          </div>
+          `}
+        `;
+        container.appendChild(div);
+      });
+      document.getElementById('kpi-total').textContent = ENTREGAS.length;
+      document.getElementById('kpi-entregados').textContent = entregados;
+      document.getElementById('kpi-pendientes').textContent = pendientesN;
     }
 
     /* ---- Rendimiento ---- */
     async function loadRendimiento() {
-      const result = await Utils.api('/api/choferes/rendimiento');
-      if (result.success && result.data.length > 0) {
-        const ch = result.data[0];
-        document.getElementById('rnd-tasa').textContent = (ch.TASA_EXITO || 0) + '%';
-        document.getElementById('rnd-exitosas').textContent = ch.ENTREGAS_EXITOSAS || 0;
-        document.getElementById('rnd-fallidas').textContent = ch.ENTREGAS_FALLIDAS || 0;
-        document.getElementById('rnd-espera').textContent = (ch.TIEMPO_PROM_ESPERA || 0) + 'm';
-        document.getElementById('rnd-stars').textContent = '★'.repeat(Math.round((ch.TASA_EXITO || 0) / 20));
-        document.getElementById('kpi-km').textContent = parseFloat(ch.KM_TOTAL || 0).toFixed(1);
-      }
+      const r = await apiCall('/api/choferes/rendimiento');
+      const ch = r.ok && r.data.success && r.data.data && r.data.data[0];
+      if (!ch) return;
+      const tasa = ch.TASA_EXITO != null ? Math.round(Number(ch.TASA_EXITO)) : 0;
+      document.getElementById('rnd-tasa').textContent = tasa + '%';
+      document.getElementById('rnd-exitosas').textContent = Number(ch.ENTREGAS_REALIZADAS) || 0;
+      document.getElementById('rnd-fallidas').textContent = Number(ch.ENTREGAS_FALLIDAS) || 0;
+      document.getElementById('rnd-espera').textContent = ch.TIEMPO_PROM_MIN != null ? ch.TIEMPO_PROM_MIN + 'm' : '--';
+      document.getElementById('kpi-km').textContent = Number(ch.KM_HOY || 0).toFixed(1);
+      const cal = ch.CALIFICACION_PROMEDIO;
+      document.getElementById('rnd-stars').textContent = cal != null ? ('★'.repeat(Math.round(cal)) + '☆'.repeat(5 - Math.round(cal)) + ' ' + cal) : '--';
     }
 
     /* ---- Historial ---- */
     async function loadHistorial() {
       const container = document.getElementById('historial-list');
       if (!CHOFER_ACTUAL_ID) return;
-      const result = await Utils.api(`/api/entregas/chofer/${CHOFER_ACTUAL_ID}?estado=ENTREGADO`);
+      const r = await apiCall(`/api/entregas/chofer/${CHOFER_ACTUAL_ID}?estado=ENTREGADO`);
       container.innerHTML = '';
-      if (result.success && result.data.length > 0) {
-        result.data.forEach(e => {
+      const rows = (r.ok && r.data.success && r.data.data) || [];
+      if (rows.length > 0) {
+        rows.forEach(e => {
           const div = document.createElement('div');
           div.className = 'history-item';
           div.innerHTML = `
@@ -523,10 +558,10 @@
             </div>
             <div class="history-info">
               <div class="history-num">${escHtml(e.PED_NUMERO || '')}</div>
-              <div class="history-addr">${escHtml(e.PED_DESTINO_DIR || '')}, ${escHtml(e.PED_DESTINO_COL || '')}</div>
+              <div class="history-addr">${escHtml([e.PED_DESTINO_DIR, e.PED_DESTINO_COL].filter(Boolean).join(', '))}</div>
             </div>
             <div class="history-right">
-              <div class="history-date">${Utils.date(e.ENT_HORA_ENTREGA || e.PED_FECHA_PEDIDO)}</div>
+              <div class="history-date">${escHtml(Utils.date(e.ENT_HORA_ENTREGA || e.PED_FECHA_PEDIDO))}</div>
               <div class="history-cost">${Utils.$(e.PED_COSTO_TOTAL)}</div>
             </div>
           `;
@@ -538,93 +573,120 @@
     }
 
     /* ---- Acciones ---- */
-    async function markDelivered(entId) {
-      if (!confirm(window.i18n.t('chofer.confirmar_entrega'))) return;
-      const payload = { estado: 'ENTREGADO', hora: new Date().toISOString(), evidencia: 'EVID_' + Date.now() };
-      if (!navigator.onLine) {
-        if (window.PWAQueue) PWAQueue.addPendingDelivery({ entId, ...payload });
-        loadMisEntregas();
-        Utils.toast(window.i18n.t('chofer.entrega_offline'), 'info');
+    function posicionActual() {
+      return window._lastPos ? { latitud: window._lastPos.lat, longitud: window._lastPos.lng } : {};
+    }
+
+    async function enviarEntrega(entId, payload, msgOk, msgOffline, tipoOk) {
+      const r = await apiCall(`/api/entregas/${entId}`, { method: 'PUT', body: JSON.stringify(payload) });
+      if (r.ok && r.data.success) {
+        delete EVIDENCIA[entId];
+        loadMisEntregas(); loadRendimiento(); loadHistorial();
+        Utils.toast(msgOk, tipoOk || 'success');
         return;
       }
-      try {
-        const result = await Utils.api(`/api/entregas/${entId}`, { method: 'PUT', body: JSON.stringify(payload) });
-        if (result.success) {
-          loadMisEntregas();
-          Utils.toast(window.i18n.t('chofer.entrega_registrada'), 'success');
-        }
-      } catch (e) {
-        if (window.PWAQueue) PWAQueue.addPendingDelivery({ entId, ...payload });
-        loadMisEntregas();
-        Utils.toast(window.i18n.t('chofer.entrega_offline'), 'info');
+      if (r.network || r.status >= 500 || r.status === 0) {
+        // Sin red (o servidor caido): a la cola offline, se reenvia solo.
+        if (window.PWAQueue) await PWAQueue.addPendingDelivery({ entId, ...payload });
+        marcarPendiente(entId, payload.estado);
+        renderEntregas();
+        Utils.toast(msgOffline, 'info');
+        return;
       }
+      Utils.toast(escHtml(r.data.error || ('Error ' + r.status)), 'error');
+    }
+
+    async function markDelivered(entId) {
+      const ev = EVIDENCIA[entId] || {};
+      if (!ev.foto && !ev.firma) {
+        if (!confirm('No has capturado foto ni firma. ¿Registrar la entrega sin evidencia?')) return;
+      } else if (!confirm(window.i18n.t('chofer.confirmar_entrega'))) return;
+      const payload = Object.assign({ estado: 'ENTREGADO', hora: new Date().toISOString() }, posicionActual());
+      if (ev.foto) { payload.evidenciaBase64 = ev.foto; payload.evidenciaTipo = 'image/jpeg'; }
+      if (ev.firma) payload.firmaBase64 = ev.firma;
+      await enviarEntrega(entId, payload, window.i18n.t('chofer.entrega_registrada'), window.i18n.t('chofer.entrega_offline'));
     }
 
     async function markFailed(entId) {
       const motivo = prompt(window.i18n.t('chofer.motivo_falla'));
       if (!motivo) return;
-      const payload = { estado: 'NO_ENTREGADO', motivo };
-      if (!navigator.onLine) {
-        if (window.PWAQueue) PWAQueue.addPendingDelivery({ entId, ...payload });
-        loadMisEntregas();
-        Utils.toast(window.i18n.t('chofer.incidencia_offline'), 'info');
-        return;
-      }
-      try {
-        const result = await Utils.api(`/api/entregas/${entId}`, { method: 'PUT', body: JSON.stringify(payload) });
-        if (result.success) {
-          loadMisEntregas();
-          Utils.toast(window.i18n.t('chofer.incidencia_registrada'), 'warning');
-        }
-      } catch (e) {
-        if (window.PWAQueue) PWAQueue.addPendingDelivery({ entId, ...payload });
-        loadMisEntregas();
-        Utils.toast(window.i18n.t('chofer.incidencia_offline'), 'info');
-      }
+      await enviarEntrega(entId, { estado: 'NO_ENTREGADO', motivo }, window.i18n.t('chofer.incidencia_registrada'), window.i18n.t('chofer.incidencia_offline'), 'warning');
     }
 
-    function navigate(direccion) {
-      window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(direccion)}`, '_blank');
+    function navigate(btn) {
+      const lat = btn.getAttribute('data-lat'), lng = btn.getAttribute('data-lng');
+      const q = (lat && lng) ? `${lat},${lng}` : (btn.getAttribute('data-dir') || '');
+      window.open(`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(q)}`, '_blank');
     }
 
-    /* ---- Evidence Modal ---- */
+    /* ---- Evidencia: foto real (camara del telefono) comprimida ---- */
     function openEvidenceModal(deliveryId) {
       currentDeliveryId = deliveryId;
+      const ev = EVIDENCIA[deliveryId] || {};
+      const img = document.getElementById('captured-photo');
+      document.getElementById('evidence-file').value = '';
+      document.getElementById('evidence-info').textContent = '';
+      if (ev.foto) { img.src = ev.foto; img.style.display = 'block'; } else { img.removeAttribute('src'); img.style.display = 'none'; }
       document.getElementById('evidence-modal').classList.add('active');
-      document.getElementById('captured-photo').style.display = 'none';
-      const video = document.getElementById('camera-preview');
-      if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-        navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
-          .then(stream => { cameraStream = stream; video.srcObject = stream; })
-          .catch(() => Utils.toast(window.i18n.t('chofer.error_camara'), 'error'));
-      }
     }
 
-    function capturePhoto() {
-      const video = document.getElementById('camera-preview');
-      const canvas = document.getElementById('camera-canvas');
-      canvas.width = video.videoWidth || 640;
-      canvas.height = video.videoHeight || 480;
-      canvas.getContext('2d').drawImage(video, 0, 0);
-      const dataUrl = canvas.toDataURL('image/jpeg');
-      document.getElementById('captured-photo').src = dataUrl;
-      document.getElementById('captured-photo').style.display = 'block';
-      if (cameraStream) cameraStream.getTracks().forEach(t => t.stop());
+    function comprimirImagen(file, maxLado, calidad) {
+      return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          const escala = Math.min(1, maxLado / Math.max(img.width, img.height));
+          const canvas = document.getElementById('camera-canvas');
+          canvas.width = Math.round(img.width * escala);
+          canvas.height = Math.round(img.height * escala);
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          URL.revokeObjectURL(url);
+          resolve(canvas.toDataURL('image/jpeg', calidad));
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('imagen invalida')); };
+        img.src = url;
+      });
+    }
+
+    async function onEvidenceFile(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      try {
+        let data = await comprimirImagen(file, 1280, 0.7);
+        if (data.length > 1400000) data = await comprimirImagen(file, 960, 0.6);
+        const img = document.getElementById('captured-photo');
+        img.src = data; img.style.display = 'block';
+        img.dataset.pending = data;
+        document.getElementById('evidence-info').textContent = 'Foto lista (' + Math.round(data.length * 0.75 / 1024) + ' KB)';
+      } catch (e) {
+        Utils.toast(window.i18n.t('chofer.error_camara'), 'error');
+      }
     }
 
     function closeEvidenceModal() {
       document.getElementById('evidence-modal').classList.remove('active');
-      if (cameraStream) cameraStream.getTracks().forEach(t => t.stop());
     }
 
     function submitEvidence() {
+      const img = document.getElementById('captured-photo');
+      const data = img.dataset.pending;
+      if (!data) { Utils.toast('Toma una foto primero', 'warning'); return; }
+      EVIDENCIA[currentDeliveryId] = Object.assign(EVIDENCIA[currentDeliveryId] || {}, { foto: data });
+      delete img.dataset.pending;
       Utils.toast(window.i18n.t('chofer.evidencia_capturada'), 'success');
       closeEvidenceModal();
+      renderEntregas();
     }
 
-    /* ---- Signature Modal ---- */
+    /* ---- Firma en canvas ---- */
     let sigCtx = null;
     let sigDrawing = false;
+    let sigHasInk = false;
+
+    function sigPoint(canvas, clientX, clientY) {
+      const r = canvas.getBoundingClientRect();
+      return [(clientX - r.left) * canvas.width / r.width, (clientY - r.top) * canvas.height / r.height];
+    }
 
     function openSignatureModal(deliveryId) {
       currentDeliveryId = deliveryId;
@@ -632,22 +694,29 @@
       const canvas = document.getElementById('signature-canvas');
       sigCtx = canvas.getContext('2d');
       sigCtx.clearRect(0, 0, canvas.width, canvas.height);
-      sigCtx.strokeStyle = ThemeManager.get() === 'dark' ? '#e8e8ed' : '#111827';
-      sigCtx.lineWidth = 2;
+      sigHasInk = false;
+      // Fondo blanco y trazo oscuro: la firma se ve igual en modo claro/oscuro y en el PNG guardado.
+      sigCtx.fillStyle = '#ffffff';
+      sigCtx.fillRect(0, 0, canvas.width, canvas.height);
+      sigCtx.strokeStyle = '#111827';
+      sigCtx.lineWidth = 2.5;
       sigCtx.lineCap = 'round';
-
-      canvas.onmousedown = e => { sigDrawing = true; sigCtx.beginPath(); sigCtx.moveTo(e.offsetX, e.offsetY); };
-      canvas.onmousemove = e => { if (sigDrawing) { sigCtx.lineTo(e.offsetX, e.offsetY); sigCtx.stroke(); } };
+      const start = (x, y) => { sigDrawing = true; sigCtx.beginPath(); sigCtx.moveTo(x, y); };
+      const move = (x, y) => { if (sigDrawing) { sigCtx.lineTo(x, y); sigCtx.stroke(); sigHasInk = true; } };
+      canvas.onmousedown = e => start(...sigPoint(canvas, e.clientX, e.clientY));
+      canvas.onmousemove = e => move(...sigPoint(canvas, e.clientX, e.clientY));
       canvas.onmouseup = () => sigDrawing = false;
       canvas.onmouseleave = () => sigDrawing = false;
-      canvas.ontouchstart = e => { e.preventDefault(); const t = e.touches[0]; const r = canvas.getBoundingClientRect(); sigDrawing = true; sigCtx.beginPath(); sigCtx.moveTo(t.clientX - r.left, t.clientY - r.top); };
-      canvas.ontouchmove = e => { e.preventDefault(); if (sigDrawing) { const t = e.touches[0]; const r = canvas.getBoundingClientRect(); sigCtx.lineTo(t.clientX - r.left, t.clientY - r.top); sigCtx.stroke(); } };
+      canvas.ontouchstart = e => { e.preventDefault(); const t = e.touches[0]; start(...sigPoint(canvas, t.clientX, t.clientY)); };
+      canvas.ontouchmove = e => { e.preventDefault(); const t = e.touches[0]; move(...sigPoint(canvas, t.clientX, t.clientY)); };
       canvas.ontouchend = () => sigDrawing = false;
     }
 
     function clearSignature() {
       const canvas = document.getElementById('signature-canvas');
-      sigCtx.clearRect(0, 0, canvas.width, canvas.height);
+      sigCtx.fillStyle = '#ffffff';
+      sigCtx.fillRect(0, 0, canvas.width, canvas.height);
+      sigHasInk = false;
     }
 
     function closeSignatureModal() {
@@ -655,17 +724,25 @@
     }
 
     function submitSignature() {
+      if (!sigHasInk) { Utils.toast('Pide al cliente que firme primero', 'warning'); return; }
+      const canvas = document.getElementById('signature-canvas');
+      EVIDENCIA[currentDeliveryId] = Object.assign(EVIDENCIA[currentDeliveryId] || {}, { firma: canvas.toDataURL('image/png') });
       Utils.toast(window.i18n.t('chofer.firma_capturada'), 'success');
       closeSignatureModal();
+      renderEntregas();
     }
 
     /* ---- Map ---- */
     function initMap() {
-      if (map) return;
+      if (map || typeof L === 'undefined') return;
       map = L.map('chofer-map').setView([19.4326, -99.1332], 13);
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '&copy; OpenStreetMap'
       }).addTo(map);
+      ENTREGAS.filter(e => e.ENT_ESTADO !== 'ENTREGADO').forEach(e => {
+        const lat = Number(e.PED_DESTINO_LAT || e.PED_LATITUD), lng = Number(e.PED_DESTINO_LON || e.PED_LONGITUD);
+        if (lat && lng) L.marker([lat, lng]).addTo(map).bindPopup('<b>' + escHtml(e.PED_NUMERO || '') + '</b><br>' + escHtml(e.PED_DESTINO_DIR || ''));
+      });
       setTimeout(() => map.invalidateSize(), 100);
     }
 
@@ -681,6 +758,7 @@
     let wsConnected = false;
 
     function connectWS() {
+      if (typeof io === 'undefined') return;  // sin la libreria (offline) se usa HTTP/cola
       try {
         const wsToken = (window.LMAuth && LMAuth.getToken) ? LMAuth.getToken() : '';
         const opts = { transports: ['websocket', 'polling'], reconnection: true, reconnectionDelay: 3000 };
@@ -690,10 +768,9 @@
           wsConnected = true;
           const empId = localStorage.getItem('empId') || '1';
           ws.emit('subscribe', { emp_id: parseInt(empId) });
-          console.log('[WS] Conectado');
           updateWsBadge(true);
         });
-        ws.on('disconnect', () => { wsConnected = false; updateWsBadge(false); console.log('[WS] Desconectado'); });
+        ws.on('disconnect', () => { wsConnected = false; updateWsBadge(false); });
         ws.on('reconnect', () => { wsConnected = true; updateWsBadge(true); });
       } catch (e) { console.warn('[WS] Error:', e); }
     }
@@ -701,11 +778,7 @@
     function updateWsBadge(connected) {
       const badge = document.getElementById('gps-status');
       if (!badge) return;
-      if (connected) {
-        badge.className = 'gps-badge online';
-      } else {
-        badge.className = 'gps-badge offline';
-      }
+      badge.className = connected ? 'gps-badge online' : 'gps-badge offline';
     }
 
     function iniciarGPS() {
@@ -715,7 +788,6 @@
         return;
       }
       connectWS();
-      // Battery API for real device battery level
       if (navigator.getBattery) {
         navigator.getBattery().then(battery => {
           lastBatteryLevel = battery.level;
@@ -729,6 +801,7 @@
           const lng = pos.coords.longitude;
           const speed = pos.coords.speed || 0;
           const heading = pos.coords.heading || 0;
+          window._lastPos = { lat, lng };
 
           document.getElementById('gps-status').className = 'gps-badge online';
           document.getElementById('gps-status').innerHTML = `<i class="fas fa-satellite-dish"></i> ${window.i18n.t('chofer.gps_activo')}`;
@@ -758,15 +831,14 @@
       );
     }
 
-    function sendGpsToServer(lat, lng, speed, heading) {
-      const user = localStorage.getItem('user') || 'chofer1';
-      const empId = localStorage.getItem('empId') || '1';
-      const nombre = localStorage.getItem('nombre') || '';
-      const apellido = localStorage.getItem('apellido') || '';
+    async function sendGpsToServer(lat, lng, speed, heading) {
+      if (!CHOFER_ACTUAL_ID) return;  // sin perfil vinculado no hay a quien asignar la posicion
       const batteryLevel = lastBatteryLevel !== null ? Math.round(lastBatteryLevel * 100) : 100;
       const payload = {
-        choId: user, vehId: user, emp_id: parseInt(empId),
-        nombre, apellido,
+        choId: CHOFER_ACTUAL_ID,
+        vehId: CHOFER_PERFIL && CHOFER_PERFIL.CHO_VEH_ID ? CHOFER_PERFIL.CHO_VEH_ID : null,
+        nombre: (CHOFER_PERFIL && CHOFER_PERFIL.CHO_NOMBRE) || '',
+        apellido: (CHOFER_PERFIL && CHOFER_PERFIL.CHO_APELLIDO) || '',
         latitud: lat, longitud: lng,
         velocidad: Math.round(speed * 3.6),
         rumbo: Math.round(heading), bateria: batteryLevel
@@ -774,19 +846,14 @@
 
       if (wsConnected && ws) {
         ws.emit('gps_update', payload);
-        console.log('[GPS-WS] Enviado:', lat.toFixed(5), lng.toFixed(5));
-      } else if (navigator.onLine) {
-        fetch(API_BASE + '/api/tracking', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'X-Emp-Id': empId, 'Authorization': 'Bearer ' + (LMAuth.getToken ? LMAuth.getToken() : '') },
-          body: JSON.stringify(payload)
-        }).then(r => r.json())
-          .then(d => { if (d.success) console.log('[GPS-HTTP] Enviado:', lat.toFixed(5), lng.toFixed(5)); })
-          .catch(() => console.warn('[GPS] Error al enviar'));
-      } else if (window.PWAQueue) {
-        PWAQueue.addPendingLocation(payload);
-        console.log('[GPS-OFFLINE] Guardado:', lat.toFixed(5), lng.toFixed(5));
+        return;
       }
+      if (navigator.onLine) {
+        const r = await apiCall('/api/tracking', { method: 'POST', body: JSON.stringify(payload) });
+        if (r.ok) return;
+        if (!r.network && r.status < 500) return;  // rechazo definitivo: no se encola
+      }
+      if (window.PWAQueue) PWAQueue.addPendingLocation(payload);
     }
 
     function detenerGPS() {
@@ -799,88 +866,57 @@
       document.getElementById('gps-status').innerHTML = `<i class="fas fa-pause"></i> ${window.i18n.t('chofer.gps_pausado')}`;
     }
 
-    /* ---- Offline IndexedDB ---- */
-    function openOfflineDB() {
-      return new Promise((resolve, reject) => {
-        const req = indexedDB.open('lastmile_offline', 2);
-        req.onupgradeneeded = e => {
-          const db = e.target.result;
-          if (!db.objectStoreNames.contains('pending_deliveries')) {
-            db.createObjectStore('pending_deliveries', { keyPath: 'id', autoIncrement: true });
-          }
-          if (!db.objectStoreNames.contains('cached_orders')) {
-            db.createObjectStore('cached_orders', { keyPath: 'PED_ID' });
-          }
-        };
-        req.onsuccess = e => resolve(e.target.result);
-        req.onerror = e => reject(e.target.error);
-      });
-    }
-
-    function savePendingDelivery(deliveryData) {
-      return openOfflineDB().then(db => {
-        const tx = db.transaction('pending_deliveries', 'readwrite');
-        tx.objectStore('pending_deliveries').add({
-          url: deliveryData.url,
-          data: deliveryData.data,
-          token: deliveryData.token,
-          timestamp: Date.now()
-        });
-        if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
-          navigator.serviceWorker.controller.postMessage({
-            type: 'ADD_PENDING_DELIVERY',
-            delivery: deliveryData
-          });
-        }
-      });
-    }
-
-    function cacheOrder(order) {
-      if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
-        navigator.serviceWorker.controller.postMessage({
-          type: 'CACHE_ORDER',
-          order: order
-        });
-      }
-    }
-
-    function showOfflineIndicator() {
+    /* ---- Aviso de modo sin conexion ---- */
+    function actualizarBannerOffline() {
+      const n = Object.keys(pendientes()).length;
       let bar = document.getElementById('offline-bar');
+      if (navigator.onLine && !n) { if (bar) bar.remove(); return; }
       if (!bar) {
         bar = document.createElement('div');
         bar.id = 'offline-bar';
-        bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:9999;background:#dc2626;color:white;text-align:center;padding:6px;font-size:12px;font-weight:600;';
-        bar.textContent = window.i18n.t('chofer.sin_gps') + ' - ' + window.i18n.t('chofer.modo_offline');
+        bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:9999;color:white;text-align:center;padding:6px;font-size:12px;font-weight:600;';
         document.body.prepend(bar);
       }
+      bar.style.background = navigator.onLine ? '#d97706' : '#dc2626';
+      bar.textContent = navigator.onLine
+        ? `Enviando ${n} entrega(s) guardada(s) sin conexion...`
+        : `Sin conexion: modo offline. Tus entregas y tu ubicacion se guardan y se envian al volver la senal${n ? ' (' + n + ' pendiente(s))' : ''}.`;
     }
 
-    function hideOfflineIndicator() {
-      const bar = document.getElementById('offline-bar');
-      if (bar) bar.remove();
+    function sincronizarAhora() {
+      if (window.PWAQueue) PWAQueue.syncNow();
     }
 
     window.addEventListener('online', () => {
-      hideOfflineIndicator();
-      showToast(window.i18n.t('chofer.gps_activo') + ' - Online', 'success');
-      if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
-        navigator.serviceWorker.controller.postMessage({ type: 'SYNC_NOW' });
-      }
+      actualizarBannerOffline();
+      Utils.toast('Conexion recuperada: sincronizando', 'success');
+      sincronizarAhora();
+      if (!wsConnected && gpsWatchId !== null) connectWS();
     });
+    window.addEventListener('offline', actualizarBannerOffline);
 
-    window.addEventListener('offline', showOfflineIndicator);
-
-    if (!navigator.onLine) showOfflineIndicator();
+    // Resultados de la cola offline (los manda el service worker / PWAQueue)
+    window.addEventListener('lm-queue', ev => {
+      const d = ev.detail || {};
+      if (d.type === 'DELIVERY_SYNCED') { quitarPendiente(d.entId); }
+      if (d.type === 'DELIVERY_REJECTED') {
+        quitarPendiente(d.entId);
+        Utils.toast('La entrega ' + Number(d.entId) + ' no se pudo registrar: ' + escHtml(d.error || ('HTTP ' + d.status)), 'error');
+      }
+      if (d.type === 'SYNC_COMPLETE') { loadMisEntregas(); loadRendimiento(); loadHistorial(); }
+    });
 
     /* ---- i18n ---- */
     window.i18n.init().then(async () => {
       const sel = document.getElementById('lang-select');
       if (sel) sel.value = window.i18n.lang;
       await resolveChoferId();
+      actualizarBannerOffline();
       loadMisEntregas();
       loadRendimiento();
       loadHistorial();
       iniciarGPS();
+      if (navigator.onLine && Object.keys(pendientes()).length) sincronizarAhora();
     });
   </script>
   <script src="js/pwa-install.js"></script>

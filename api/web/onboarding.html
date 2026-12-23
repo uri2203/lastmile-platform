@@ -767,6 +767,7 @@
             usuario: {
               nombre: nombre,
               email: email,
+              usuario: email,
               password: pass,
               telefono: telefono
             },
@@ -787,7 +788,7 @@
         if (data.success) {
           document.getElementById('res-empresa').textContent = nombre;
           document.getElementById('res-plan').textContent = selectedPlan.toUpperCase();
-          document.getElementById('res-email').textContent = email;
+          document.getElementById('res-email').textContent = (data.login || email) + ' (tu usuario para entrar)';
           goStep(5);
           if(window.Utils&&Utils.toast)Utils.toast(window.i18n.t('onboarding.empresa_creada'), 'success');
         } else {

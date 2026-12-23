@@ -53,19 +53,36 @@ def _cliente_puede_pedido(ped_id):
     return bool(rows) and (rows[0].get('PED_CLIENTE_EMAIL') or '').strip().lower() == email
 
 
+def _rfcs_del_cliente(email):
+    """RFC (no genericos) de los registros CLIENTES_LM del tenant con ese email:
+    el cliente ve tambien las facturas emitidas a su RFC (misma regla que
+    /api/cliente/facturas del portal)."""
+    try:
+        rows = query("SELECT CLI_RFC FROM CLIENTES_LM WHERE EMP_ID = ? AND LOWER(COALESCE(CLI_EMAIL,'')) = ?",
+                     [_emp(), email])
+    except Exception:
+        return []
+    rfcs = {str(r.get('CLI_RFC')).strip().upper() for r in rows if r.get('CLI_RFC')}
+    return sorted(r for r in rfcs if r and r not in ('XAXX010101000', 'XEXX010101000', 'XAXX010101010'))
+
+
 def _cliente_puede_factura(fac_id):
     email = _cliente_email()
     if email is None:
         return True
     if not email:
         return False
-    rows = query("SELECT F.FAC_RECEPTOR_EMAIL, P.PED_CLIENTE_EMAIL FROM CFDI_FACTURAS F "
+    rows = query("SELECT F.FAC_RECEPTOR_EMAIL, F.FAC_RECEPTOR_RFC, F.FAC_ESTATUS, P.PED_CLIENTE_EMAIL FROM CFDI_FACTURAS F "
                  "LEFT JOIN PEDIDOS P ON P.PED_ID = F.FAC_PED_ID AND P.EMP_ID = F.EMP_ID "
                  "WHERE F.FAC_ID=? AND F.EMP_ID=?", [fac_id, _emp()])
     if not rows:
         return False
     r = rows[0]
-    return email in ((r.get('FAC_RECEPTOR_EMAIL') or '').strip().lower(), (r.get('PED_CLIENTE_EMAIL') or '').strip().lower())
+    if (r.get('FAC_ESTATUS') or 'PENDIENTE') == 'PENDIENTE':
+        return False
+    if email in ((r.get('FAC_RECEPTOR_EMAIL') or '').strip().lower(), (r.get('PED_CLIENTE_EMAIL') or '').strip().lower()):
+        return True
+    return (r.get('FAC_RECEPTOR_RFC') or '').strip().upper() in _rfcs_del_cliente(email)
 
 
 def _archivo(data, nombre, mimetype):
@@ -94,9 +111,11 @@ def listar_facturas():
     if email is not None:
         if not email:
             return jsonify({'success': True, 'data': []})
+        rfcs = _rfcs_del_cliente(email)
+        por_rfc = (" OR UPPER(COALESCE(F.FAC_RECEPTOR_RFC,'')) IN (" + ','.join('?' for _ in rfcs) + ")") if rfcs else ''
         sql += (" AND (LOWER(COALESCE(F.FAC_RECEPTOR_EMAIL,'')) = ? OR F.FAC_PED_ID IN "
-                "(SELECT PED_ID FROM PEDIDOS WHERE EMP_ID = ? AND LOWER(COALESCE(PED_CLIENTE_EMAIL,'')) = ?))")
-        params += [email, _emp(), email]
+                "(SELECT PED_ID FROM PEDIDOS WHERE EMP_ID = ? AND LOWER(COALESCE(PED_CLIENTE_EMAIL,'')) = ?)" + por_rfc + ")")
+        params += [email, _emp(), email] + rfcs
         sql += " AND F.FAC_ESTATUS <> 'PENDIENTE'"
     estatus = request.args.get('estatus')
     if estatus:

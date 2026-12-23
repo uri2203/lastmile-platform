@@ -1238,6 +1238,16 @@ def mobile_shipment_create():
     else:
         service = 'ESTANDAR'
 
+    # Prioridad y bultos capturados (portal web / apps): antes se forzaban a
+    # 'NORMAL' y 1, y el portal mandaba la prioridad como tipo de servicio.
+    prioridad = str(p.get('priority') or p.get('prioridad') or 'NORMAL').strip().upper()
+    if prioridad not in ('BAJA', 'NORMAL', 'ALTA', 'URGENTE'):
+        prioridad = 'NORMAL'
+    try:
+        bultos = max(1, min(999, int(p.get('packages') or p.get('bultos') or 1)))
+    except (TypeError, ValueError):
+        bultos = 1
+
     try:
         peso_kg = max(0.0, float(p.get('weight_kg') or 0))
         valor_declarado = max(0.0, float(p.get('declared_value') or 0))
@@ -1263,10 +1273,10 @@ def mobile_shipment_create():
         [
             emp_id, numero, cliente_nombre, cliente_tel, email or p.get('origin_contact_email') or '',
             origen_dir, dest_dir, p.get('dest_colonia') or '', p.get('dest_city') or '',
-            peso_kg, 1, p.get('description') or '',
+            peso_kg, bultos, p.get('description') or '',
             valor_declarado, costo_total,
             forma_pago, 'MXN', service,
-            'PENDIENTE', 'PENDIENTE', 'NORMAL', destino_lat, destino_lon, origen_lat, origen_lon,
+            'PENDIENTE', 'PENDIENTE', prioridad, destino_lat, destino_lon, origen_lat, origen_lon,
             destino_lat, destino_lon, cotizacion.get('distancia_km'),
         ],
     )

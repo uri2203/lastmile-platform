@@ -33,6 +33,7 @@ function toggleSidebar(){
 let pedStatusFilter='';
 function filterPedidos(status){
   pedStatusFilter=status;
+  const sel=document.getElementById('pedStatusFilter');if(sel)sel.value=status;
   renderPedidos();
 }
 
@@ -40,20 +41,30 @@ function filterPedidos(status){
    HELPERS
    ========================================== */
 function statusBadge(s){
-  const c={pendiente:'badge-warning',transito:'badge-info',entregado:'badge-success',cancelado:'badge-danger',fallido:'badge-danger',activo:'badge-success',inactivo:'badge-gray',mantenimiento:'badge-warning',timbrada:'badge-success',completado:'badge-success',fallido_pago:'badge-danger',timbrando:'badge-info',borrador:'badge-gray'};
-  return '<span class="badge '+(c[s]||'badge-gray')+'">'+s+'</span>';
+  const c={pendiente:'badge-warning',transito:'badge-info',en_ruta:'badge-info',asignado:'badge-info',entregado:'badge-success',cancelado:'badge-danger',fallido:'badge-danger',activo:'badge-success',inactivo:'badge-gray',mantenimiento:'badge-warning',timbrada:'badge-success',completado:'badge-success',fallido_pago:'badge-danger',timbrando:'badge-info',borrador:'badge-gray'};
+  return '<span class="badge '+(c[s]||'badge-gray')+'">'+escHtml(s)+'</span>';
 }
 function planBadge(p){
   const c={Starter:'badge-gray',Pro:'badge-info',Enterprise:'badge-warning',admin:'badge-warning',operacion:'badge-info',chofer:'badge-success',cliente:'badge-gray'};
-  return '<span class="badge '+(c[p]||'badge-gray')+'">'+p+'</span>';
+  return '<span class="badge '+(c[p]||'badge-gray')+'">'+escHtml(p)+'</span>';
 }
+function safeColor(c,def){return /^#[0-9a-fA-F]{3,8}$/.test(String(c||''))?c:(def||'#6366f1');}
+function parseFecha(v){
+  if(!v)return null;
+  const t=String(v);
+  // Fechas sin zona de la BD (SQLite/columnas TEXT) estan en UTC.
+  const d=/^\d{4}-\d{2}-\d{2}([ T]\d{2}:\d{2}(:\d{2})?(\.\d+)?)?$/.test(t)?new Date(t.replace(' ','T')+(t.length>10?'Z':'T00:00:00')):new Date(t);
+  return isNaN(d.getTime())?null:d;
+}
+function fechaLocalISO(v){const d=parseFecha(v);if(!d)return '';const z=new Date(d.getTime()-d.getTimezoneOffset()*60000);return z.toISOString().slice(0,10);}
+function jsArg(v){return escHtml(JSON.stringify(String(v==null?'':v)));}
 function formatCurrency(v){return '$'+(parseFloat(v)||0).toLocaleString('es-MX',{minimumFractionDigits:0,maximumFractionDigits:0})}
 function getTheme(){try{return typeof ThemeManager!=='undefined'?ThemeManager.get():'dark';}catch(e){return 'dark';}}
 function openModal(id){const m=document.getElementById(id);if(m)m.classList.add('show')}
 function closeModal(id){const m=document.getElementById(id);if(m)m.classList.remove('show')}
 function showToast(msg,type){
   const c=document.querySelector('.toast-container');if(!c)return;
-  const t=document.createElement('div');t.className='toast toast-'+(type||'info');t.innerHTML='<i class="fas fa-'+(type==='success'?'check-circle':type==='error'?'exclamation-circle':'info-circle')+'"></i> '+msg;
+  const t=document.createElement('div');t.className='toast toast-'+(type||'info');t.innerHTML='<i class="fas fa-'+(type==='success'?'check-circle':type==='error'?'exclamation-circle':'info-circle')+'"></i> '+escHtml(msg);
   c.appendChild(t);setTimeout(()=>t.remove(),3000);
 }
 
@@ -68,34 +79,48 @@ function apiDelete(path){return fetch(API_BASE+path,{method:'DELETE',headers:HEA
 /* ==========================================
    DASHBOARD
    ========================================== */
+function deltaTxt(act,ant,sufijo){
+  act=Number(act||0);ant=Number(ant||0);
+  if(!ant&&!act)return {txt:'Sin movimiento en el periodo anterior',cls:'var(--text-muted)'};
+  if(!ant)return {txt:'Nuevo vs periodo anterior',cls:'var(--success)'};
+  const pct=Math.round((act-ant)*100/ant);
+  return {txt:(pct>=0?'+':'')+pct+'% vs periodo anterior'+(sufijo||''),cls:pct>=0?'var(--success)':'var(--danger)'};
+}
+function setSub(id,txt,color){const e=document.getElementById(id);if(e){e.textContent=txt;e.style.color=color||'var(--text-muted)';}}
 function loadDashboard(){
-  apiGet(`/api/dashboard/${HEADERS['X-Emp-Id']}`).then(res=>{
+  const periodo=(document.getElementById('dash-periodo')||{}).value||'hoy';
+  apiGet(`/api/dashboard/${HEADERS['X-Emp-Id']}?periodo=${encodeURIComponent(periodo)}`).then(res=>{
     if(!res.success||!res.data)return;
     const d=res.data;
     const el=id=>document.getElementById(id);
-    if(el('kpi-pedidos'))el('kpi-pedidos').textContent=d.PEDIDOS_HOY||0;
-    if(el('kpi-entregas'))el('kpi-entregas').textContent=d.ENTREGAS_HOY||0;
-    if(el('kpi-revenue'))el('kpi-revenue').textContent=formatCurrency(d.REVENUE_HOY||d.INGRESOS_HOY||0);
+    if(el('kpi-pedidos'))el('kpi-pedidos').textContent=d.PEDIDOS_PERIODO||0;
+    if(el('kpi-entregas'))el('kpi-entregas').textContent=d.ENTREGAS_PERIODO||0;
+    if(el('kpi-fallidos'))el('kpi-fallidos').textContent=d.FALLIDOS_PERIODO||0;
+    if(el('kpi-revenue'))el('kpi-revenue').textContent=formatCurrency(d.INGRESOS_PERIODO||0);
     if(el('kpi-choferes'))el('kpi-choferes').textContent=d.CHOFERES_ACTIVOS||0;
-    if(el('kpi-tiempo'))el('kpi-tiempo').textContent=(d.TIEMPO_PROMEDIO||'28')+'m';
+    if(el('kpi-tiempo'))el('kpi-tiempo').textContent=(d.TIEMPO_PROMEDIO_MIN!=null)?Math.round(d.TIEMPO_PROMEDIO_MIN)+'m':'--';
+    let x=deltaTxt(d.PEDIDOS_PERIODO,d.PEDIDOS_PERIODO_ANTERIOR);setSub('kpi-pedidos-sub',x.txt,x.cls);
+    const intentos=(d.ENTREGAS_PERIODO||0)+(d.FALLIDOS_PERIODO||0);
+    setSub('kpi-entregas-sub',intentos?(d.TASA_EXITO_PERIODO+'% exitosa'):'Sin intentos de entrega',intentos?'var(--success)':'');
+    setSub('kpi-fallidos-sub',intentos?(Math.round((d.FALLIDOS_PERIODO||0)*1000/intentos)/10+'% fallo'):'Sin fallos registrados',intentos&&d.FALLIDOS_PERIODO?'var(--danger)':'');
+    x=deltaTxt(d.INGRESOS_PERIODO,d.INGRESOS_PERIODO_ANTERIOR);setSub('kpi-revenue-sub',x.txt,x.cls);
+    setSub('kpi-choferes-sub','de '+(d.CHOFERES_TOTAL||0)+' registrados','var(--text-secondary)');
+    if(d.TIEMPO_PROMEDIO_MIN!=null&&d.TIEMPO_PROMEDIO_MIN_ANTERIOR!=null){
+      const diff=Math.round(d.TIEMPO_PROMEDIO_MIN-d.TIEMPO_PROMEDIO_MIN_ANTERIOR);
+      setSub('kpi-tiempo-sub',(diff>0?'+':'')+diff+' min vs periodo anterior',diff<=0?'var(--success)':'var(--danger)');
+    }else setSub('kpi-tiempo-sub',d.TIEMPO_PROMEDIO_MIN!=null?'Recoleccion a entrega':'Sin entregas con tiempo registrado');
   }).catch(()=>{});
 
-  // KPIs from pedidos
+  // Contadores de la seccion Pedidos
   apiGet('/api/pedidos').then(res=>{
     if(!res.data)return;
     DB_PEDIDOS=res.data;
     const el=id=>document.getElementById(id);
-    const total=DB_PEDIDOS.length;
-    const pendiente=DB_PEDIDOS.filter(p=>p.PED_ESTADO==='PENDIENTE'||p.PED_ESTADO==='pendiente').length;
-    const transito=DB_PEDIDOS.filter(p=>p.PED_ESTADO==='EN_RUTA'||p.PED_ESTADO==='transito').length;
-    const entregado=DB_PEDIDOS.filter(p=>p.PED_ESTADO==='ENTREGADO'||p.PED_ESTADO==='entregado').length;
-    const cancelado=DB_PEDIDOS.filter(p=>p.PED_ESTADO==='CANCELADO'||p.PED_ESTADO==='cancelado').length;
-    const revenue=DB_PEDIDOS.reduce((a,p)=>a+parseFloat(p.PED_TOTAL||p.total||0),0);
-    if(el('ped-total'))el('ped-total').textContent=total;
-    if(el('ped-pendiente'))el('ped-pendiente').textContent=pendiente;
-    if(el('ped-transito'))el('ped-transito').textContent=transito;
-    if(el('ped-entregado'))el('ped-entregado').textContent=entregado;
-    if(el('kpi-revenue'))el('kpi-revenue').textContent=formatCurrency(revenue);
+    const st=p=>(p.PED_ESTADO||'').toUpperCase();
+    if(el('ped-total'))el('ped-total').textContent=DB_PEDIDOS.length;
+    if(el('ped-pendiente'))el('ped-pendiente').textContent=DB_PEDIDOS.filter(p=>st(p)==='PENDIENTE').length;
+    if(el('ped-transito'))el('ped-transito').textContent=DB_PEDIDOS.filter(p=>st(p)==='EN_RUTA').length;
+    if(el('ped-entregado'))el('ped-entregado').textContent=DB_PEDIDOS.filter(p=>st(p)==='ENTREGADO').length;
   }).catch(()=>{});
 }
 
@@ -103,24 +128,39 @@ function loadDashboard(){
    PEDIDOS
    ========================================== */
 function renderPedidos(){
-  apiGet('/api/pedidos').then(res=>{
+  apiGet('/api/pedidos?limite=500').then(res=>{
     if(!res.data)return;
     DB_PEDIDOS=res.data;
-    let filtered=DB_PEDIDOS;
-    if(pedStatusFilter){
-      filtered=DB_PEDIDOS.filter(p=>(p.PED_ESTADO||'').toLowerCase()===pedStatusFilter.toLowerCase());
-    }
+    const st=p=>(p.PED_ESTADO||'').toUpperCase();
+    const cnt=id=>document.getElementById(id);
+    if(cnt('ped-total'))cnt('ped-total').textContent=DB_PEDIDOS.length;
+    if(cnt('ped-pendiente'))cnt('ped-pendiente').textContent=DB_PEDIDOS.filter(p=>st(p)==='PENDIENTE').length;
+    if(cnt('ped-transito'))cnt('ped-transito').textContent=DB_PEDIDOS.filter(p=>st(p)==='EN_RUTA').length;
+    if(cnt('ped-entregado'))cnt('ped-entregado').textContent=DB_PEDIDOS.filter(p=>st(p)==='ENTREGADO').length;
+    if(cnt('ped-cancelado'))cnt('ped-cancelado').textContent=DB_PEDIDOS.filter(p=>st(p)==='CANCELADO').length;
+    const q=((document.getElementById('pedSearch')||{}).value||'').toLowerCase().trim();
+    const cli=(document.getElementById('pedClienteFilter')||{}).value||'';
+    const fecha=(document.getElementById('pedDateFilter')||{}).value||'';
+    let filtered=DB_PEDIDOS.filter(p=>st(p)!=='ELIMINADO');
+    if(pedStatusFilter)filtered=filtered.filter(p=>st(p)===pedStatusFilter.toUpperCase());
+    if(cli)filtered=filtered.filter(p=>String(p.CLI_ID||'')===cli);
+    if(fecha)filtered=filtered.filter(p=>fechaLocalISO(p.PED_FECHA_PEDIDO)===fecha);
+    if(q)filtered=filtered.filter(p=>[p.PED_NUMERO,p.PED_CLIENTE_NOMBRE,p.PED_DESTINO_DIR,p.PED_DESTINO_COL,p.CHOFER_ASIGNADO].some(v=>String(v||'').toLowerCase().includes(q)));
+    const countEl=document.getElementById('pedidosCount');
+    if(countEl)countEl.textContent=filtered.length+' registros';
     const tbody=document.getElementById('pedidosTableBody');
     if(!tbody)return;
-    tbody.innerHTML=filtered.slice(0,50).map(p=>{
-      const id=p.PED_ID||p.id;
+    if(!filtered.length){tbody.innerHTML='<tr><td colspan="8" style="text-align:center;padding:24px;color:var(--text-muted);font-size:12px;">No hay pedidos con estos filtros</td></tr>';return;}
+    tbody.innerHTML=filtered.slice(0,100).map(p=>{
+      const id=Number(p.PED_ID||p.id);
       const folio=escHtml(p.PED_NUMERO||'PED-'+id);
       const cliente=escHtml(p.PED_CLIENTE_NOMBRE||'-');
       const destino=escHtml(p.PED_DESTINO_DIR||'-');
       const chofer=escHtml(p.CHOFER_ASIGNADO||'-');
       const estado=(p.PED_ESTADO||'pendiente').toLowerCase();
-      const fecha=p.PED_FECHA_PEDIDO?new Date(p.PED_FECHA_PEDIDO).toLocaleDateString():'-';
+      const fd=parseFecha(p.PED_FECHA_PEDIDO);const fecha=fd?fd.toLocaleDateString():'-';
       const total=p.PED_COSTO_TOTAL||0;
+      const cancelable=['ENTREGADO','CANCELADO','ELIMINADO'].indexOf(st(p))===-1;
       return '<tr>'+
         '<td style="font-weight:500;color:var(--accent);">'+folio+'</td>'+
         '<td>'+cliente+'</td>'+
@@ -131,6 +171,8 @@ function renderPedidos(){
         '<td style="font-weight:500;">'+formatCurrency(total)+'</td>'+
         '<td><div style="display:flex;gap:4px;">'+
           '<button class="btn btn-ghost btn-sm" onclick="verPedido('+id+')" title="Ver"><i class="fas fa-eye" style="font-size:10px;"></i></button>'+
+          '<button class="btn btn-ghost btn-sm" onclick="generarTrackingLink('+id+')" title="Link de seguimiento para el cliente"><i class="fas fa-link" style="font-size:10px;"></i></button>'+
+          (cancelable?'<button class="btn btn-ghost btn-sm" onclick="abrirCancelarPedido('+id+')" title="Cancelar" style="color:var(--warning);"><i class="fas fa-ban" style="font-size:10px;"></i></button>':'')+
           '<button class="btn btn-ghost btn-sm" onclick="eliminarPedido('+id+')" title="Eliminar" style="color:var(--danger,#ef4444);"><i class="fas fa-trash" style="font-size:10px;"></i></button>'+
         '</div></td></tr>';
     }).join('');
@@ -156,15 +198,16 @@ function verPedido(id){
     '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">Estado Destino</label><div style="font-size:14px;">'+escHtml(p.PED_DESTINO_ESTADO||'-')+'</div></div>'+
     '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">Chofer</label><div style="font-size:14px;">'+escHtml(p.CHOFER_ASIGNADO||'Sin asignar')+'</div></div>'+
     '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">Vehiculo</label><div style="font-size:14px;">'+escHtml(p.UNIDAD_ASIGNADA||'-')+'</div></div>'+
-    '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">Bultos</label><div style="font-size:14px;">'+(p.PED_BULTOS||1)+'</div></div>'+
-    '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">Peso (kg)</label><div style="font-size:14px;">'+(p.PED_PESO_KG||0)+'</div></div>'+
+    '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">Bultos</label><div style="font-size:14px;">'+escHtml(p.PED_BULTOS||1)+'</div></div>'+
+    '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">Peso (kg)</label><div style="font-size:14px;">'+escHtml(p.PED_PESO_KG||0)+'</div></div>'+
     '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">Costo Envio</label><div style="font-size:14px;font-weight:600;">'+formatCurrency(p.PED_COSTO_ENVIO||0)+'</div></div>'+
     '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">Costo Total</label><div style="font-size:14px;font-weight:600;">'+formatCurrency(p.PED_COSTO_TOTAL||0)+'</div></div>'+
-    '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">Forma de Pago</label><div style="font-size:14px;">'+(p.PED_FORMA_PAGO||'-')+'</div></div>'+
-    '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">Prioridad</label><div style="font-size:14px;">'+(p.PED_PRIORIDAD||'NORMAL')+'</div></div>'+
+    '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">Forma de Pago</label><div style="font-size:14px;">'+escHtml(p.PED_FORMA_PAGO||'-')+'</div></div>'+
+    '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">Prioridad</label><div style="font-size:14px;">'+escHtml(p.PED_PRIORIDAD||'NORMAL')+'</div></div>'+
     '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">Fecha Pedido</label><div style="font-size:14px;">'+(p.PED_FECHA_PEDIDO?new Date(p.PED_FECHA_PEDIDO).toLocaleString():'-')+'</div></div>'+
-    '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">Referencia</label><div style="font-size:14px;">'+(p.PED_REFERENCIA||'-')+'</div></div>'+
-    '<div style="grid-column:span 2;"><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">Descripcion</label><div style="font-size:14px;">'+(p.PED_DESCRIPCION||p.PED_INSTRUCCIONES||'Sin descripcion')+'</div></div>'+
+    '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">Referencia</label><div style="font-size:14px;">'+escHtml(p.PED_REFERENCIA||'-')+'</div></div>'+
+    '<div style="grid-column:span 2;"><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">Descripcion</label><div style="font-size:14px;">'+escHtml(p.PED_DESCRIPCION||p.PED_INSTRUCCIONES||'Sin descripcion')+'</div></div>'+
+    '<div style="grid-column:span 2;display:flex;gap:8px;margin-top:8px;"><button class="btn btn-ghost btn-sm" onclick="generarTrackingLink('+Number(p.PED_ID)+')"><i class="fas fa-link"></i> Link de seguimiento</button></div>'+
     '</div>';
   openModal('modalDetallePedido');
 }
@@ -198,16 +241,19 @@ function renderChoferes(){
       const apellido=c.CHO_APELLIDO||c.CHF_APELLIDO||c.apellido||'';
       const full=(nombre+' '+apellido).trim()||'-';
       const tel=c.CHO_TELEFONO||c.CHF_TELEFONO||c.telefono||'-';
-      const veh=c.CHO_VEHICULO||c.CHF_VEHICULO||c.vehiculo||'-';
+      const vehObj=DB_VEHICULOS.find(v=>String(v.VEH_ID)===String(c.CHO_VEH_ID||''));
+      const veh=vehObj?((vehObj.VEH_UNIDAD||vehObj.VEH_PLACAS||'')+(vehObj.VEH_PLACAS&&vehObj.VEH_UNIDAD!==vehObj.VEH_PLACAS?' ('+vehObj.VEH_PLACAS+')':'')):'-';
       const estado=(c.CHO_ESTATUS||c.CHF_ESTADO||c.estado||'ACTIVO');
+      const vinculado=!!c.CHO_USU_ID;
       return '<tr>'+
-        '<td style="font-weight:500;">'+full+'</td>'+
-        '<td>'+tel+'</td>'+
-        '<td>'+veh+'</td>'+
+        '<td style="font-weight:500;">'+escHtml(full)+(vinculado?' <i class="fas fa-user-check" title="Con cuenta de acceso" style="font-size:10px;color:var(--success);"></i>':'')+'</td>'+
+        '<td>'+escHtml(tel)+'</td>'+
+        '<td>'+escHtml(veh)+'</td>'+
         '<td>'+statusBadge(estado.toLowerCase())+'</td>'+
         '<td><div style="display:flex;gap:4px;">'+
-          '<button class="btn btn-ghost btn-sm" onclick="editarChofer('+id+')" title="Editar"><i class="fas fa-pen" style="font-size:10px;"></i></button>'+
-          '<button class="btn btn-ghost btn-sm" onclick="eliminarChofer('+id+',\''+full.replace(/'/g,"\\'")+'\')" title="Eliminar" style="color:var(--danger,#ef4444);"><i class="fas fa-trash" style="font-size:10px;"></i></button>'+
+          '<button class="btn btn-ghost btn-sm" onclick="editarChofer('+Number(id)+')" title="Editar"><i class="fas fa-pen" style="font-size:10px;"></i></button>'+
+          '<button class="btn btn-ghost btn-sm" onclick="abrirLinkUsuario('+Number(id)+')" title="'+(vinculado?'Cambiar cuenta de acceso':'Vincular cuenta de acceso')+'"><i class="fas fa-link" style="font-size:10px;"></i></button>'+
+          '<button class="btn btn-ghost btn-sm" onclick="eliminarChofer('+Number(id)+','+jsArg(full)+')" title="Eliminar" style="color:var(--danger,#ef4444);"><i class="fas fa-trash" style="font-size:10px;"></i></button>'+
         '</div></td></tr>';
     }).join('');
   }).catch(()=>showToast('Error cargando choferes','error'));
@@ -219,10 +265,10 @@ function editarChofer(id){
   const modal=document.getElementById('modalNuevoChofer');
   if(!modal)return showToast('Modal no encontrado','error');
   const inputs=modal.querySelectorAll('input,select');
+  llenarSelectVehiculos(c.CHO_VEH_ID);
   inputs[0].value=c.CHO_NOMBRE||'';
   inputs[1].value=c.CHO_TELEFONO||'';
   inputs[2].value=c.CHO_LICENCIA||'';
-  inputs[3].value='';
   inputs[4].value=c.CHO_EMAIL||'';
   inputs[5].value=(c.CHO_ESTATUS||'ACTIVO')==='ACTIVO'?'Activo':'Inactivo';
   modal.setAttribute('data-editing',id);
@@ -243,7 +289,8 @@ function saveChofer(){
   const email=inputs[4].value.trim();
   const estatus=inputs[5].value==='Activo'?'ACTIVO':'INACTIVO';
   if(!nombre){showToast('Nombre requerido','error');return;}
-  const data={nombre:nombre,telefono:telefono,licencia:licencia,email:email,estatus:estatus};
+  const vehSel=document.getElementById('cho-vehiculo');
+  const data={nombre:nombre,telefono:telefono,licencia:licencia,email:email,estatus:estatus,veh_id:vehSel?(vehSel.value||null):null};
   const editingId=modal.getAttribute('data-editing');
   const isEdit=editingId&&editingId!=='';
   const promise=isEdit?apiPut('/api/choferes/'+editingId,data):apiPost('/api/choferes',data);
@@ -251,6 +298,11 @@ function saveChofer(){
     if(res.success){showToast(isEdit?'Chofer actualizado':'Chofer creado','success');closeModal('modalNuevoChofer');modal.removeAttribute('data-editing');renderChoferes();}
     else showToast(res.error||'Error al guardar','error');
   });
+}
+function llenarSelectVehiculos(sel){
+  const s=document.getElementById('cho-vehiculo');if(!s)return;
+  s.innerHTML='<option value="">Sin asignar</option>'+DB_VEHICULOS.map(v=>'<option value="'+Number(v.VEH_ID)+'">'+escHtml((v.VEH_UNIDAD||'')+' '+(v.VEH_PLACAS&&v.VEH_PLACAS!==v.VEH_UNIDAD?v.VEH_PLACAS:'')+' '+(v.VEH_TIPO||''))+'</option>').join('');
+  s.value=sel?String(sel):'';
 }
 function eliminarChofer(id,nombre){
   if(!confirm('Eliminar chofer "'+nombre+'"'))return;
@@ -281,16 +333,17 @@ function renderVehiculos(){
       const km=v.VEH_KM||v.km||0;
       const estado=(v.VEH_ESTATUS||v.VEH_ESTADO||v.estado||'DISPONIBLE');
       return '<tr>'+
-        '<td style="font-weight:500;color:var(--accent);">'+unidad+'</td>'+
-        '<td>'+placa+'</td>'+
-        '<td>'+tipo+'</td>'+
-        '<td>'+marca+' '+modelo+'</td>'+
-        '<td>'+Number(km).toLocaleString()+'</td>'+
+        '<td style="font-weight:500;color:var(--accent);">'+escHtml(unidad)+'</td>'+
+        '<td>'+escHtml(placa)+'</td>'+
+        '<td>'+escHtml(tipo)+'</td>'+
+        '<td>'+escHtml(marca+' '+modelo)+'</td>'+
+        '<td>'+Number(km||0).toLocaleString()+'</td>'+
         '<td>'+statusBadge(estado.toLowerCase())+'</td>'+
         '<td><div style="display:flex;gap:4px;">'+
-          '<button class="btn btn-ghost btn-sm" onclick="editarVehiculo('+id+')" title="Editar"><i class="fas fa-pen" style="font-size:10px;"></i></button>'+
+          '<button class="btn btn-ghost btn-sm" onclick="editarVehiculo('+Number(id)+')" title="Editar"><i class="fas fa-pen" style="font-size:10px;"></i></button>'+
         '</div></td></tr>';
     }).join('');
+    if(DB_CHOFERES.some(c=>c.CHO_VEH_ID))renderChoferes();
   }).catch(()=>showToast('Error cargando vehiculos','error'));
 }
 
@@ -359,8 +412,8 @@ function renderClientes(){
         '<td>'+tel+'</td>'+
         '<td>'+statusBadge(estado.toLowerCase())+'</td>'+
         '<td><div style="display:flex;gap:4px;">'+
-          '<button class="btn btn-ghost btn-sm" onclick="editarCliente('+id+')" title="Editar"><i class="fas fa-pen" style="font-size:10px;"></i></button>'+
-          '<button class="btn btn-ghost btn-sm" onclick="eliminarCliente('+id+',\''+nombre.replace(/'/g,"\\'")+'\')" title="Eliminar" style="color:var(--danger,#ef4444);"><i class="fas fa-trash" style="font-size:10px;"></i></button>'+
+          '<button class="btn btn-ghost btn-sm" onclick="editarCliente('+Number(id)+')" title="Editar"><i class="fas fa-pen" style="font-size:10px;"></i></button>'+
+          '<button class="btn btn-ghost btn-sm" onclick="eliminarCliente('+Number(id)+','+jsArg(c.CLI_RAZON_SOCIAL||c.CLI_NOMBRE||'')+')" title="Eliminar" style="color:var(--danger,#ef4444);"><i class="fas fa-trash" style="font-size:10px;"></i></button>'+
         '</div></td></tr>';
     }).join('');
   }).catch(()=>showToast('Error cargando clientes','error'));
@@ -787,10 +840,10 @@ function loadBilling() {
       const ref = p.TRP_NUM_REFERENCIA || p.COB_REFERENCIA_PAGO || '-';
       const estatus = (p.TRP_ESTATUS || p.COB_ESTATUS || 'PENDIENTE').toLowerCase();
       return '<tr>' +
-        '<td>' + fecha + '</td>' +
+        '<td>' + escHtml(fecha) + '</td>' +
         '<td style="font-weight:500;color:var(--success);">' + monto + '</td>' +
-        '<td>' + metodo + '</td>' +
-        '<td>' + ref + '</td>' +
+        '<td>' + escHtml(metodo) + '</td>' +
+        '<td>' + escHtml(ref) + '</td>' +
         '<td>' + statusBadge(estatus) + '</td>' +
         '</tr>';
     }).join('');
@@ -998,15 +1051,15 @@ function renderUsuarios(){
       const email=u.USU_EMAIL||u.email||'-';
       const activo=u.USU_ACTIVO||u.activo||'S';
       return '<tr>'+
-        '<td>#'+id+'</td>'+
-        '<td style="font-weight:500;">'+nombre+'</td>'+
-        '<td>'+usuario+'</td>'+
+        '<td>#'+Number(id)+'</td>'+
+        '<td style="font-weight:500;">'+escHtml(nombre)+'</td>'+
+        '<td>'+escHtml(usuario)+'</td>'+
         '<td>'+planBadge(rol)+'</td>'+
-        '<td>'+email+'</td>'+
+        '<td>'+escHtml(email)+'</td>'+
         '<td>'+(activo==='S'?statusBadge('activo'):statusBadge('inactivo'))+'</td>'+
         '<td><div style="display:flex;gap:4px;">'+
-          '<button class="btn btn-ghost btn-sm" onclick="editarUsuario('+id+')" title="Editar"><i class="fas fa-pen" style="font-size:10px;"></i></button>'+
-          '<button class="btn btn-ghost btn-sm" onclick="eliminarUsuario('+id+',\''+nombre.replace(/'/g,"\\'")+'\')" title="Eliminar" style="color:var(--danger,#ef4444);"><i class="fas fa-trash" style="font-size:10px;"></i></button>'+
+          '<button class="btn btn-ghost btn-sm" onclick="editarUsuario('+Number(id)+')" title="Editar"><i class="fas fa-pen" style="font-size:10px;"></i></button>'+
+          '<button class="btn btn-ghost btn-sm" onclick="eliminarUsuario('+Number(id)+','+jsArg(nombre)+')" title="Eliminar" style="color:var(--danger,#ef4444);"><i class="fas fa-trash" style="font-size:10px;"></i></button>'+
         '</div></td></tr>';
     }).join('');
   }).catch(()=>showToast('Error cargando usuarios','error'));
@@ -1100,12 +1153,12 @@ function filterAudit(){
     const detalle=a.AUD_DETALLE||a.detalle||'-';
     const ip=a.AUD_IP||'-';
     return '<tr>'+
-      '<td style="font-size:12px;color:var(--text-muted);white-space:nowrap;">'+ts+'</td>'+
-      '<td style="font-weight:500;">'+usuario+'</td>'+
-      '<td>'+statusBadge(accion.toLowerCase())+'</td>'+
-      '<td>'+entidad+'</td>'+
-      '<td style="max-width:250px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="'+detalle+'">'+detalle+'</td>'+
-      '<td style="font-size:11px;color:var(--text-muted);">'+ip+'</td>'+
+      '<td style="font-size:12px;color:var(--text-muted);white-space:nowrap;">'+escHtml(ts)+'</td>'+
+      '<td style="font-weight:500;">'+escHtml(usuario)+'</td>'+
+      '<td>'+statusBadge(String(accion).toLowerCase())+'</td>'+
+      '<td>'+escHtml(entidad)+'</td>'+
+      '<td style="max-width:250px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="'+escHtml(detalle)+'">'+escHtml(detalle)+'</td>'+
+      '<td style="font-size:11px;color:var(--text-muted);">'+escHtml(ip)+'</td>'+
       '</tr>';
   }).join('');
 }
@@ -1131,31 +1184,35 @@ function initCharts(){
   const gridC=t==='dark'?'rgba(26,26,34,0.8)':'rgba(200,200,210,0.3)';
   const tickC=t==='dark'?'#4a4a5a':'#6b7280';
 
-  const labels=['Lun','Mar','Mie','Jue','Vie','Sab','Dom'];
-  const demoPedidos=[45,52,38,65,58,72,48];
-  const demoRevenue=[12400,15600,9800,18200,14300,21500,11200];
-
-  const renderCharts=(pedData,revData)=>{
-    pedidosChart=new Chart(document.getElementById('chartPedidos'),{type:'line',data:{labels:labels,datasets:[{label:'Pedidos',data:pedData,borderColor:'#6366f1',backgroundColor:'rgba(99,102,241,0.05)',fill:true,tension:.4,pointRadius:3,pointBackgroundColor:'#6366f1',borderWidth:2}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{x:{grid:{color:gridC},ticks:{color:tickC,font:{size:10}}},y:{grid:{color:gridC},ticks:{color:tickC,font:{size:10}}}}}});
-    revenueChart=new Chart(document.getElementById('chartRevenue'),{type:'bar',data:{labels:labels,datasets:[{label:'Revenue',data:revData,backgroundColor:'rgba(245,158,11,0.15)',borderColor:'rgba(245,158,11,0.4)',borderWidth:1,borderRadius:4}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{color:tickC,font:{size:10}}},y:{grid:{color:gridC},ticks:{color:tickC,font:{size:10},callback:v=>'$'+(v/1000)+'k'}}}}});
+  const renderCharts=(labels,pedData,revData)=>{
+    pedidosChart=new Chart(document.getElementById('chartPedidos'),{type:'line',data:{labels:labels,datasets:[{label:'Pedidos',data:pedData,borderColor:'#6366f1',backgroundColor:'rgba(99,102,241,0.05)',fill:true,tension:.4,pointRadius:3,pointBackgroundColor:'#6366f1',borderWidth:2}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{x:{grid:{color:gridC},ticks:{color:tickC,font:{size:10}}},y:{beginAtZero:true,grid:{color:gridC},ticks:{color:tickC,font:{size:10},precision:0}}}}});
+    revenueChart=new Chart(document.getElementById('chartRevenue'),{type:'bar',data:{labels:labels,datasets:[{label:'Ingresos',data:revData,backgroundColor:'rgba(245,158,11,0.15)',borderColor:'rgba(245,158,11,0.4)',borderWidth:1,borderRadius:4}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{color:tickC,font:{size:10}}},y:{beginAtZero:true,grid:{color:gridC},ticks:{color:tickC,font:{size:10},callback:v=>v>=1000?'$'+(v/1000)+'k':'$'+v}}}}});
   };
+  const diaCorto=iso=>{const d=new Date(iso+'T12:00:00');return isNaN(d)?iso:d.toLocaleDateString(undefined,{weekday:'short',day:'numeric'});};
 
   apiGet(`/api/dashboard/${HEADERS['X-Emp-Id']}/charts`).then(res=>{
-    if(res&&res.success&&res.data){
-      renderCharts(res.data.pedidos||demoPedidos,res.data.revenue||demoRevenue);
-    }else{
-      renderCharts(demoPedidos,demoRevenue);
-    }
-  }).catch(()=>renderCharts(demoPedidos,demoRevenue));
+    const d=(res&&res.success&&res.data)||{};
+    const labels=(d.labels||[]).map(diaCorto);
+    renderCharts(labels.length?labels:['-'],d.pedidos||[0],d.revenue||[0]);
+    renderCancelaciones(d);
+    renderActividad(d.actividad||[]);
+  }).catch(()=>{renderCharts(['-'],[0],[0]);renderActividad([]);});
 }
 
-function initCancelChart(){
+function renderCancelaciones(d){
   if(cancelChart)cancelChart.destroy();
   const t=getTheme();
   const gridC=t==='dark'?'rgba(26,26,34,0.8)':'rgba(200,200,210,0.3)';
   const tickC=t==='dark'?'#4a4a5a':'#6b7280';
-  cancelChart=new Chart(document.getElementById('chartCancelaciones'),{type:'bar',data:{labels:['Ene','Feb','Mar','Abr','May','Jun','Jul'],datasets:[{label:'Cancelaciones',data:[32,28,41,35,52,38,47],backgroundColor:'rgba(239,68,68,0.15)',borderColor:'rgba(239,68,68,0.4)',borderWidth:1,borderRadius:4}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{color:tickC,font:{size:10}}},y:{grid:{color:gridC},ticks:{color:tickC,font:{size:10}}}}}});
+  const meses=(d.cancelaciones_mes||[]);
+  const nombres=meses.map(m=>{const x=new Date(m.mes+'-15T12:00:00');return isNaN(x)?m.mes:x.toLocaleDateString(undefined,{month:'short'});});
+  const el=document.getElementById('chartCancelaciones');
+  if(el)cancelChart=new Chart(el,{type:'bar',data:{labels:nombres,datasets:[{label:'Cancelaciones',data:meses.map(m=>m.total),backgroundColor:'rgba(239,68,68,0.15)',borderColor:'rgba(239,68,68,0.4)',borderWidth:1,borderRadius:4}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{color:tickC,font:{size:10}}},y:{beginAtZero:true,grid:{color:gridC},ticks:{color:tickC,font:{size:10},precision:0}}}}});
+  const r=d.cancelaciones_resumen||{};
+  const c=document.getElementById('pol-cancelados-mes');if(c)c.textContent=r.mes||0;
+  const p=document.getElementById('pol-penalizaciones');if(p)p.textContent=formatCurrency(r.penalizaciones||0);
 }
+function initCancelChart(){/* se dibuja con datos reales en initCharts -> renderCancelaciones */}
 
 /* MRR/Usage charts removed - canvas IDs don't exist in HTML */
 
@@ -1173,44 +1230,40 @@ function initDashboardMap(){
 
 function initDashboardMapFromChofres(){
   apiGet(`/api/tracking/live?emp_id=${HEADERS['X-Emp-Id']}`).then(res=>{
-    if(!res.data||!res.data.length||!dashboardMap)return;
-    res.data.forEach(d=>{
-      const lat=d.TRK_LATITUD||19.43;
-      const lng=d.TRK_LONGITUD||-99.13;
+    if(!dashboardMap)return;
+    const pts=(res.data||[]).filter(d=>d.TRK_LATITUD!=null&&d.TRK_LONGITUD!=null);
+    if(!pts.length){
+      // Estado vacio honesto: sin choferes reportando GPS no se inventan posiciones.
+      const box=document.getElementById('dashboardMap');
+      if(box&&!box.querySelector('.map-empty')){const m=document.createElement('div');m.className='map-empty';m.style.cssText='position:absolute;inset:auto 0 8px 0;text-align:center;font-size:11px;color:var(--text-muted);z-index:500;pointer-events:none;';m.textContent='Ningun chofer esta reportando GPS en este momento';box.appendChild(m);}
+      return;
+    }
+    pts.forEach(d=>{
+      const lat=Number(d.TRK_LATITUD),lng=Number(d.TRK_LONGITUD);
       const nombre=(d.CHO_NOMBRE||'')+' '+(d.CHO_APELLIDO||'');
       L.circleMarker([lat,lng],{radius:6,color:'#10b981',fillColor:'#10b981',fillOpacity:0.9,weight:2})
         .addTo(dashboardMap)
-        .bindPopup('<b>'+nombre+'</b><br>GPS: '+lat.toFixed(4)+', '+lng.toFixed(4)+'<br>Vel: '+(d.TRK_VELOCIDAD||0)+' km/h');
+        .bindPopup('<b>'+escHtml(nombre)+'</b><br>GPS: '+lat.toFixed(4)+', '+lng.toFixed(4)+'<br>Vel: '+Number(d.TRK_VELOCIDAD||0)+' km/h');
     });
-    if(res.data.length>1){
-      const bounds=L.latLngBounds(res.data.map(d=>[d.TRK_LATITUD,d.TRK_LONGITUD]));
-      dashboardMap.fitBounds(bounds.pad(0.2));
-    }
-  }).catch(()=>{
-    apiGet(`/api/choferes?emp_id=${HEADERS['X-Emp-Id']}`).then(res=>{
-      if(!res.data||!dashboardMap)return;
-      res.data.forEach(c=>{
-        const lat=19.43+(Math.random()-0.5)*0.08;
-        const lng=-99.13+(Math.random()-0.5)*0.08;
-        const nombre=c.CHF_NOMBRE||c.nombre||'-';
-        L.circleMarker([lat,lng],{radius:5,color:'#6366f1',fillColor:'#6366f1',fillOpacity:0.7}).addTo(dashboardMap).bindPopup('<b>'+nombre+'</b>');
-      });
-    }).catch(()=>{});
-  });
+    if(pts.length>1)dashboardMap.fitBounds(L.latLngBounds(pts.map(d=>[Number(d.TRK_LATITUD),Number(d.TRK_LONGITUD)])).pad(0.2));
+    else dashboardMap.setView([Number(pts[0].TRK_LATITUD),Number(pts[0].TRK_LONGITUD)],13);
+  }).catch(()=>{});
 }
 
-function initActivityFeed(){
+const ESTADO_TXT={PENDIENTE:'creado',ASIGNADO:'asignado',EN_RUTA:'en ruta',RECOGIDO:'recogido',ENTREGADO:'entregado',NO_ENTREGADO:'no entregado',CANCELADO:'cancelado',ELIMINADO:'eliminado',FALLIDO:'fallido'};
+function renderActividad(items){
   const el=document.getElementById('activityFeed');
   if(!el)return;
-  const acts=[
-    {time:'Hace 5 min',text:'Carlos Lopez entrego PED-2840 en Polanco',dot:'green'},
-    {time:'Hace 12 min',text:'Nuevo pedido PED-2851 creado para Transporte MX',dot:''},
-    {time:'Hace 25 min',text:'Maria Garcia inicio ruta zona Condesa',dot:'yellow'},
-    {time:'Hace 40 min',text:'Factura FAC-003 timbrada - Rapido Express',dot:'green'},
-    {time:'Hace 1 hr',text:'Ticket #1 abierto: Error en facturacion CFDI',dot:'red'}
-  ];
-  el.innerHTML=acts.map(a=>'<div style="display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--border-primary);"><div class="activity-dot '+a.dot+'"></div><div style="flex:1;"><div style="font-size:12px;font-weight:400;">'+a.text+'</div><div style="font-size:10px;color:var(--text-muted);margin-top:2px;">'+a.time+'</div></div></div>').join('');
+  if(!items.length){el.innerHTML='<div style="text-align:center;padding:24px;color:var(--text-muted);font-size:12px;">Aun no hay actividad registrada</div>';return;}
+  const dot={ENTREGADO:'green',EN_RUTA:'yellow',CANCELADO:'red',NO_ENTREGADO:'red',FALLIDO:'red'};
+  el.innerHTML=items.map(a=>{
+    const est=String(a.estado||'').toUpperCase();
+    const txt='Pedido '+(a.pedido||'')+' '+(ESTADO_TXT[est]||est.toLowerCase())+(a.usuario&&a.usuario!=='SYSTEM'?' por '+a.usuario:'');
+    const f=parseFecha(a.fecha);
+    return '<div style="display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--border-primary);"><div class="activity-dot '+(dot[est]||'')+'"></div><div style="flex:1;"><div style="font-size:12px;font-weight:400;">'+escHtml(txt)+'</div><div style="font-size:10px;color:var(--text-muted);margin-top:2px;">'+escHtml(f?f.toLocaleString():'')+'</div></div></div>';
+  }).join('');
 }
+function initActivityFeed(){/* se llena con datos reales en initCharts -> renderActividad */}
 
 /* ==========================================
    ZONAS Y RUTAS
@@ -1324,10 +1377,10 @@ function renderZonasMap(){
     const lat=parseFloat(z.ZON_CENTRO_LAT)||19.43;
     const lng=parseFloat(z.ZON_CENTRO_LNG)||-99.13;
     const radio=parseFloat(z.ZON_RADIO_KM)||5;
-    const color=z.ZON_COLOR||'#6366f1';
+    const color=safeColor(z.ZON_COLOR);
     const tarifaBase=(z.tarifas&&z.tarifas.length>0)?z.tarifas.find(t=>t.ZTA_SERVICIO==='ESTANDAR')||z.tarifas[0]:null;
     const precio=tarifaBase?'$'+parseFloat(tarifaBase.ZTA_MONTO_BASE||0).toFixed(0):'-';
-    L.circle([lat,lng],{radius:radio*1000,color:color,fillColor:color,fillOpacity:0.1,weight:2}).addTo(rutasMap).bindPopup('<b>'+z.ZON_NOMBRE+'</b><br>Radio: '+radio+'km<br>Tarifa base: '+precio);
+    L.circle([lat,lng],{radius:radio*1000,color:color,fillColor:color,fillOpacity:0.1,weight:2}).addTo(rutasMap).bindPopup('<b>'+escHtml(z.ZON_NOMBRE)+'</b><br>Radio: '+radio+'km<br>Tarifa base: '+precio);
   });
 }
 
@@ -1338,21 +1391,21 @@ function renderZonasList(){
   container.innerHTML=DB_ZONAS.map(z=>{
     const tarifa=(z.tarifas&&z.tarifas.length>0)?z.tarifas.find(t=>t.ZTA_SERVICIO==='ESTANDAR')||z.tarifas[0]:null;
     const precio=tarifa?'$'+parseFloat(tarifa.ZTA_MONTO_BASE||0).toFixed(0):'-';
-    const servicios=(z.tarifas||[]).map(t=>'<span style="font-size:9px;padding:2px 6px;border-radius:4px;background:var(--bg-tertiary);border:1px solid var(--border-primary);color:var(--text-muted);">'+t.ZTA_SERVICIO+' $'+parseFloat(t.ZTA_MONTO_BASE||0).toFixed(0)+'</span>').join(' ');
+    const servicios=(z.tarifas||[]).map(t=>'<span style="font-size:9px;padding:2px 6px;border-radius:4px;background:var(--bg-tertiary);border:1px solid var(--border-primary);color:var(--text-muted);">'+escHtml(t.ZTA_SERVICIO)+' $'+parseFloat(t.ZTA_MONTO_BASE||0).toFixed(0)+'</span>').join(' ');
     return '<div style="display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--border-primary);">'+
       '<div style="display:flex;align-items:center;gap:10px;flex:1;min-width:0;">'+
-        '<div style="width:10px;height:10px;border-radius:50%;background:'+z.ZON_COLOR+';flex-shrink:0;"></div>'+
+        '<div style="width:10px;height:10px;border-radius:50%;background:'+safeColor(z.ZON_COLOR)+';flex-shrink:0;"></div>'+
         '<div style="min-width:0;">'+
-          '<div style="font-size:12px;font-weight:500;">'+z.ZON_NOMBRE+'</div>'+
-          '<div style="font-size:10px;color:var(--text-muted);">Radio: '+z.ZON_RADIO_KM+'km</div>'+
+          '<div style="font-size:12px;font-weight:500;">'+escHtml(z.ZON_NOMBRE)+'</div>'+
+          '<div style="font-size:10px;color:var(--text-muted);">Radio: '+escHtml(z.ZON_RADIO_KM)+'km</div>'+
           '<div style="margin-top:4px;display:flex;gap:4px;flex-wrap:wrap;">'+servicios+'</div>'+
         '</div>'+
       '</div>'+
       '<div style="text-align:right;display:flex;align-items:center;gap:12px;">'+
         '<div><div style="font-size:14px;font-weight:600;color:var(--text-primary);">'+precio+'</div><div style="font-size:9px;color:var(--text-muted);">base envio</div></div>'+
         '<div style="display:flex;gap:4px;">'+
-          '<button class="btn btn-ghost btn-sm" onclick="editarZona('+z.ZON_ID+')" title="Editar" style="padding:4px 8px;"><i class="fas fa-pen" style="font-size:10px;"></i></button>'+
-          '<button class="btn btn-ghost btn-sm" onclick="eliminarZona('+z.ZON_ID+',\''+z.ZON_NOMBRE.replace(/'/g,"\\'")+'\')" title="Eliminar" style="padding:4px 8px;color:var(--danger,#ef4444);"><i class="fas fa-trash" style="font-size:10px;"></i></button>'+
+          '<button class="btn btn-ghost btn-sm" onclick="editarZona('+Number(z.ZON_ID)+')" title="Editar" style="padding:4px 8px;"><i class="fas fa-pen" style="font-size:10px;"></i></button>'+
+          '<button class="btn btn-ghost btn-sm" onclick="eliminarZona('+Number(z.ZON_ID)+','+jsArg(z.ZON_NOMBRE)+')" title="Eliminar" style="padding:4px 8px;color:var(--danger,#ef4444);"><i class="fas fa-trash" style="font-size:10px;"></i></button>'+
         '</div>'+
       '</div></div>';
   }).join('');
@@ -1375,7 +1428,7 @@ function editarZona(zonId){
   });
   document.getElementById('modalNuevaZona').setAttribute('data-editing',zonId);
   const hdr=document.querySelector('#modalNuevaZona .modal-header h3');
-  if(hdr)hdr.innerHTML='<i class="fas fa-edit" style="margin-right:8px;color:var(--accent);"></i> Editar Zona: '+zona.ZON_NOMBRE;
+  if(hdr)hdr.innerHTML='<i class="fas fa-edit" style="margin-right:8px;color:var(--accent);"></i> Editar Zona: '+escHtml(zona.ZON_NOMBRE);
   const btn=document.querySelector('#modalNuevaZona .modal-footer .btn-primary');
   if(btn)btn.innerHTML='<i class="fas fa-save" style="font-size:10px;"></i> Actualizar Zona';
   switchServicioTab('EXPRESS');
@@ -1517,8 +1570,8 @@ async function renderReferidos(){
       return;
     }
     tbody.innerHTML=data.referrals.map(r=>`<tr style="border-bottom:1px solid var(--border-primary);">
-      <td style="padding:10px 12px;font-size:13px;">${r.REFREFERRED_NAME||'N/A'}</td>
-      <td style="padding:10px 12px;font-size:12px;color:var(--text-muted);">${r.REFREFERRED_EMAIL||'N/A'}</td>
+      <td style="padding:10px 12px;font-size:13px;">${escHtml(r.REFREFERRED_NAME||'N/A')}</td>
+      <td style="padding:10px 12px;font-size:12px;color:var(--text-muted);">${escHtml(r.REFREFERRED_EMAIL||'N/A')}</td>
       <td style="padding:10px 12px;font-size:12px;color:var(--text-muted);">${new Date(r.REF_FECHA).toLocaleDateString('es-MX')}</td>
       <td style="padding:10px 12px;"><span style="padding:3px 10px;border-radius:12px;font-size:11px;font-weight:500;background:${r.REF_STATUS==='ACTIVE'?'var(--success-bg)':'var(--danger-bg)'};color:${r.REF_STATUS==='ACTIVE'?'var(--success)':'var(--danger)'};">${r.REF_STATUS==='ACTIVE'?'Activo':'Inactivo'}</span></td>
     </tr>`).join('');
@@ -1674,16 +1727,16 @@ async function loadMultiCountryAnalytics(){
     const fiscalGrid=document.getElementById('mc-fiscal-grid');
     if(fiscalGrid&&(d.fiscal_configured||[]).length){
       const flags={MX:'🇲🇽',BR:'🇧🇷',CO:'🇨🇴',AR:'🇦🇷',CL:'🇨🇱',PE:'🇵🇪',UY:'🇺🇾',EC:'🇪🇨'};
-      fiscalGrid.innerHTML=d.fiscal_configured.map(x=>`<div style="padding:6px 12px;border-radius:8px;background:var(--accent-bg);font-size:12px;"><strong>${flags[x.country]||''} ${x.country}</strong> <span style="color:var(--text-muted);">${x.tenants} tenant(s)</span></div>`).join('');
+      fiscalGrid.innerHTML=d.fiscal_configured.map(x=>`<div style="padding:6px 12px;border-radius:8px;background:var(--accent-bg);font-size:12px;"><strong>${flags[x.country]||''} ${escHtml(x.country)}</strong> <span style="color:var(--text-muted);">${Number(x.tenants)||0} tenant(s)</span></div>`).join('');
     }else if(fiscalGrid){
-      fiscalGrid.innerHTML='<span style="font-size:12px;color:var(--text-muted);">No hay configuracion fiscal ainda</span>';
+      fiscalGrid.innerHTML='<span style="font-size:12px;color:var(--text-muted);">Aun no hay configuracion fiscal</span>';
     }
     const payGrid=document.getElementById('mc-payment-grid');
     if(payGrid&&(d.payment_methods||[]).length){
       const flags={MX:'🇲🇽',BR:'🇧🇷',CO:'🇨🇴',AR:'🇦🇷',CL:'🇨🇱',PE:'🇵🇪',UY:'🇺🇾',EC:'🇪🇨'};
-      payGrid.innerHTML=d.payment_methods.map(x=>`<div style="padding:6px 12px;border-radius:8px;background:var(--success-bg);font-size:12px;"><strong>${flags[x.country]||''} ${x.country}</strong> <span style="color:var(--text-muted);">${x.methods} metodo(s)</span></div>`).join('');
+      payGrid.innerHTML=d.payment_methods.map(x=>`<div style="padding:6px 12px;border-radius:8px;background:var(--success-bg);font-size:12px;"><strong>${flags[x.country]||''} ${escHtml(x.country)}</strong> <span style="color:var(--text-muted);">${Number(x.methods)||0} metodo(s)</span></div>`).join('');
     }else if(payGrid){
-      payGrid.innerHTML='<span style="font-size:12px;color:var(--text-muted);">Cargando metodos de pago...</span>';
+      payGrid.innerHTML='<span style="font-size:12px;color:var(--text-muted);">Sin metodos de pago configurados</span>';
     }
   }catch(e){console.error('Multi-country analytics:',e);}
 }
@@ -1717,7 +1770,7 @@ function connectAdminWS() {
         const marker = L.circleMarker([data.lat, data.lng], {
           radius: 6, color: '#10b981', fillColor: '#10b981', fillOpacity: 0.9, weight: 2
         }).addTo(dashboardMap);
-        marker.bindPopup(escHtml(data.nombre));
+        marker.bindPopup('<b>'+escHtml(data.nombre||'')+' '+escHtml(data.apellido||'')+'</b>');
         adminWsMarkers[id] = marker;
       }
     });
@@ -1761,11 +1814,11 @@ async function loadTickets() {
         <td style="font-size:11px;font-weight:600;">${escHtml(t.TICKET_NUM || t.TICKET_ID)}</td>
         <td style="font-size:11px;">${escHtml(t.TICKET_ASUNTO || '')}</td>
         <td style="font-size:11px;">${escHtml(t.TICKET_CATEGORIA || '')}</td>
-        <td><span style="font-size:10px;padding:2px 8px;border-radius:10px;background:${prioridadColors[t.TICKET_PRIORIDAD] || 'var(--text-muted)'}22;color:${prioridadColors[t.TICKET_PRIORIDAD] || 'var(--text-muted)'};">${t.TICKET_PRIORIDAD || ''}</span></td>
-        <td><span style="font-size:10px;padding:2px 8px;border-radius:10px;background:${estadoColors[t.TICKET_ESTADO] || 'var(--text-muted)'}22;color:${estadoColors[t.TICKET_ESTADO] || 'var(--text-muted)'};">${t.TICKET_ESTADO || ''}</span></td>
+        <td><span style="font-size:10px;padding:2px 8px;border-radius:10px;background:${prioridadColors[t.TICKET_PRIORIDAD] || 'var(--text-muted)'}22;color:${prioridadColors[t.TICKET_PRIORIDAD] || 'var(--text-muted)'};">${escHtml(t.TICKET_PRIORIDAD || '')}</span></td>
+        <td><span style="font-size:10px;padding:2px 8px;border-radius:10px;background:${estadoColors[t.TICKET_ESTADO] || 'var(--text-muted)'}22;color:${estadoColors[t.TICKET_ESTADO] || 'var(--text-muted)'};">${escHtml(t.TICKET_ESTADO || '')}</span></td>
         <td style="font-size:11px;">${escHtml(t.TICKET_ASIGNADO_A || '-')}</td>
         <td style="font-size:10px;color:var(--text-muted);">${t.TICKET_FECHA_CREACION ? new Date(t.TICKET_FECHA_CREACION).toLocaleDateString() : ''}</td>
-        <td><button class="btn btn-ghost btn-sm" onclick="viewTicket(${t.TICKET_ID})" style="font-size:10px;"><i class="fas fa-eye"></i></button></td>
+        <td><button class="btn btn-ghost btn-sm" onclick="viewTicket(${Number(t.TICKET_ID)})" style="font-size:10px;"><i class="fas fa-eye"></i></button></td>
       </tr>
     `).join('');
   } catch(e) { console.warn('Tickets load error:', e); }
@@ -1803,44 +1856,43 @@ async function createTicket() {
 
 document.addEventListener('DOMContentLoaded', () => { setTimeout(loadTickets, 500); });
 
+/* ==========================================
+   CONFIG DEL TENANT (por data-cfg, no por posicion)
+   ========================================== */
+function leerCampoCfg(el){
+  if(el.classList.contains('toggle'))return el.classList.contains('active');
+  if(el.type==='number')return el.value===''?null:Number(el.value);
+  return el.value;
+}
+function ponerCampoCfg(el,v){
+  if(v===undefined||v===null)return;
+  if(el.classList.contains('toggle'))el.classList.toggle('active',!!v);
+  else el.value=v;
+}
 async function saveAdminConfig() {
-  const configInputs = document.querySelectorAll('#section-config .input');
-  const configToggles = document.querySelectorAll('#section-config .toggle');
-  const config = {
-    coverage_radius_km: configInputs[0] ? parseFloat(configInputs[0].value) : 50,
-    max_delivery_time_min: configInputs[1] ? parseInt(configInputs[1].value) : 120,
-    max_retries: configInputs[2] ? parseInt(configInputs[2].value) : 3,
-    base_rate: configInputs[3] ? parseFloat(configInputs[3].value) : 45,
-    gps_interval_sec: configInputs[4] ? parseInt(configInputs[4].value) : 30,
-    min_precision_m: configInputs[5] ? parseInt(configInputs[5].value) : 10,
-    geofencing: configToggles[0] ? configToggles[0].classList.contains('active') : true,
-    speed_alerts: configToggles[1] ? configToggles[1].classList.contains('active') : true,
-    service_interval_km: configInputs[6] ? parseInt(configInputs[6].value) : 10000,
-    pre_service_alert_km: configInputs[7] ? parseInt(configInputs[7].value) : 500,
-    maintenance_notifications: configToggles[2] ? configToggles[2].classList.contains('active') : true,
-    auto_assign_inspection: configToggles[3] ? configToggles[3].classList.contains('active') : false,
-  };
-  try {
-    // Endpoint propio del tenant (/api/saas/config es solo superadmin)
-    const result = await apiPost('/api/tenant/config', config);
-    if (result && result.success) showToast('Configuracion guardada', 'success');
-    else showToast('Error al guardar', 'error');
-  } catch(e) { showToast('Error de conexion', 'error'); }
+  const config={};
+  document.querySelectorAll('#section-config [data-cfg]').forEach(el=>{config[el.getAttribute('data-cfg')]=leerCampoCfg(el);});
+  const result = await apiPost('/api/tenant/config', config);
+  if (result && result.success) showToast('Configuracion guardada', 'success');
+  else showToast((result&&result.error)||'Error al guardar', 'error');
 }
 
+let TENANT_CFG={};
 async function loadAdminConfig() {
   try {
     const res = await fetch(API_BASE + '/api/tenant/config', { headers: HEADERS });
     if (!res.ok) return;
     const body = await res.json();
-    const cfg = (body && body.data) || {};
-    const inputs = document.querySelectorAll('#section-config .input');
-    const set = (i, v) => { if (inputs[i] && v !== undefined && v !== null) inputs[i].value = v; };
-    set(0, cfg.coverage_radius_km); set(1, cfg.max_delivery_time_min);
-    set(2, cfg.max_retries); set(3, cfg.base_rate); set(4, cfg.gps_interval_sec);
-    set(5, cfg.min_precision_m); set(6, cfg.service_interval_km);
-    set(7, cfg.pre_service_alert_km);
-  } catch(e) { /* best-effort: si no hay config guardada se quedan los defaults */ }
+    TENANT_CFG = (body && body.data) || {};
+    document.querySelectorAll('#section-config [data-cfg]').forEach(el=>ponerCampoCfg(el,TENANT_CFG[el.getAttribute('data-cfg')]));
+    const can=TENANT_CFG.notif_canales||{}, ev=TENANT_CFG.notif_eventos||{};
+    document.querySelectorAll('[data-notif]').forEach(el=>{
+      const [tipo,k]=el.getAttribute('data-notif').split(':');
+      const src=tipo==='canal'?can:ev;
+      if(k in src)el.classList.toggle('active',!!src[k]);
+    });
+    loadPoliticaCancelacion();
+  } catch(e) { /* sin config guardada se quedan los valores por defecto */ }
 }
 document.addEventListener('DOMContentLoaded', loadAdminConfig);
 
@@ -1920,3 +1972,250 @@ function conciliarManual(movId,trpId,btn){
     else showToast(escHtml(res.error||'No se pudo conciliar'),'error');
   });
 }
+async function guardarNotificaciones(){
+  const notif_canales={}, notif_eventos={};
+  document.querySelectorAll('[data-notif]').forEach(el=>{
+    const [tipo,k]=el.getAttribute('data-notif').split(':');
+    (tipo==='canal'?notif_canales:notif_eventos)[k]=el.classList.contains('active');
+  });
+  const r=await apiPost('/api/tenant/config',{notif_canales,notif_eventos});
+  if(r&&r.success){TENANT_CFG.notif_canales=notif_canales;TENANT_CFG.notif_eventos=notif_eventos;showToast('Preferencias de notificacion guardadas','success');}
+  else showToast((r&&r.error)||'Error al guardar','error');
+}
+
+/* ==========================================
+   POLITICA DE CANCELACION
+   ========================================== */
+function politicaActual(){
+  const p=TENANT_CFG.cancel_policy||{};
+  return {
+    ventana_horas: p.ventana_horas!=null?Number(p.ventana_horas):2,
+    penalizacion_pct: p.penalizacion_pct!=null?Number(p.penalizacion_pct):15,
+    motivos: (p.motivos&&p.motivos.length)?p.motivos:['Cliente no disponible','Direccion incorrecta','Chofer en ruta','Solicitud del cliente','Clima adverso','Direccion no encontrada','Otro']
+  };
+}
+function loadPoliticaCancelacion(){
+  const p=politicaActual();
+  const v=document.getElementById('pol-ventana');if(v)v.value=p.ventana_horas;
+  const c=document.getElementById('pol-pct');if(c)c.value=p.penalizacion_pct;
+  const m=document.getElementById('pol-motivos');if(m)m.value=p.motivos.join('\n');
+}
+async function guardarPoliticaCancelacion(){
+  const cancel_policy={
+    ventana_horas: Math.max(0,parseFloat(document.getElementById('pol-ventana').value)||0),
+    penalizacion_pct: Math.min(100,Math.max(0,parseFloat(document.getElementById('pol-pct').value)||0)),
+    motivos: document.getElementById('pol-motivos').value.split('\n').map(x=>x.trim()).filter(Boolean)
+  };
+  const r=await apiPost('/api/tenant/config',{cancel_policy});
+  if(r&&r.success){TENANT_CFG.cancel_policy=cancel_policy;showToast('Politica actualizada','success');initCharts();}
+  else showToast((r&&r.error)||'Error al guardar','error');
+}
+let pedidoACancelar=null;
+function abrirCancelarPedido(id){
+  const p=DB_PEDIDOS.find(x=>Number(x.PED_ID)===Number(id));
+  if(!p){showToast('Pedido no encontrado','error');return;}
+  pedidoACancelar=p;
+  const pol=politicaActual();
+  const fp=parseFecha(p.PED_FECHA_PEDIDO);
+  const dentro=fp&&((Date.now()-fp.getTime())<=pol.ventana_horas*3600000);
+  const monto=dentro?(Number(p.PED_COSTO_TOTAL||0)*pol.penalizacion_pct/100):0;
+  document.getElementById('penaltyWindowText').textContent=dentro?'Este pedido esta dentro de la ventana de cancelacion ('+pol.ventana_horas+' h).':'Este pedido esta fuera de la ventana de cancelacion: sin penalizacion.';
+  document.getElementById('penaltyPct').textContent=(dentro?pol.penalizacion_pct:0)+'%';
+  document.getElementById('penaltyAmount').textContent=monto.toFixed(2);
+  const sel=document.getElementById('cancel-motivo');
+  sel.innerHTML='<option value="">Seleccionar...</option>'+pol.motivos.map(m=>'<option>'+escHtml(m)+'</option>').join('');
+  document.getElementById('cancel-notas').value='';
+  openModal('modalCancelarPedido');
+}
+async function confirmarCancelacion(){
+  if(!pedidoACancelar)return;
+  const motivo=document.getElementById('cancel-motivo').value;
+  if(!motivo){showToast('Selecciona un motivo','error');return;}
+  const notas=document.getElementById('cancel-notas').value.trim();
+  const r=await apiPut('/api/pedidos/'+Number(pedidoACancelar.PED_ID)+'/estado',{estado:'CANCELADO',razon:motivo+(notas?' - '+notas:''),usuario:localStorage.getItem('user')||'admin'});
+  if(r&&r.success){showToast('Pedido cancelado','success');closeModal('modalCancelarPedido');pedidoACancelar=null;renderPedidos();loadDashboard();initCharts();}
+  else showToast((r&&r.error)||'No se pudo cancelar','error');
+}
+
+/* ==========================================
+   EXPORTAR / REPORTES (descarga real)
+   ========================================== */
+async function exportarEntidad(entidad,formato,extra){
+  const qs=new URLSearchParams(Object.assign({format:formato||'xlsx'},extra||{}));
+  try{
+    const resp=await fetch(API_BASE+'/api/export/'+encodeURIComponent(entidad)+'?'+qs.toString(),{headers:{'X-Emp-Id':HEADERS['X-Emp-Id']}});
+    if(!resp.ok){
+      let msg='No se pudo exportar';
+      try{const j=await resp.json();msg=j.error||msg;}catch(e){}
+      showToast(resp.status===404?'No hay datos para exportar':msg,'error');return;
+    }
+    const blob=await resp.blob();
+    const cd=resp.headers.get('Content-Disposition')||'';
+    const m=/filename=([^;]+)/.exec(cd);
+    const name=m?m[1].replace(/"/g,'').trim():(entidad+'.'+(formato==='pdf'?'pdf':formato==='csv'?'csv':'xlsx'));
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+    showToast('Descargado: '+name,'success');
+  }catch(e){showToast('Error de conexion al exportar','error');}
+}
+function generarReporte(formato){
+  const entidad=(document.getElementById('rep-entidad')||{}).value||'pedidos';
+  const desde=(document.getElementById('rep-desde')||{}).value||'';
+  const hasta=(document.getElementById('rep-hasta')||{}).value||'';
+  if(desde&&hasta&&desde>hasta){showToast('La fecha inicio es posterior a la fecha fin','error');return;}
+  const extra={};if(desde)extra.desde=desde;if(hasta)extra.hasta=hasta;
+  exportarEntidad(entidad,formato,extra);
+}
+document.addEventListener('DOMContentLoaded',()=>{
+  const hoy=new Date(), hace=new Date(Date.now()-6*86400000);
+  const iso=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);
+  const a=document.getElementById('rep-desde'),b=document.getElementById('rep-hasta');
+  if(a&&!a.value)a.value=iso(hace);if(b&&!b.value)b.value=iso(hoy);
+});
+
+/* ==========================================
+   NUEVO PEDIDO (POST /api/pedidos)
+   ========================================== */
+function abrirNuevoPedido(){
+  const cli=document.getElementById('np-cliente');
+  cli.innerHTML='<option value="">Sin cliente registrado</option>'+DB_CLIENTES.filter(c=>(c.CLI_ESTATUS||'ACTIVO')!=='INACTIVO').map(c=>'<option value="'+Number(c.CLI_ID)+'">'+escHtml(c.CLI_RAZON_SOCIAL||c.CLI_NOMBRE||('Cliente '+c.CLI_ID))+'</option>').join('');
+  const ch=document.getElementById('np-chofer');
+  ch.innerHTML='<option value="">Sin asignar</option>'+DB_CHOFERES.filter(c=>(c.CHO_ESTATUS||'ACTIVO')==='ACTIVO').map(c=>'<option value="'+Number(c.CHO_ID)+'">'+escHtml(((c.CHO_NOMBRE||'')+' '+(c.CHO_APELLIDO||'')).trim())+'</option>').join('');
+  ['np-destinatario','np-telefono','np-email','np-origen','np-destino','np-colonia','np-ciudad','np-cp','np-fecha','np-notas'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});
+  document.getElementById('np-bultos').value=1;document.getElementById('np-peso').value=1;document.getElementById('np-monto').value=0;
+  document.getElementById('np-prioridad').value='NORMAL';document.getElementById('np-pago').value='EFECTIVO';
+  openModal('modalNuevoPedido');
+}
+function npClienteCambio(){
+  const id=document.getElementById('np-cliente').value;
+  const c=DB_CLIENTES.find(x=>String(x.CLI_ID)===id);
+  if(!c)return;
+  const set=(i,v)=>{const e=document.getElementById(i);if(e&&!e.value&&v)e.value=v;};
+  set('np-destinatario',c.CLI_CONTACTO||c.CLI_RAZON_SOCIAL);set('np-telefono',c.CLI_TELEFONO);set('np-email',c.CLI_EMAIL);
+  set('np-origen',c.CLI_DIRECCION);set('np-ciudad',c.CLI_CIUDAD);
+}
+async function crearPedidoAdmin(){
+  const v=id=>(document.getElementById(id).value||'').trim();
+  const destinatario=v('np-destinatario'), destino=v('np-destino');
+  if(!destinatario||!destino){showToast('Destinatario y destino son obligatorios','error');return;}
+  const btn=document.getElementById('np-guardar');btn.disabled=true;
+  const body={
+    cliId:v('np-cliente')?Number(v('np-cliente')):null, clienteNombre:destinatario, clienteTelefono:v('np-telefono'),
+    clienteEmail:v('np-email'), origenDir:v('np-origen'), destinoDir:destino, destinoCol:v('np-colonia'),
+    destinoCiudad:v('np-ciudad'), destinoCp:v('np-cp'), prioridad:v('np-prioridad')||'NORMAL',
+    fechaEntregaEst:v('np-fecha')?v('np-fecha')+' 23:59:00':'', bultos:Math.max(1,parseInt(v('np-bultos'))||1),
+    pesoKg:parseFloat(v('np-peso'))||0, costoTotal:parseFloat(v('np-monto'))||0, formaPago:v('np-pago')||'EFECTIVO',
+    instrucciones:v('np-notas')
+  };
+  try{
+    const r=await apiPost('/api/pedidos',body);
+    if(!r||!r.success){showToast((r&&r.error)||'No se pudo crear el pedido','error');return;}
+    const cho=v('np-chofer');
+    if(cho&&r.ped_id){
+      const a=await apiPost('/api/pedidos/'+Number(r.ped_id)+'/asignar',{cho_id:Number(cho),usuario:localStorage.getItem('user')||'admin'});
+      if(!a||!a.success)showToast('Pedido creado, pero no se pudo asignar el chofer: '+((a&&a.error)||''),'error');
+    }
+    showToast('Pedido creado','success');closeModal('modalNuevoPedido');renderPedidos();loadDashboard();initCharts();
+  }finally{btn.disabled=false;}
+}
+
+/* ==========================================
+   CUENTA DE ACCESO DEL CHOFER (PUT /api/choferes/<id>/link-usuario)
+   ========================================== */
+let choferAVincular=null;
+async function abrirLinkUsuario(choId){
+  const c=DB_CHOFERES.find(x=>Number(x.CHO_ID)===Number(choId));if(!c)return;
+  choferAVincular=c;
+  if(!DB_USUARIOS.length){const r=await apiGet('/api/usuarios');DB_USUARIOS=r.data||[];}
+  const usados=new Set(DB_CHOFERES.filter(x=>x.CHO_USU_ID&&Number(x.CHO_ID)!==Number(choId)).map(x=>String(x.CHO_USU_ID)));
+  const opciones=DB_USUARIOS.filter(u=>(u.USU_ROL||'')==='chofer'&&!usados.has(String(u.USU_ID)));
+  document.getElementById('link-chofer-nombre').textContent=((c.CHO_NOMBRE||'')+' '+(c.CHO_APELLIDO||'')).trim();
+  const sel=document.getElementById('link-usuario-select');
+  sel.innerHTML=opciones.length?opciones.map(u=>'<option value="'+Number(u.USU_ID)+'">'+escHtml((u.USU_NOMBRE||'')+' ('+(u.USU_USUARIO||'')+')')+'</option>').join(''):'<option value="">No hay usuarios con rol chofer disponibles</option>';
+  if(c.CHO_USU_ID)sel.value=String(c.CHO_USU_ID);
+  openModal('modalLinkUsuario');
+}
+async function guardarLinkUsuario(){
+  const usu=document.getElementById('link-usuario-select').value;
+  if(!usu||!choferAVincular){showToast('Selecciona un usuario con rol chofer','error');return;}
+  const r=await apiPut('/api/choferes/'+Number(choferAVincular.CHO_ID)+'/link-usuario',{usu_id:Number(usu)});
+  if(r&&r.success){showToast('Chofer vinculado a su cuenta de acceso','success');closeModal('modalLinkUsuario');renderChoferes();}
+  else showToast((r&&r.error)||'No se pudo vincular','error');
+}
+
+/* ==========================================
+   LINK DE SEGUIMIENTO PARA EL CLIENTE FINAL (POST /api/cliente-final)
+   ========================================== */
+async function generarTrackingLink(pedId){
+  const r=await apiPost('/api/cliente-final',{pedId:Number(pedId)});
+  if(!r||!r.success||!r.url){showToast((r&&r.error)||'No se pudo generar el link','error');return;}
+  document.getElementById('tl-pedido').textContent=r.pedido||('#'+pedId);
+  document.getElementById('tl-url').value=r.url;
+  document.getElementById('tl-abrir').href=r.url;
+  const p=DB_PEDIDOS.find(x=>Number(x.PED_ID)===Number(pedId));
+  const tel=p&&p.PED_CLIENTE_TELEFONO?String(p.PED_CLIENTE_TELEFONO).replace(/\D/g,''):'';
+  const texto='Sigue tu pedido '+(r.pedido||'')+' aqui: '+r.url;
+  document.getElementById('tl-whatsapp').href='https://wa.me/'+(tel?(tel.length===10?'52'+tel:tel):'')+'?text='+encodeURIComponent(texto);
+  openModal('modalTrackingLink');
+}
+function copiarTrackingLink(){
+  const v=document.getElementById('tl-url').value;
+  (navigator.clipboard?navigator.clipboard.writeText(v):Promise.reject()).then(()=>showToast('Link copiado','success')).catch(()=>{document.getElementById('tl-url').select();document.execCommand('copy');showToast('Link copiado','success');});
+}
+
+/* ==========================================
+   MARCA (WHITE LABEL)
+   ========================================== */
+let CNAME_TARGET='';
+async function loadMarca(){
+  const r=await apiGet('/api/whitelabel/'+encodeURIComponent(HEADERS['X-Emp-Id']));
+  if(!r||!r.success||!r.data)return;
+  const b=r.data.branding||{};
+  CNAME_TARGET=r.data.cname_target||'';
+  const set=(id,v)=>{const e=document.getElementById(id);if(e&&v!=null)e.value=v;};
+  set('wl-nombre',b.nombre||r.data.EMP_NOMBRE||'');set('wl-logo',b.logo_url||'');
+  set('wl-color-primary',b.color_primary||'#4F46E5');set('wl-color-secondary',b.color_secondary||'#7C3AED');set('wl-color-bg',b.color_bg||'#F9FAFB');
+  set('wl-footer',b.footer_text||'');set('wl-dominio',b.dominio||'');
+  const t=document.getElementById('wl-tel-chofer');if(t)t.classList.toggle('active',!!r.data.tracking_mostrar_telefono_chofer);
+  previewMarca();actualizarCname();
+  if(window.LMBrand&&r.data.branding)LMBrand.apply(r.data.branding);
+}
+function previewMarca(){
+  const g=id=>(document.getElementById(id)||{}).value||'';
+  const head=document.getElementById('wl-prev-head');if(!head)return;
+  head.style.background=safeColor(g('wl-color-primary'),'#4F46E5');
+  document.getElementById('wl-prev-body').style.background=safeColor(g('wl-color-bg'),'#F9FAFB');
+  document.getElementById('wl-prev-btn').style.background=safeColor(g('wl-color-secondary'),'#7C3AED');
+  document.getElementById('wl-prev-nombre').textContent=g('wl-nombre')||'Tu empresa';
+  const logo=g('wl-logo'), img=document.getElementById('wl-prev-logo');
+  if(/^https:\/\//.test(logo)||/^data:image\//.test(logo)){img.src=logo;img.style.display='';}else{img.removeAttribute('src');img.style.display='none';}
+}
+function cargarLogoArchivo(input){
+  const f=input.files&&input.files[0];if(!f)return;
+  if(f.size>200*1024){showToast('El logo debe pesar maximo 200 KB','error');input.value='';return;}
+  const rd=new FileReader();
+  rd.onload=()=>{document.getElementById('wl-logo').value=rd.result;previewMarca();};
+  rd.readAsDataURL(f);
+}
+function actualizarCname(){
+  const box=document.getElementById('wl-cname');if(!box)return;
+  const dom=((document.getElementById('wl-dominio')||{}).value||'').trim().toLowerCase().replace(/^https?:\/\//,'').split('/')[0];
+  if(!dom){box.textContent='Opcional: usa tu propio dominio (p. ej. envios.tuempresa.com) para el login y el seguimiento de tus clientes.';return;}
+  box.innerHTML='<strong>Pasos para activar '+escHtml(dom)+':</strong><br>'+
+    '1. En el DNS de tu dominio crea un registro <code>CNAME</code>: <code>'+escHtml(dom)+'</code> &rarr; <code>'+escHtml(CNAME_TARGET||window.location.hostname)+'</code>.<br>'+
+    '2. Guarda la marca aqui y abre un ticket en Soporte pidiendo activar el dominio (lo damos de alta en el servidor y se emite el certificado HTTPS).<br>'+
+    '3. Cuando el DNS propague (minutos a 24 h), tus clientes veran tu marca en '+escHtml(dom)+'.';
+}
+async function guardarMarca(){
+  const g=id=>((document.getElementById(id)||{}).value||'').trim();
+  const body={nombre:g('wl-nombre'),logo_url:g('wl-logo'),color_primary:g('wl-color-primary'),color_secondary:g('wl-color-secondary'),
+    color_bg:g('wl-color-bg'),footer_text:g('wl-footer'),dominio:g('wl-dominio')};
+  const r=await apiPost('/api/whitelabel/config',body);
+  if(!r||!r.success){showToast((r&&r.error)||'No se pudo guardar la marca','error');return;}
+  const tel=document.getElementById('wl-tel-chofer');
+  await apiPost('/api/tenant/config',{tracking_mostrar_telefono_chofer:!!(tel&&tel.classList.contains('active'))});
+  showToast('Marca guardada','success');
+  loadMarca();
+}
+document.addEventListener('DOMContentLoaded',()=>{setTimeout(loadMarca,300);});
