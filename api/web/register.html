@@ -205,7 +205,7 @@
                 </div>
                 <div class="form-group">
                     <label data-i18n="register.username">Usuario (login)</label>
-                    <input type="text" id="usrUsuario" placeholder="admin">
+                    <input type="text" id="usrUsuario" placeholder="Si lo dejas vacio, tu usuario sera tu email" autocomplete="username">
                 </div>
                 <div class="form-row">
                     <div class="form-group">
@@ -324,7 +324,7 @@
                     <h2 style="margin-bottom: 8px;">¡Cuenta creada!</h2>
                     <p style="color: var(--text-secondary); margin-bottom: 16px;">
                         Tu empresa <strong id="successEmpresa"></strong> está lista.<br>
-                        Ahora puedes iniciar sesión.
+                        Ahora puedes iniciar sesión con el usuario <strong id="successLogin"></strong>.
                     </p>
                     <div style="background: rgba(99,102,241,0.1); border: 1px solid rgba(99,102,241,0.3); border-radius: 12px; padding: 16px; margin-bottom: 24px;">
                         <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
@@ -483,7 +483,7 @@
                     nombre: document.getElementById('usrNombre').value.trim(),
                     email: document.getElementById('usrEmail').value.trim(),
                     telefono: document.getElementById('usrTelefono').value.trim(),
-                    usuario: document.getElementById('usrUsuario').value.trim() || 'admin',
+                    usuario: document.getElementById('usrUsuario').value.trim() || document.getElementById('usrEmail').value.trim(),
                     password: document.getElementById('usrPass').value,
                     fecha_nacimiento: document.getElementById('usrFechaNacimiento').value
                 },
@@ -494,7 +494,8 @@
                     pagos: !!docsRead.pagos,
                     deslinde: !!docsRead.deslinde,
                     sla: !!docsRead.sla,
-                    cookies: !!docsRead.cookies
+                    cookies: !!docsRead.cookies,
+                    mayor_edad: document.getElementById('ageAccept').checked
                 }
             };
 
@@ -511,6 +512,7 @@
                     document.getElementById('dot3').classList.remove('active');
                     document.getElementById('dot3').classList.add('done');
                     document.getElementById('successEmpresa').textContent = data.empresa.nombre;
+                    document.getElementById('successLogin').textContent = res.login || data.usuario.usuario;
                     if (res.referral_code) {
                         document.getElementById('successReferralCode').textContent = res.referral_code;
                     }

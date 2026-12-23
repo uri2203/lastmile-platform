@@ -11,7 +11,13 @@ import LoginScreen from './src/screens/LoginScreen';
 import MainNavigator from './src/navigation';
 import useAuth from './src/hooks/useAuth';
 import { post } from './src/shared/api';
-import { startBackgroundLocation, stopBackgroundLocation } from './src/services/location';
+import LocationDisclosure from './src/components/LocationDisclosure';
+import {
+  startBackgroundLocation,
+  stopBackgroundLocation,
+  setDisclosureRequester,
+  buildLocationPoint,
+} from './src/services/location';
 import {
   loadPushState,
   registerForPushNotifications,
@@ -26,14 +32,14 @@ TaskManager.defineTask(BACKGROUND_TASK_NAME, async ({ data, error }) => {
     return;
   }
   if (data?.locations?.length > 0) {
-    const location = data.locations[0];
+    // Se manda el lote completo (Android/iOS agrupan puntos con
+    // deferredUpdatesInterval); antes solo se enviaba locations[0].
+    const locations = data.locations.map(buildLocationPoint).filter(
+      (p) => typeof p.latitude === 'number' && typeof p.longitude === 'number'
+    );
+    if (!locations.length) return;
     try {
-      await post('/api/gps/update', {
-        latitude: location.coords.latitude,
-        longitude: location.coords.longitude,
-        accuracy: location.coords.accuracy,
-        timestamp: new Date(location.timestamp).toISOString(),
-      });
+      await post('/api/gps/update', { locations });
     } catch (err) {
       console.error('Failed to report background GPS:', err);
     }
@@ -111,7 +117,29 @@ const styles = StyleSheet.create({
 function AppContent() {
   const { isLoading, isAuthenticated } = useAuth();
   const [isDarkMode, setIsDarkMode] = useState(false);
+  const [showDisclosure, setShowDisclosure] = useState(false);
+  const disclosureResolver = useRef(null);
   const navigationRef = useRef(null);
+
+  // La divulgacion de ubicacion se muestra antes de pedir el permiso, tanto
+  // al iniciar sesion como al activar el rastreo desde Perfil.
+  useEffect(() => {
+    setDisclosureRequester(
+      () =>
+        new Promise((resolve) => {
+          disclosureResolver.current = resolve;
+          setShowDisclosure(true);
+        })
+    );
+    return () => setDisclosureRequester(null);
+  }, []);
+
+  const resolveDisclosure = (accepted) => {
+    setShowDisclosure(false);
+    const resolve = disclosureResolver.current;
+    disclosureResolver.current = null;
+    if (resolve) resolve(accepted);
+  };
 
   useEffect(() => {
     loadPushState().catch((err) => console.error('Failed to load push state:', err));
@@ -196,6 +224,11 @@ function AppContent() {
             )}
           </Stack.Navigator>
         </NavigationContainer>
+        <LocationDisclosure
+          visible={showDisclosure}
+          onAccept={() => resolveDisclosure(true)}
+          onDecline={() => resolveDisclosure(false)}
+        />
       </SafeAreaProvider>
     </ThemeContext.Provider>
   );

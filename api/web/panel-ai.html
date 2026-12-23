@@ -134,6 +134,13 @@ tr:hover td{background:var(--bg-card-hover)}
         <div class="agent-card" data-tab-target="fraud"><div class="agent-icon" style="background:rgba(239,68,68,0.1);color:#ef4444"><i class="fas fa-shield-halved"></i></div><div class="agent-name">Fraud Detection</div><div class="agent-desc">Detecta pedidos y pagos sospechosos</div><span class="badge badge-success" style="margin-top:8px">Activo</span></div>
         <div class="agent-card" data-tab-target="sentiment"><div class="agent-icon" style="background:rgba(251,191,36,0.1);color:#fbbf24"><i class="fas fa-face-smile"></i></div><div class="agent-name">Sentiment Analysis</div><div class="agent-desc">Analiza feedback y reseñas de clientes</div><span class="badge badge-success" style="margin-top:8px">Activo</span></div>
       </div>
+      <div class="card" style="margin-top:20px">
+        <div class="card-header"><div class="card-title"><i class="fas fa-list-check"></i> Bitácora de decisiones de IA</div>
+          <button class="btn btn-ghost btn-sm" onclick="loadAiDecisions(1)"><i class="fas fa-rotate"></i> Actualizar</button></div>
+        <div style="font-size:11px;color:var(--text-muted);margin-bottom:8px">Cada respuesta de los agentes queda registrada (quién, cuándo, entrada y salida resumidas, modelo). Solo administradores de tu empresa.</div>
+        <div id="ai-decisions" style="font-size:12px;overflow-x:auto"></div>
+        <div style="display:flex;gap:8px;margin-top:8px"><button class="btn btn-ghost btn-sm" id="ai-dec-prev" onclick="loadAiDecisions(aiDecPage-1)">&larr;</button><span id="ai-dec-info" style="font-size:11px;color:var(--text-muted);align-self:center"></span><button class="btn btn-ghost btn-sm" id="ai-dec-next" onclick="loadAiDecisions(aiDecPage+1)">&rarr;</button></div>
+      </div>
     </div>
 
     <!-- ROUTE OPTIMIZER -->
@@ -142,6 +149,8 @@ tr:hover td{background:var(--bg-card-hover)}
         <div class="card">
           <div class="card-header"><div class="card-title"><i class="fas fa-route"></i> Optimizador de Rutas</div></div>
           <div style="display:flex;flex-direction:column;gap:10px">
+            <label style="font-size:11px;color:var(--text-muted)">Chofer real (ID): usa su posición GPS y sus pedidos activos. Déjalo vacío para simular con el JSON de abajo.</label>
+            <input class="input" id="route-cho" type="number" placeholder="ID de chofer">
             <label style="font-size:11px;color:var(--text-muted)">Origen (lat, lng)</label>
             <div style="display:flex;gap:8px"><input class="input" id="route-lat" placeholder="19.4326" value="19.4326"><input class="input" id="route-lng" placeholder="-99.1332" value="-99.1332"></div>
             <label style="font-size:11px;color:var(--text-muted)">Entregas (JSON: [{id, lat, lng, priority}])</label>
@@ -166,19 +175,17 @@ tr:hover td{background:var(--bg-card-hover)}
         <div class="card">
           <div class="card-header"><div class="card-title"><i class="fas fa-user-check"></i> Asignación Inteligente</div></div>
           <div style="display:flex;flex-direction:column;gap:10px">
-            <label style="font-size:11px;color:var(--text-muted)">Pedido (JSON)</label>
+            <label style="font-size:11px;color:var(--text-muted)">Pedido real (ID): se evalúan tus choferes activos con su posición, carga y calificación.</label>
+            <input class="input" id="assign-ped" type="number" placeholder="ID de pedido">
+            <label style="font-size:11px;color:var(--text-muted)">o punto de recolección (JSON)</label>
             <textarea class="input" id="assign-order">{
   "pickup_lat": 19.4326,
   "pickup_lng": -99.1332,
   "zone": "centro",
   "priority": "normal"
 }</textarea>
-            <label style="font-size:11px;color:var(--text-muted)">Choferes (JSON: [{id, name, lat, lng, rating, active_orders, zones, status}])</label>
-            <textarea class="input" id="assign-drivers">[
-  {"id":"CH1","name":"Juan","lat":19.43,"lng":-99.13,"rating":4.8,"active_orders":2,"max_orders":5,"zones":["centro"],"status":"available"},
-  {"id":"CH2","name":"Maria","lat":19.45,"lng":-99.15,"rating":4.5,"active_orders":0,"max_orders":5,"zones":["centro","zona_norte"],"status":"available"},
-  {"id":"CH3","name":"Pedro","lat":19.41,"lng":-99.11,"rating":4.2,"active_orders":4,"max_orders":5,"zones":["zona_sur"],"status":"available"}
-]</textarea>
+            <label style="font-size:11px;color:var(--text-muted)">Limitar a estos choferes (JSON: [{"id": 1}], opcional; vacío = todos los activos)</label>
+            <textarea class="input" id="assign-drivers">[]</textarea>
             <button class="btn btn-primary" onclick="callSmartAssign()"><i class="fas fa-play"></i> Asignar</button>
           </div>
         </div>
@@ -195,7 +202,9 @@ tr:hover td{background:var(--bg-card-hover)}
         <div class="card">
           <div class="card-header"><div class="card-title"><i class="fas fa-clock"></i> Predicción de ETA</div></div>
           <div style="display:flex;flex-direction:column;gap:10px">
-            <label style="font-size:11px;color:var(--text-muted)">Origen (lat, lng)</label>
+            <label style="font-size:11px;color:var(--text-muted)">Pedido real (ID): origen = posición GPS del chofer asignado, destino = el del pedido.</label>
+            <input class="input" id="eta-ped" type="number" placeholder="ID de pedido">
+            <label style="font-size:11px;color:var(--text-muted)">o coordenadas: Origen (lat, lng)</label>
             <div style="display:flex;gap:8px"><input class="input" id="eta-origin-lat" placeholder="19.4326" value="19.4326"><input class="input" id="eta-origin-lng" placeholder="-99.1332" value="-99.1332"></div>
             <label style="font-size:11px;color:var(--text-muted)">Destino (lat, lng)</label>
             <div style="display:flex;gap:8px"><input class="input" id="eta-dest-lat" placeholder="19.45" value="19.45"><input class="input" id="eta-dest-lng" placeholder="-99.15" value="-99.15"></div>
@@ -213,10 +222,11 @@ tr:hover td{background:var(--bg-card-hover)}
     <div class="tab-panel" id="panel-chatbot">
       <div class="grid-2">
         <div class="card" style="padding:0">
-          <div class="card-header" style="padding:16px 20px;border-bottom:1px solid var(--border-primary)"><div class="card-title"><i class="fas fa-robot"></i> Chat de Soporte</div></div>
+          <div class="card-header" style="padding:16px 20px;border-bottom:1px solid var(--border-primary)"><div class="card-title"><i class="fas fa-robot"></i> Chat de Soporte <span class="badge badge-success" style="margin-left:6px" title="Respuestas generadas por IA">IA</span></div></div>
           <div class="chat-container">
             <div class="chat-messages" id="chat-messages">
               <div class="chat-msg bot">¡Hola! Soy el asistente de Last Mile. ¿En qué puedo ayudarte?</div>
+              <div class="chat-msg bot" style="font-size:11px;opacity:.8"><i class="fas fa-robot"></i> Este chat lo responde un asistente automatizado con inteligencia artificial, no una persona.</div>
             </div>
             <div class="chat-input-row">
               <input class="input" id="chat-input" placeholder="Escribe tu mensaje..." onkeydown="if(event.key==='Enter')sendChat()">
@@ -229,7 +239,7 @@ tr:hover td{background:var(--bg-card-hover)}
           <div style="display:flex;flex-direction:column;gap:6px">
             <div style="padding:8px 12px;background:var(--bg-primary);border-radius:6px;font-size:12px"><i class="fas fa-location-dot" style="width:18px;color:var(--accent)"></i> Tracking / Rastreo</div>
             <div style="padding:8px 12px;background:var(--bg-primary);border-radius:6px;font-size:12px"><i class="fas fa-file-invoice" style="width:18px;color:var(--accent)"></i> Facturación CFDI</div>
-            <div style="padding:8px 12px;background:var(--bg-primary);border-radius:6px;font-size:12px"><i class="fas fa-credit-card" style="width:18px;color:var(--accent)"></i> Pagos (OXXO, SPEI, MP)</div>
+            <div style="padding:8px 12px;background:var(--bg-primary);border-radius:6px;font-size:12px"><i class="fas fa-credit-card" style="width:18px;color:var(--accent)"></i> Pagos (métodos activos de tu empresa)</div>
             <div style="padding:8px 12px;background:var(--bg-primary);border-radius:6px;font-size:12px"><i class="fas fa-ban" style="width:18px;color:var(--accent)"></i> Cancelaciones</div>
             <div style="padding:8px 12px;background:var(--bg-primary);border-radius:6px;font-size:12px"><i class="fas fa-dollar-sign" style="width:18px;color:var(--accent)"></i> Costos y Tarifas</div>
             <div style="padding:8px 12px;background:var(--bg-primary);border-radius:6px;font-size:12px"><i class="fas fa-clock" style="width:18px;color:var(--accent)"></i> Horarios y ETA</div>
@@ -245,8 +255,9 @@ tr:hover td{background:var(--bg-card-hover)}
         <div class="card">
           <div class="card-header"><div class="card-title"><i class="fas fa-chart-line"></i> Predicción de Demanda</div></div>
           <div style="display:flex;flex-direction:column;gap:10px">
-            <label style="font-size:11px;color:var(--text-muted)">Zona</label>
+            <label style="font-size:11px;color:var(--text-muted)">Zona (también puedes escribir una colonia o CP en el campo de abajo)</label>
             <select class="input" id="demand-zone">
+              <option value="">Todas las zonas</option>
               <option value="centro">Centro</option>
               <option value="zona_norte">Zona Norte</option>
               <option value="zona_sur">Zona Sur</option>
@@ -254,6 +265,7 @@ tr:hover td{background:var(--bg-card-hover)}
               <option value="zona_oeste">Zona Oeste</option>
               <option value="periferia">Periferia</option>
             </select>
+            <input class="input" id="demand-zone-text" placeholder="Colonia, CP o nombre de tu zona (opcional)">
             <button class="btn btn-primary" onclick="callDemandForecast()"><i class="fas fa-play"></i> Predecir</button>
           </div>
         </div>
@@ -270,6 +282,8 @@ tr:hover td{background:var(--bg-card-hover)}
         <div class="card">
           <div class="card-header"><div class="card-title"><i class="fas fa-dollar-sign"></i> Pricing Dinámico</div></div>
           <div style="display:flex;flex-direction:column;gap:10px">
+            <label style="font-size:11px;color:var(--text-muted)">Pedido real (ID, opcional): toma distancia, peso y zona del pedido.</label>
+            <input class="input" id="pricing-ped" type="number" placeholder="ID de pedido">
             <label style="font-size:11px;color:var(--text-muted)">Distancia (km)</label>
             <input class="input" id="pricing-dist" type="number" value="5">
             <label style="font-size:11px;color:var(--text-muted)">Peso (kg)</label>
@@ -289,8 +303,9 @@ tr:hover td{background:var(--bg-card-hover)}
             </select>
             <label style="font-size:11px;color:var(--text-muted)">Nivel de Demanda</label>
             <select class="input" id="pricing-demand">
+              <option value="auto" selected>Automática (demanda real de tu empresa)</option>
               <option value="low">Baja</option>
-              <option value="medium" selected>Media</option>
+              <option value="medium">Media</option>
               <option value="high">Alta</option>
             </select>
             <button class="btn btn-primary" onclick="callDynamicPricing()"><i class="fas fa-play"></i> Calcular Precio</button>
@@ -309,7 +324,9 @@ tr:hover td{background:var(--bg-card-hover)}
         <div class="card">
           <div class="card-header"><div class="card-title"><i class="fas fa-shield-halved"></i> Detección de Fraude</div></div>
           <div style="display:flex;flex-direction:column;gap:10px">
-            <label style="font-size:11px;color:var(--text-muted)">Pedido (JSON)</label>
+            <label style="font-size:11px;color:var(--text-muted)">Pedido real (ID): usa el historial real del cliente en tu empresa.</label>
+            <input class="input" id="fraud-ped" type="number" placeholder="ID de pedido">
+            <label style="font-size:11px;color:var(--text-muted)">o pedido a evaluar (JSON)</label>
             <textarea class="input" id="fraud-order">{
   "total": 2500,
   "address": "Av. Reforma 123",
@@ -337,7 +354,7 @@ tr:hover td{background:var(--bg-card-hover)}
         <div class="card">
           <div class="card-header"><div class="card-title"><i class="fas fa-face-smile"></i> Análisis de Sentimiento</div></div>
           <div style="display:flex;flex-direction:column;gap:10px">
-            <label style="font-size:11px;color:var(--text-muted)">Texto del Cliente</label>
+            <label style="font-size:11px;color:var(--text-muted)">Texto del Cliente (vacío = analizar los comentarios recientes de tus clientes)</label>
             <textarea class="input" id="sentiment-text" placeholder="Ej: El repartidor fue muy rápido y profesional, excelente servicio!"></textarea>
             <button class="btn btn-primary" onclick="callSentiment()"><i class="fas fa-play"></i> Analizar</button>
           </div>
@@ -400,6 +417,8 @@ async function apiPost(endpoint,body){
 
 // Route Optimizer
 async function callRouteOptimizer(){
+  const cho=document.getElementById('route-cho').value.trim();
+  if(cho){const r0=await apiPost('/api/ai/route',{cho_id:parseInt(cho,10)});showResult('route-result',r0);return;}
   const lat=parseFloat(document.getElementById('route-lat').value);
   const lng=parseFloat(document.getElementById('route-lng').value);
   let deliveries;
@@ -410,15 +429,22 @@ async function callRouteOptimizer(){
 
 // Smart Assignment
 async function callSmartAssign(){
-  let order,drivers;
-  try{order=JSON.parse(document.getElementById('assign-order').value);}catch(e){showResult('assign-result',{error:'JSON inválido en pedido'});return;}
-  try{drivers=JSON.parse(document.getElementById('assign-drivers').value);}catch(e){showResult('assign-result',{error:'JSON inválido en choferes'});return;}
-  const r=await apiPost('/api/ai/assign',{order,drivers});
+  let order={},drivers;
+  if(!document.getElementById('assign-ped').value.trim()){
+    try{order=JSON.parse(document.getElementById('assign-order').value);}catch(e){showResult('assign-result',{error:'JSON inválido en pedido'});return;}
+  }
+  const ped=document.getElementById('assign-ped').value.trim();
+  try{drivers=JSON.parse(document.getElementById('assign-drivers').value||'[]');}catch(e){showResult('assign-result',{error:'JSON inválido en choferes'});return;}
+  const body=ped?{ped_id:parseInt(ped,10)}:{order};
+  if(Array.isArray(drivers)&&drivers.length)body.drivers=drivers;
+  const r=await apiPost('/api/ai/assign',body);
   showResult('assign-result',r);
 }
 
 // ETA
 async function callETAPredict(){
+  const ped=document.getElementById('eta-ped').value.trim();
+  if(ped){const r0=await apiPost('/api/ai/eta',{ped_id:parseInt(ped,10)});showResult('eta-result',r0);return;}
   const oLat=parseFloat(document.getElementById('eta-origin-lat').value);
   const oLng=parseFloat(document.getElementById('eta-origin-lng').value);
   const dLat=parseFloat(document.getElementById('eta-dest-lat').value);
@@ -428,22 +454,57 @@ async function callETAPredict(){
 }
 
 // Chatbot
+let chatHistory=[];
+function escChat(t){return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+function formatChat(t){
+  // Escapa TODO primero (la respuesta puede venir de un LLM) y luego aplica un markdown minimo.
+  return escChat(t).replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/_(.+?)_/g,'<em>$1</em>').replace(/\n/g,'<br>');
+}
+function appendChatMsg(who,text){
+  const box=document.getElementById('chat-messages');
+  const div=document.createElement('div');
+  div.className='chat-msg '+(who==='user'?'user':'bot');
+  if(who==='user')div.textContent=text;else div.innerHTML=formatChat(text);
+  box.appendChild(div);
+}
 async function sendChat(){
   const input=document.getElementById('chat-input');
   const msg=input.value.trim();
   if(!msg)return;
   const box=document.getElementById('chat-messages');
-  box.innerHTML+=`<div class="chat-msg user">${msg}</div>`;
+  appendChatMsg('user', msg);
   input.value='';
-  const r=await apiPost('/api/ai/chat',{message:msg});
-  const response=r.result?r.result.response:'Error de conexión';
-  box.innerHTML+=`<div class="chat-msg bot">${response}</div>`;
+  const r=await apiPost('/api/ai/chat',{message:msg,panel:'admin',chat_history:chatHistory.slice(-10)});
+  // El blueprint responde en `data` (y `result` por compatibilidad).
+  const payload=r.data||r.result;
+  const response=payload&&payload.response?payload.response:(r.error||'Error de conexión');
+  chatHistory.push({role:'user',content:msg});
+  if(payload&&payload.response)chatHistory.push({role:'assistant',content:payload.response});
+  appendChatMsg('bot', response);
   box.scrollTop=box.scrollHeight;
 }
 
+// Bitacora de decisiones de IA (admin)
+let aiDecPage=1;
+async function loadAiDecisions(page){
+  if(page<1)return;
+  const el=document.getElementById('ai-decisions');
+  try{
+    const r=await fetch(API+'/api/ai/decisions?per_page=20&page='+page,{headers:HEADERS});
+    const j=await r.json();
+    if(!j.success){el.textContent=j.error||'Sin acceso a la bitácora';return;}
+    aiDecPage=j.page;
+    document.getElementById('ai-dec-info').textContent=`Página ${j.page} de ${Math.max(j.pages,1)} · ${j.total} decisiones`;
+    if(!j.data.length){el.textContent='Aún no hay decisiones registradas.';return;}
+    el.innerHTML='<table style="width:100%;border-collapse:collapse"><thead><tr><th style="text-align:left">Fecha</th><th style="text-align:left">Usuario</th><th style="text-align:left">Agente</th><th style="text-align:left">Modelo</th><th style="text-align:left">Entrada</th><th style="text-align:left">Salida</th></tr></thead><tbody>'+
+      j.data.map(d=>`<tr><td>${escChat(d.AIL_FECHA)}</td><td>${escChat(d.AIL_USUARIO||d.USU_ID||'')}</td><td>${escChat(d.AIL_ENDPOINT)}</td><td>${escChat(d.AIL_MODELO)}</td><td style="max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escChat(d.AIL_ENTRADA)}">${escChat(d.AIL_ENTRADA)}</td><td style="max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escChat(d.AIL_SALIDA)}">${escChat(d.AIL_SALIDA)}</td></tr>`).join('')+'</tbody></table>';
+  }catch(e){el.textContent='Error de conexión';}
+}
+document.addEventListener('DOMContentLoaded',()=>loadAiDecisions(1));
+
 // Demand Forecast
 async function callDemandForecast(){
-  const zone=document.getElementById('demand-zone').value;
+  const zone=document.getElementById('demand-zone-text').value.trim()||document.getElementById('demand-zone').value;
   const r=await apiPost('/api/ai/demand',{zone});
   showResult('demand-result',r);
 }
@@ -457,13 +518,18 @@ async function callDynamicPricing(){
     priority:document.getElementById('pricing-priority').value
   };
   const demand_level=document.getElementById('pricing-demand').value;
-  const r=await apiPost('/api/ai/pricing',{order,demand_level});
+  const ped=document.getElementById('pricing-ped').value.trim();
+  const body={order,demand_level};
+  if(ped){body.ped_id=parseInt(ped,10);delete body.order;}
+  const r=await apiPost('/api/ai/pricing',body);
   showResult('pricing-result',r);
 }
 
 // Fraud Detection
 async function callFraudDetect(){
-  let order,history={};
+  let order={},history={};
+  const ped=document.getElementById('fraud-ped').value.trim();
+  if(ped){const r0=await apiPost('/api/ai/fraud',{ped_id:parseInt(ped,10)});showResult('fraud-result',r0);return;}
   try{order=JSON.parse(document.getElementById('fraud-order').value);}catch(e){showResult('fraud-result',{error:'JSON inválido en pedido'});return;}
   try{const h=document.getElementById('fraud-history').value;if(h)history=JSON.parse(h);}catch(e){}
   const r=await apiPost('/api/ai/fraud',{order,customer_history:history});
@@ -473,8 +539,7 @@ async function callFraudDetect(){
 // Sentiment Analysis
 async function callSentiment(){
   const text=document.getElementById('sentiment-text').value.trim();
-  if(!text){showResult('sentiment-result',{error:'Ingrese un texto'});return;}
-  const r=await apiPost('/api/ai/sentiment',{text});
+  const r=await apiPost('/api/ai/sentiment',text?{text}:{});
   showResult('sentiment-result',r);
 }
   </script>

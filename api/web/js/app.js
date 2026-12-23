@@ -75,7 +75,7 @@ const Utils = {
   badge(status) {
     const map = {
       'CREADO': 'neutral', 'ASIGNADO': 'info', 'RECOGIDO': 'info',
-      'EN_TRANSITO': 'warning', 'ENTREGADO': 'success', 'FALLIDO': 'danger', 'CANCELADO': 'danger',
+      'EN_TRANSITO': 'warning', 'EN_RUTA': 'warning', 'NO_ENTREGADO': 'danger', 'URGENTE': 'danger', 'NORMAL': 'neutral', 'ENTREGADO': 'success', 'FALLIDO': 'danger', 'CANCELADO': 'danger',
       'ACTIVO': 'success', 'INACTIVO': 'danger', 'PENDIENTE': 'warning',
       'COMPLETADO': 'success', 'EN_PROCESO': 'info',
       'STARTER': 'neutral', 'PRO': 'accent', 'ENTERPRISE': 'warning',
@@ -86,11 +86,11 @@ const Utils = {
       'EN LINEA': 'success', 'OFFLINE': 'danger',
     };
     const variant = map[status] || 'neutral';
-    return '<span class="badge badge-' + variant + '">' + status + '</span>';
+    return '<span class="badge badge-' + variant + '">' + String(status == null ? '' : status).replace(/[&<>"']/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }) + '</span>';
   },
   planBadge(plan) {
     const map = { 'STARTER': 'neutral', 'PRO': 'accent', 'ENTERPRISE': 'warning' };
-    return '<span class="badge badge-' + (map[plan] || 'neutral') + '">' + plan + '</span>';
+    return '<span class="badge badge-' + (map[plan] || 'neutral') + '">' + String(plan == null ? '' : plan).replace(/[&<>"']/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }) + '</span>';
   },
   toast(message, type) {
     type = type || 'success';

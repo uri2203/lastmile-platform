@@ -74,6 +74,8 @@
   const offlineEl = createOfflineIndicator();
 
   function updateOnlineStatus() {
+    // Paginas con su propio aviso de modo offline (panel-chofer) no duplican la barra.
+    if (document.body.hasAttribute('data-own-offline-bar')) { offlineEl.style.display = 'none'; return; }
     if (navigator.onLine) {
       offlineEl.style.display = 'none';
       document.body.classList.remove('is-offline');
@@ -141,11 +143,25 @@
 
     // Listen for SW messages
     navigator.serviceWorker.addEventListener('message', (event) => {
-      if (event.data.type === 'SYNC_COMPLETE') {
+      const d = event.data || {};
+      // El service worker no puede leer sessionStorage: pide el token vigente
+      // a la pagina justo antes de reenviar la cola offline.
+      if (d.type === 'GET_TOKEN' && event.ports && event.ports[0]) {
+        event.ports[0].postMessage({ token: currentToken() });
+        return;
+      }
+      if (d.type === 'REFRESH_TOKEN' && event.ports && event.ports[0]) {
+        refreshToken().then(t => event.ports[0].postMessage({ token: t }));
+        return;
+      }
+      if (d.type === 'SYNC_COMPLETE' && d.synced) {
         showToast('✅ Datos sincronizados');
       }
-      if (event.data.type === 'REFRESH_DATA') {
+      if (d.type === 'REFRESH_DATA') {
         window.dispatchEvent(new CustomEvent('pwa-refresh'));
+      }
+      if (['SYNC_COMPLETE', 'DELIVERY_SYNCED', 'DELIVERY_REJECTED'].indexOf(d.type) !== -1) {
+        window.dispatchEvent(new CustomEvent('lm-queue', { detail: d }));
       }
     });
   }
@@ -160,13 +176,14 @@
           userVisibleOnly: true,
           applicationServerKey: vapidKey
         }).then(subscription => {
-          const user = localStorage.getItem('user') || '';
-          const empId = localStorage.getItem('empId') || '1';
-          if (!user) return;
+          // El backend toma tenant y usuario del token (ya no del body).
+          let token = '';
+          try { token = sessionStorage.getItem('lm_token') || ''; } catch (e) {}
+          if (!token) return;
           return fetch('/api/push/subscribe', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-Emp-Id': empId },
-            body: JSON.stringify({ user_id: user, subscription, emp_id: parseInt(empId) })
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+            body: JSON.stringify({ subscription: subscription.toJSON ? subscription.toJSON() : subscription })
           }).then(() => console.log('[PWA] Push subscribed'));
         });
       }).catch(() => {});
@@ -204,36 +221,100 @@
   // ========================================
   // OFFLINE DATA QUEUE
   // ========================================
+  // Entregas: PUT /api/entregas/<id> (la ruta solo acepta PUT).
+  // GPS: POST /api/tracking. Nunca se guarda el token: se pide al momento
+  // de reenviar. Sin service worker, la cola vive en localStorage y la
+  // reenvia esta misma pagina al volver la conexion.
+  function currentToken() {
+    try { return (window.LMAuth && LMAuth.getToken) ? LMAuth.getToken() : (sessionStorage.getItem('lm_token') || ''); }
+    catch (e) { return ''; }
+  }
+
+  function refreshToken() {
+    let rt = '';
+    try { rt = localStorage.getItem('lm_refresh_token') || ''; } catch (e) {}
+    if (!rt) return Promise.resolve('');
+    return fetch('/api/auth/refresh', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refresh_token: rt })
+    }).then(r => r.json()).then(d => {
+      if (d && d.success && d.token) {
+        if (window.LMAuth && LMAuth.setToken) LMAuth.setToken(d.token);
+        return d.token;
+      }
+      return '';
+    }).catch(() => '');
+  }
+
+  const LOCAL_KEY = 'lm-offline-queue';
+  function localQueue() { try { return JSON.parse(localStorage.getItem(LOCAL_KEY) || '[]'); } catch (e) { return []; } }
+  function saveLocalQueue(q) { try { localStorage.setItem(LOCAL_KEY, JSON.stringify(q)); } catch (e) {} }
+
+  function enqueue(kind, item) {
+    if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+      navigator.serviceWorker.controller.postMessage({ type: kind === 'delivery' ? 'ADD_PENDING_DELIVERY' : 'ADD_PENDING_LOCATION',
+        delivery: kind === 'delivery' ? item : undefined, location: kind === 'location' ? item : undefined });
+      return Promise.resolve(true);
+    }
+    const q = localQueue();
+    q.push(Object.assign({ kind: kind, ts: Date.now() }, item));
+    saveLocalQueue(q.slice(-500));
+    return Promise.resolve(true);
+  }
+
+  let syncingLocal = false;
+  async function syncLocalQueue() {
+    if (syncingLocal || !navigator.onLine) return;
+    syncingLocal = true;
+    try {
+      let q = localQueue();
+      const rest = [];
+      let synced = 0;
+      for (let i = 0; i < q.length; i++) {
+        const it = q[i];
+        let token = currentToken();
+        const send = t => fetch(it.url, { method: it.method, headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + t }, body: JSON.stringify(it.data) });
+        let resp;
+        try {
+          resp = await send(token);
+          if (resp.status === 401) { token = await refreshToken(); if (token) resp = await send(token); }
+        } catch (e) { rest.push.apply(rest, q.slice(i)); break; }
+        if (resp.ok) {
+          synced++;
+          if (it.kind === 'delivery') window.dispatchEvent(new CustomEvent('lm-queue', { detail: { type: 'DELIVERY_SYNCED', entId: it.data.entId } }));
+        } else if (it.kind === 'delivery' && resp.status >= 400 && resp.status < 500 && resp.status !== 401 && resp.status !== 408 && resp.status !== 429) {
+          let err = '';
+          try { err = (await resp.json()).error || ''; } catch (e) {}
+          window.dispatchEvent(new CustomEvent('lm-queue', { detail: { type: 'DELIVERY_REJECTED', entId: it.data.entId, status: resp.status, error: err } }));
+        } else {
+          rest.push(it);  // se reintenta despues: no se pierde
+        }
+      }
+      saveLocalQueue(rest);
+      window.dispatchEvent(new CustomEvent('lm-queue', { detail: { type: 'SYNC_COMPLETE', synced: synced } }));
+    } finally { syncingLocal = false; }
+  }
+  window.addEventListener('online', () => setTimeout(syncLocalQueue, 1500));
+
   window.PWAQueue = {
     addPendingDelivery: function(data) {
-      if (navigator.serviceWorker.controller) {
-        navigator.serviceWorker.controller.postMessage({
-          type: 'ADD_PENDING_DELIVERY',
-          delivery: {
-            url: '/api/entregas/' + data.entId,
-            token: 'Bearer ' + (LMAuth.getToken ? LMAuth.getToken() : ''),
-            data: data
-          }
-        });
-      }
+      return enqueue('delivery', { url: '/api/entregas/' + encodeURIComponent(data.entId), method: 'PUT', entId: data.entId, data: data });
     },
     addPendingLocation: function(data) {
-      if (navigator.serviceWorker.controller) {
-        navigator.serviceWorker.controller.postMessage({
-          type: 'ADD_PENDING_LOCATION',
-          location: {
-            url: '/api/tracking',
-            token: 'Bearer ' + (LMAuth.getToken ? LMAuth.getToken() : ''),
-            data: data
-          }
-        });
+      return enqueue('location', { url: '/api/tracking', method: 'POST', data: data });
+    },
+    syncNow: function() {
+      if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+        navigator.serviceWorker.controller.postMessage({ type: 'SYNC_NOW' });
       }
+      return syncLocalQueue();
     },
     getPendingCount: function() {
       return new Promise(resolve => {
-        if (!navigator.serviceWorker.controller) { resolve(0); return; }
+        const local = localQueue().length;
+        if (!navigator.serviceWorker || !navigator.serviceWorker.controller) { resolve(local); return; }
         const channel = new MessageChannel();
-        channel.port1.onmessage = e => resolve(e.data.count || 0);
+        channel.port1.onmessage = e => resolve((e.data.count || 0) + local);
         navigator.serviceWorker.controller.postMessage({ type: 'GET_PENDING_COUNT' }, [channel.port2]);
       });
     }

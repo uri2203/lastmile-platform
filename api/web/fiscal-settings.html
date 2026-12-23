@@ -184,7 +184,7 @@
                 const r = await fetch(`${API}/fiscal/test-connection`, {
                     method: 'POST',
                     headers: { 'Authorization': `Bearer ${getToken()}`, 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ country_code: selectedCountry.code }),
+                    body: JSON.stringify({ country_code: selectedCountry.code, api_key: (document.getElementById('apiKey') || {}).value || '' }),
                 });
                 const d = await r.json();
                 box.className = d.success ? 'status-box success' : 'status-box error';

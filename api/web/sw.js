@@ -1,16 +1,23 @@
-const CACHE_NAME = 'lastmile-v3';
+const CACHE_NAME = 'lastmile-v4';
 const CACHE_API = 'lastmile-api-v1';
 const urlsToCache = [
   '/',
+  '/index.html',
   '/panel-chofer.html',
   '/panel-admin.html',
+  '/panel-admin.js',
   '/panel-operacion.html',
   '/panel-cliente.html',
+  '/tracking-cliente.html',
   '/css/design-system.css',
+  '/js/app.js',
   '/js/auth.js',
+  '/js/esc.js',
+  '/js/branding.js',
   '/js/theme.js',
   '/js/i18n.js',
   '/js/pwa-install.js',
+  '/js/cookie-consent.js',
   '/i18n/es.json',
   '/i18n/en.json',
   '/i18n/pt.json',
@@ -29,14 +36,21 @@ const urlsToCache = [
 // ========================================
 // INSTALL
 // ========================================
+// Librerias de CDN que usan los paneles: se guardan para que el panel del
+// chofer abra sin conexion (si alguna falla al instalar, no tumba el SW).
+const CDN_ASSETS = [
+  'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
+  'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
+  'https://cdn.socket.io/4.7.5/socket.io.min.js',
+  'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css'
+];
+const CDN_HOSTS = ['unpkg.com', 'cdn.socket.io', 'cdnjs.cloudflare.com', 'cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com'];
+
 self.addEventListener('install', event => {
-  console.log('[SW] Installing...');
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then(cache => {
-        console.log('[SW] Caching app shell');
-        return cache.addAll(urlsToCache);
-      })
+      .then(cache => cache.addAll(urlsToCache).then(() =>
+        Promise.all(CDN_ASSETS.map(u => cache.add(new Request(u, { mode: 'cors' })).catch(() => null)))))
       .then(() => self.skipWaiting())
   );
 });
@@ -87,22 +101,34 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  // Static assets: cache-first
-  event.respondWith(
-    caches.match(event.request).then(cached => {
-      if (cached) return cached;
-      return fetch(event.request).then(response => {
+  // Paginas HTML: red primero (para no servir versiones viejas) y, sin
+  // conexion, la copia guardada de esa misma pagina.
+  if (event.request.mode === 'navigate' || event.request.destination === 'document') {
+    event.respondWith(
+      fetch(event.request).then(response => {
         if (response.ok && response.type === 'basic') {
           const clone = response.clone();
           caches.open(CACHE_NAME).then(cache => cache.put(event.request, clone));
         }
         return response;
+      }).catch(() => caches.match(event.request, { ignoreSearch: true })
+        .then(c => c || caches.match('/panel-chofer.html')))
+    );
+    return;
+  }
+
+  // Static assets (propios y de CDN): cache-first
+  const cacheable = r => r.ok && (r.type === 'basic' || (r.type === 'cors' && CDN_HOSTS.indexOf(url.hostname) !== -1));
+  event.respondWith(
+    caches.match(event.request).then(cached => {
+      if (cached) return cached;
+      return fetch(event.request).then(response => {
+        if (cacheable(response)) {
+          const clone = response.clone();
+          caches.open(CACHE_NAME).then(cache => cache.put(event.request, clone));
+        }
+        return response;
       });
-    }).catch(() => {
-      // Offline fallback for HTML pages
-      if (event.request.destination === 'document') {
-        return caches.match('/panel-chofer.html');
-      }
     })
   );
 });
@@ -110,12 +136,24 @@ self.addEventListener('fetch', event => {
 // ========================================
 // BACKGROUND SYNC - sync pending deliveries
 // ========================================
+function pendingCount(store) {
+  return openDB().then(db => new Promise(resolve => {
+    const req = db.transaction(store, 'readonly').objectStore(store).count();
+    req.onsuccess = () => resolve(req.result || 0);
+    req.onerror = () => resolve(0);
+  }));
+}
+
 self.addEventListener('sync', event => {
+  // Si algo queda en la cola (sin red o sin sesion abierta), se rechaza para
+  // que el navegador vuelva a programar el sync mas tarde.
   if (event.tag === 'sync-entregas') {
-    event.waitUntil(syncPendingDeliveries());
+    event.waitUntil(syncPendingDeliveries().then(() => pendingCount('pending_deliveries'))
+      .then(n => { if (n) throw new Error('entregas pendientes: ' + n); }));
   }
   if (event.tag === 'sync-location') {
-    event.waitUntil(syncPendingLocations());
+    event.waitUntil(syncPendingLocations().then(() => pendingCount('pending_locations'))
+      .then(n => { if (n) throw new Error('ubicaciones pendientes: ' + n); }));
   }
 });
 
@@ -265,7 +303,9 @@ self.addEventListener('message', event => {
         const tx = db.transaction('pending_deliveries', 'readonly');
         const req = tx.objectStore('pending_deliveries').count();
         req.onsuccess = () => {
-          event.source.postMessage({ type: 'PENDING_COUNT', count: req.result });
+          const msg = { type: 'PENDING_COUNT', count: req.result };
+          if (event.ports && event.ports[0]) event.ports[0].postMessage(msg);
+          else if (event.source) event.source.postMessage(msg);
         };
       });
       break;
@@ -275,11 +315,7 @@ self.addEventListener('message', event => {
       break;
 
     case 'SYNC_NOW':
-      event.waitUntil(
-        Promise.all([syncPendingDeliveries(), syncPendingLocations()]).then(() => {
-          notifyClients({ type: 'SYNC_COMPLETE' });
-        })
-      );
+      event.waitUntil(Promise.all([syncPendingDeliveries(), syncPendingLocations()]));
       break;
 
     case 'CHECK_ONLINE':
@@ -293,46 +329,103 @@ self.addEventListener('message', event => {
 // ========================================
 // OFFLINE SYNC FUNCTIONS
 // ========================================
-async function syncPendingDeliveries() {
-  const db = await openDB();
-  const tx = db.transaction('pending_deliveries', 'readonly');
-  const store = tx.objectStore('pending_deliveries');
-  const all = await getAllFromStore(store);
-  for (const delivery of all) {
-    try {
-      const resp = await fetch(delivery.url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': delivery.token },
-        body: JSON.stringify(delivery.data)
+// El token de sesion vive en sessionStorage de la pagina (el SW no lo puede
+// leer): se pide a una ventana abierta justo antes de reenviar. Sin ventana
+// abierta no hay token -> la cola se queda intacta hasta que el chofer abra
+// la app (la pagina dispara SYNC_NOW al cargar y al volver la conexion).
+function askClient(type) {
+  return self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async list => {
+    for (const c of list) {
+      const token = await new Promise(resolve => {
+        const ch = new MessageChannel();
+        const t = setTimeout(() => resolve(null), 4000);
+        ch.port1.onmessage = e => { clearTimeout(t); resolve((e.data && e.data.token) || null); };
+        try { c.postMessage({ type }, [ch.port2]); } catch (e) { clearTimeout(t); resolve(null); }
       });
-      if (resp.ok) {
-        const delTx = db.transaction('pending_deliveries', 'readwrite');
-        delTx.objectStore('pending_deliveries').delete(delivery.id);
-      }
-    } catch (e) {
-      console.warn('[SW] Sync delivery failed:', delivery.id);
+      if (token) return token;
     }
-  }
-  notifyClients({ type: 'SYNC_COMPLETE' });
+    return null;
+  });
 }
 
-async function syncPendingLocations() {
-  const db = await openDB();
-  const tx = db.transaction('pending_locations', 'readonly');
-  const store = tx.objectStore('pending_locations');
-  const all = await getAllFromStore(store);
-  for (const loc of all) {
-    try {
-      await fetch(loc.url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': loc.token },
-        body: JSON.stringify(loc.data)
-      });
-      const delTx = db.transaction('pending_locations', 'readwrite');
-      delTx.objectStore('pending_locations').delete(loc.id);
-    } catch (e) {
-      break;
+async function sendWithFreshToken(item, defaultMethod) {
+  let token = await askClient('GET_TOKEN');
+  if (!token) return { retry: true };
+  const send = t => fetch(item.url, {
+    method: item.method || defaultMethod,
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + t },
+    body: JSON.stringify(item.data)
+  });
+  let resp = await send(token);
+  if (resp.status === 401) {
+    token = await askClient('REFRESH_TOKEN');
+    if (!token) return { retry: true };
+    resp = await send(token);
+  }
+  return { resp };
+}
+
+let syncingDeliveries = false;
+async function syncPendingDeliveries() {
+  if (syncingDeliveries) return;
+  syncingDeliveries = true;
+  let synced = 0;
+  try {
+    const db = await openDB();
+    const all = await getAllFromStore(db.transaction('pending_deliveries', 'readonly').objectStore('pending_deliveries'));
+    for (const delivery of all) {
+      let r;
+      try {
+        r = await sendWithFreshToken(delivery, 'PUT');  // la ruta /api/entregas/<id> solo acepta PUT
+      } catch (e) {
+        break;  // sin red: se queda todo en la cola
+      }
+      if (r.retry) break;
+      const entId = delivery.entId || (delivery.data && delivery.data.entId);
+      if (r.resp.ok) {
+        db.transaction('pending_deliveries', 'readwrite').objectStore('pending_deliveries').delete(delivery.id);
+        synced++;
+        notifyClients({ type: 'DELIVERY_SYNCED', entId });
+      } else if (r.resp.status >= 400 && r.resp.status < 500 && [401, 408, 429].indexOf(r.resp.status) === -1) {
+        // Rechazo definitivo del servidor (p.ej. la entrega ya no es suya):
+        // se saca de la cola y se avisa al chofer con el motivo.
+        let error = '';
+        try { error = (await r.resp.json()).error || ''; } catch (e) {}
+        db.transaction('pending_deliveries', 'readwrite').objectStore('pending_deliveries').delete(delivery.id);
+        notifyClients({ type: 'DELIVERY_REJECTED', entId, status: r.resp.status, error });
+      }
+      // 5xx / 401 sin refresh / 408 / 429: se queda para el siguiente intento.
     }
+  } finally {
+    syncingDeliveries = false;
+    notifyClients({ type: 'SYNC_COMPLETE', synced });
+  }
+}
+
+let syncingLocations = false;
+async function syncPendingLocations() {
+  if (syncingLocations) return;
+  syncingLocations = true;
+  try {
+    const db = await openDB();
+    const all = await getAllFromStore(db.transaction('pending_locations', 'readonly').objectStore('pending_locations'));
+    for (const loc of all) {
+      let r;
+      try {
+        r = await sendWithFreshToken(loc, 'POST');
+      } catch (e) {
+        break;
+      }
+      if (r.retry) break;
+      if (r.resp.ok || (r.resp.status >= 400 && r.resp.status < 500 && [401, 408, 429].indexOf(r.resp.status) === -1)) {
+        // Enviada (o rechazada para siempre, p.ej. coordenadas invalidas): fuera de la cola.
+        db.transaction('pending_locations', 'readwrite').objectStore('pending_locations').delete(loc.id);
+      } else {
+        break;  // se conserva el orden de las posiciones: se reintenta despues
+      }
+    }
+  } finally {
+    syncingLocations = false;
   }
 }
 

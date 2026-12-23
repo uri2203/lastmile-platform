@@ -16,11 +16,28 @@ DATABASE_URL = os.environ.get('DATABASE_URL', '')
 # ========================================
 USE_POSTGRES = DATABASE_URL.startswith('postgres://') or DATABASE_URL.startswith('postgresql://')
 
+
+def is_production():
+    """Produccion = FLASK_ENV=production o corriendo en Render."""
+    return os.environ.get('FLASK_ENV') == 'production' or bool(os.environ.get('RENDER'))
+
+
+# En produccion NUNCA se cae a SQLite en silencio: el disco del contenedor es
+# efimero (Render free no tiene disco) y cada deploy borraria clientes, pedidos
+# y usuarios. Sin DATABASE_URL de PostgreSQL el arranque se aborta.
+# ALLOW_SQLITE_IN_PRODUCTION=true lo permite a proposito (servidor propio con disco).
+if not USE_POSTGRES and is_production() and \
+        os.environ.get('ALLOW_SQLITE_IN_PRODUCTION', '').lower() != 'true':
+    print('[DB] FATAL: produccion sin DATABASE_URL de PostgreSQL '
+          f'({"vacia" if not DATABASE_URL else "no es postgres://"}). '
+          'Configura DATABASE_URL en Render. Abortando arranque para no perder datos en SQLite efimero.')
+    raise SystemExit(1)
+
 if USE_POSTGRES:
     import psycopg2
     import psycopg2.extras
     import psycopg2.pool
-    print(f'[DB] Using PostgreSQL (Supabase)')
+    print('[DB] Using PostgreSQL (Supabase)')
 else:
     import sqlite3
     DATA_DIR = os.environ.get('DATA_DIR', os.path.dirname(os.path.abspath(__file__)))
@@ -33,6 +50,7 @@ else:
 # ========================================
 _pool = None
 _pool_lock = threading.Lock()
+
 
 def _get_pool():
     """Get or create the connection pool (thread-safe, lazy init)."""
@@ -61,6 +79,7 @@ def _get_pool():
 # THREAD-LOCAL CONNECTIONS
 # ========================================
 _thread_local = threading.local()
+
 
 def get_db():
     """Get database connection (PostgreSQL or SQLite).
@@ -199,8 +218,12 @@ def _translate_sql(sql):
     if not USE_POSTGRES:
         return sql
 
+    # psycopg2 siempre interpola (le pasamos params o []), asi que un '%' literal
+    # (p.ej. LIKE 'abc%') truena con IndexError. Se escapa a '%%'; se respetan
+    # los '%s' y '%%' que algun codigo ya escribe al estilo psycopg2.
+    result = re.sub(r'%[s%]?', lambda m: m.group(0) if len(m.group(0)) == 2 else '%%', sql)
+
     # Replace ? with %s for psycopg2
-    result = sql
     result = result.replace('?', '%s')
 
     # SQLite date functions -> PostgreSQL

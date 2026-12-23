@@ -222,6 +222,21 @@ EXPORT_CONFIGS = {
             'TRP_FECHA_REGISTRO': 'Fecha',
         }
     },
+    'rutas': {
+        'title': 'Reporte de Rutas',
+        'columns': {
+            'PED_ID': 'ID',
+            'PED_NUMERO': 'Folio',
+            'CHOFER_ASIGNADO': 'Chofer',
+            'UNIDAD_ASIGNADA': 'Unidad',
+            'PED_DESTINO_COL': 'Colonia',
+            'PED_DESTINO_CIUDAD': 'Ciudad',
+            'PED_ESTADO': 'Estado',
+            'PED_COSTO_TOTAL': 'Costo Total',
+            'PED_FECHA_PEDIDO': 'Fecha Pedido',
+            'PED_FECHA_ENTREGA_REAL': 'Fecha Entrega',
+        }
+    },
     'facturas': {
         'title': 'Reporte de Facturas',
         'columns': {

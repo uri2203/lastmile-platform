@@ -1,7 +1,62 @@
 import * as TaskManager from 'expo-task-manager';
 import * as Location from 'expo-location';
+import * as SecureStore from 'expo-secure-store';
 
 const BACKGROUND_TASK_NAME = 'background-location-task';
+
+// Divulgacion destacada (politica de Google Play para ubicacion en segundo
+// plano): el chofer debe aceptar una pantalla propia ANTES del dialogo del
+// sistema. Se guarda la aceptacion por version del texto.
+export const DISCLOSURE_KEY = 'bg_location_disclosure_v1';
+let disclosureRequester = null;
+
+/** App.js registra aqui la funcion que muestra la pantalla de divulgacion. */
+export function setDisclosureRequester(fn) {
+  disclosureRequester = fn;
+}
+
+export async function hasAcceptedDisclosure() {
+  try {
+    return (await SecureStore.getItemAsync(DISCLOSURE_KEY)) === 'accepted';
+  } catch {
+    return false;
+  }
+}
+
+export async function setDisclosureAccepted(accepted) {
+  try {
+    if (accepted) {
+      await SecureStore.setItemAsync(DISCLOSURE_KEY, 'accepted');
+    } else {
+      await SecureStore.deleteItemAsync(DISCLOSURE_KEY);
+    }
+  } catch (error) {
+    console.error('No se pudo guardar la divulgacion de ubicacion:', error);
+  }
+}
+
+async function ensureDisclosure() {
+  if (await hasAcceptedDisclosure()) return true;
+  if (!disclosureRequester) return false;
+  const accepted = await disclosureRequester();
+  if (accepted) await setDisclosureAccepted(true);
+  return !!accepted;
+}
+
+/** Punto GPS para el backend (velocidad en m/s tal como la da expo-location). */
+export function buildLocationPoint(location) {
+  const c = location?.coords || {};
+  const speed = typeof c.speed === 'number' && c.speed >= 0 ? c.speed : null;
+  const heading = typeof c.heading === 'number' && c.heading >= 0 ? c.heading : null;
+  return {
+    latitude: c.latitude,
+    longitude: c.longitude,
+    accuracy: c.accuracy ?? null,
+    speed_mps: speed,
+    heading,
+    timestamp: new Date(location?.timestamp || Date.now()).toISOString(),
+  };
+}
 
 let trackingActive = false;
 const trackingListeners = new Set();
@@ -36,6 +91,14 @@ export async function requestPermissions() {
 }
 
 export async function startBackgroundLocation() {
+  // Primero la divulgacion propia; sin aceptarla no se pide ningun permiso.
+  const disclosureOk = await ensureDisclosure();
+  if (!disclosureOk) {
+    trackingActive = false;
+    emitTrackingState();
+    return false;
+  }
+
   const { status } = await Location.getForegroundPermissionsAsync();
   if (status !== 'granted') {
     const result = await requestPermissions();
@@ -105,6 +168,12 @@ export async function getCurrentLocation() {
     return {
       latitude: location.coords.latitude,
       longitude: location.coords.longitude,
+      speed_mps: typeof location.coords.speed === 'number' && location.coords.speed >= 0
+        ? location.coords.speed
+        : null,
+      heading: typeof location.coords.heading === 'number' && location.coords.heading >= 0
+        ? location.coords.heading
+        : null,
     };
   } catch (error) {
     console.error('Failed to get current location:', error);
@@ -112,12 +181,14 @@ export async function getCurrentLocation() {
   }
 }
 
-export async function reportLocationToAPI(latitude, longitude) {
+export async function reportLocationToAPI(latitude, longitude, extra = {}) {
   try {
     const { post } = await import('../shared/api');
     await post('/api/gps/update', {
       latitude,
       longitude,
+      speed_mps: extra.speed_mps ?? null,
+      heading: extra.heading ?? null,
       timestamp: new Date().toISOString(),
     });
   } catch (error) {
@@ -127,6 +198,11 @@ export async function reportLocationToAPI(latitude, longitude) {
 
 export default {
   BACKGROUND_TASK_NAME,
+  DISCLOSURE_KEY,
+  setDisclosureRequester,
+  hasAcceptedDisclosure,
+  setDisclosureAccepted,
+  buildLocationPoint,
   getTrackingState,
   subscribeToTracking,
   requestPermissions,

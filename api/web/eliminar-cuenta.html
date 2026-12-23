@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Eliminar mi cuenta - Last Mile Delivery</title>
+  <meta name="robots" content="index,follow">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; line-height: 1.6; color: #1a1a2e; background: #f8f9fa; }
+    .container { max-width: 720px; margin: 0 auto; padding: 2rem 1.25rem; }
+    h1 { font-size: 1.8rem; margin-bottom: .5rem; }
+    h2 { font-size: 1.2rem; margin: 1.75rem 0 .5rem; }
+    p, li { color: #2d3436; }
+    ol, ul { padding-left: 1.4rem; margin: .5rem 0; }
+    .card { background: #fff; border: 1px solid #dee2e6; border-radius: 10px; padding: 1.5rem; margin-top: 1.5rem; }
+    label { display: block; font-weight: 600; margin: .8rem 0 .3rem; }
+    input[type=text], input[type=password] { width: 100%; padding: .7rem; border: 1px solid #ced4da; border-radius: 8px; font-size: 1rem; }
+    .check { display: flex; gap: .5rem; align-items: flex-start; margin-top: 1rem; font-weight: 400; }
+    button { margin-top: 1.25rem; width: 100%; padding: .85rem; border: 0; border-radius: 8px; background: #dc2626; color: #fff; font-size: 1rem; font-weight: 700; cursor: pointer; }
+    button:disabled { opacity: .6; cursor: wait; }
+    .msg { margin-top: 1rem; padding: .8rem 1rem; border-radius: 8px; display: none; }
+    .msg.ok { display: block; background: #dcfce7; color: #166534; }
+    .msg.err { display: block; background: #fee2e2; color: #991b1b; }
+    .note { background: #fff3cd; border-left: 4px solid #ffc107; padding: .8rem 1rem; border-radius: 0 6px 6px 0; margin-top: 1rem; }
+    a { color: #2563eb; }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <h1>Eliminar mi cuenta</h1>
+    <p>Esta página es para las apps <strong>Last Mile Cliente</strong> y <strong>Last Mile Chofer</strong>. Puedes eliminar tu cuenta desde la app (Perfil &gt; Eliminar mi cuenta) o aquí mismo.</p>
+
+    <h2>Cómo hacerlo desde la app</h2>
+    <ol>
+      <li>Abre la app e inicia sesión.</li>
+      <li>Ve a <strong>Perfil</strong>.</li>
+      <li>Toca <strong>Eliminar mi cuenta</strong>, escribe tu contraseña y confirma.</li>
+    </ol>
+
+    <h2>Qué se borra y qué se conserva</h2>
+    <ul>
+      <li><strong>Se borra o anonimiza:</strong> tu nombre, correo, teléfono y contraseña; tus dispositivos para notificaciones; el vínculo entre tu persona y tus envíos. Tus envíos pendientes se cancelan.</li>
+      <li><strong>Se conserva sin vínculo contigo:</strong> las facturas (CFDI) y los importes de los envíos, porque la ley fiscal obliga a guardarlos hasta 5 años (Código Fiscal de la Federación, art. 30).</li>
+      <li><strong>Choferes:</strong> se elimina tu cuenta de acceso; el registro operativo que lleva tu empresa se queda con ella.</li>
+      <li>Si tienes envíos en camino, podrás eliminar la cuenta cuando se entreguen.</li>
+    </ul>
+    <p>Más detalles en el <a href="/legal/aviso-privacidad.html">Aviso de Privacidad</a>.</p>
+
+    <section class="card" aria-labelledby="form-title">
+      <h2 id="form-title" style="margin-top:0">Eliminar desde la web</h2>
+      <form id="form-baja" autocomplete="on">
+        <label for="usuario">Usuario o correo</label>
+        <input id="usuario" name="usuario" type="text" autocomplete="username" required>
+        <label for="password">Contraseña</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required>
+        <label class="check"><input id="confirmo" type="checkbox" required> Entiendo que la eliminación no se puede deshacer.</label>
+        <button id="btn" type="submit">Eliminar mi cuenta</button>
+      </form>
+      <div id="msg" class="msg" role="status"></div>
+      <p class="note">Por seguridad pedimos tu contraseña. Si la olvidaste, recupérala primero desde la app o en <a href="/login">iniciar sesión</a>.</p>
+    </section>
+  </main>
+  <script>
+    (function () {
+      var form = document.getElementById('form-baja');
+      var msg = document.getElementById('msg');
+      var btn = document.getElementById('btn');
+      function show(text, ok) { msg.textContent = text; msg.className = 'msg ' + (ok ? 'ok' : 'err'); }
+      form.addEventListener('submit', async function (ev) {
+        ev.preventDefault();
+        if (!document.getElementById('confirmo').checked) { show('Marca la casilla para confirmar.', false); return; }
+        var usuario = document.getElementById('usuario').value.trim();
+        var password = document.getElementById('password').value;
+        btn.disabled = true;
+        try {
+          var r = await fetch('/api/auth/login', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ user: usuario, pass: password })
+          });
+          var d = await r.json().catch(function () { return {}; });
+          if (!r.ok || !d.token) { show(d.error || 'Usuario o contraseña incorrectos.', false); return; }
+          var r2 = await fetch('/api/mobile/account', {
+            method: 'DELETE',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + d.token },
+            body: JSON.stringify({ password: password, refresh_token: d.refresh_token || '' })
+          });
+          var d2 = await r2.json().catch(function () { return {}; });
+          if (r2.ok && d2.success) { form.reset(); show(d2.message || 'Tu cuenta fue eliminada.', true); }
+          else if (r2.status === 403 && !d2.error) { show('Esta página es para cuentas de cliente o chofer. Los administradores dan de baja usuarios desde su panel.', false); }
+          else { show(d2.error || 'No se pudo eliminar la cuenta.', false); }
+        } catch (e) {
+          show('No hay conexión. Intenta de nuevo.', false);
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

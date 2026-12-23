@@ -1,11 +1,21 @@
 name: Docker Build & Publish
 
+# Unico workflow que construye y publica la imagen en GHCR. Antes
+# docker-deploy.yml publicaba la MISMA imagen otra vez en cada push a master
+# (dos builds, dos pushes, carrera por la etiqueta). Sus capacidades viven aqui:
+# etiqueta `latest` en master, disparo manual y paquete publico.
+
 on:
   push:
     branches: [master]
     tags: ['v*']
   pull_request:
     branches: [master]
+  workflow_dispatch:
+
+concurrency:
+  group: docker-${{ github.ref }}
+  cancel-in-progress: true
 
 env:
   REGISTRY: ghcr.io
@@ -40,6 +50,7 @@ jobs:
             type=ref,event=pr
             type=semver,pattern={{version}}
             type=sha
+            type=raw,value=latest,enable={{is_default_branch}}
 
       - name: Build and push Docker image
         uses: docker/build-push-action@v5
@@ -49,3 +60,13 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           file: ./Dockerfile
+
+      - name: Make package public
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh api \
+            --method PATCH \
+            "/user/packages/container/lastmile-platform" \
+            -f visibility='public' || echo "Package visibility update skipped"

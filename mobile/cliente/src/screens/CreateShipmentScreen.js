@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -14,9 +14,32 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme-context';
 import Input from '../shared/components/Input';
 import Button from '../shared/components/Button';
-import { post } from '../shared/api';
+import { get, post } from '../shared/api';
+import { formatCurrency } from '../shared/formatters';
 import { validateRequired, validatePhone } from '../shared/validators';
 import { colors, typography, spacing, borderRadius, shadows } from '../shared/theme';
+
+// Respaldo si no se pueden leer los metodos del tenant.
+const DEFAULT_PAYMENT_METHODS = [
+  { code: 'EFECTIVO', name: 'Efectivo (contra entrega)' },
+  { code: 'TARJETA', name: 'Tarjeta' },
+];
+
+function describeBreakdown(b) {
+  if (!b) return '';
+  const lines = [];
+  if (b.zona) lines.push(`Zona: ${b.zona}`);
+  lines.push(`Base: ${formatCurrency(b.base || 0)}`);
+  if (b.cargo_peso) lines.push(`Peso (${b.peso_kg} kg): ${formatCurrency(b.cargo_peso)}`);
+  if (typeof b.distancia_km === 'number') {
+    lines.push(`Distancia (${b.distancia_km} km): ${formatCurrency(b.cargo_distancia || 0)}`);
+  }
+  if (b.seguro) lines.push(`Seguro: ${formatCurrency(b.seguro)}`);
+  if (b.se_aplico_minimo) lines.push(`Se aplicó el mínimo de ${formatCurrency(b.minimo || 0)}`);
+  lines.push(`Total: ${formatCurrency(b.total || 0)}`);
+  if (b.nota) lines.push(`\n${b.nota}`);
+  return lines.join('\n');
+}
 
 const SERVICE_TYPES = [
   {
@@ -69,6 +92,33 @@ export default function CreateShipmentScreen({ navigation }) {
   // Service
   const [serviceType, setServiceType] = useState('estandar');
 
+  // Payment (metodos habilitados del tenant)
+  const [paymentMethods, setPaymentMethods] = useState(DEFAULT_PAYMENT_METHODS);
+  const [paymentMethod, setPaymentMethod] = useState('EFECTIVO');
+
+  useEffect(() => {
+    let cancelled = false;
+    get('/api/mobile/payment-methods')
+      .then((res) => {
+        const list = Array.isArray(res?.methods) ? res.methods : Array.isArray(res?.data) ? res.data : [];
+        const normalized = list
+          .map((m) => ({ code: String(m.code || m.id || '').toUpperCase(), name: m.name || m.metodo || m.code }))
+          .filter((m) => m.code);
+        if (!cancelled && normalized.length) {
+          setPaymentMethods(normalized);
+          if (!normalized.some((m) => m.code === 'EFECTIVO')) {
+            setPaymentMethod(normalized[0].code);
+          }
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const selectedPayment = paymentMethods.find((m) => m.code === paymentMethod);
+
   const selectedService = SERVICE_TYPES.find((s) => s.id === serviceType);
 
   const validateForm = () => {
@@ -113,12 +163,14 @@ export default function CreateShipmentScreen({ navigation }) {
         description,
         declared_value: parseFloat(declaredValue) || 0,
         service_type: serviceType,
+        payment_method: paymentMethod,
       };
       const response = await post('/api/shipments', payload);
       const created = response?.shipment || response?.data || response || {};
       const shipmentId = created.id ?? created.ped_id ?? created.shipmentId ?? created.PED_ID ?? null;
+      const breakdown = describeBreakdown(response?.cost_breakdown);
 
-      Alert.alert('Envío creado', 'Tu envío ha sido registrado exitosamente.', [
+      Alert.alert('Envío creado', `Tu envío ha sido registrado exitosamente.${breakdown ? `\n\n${breakdown}` : ''}`, [
         {
           text: 'Ver envío',
           onPress: () => {
@@ -287,6 +339,42 @@ export default function CreateShipmentScreen({ navigation }) {
           </View>
         </View>
 
+        {/* Payment Method */}
+        <View style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <Ionicons name="card" size={20} color={colors.success[600]} />
+            <Text style={[styles.sectionTitle, { color: theme.text }]}>Forma de pago</Text>
+          </View>
+          <View style={styles.paymentOptions}>
+            {paymentMethods.map((m) => {
+              const active = m.code === paymentMethod;
+              return (
+                <TouchableOpacity
+                  key={m.code}
+                  style={[
+                    styles.paymentOption,
+                    {
+                      backgroundColor: active ? colors.primary[500] + '15' : theme.surface,
+                      borderColor: active ? colors.primary[500] : theme.border,
+                    },
+                  ]}
+                  onPress={() => setPaymentMethod(m.code)}
+                  activeOpacity={0.7}
+                >
+                  <Ionicons
+                    name={active ? 'radio-button-on' : 'radio-button-off'}
+                    size={18}
+                    color={active ? colors.primary[500] : theme.textSecondary}
+                  />
+                  <Text style={[styles.paymentName, { color: theme.text, fontWeight: active ? '700' : '500' }]}>
+                    {m.name}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        </View>
+
         {/* Cost Note */}
         <View style={[styles.costNoteCard, { backgroundColor: theme.surface }]}>
           <Ionicons name="information-circle-outline" size={18} color={theme.textSecondary} />
@@ -334,6 +422,10 @@ export default function CreateShipmentScreen({ navigation }) {
             <View style={styles.summaryRow}>
               <Text style={[styles.summaryLabel, { color: theme.textSecondary }]}>Servicio</Text>
               <Text style={[styles.summaryValue, { color: theme.text }]}>{selectedService?.name}</Text>
+            </View>
+            <View style={styles.summaryRow}>
+              <Text style={[styles.summaryLabel, { color: theme.textSecondary }]}>Pago</Text>
+              <Text style={[styles.summaryValue, { color: theme.text }]}>{selectedPayment?.name || paymentMethod}</Text>
             </View>
             <View style={styles.summaryRow}>
               <Text style={[styles.summaryLabel, { color: theme.textSecondary }]}>Peso</Text>
@@ -401,6 +493,21 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: typography.fontSize.lg,
     fontWeight: '700',
+  },
+  paymentOptions: {
+    gap: spacing[2],
+  },
+  paymentOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing[2],
+    borderWidth: 1.5,
+    borderRadius: borderRadius.lg,
+    paddingVertical: spacing[3],
+    paddingHorizontal: spacing[4],
+  },
+  paymentName: {
+    fontSize: typography.fontSize.base,
   },
   serviceOptions: {
     flexDirection: 'row',

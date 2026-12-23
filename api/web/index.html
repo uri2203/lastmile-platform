@@ -160,6 +160,7 @@
     }
   </style>
 <script src="js/esc.js"></script>
+<script src="js/branding.js"></script>
 </head>
 <body>
   <div class="login-wrapper">
@@ -183,8 +184,8 @@
 
     <div class="login-card">
       <div class="login-brand">
-        <img src="img/logo-ta.jpg" alt="Logo" style="width:56px;height:56px;border-radius:var(--radius-lg);object-fit:contain;background:#fff;padding:4px;box-shadow:0 2px 12px rgba(0,0,0,0.2);margin-bottom:16px;">
-        <h1>Last Mile Delivery</h1>
+        <img src="img/logo-ta.jpg" alt="Logo" data-brand-logo style="width:56px;height:56px;border-radius:var(--radius-lg);object-fit:contain;background:#fff;padding:4px;box-shadow:0 2px 12px rgba(0,0,0,0.2);margin-bottom:16px;">
+        <h1 data-brand-name>Last Mile Delivery</h1>
         <p data-i18n="login.subtitle">Sistema de Gestión de Entregas</p>
       </div>
 
@@ -267,7 +268,21 @@
       })
       .then(r => r.json())
       .then(data => {
+        // Licencia vencida o pausada por falta de pago: el admin entra solo a
+        // Billing para pagar y reactivar su cuenta al momento.
+        if (!data.success && data.billing_token && data.data) {
+          sessionStorage.setItem('lm_token', data.billing_token);
+          sessionStorage.setItem('lm_billing_only', '1');
+          localStorage.setItem('empId', data.data.emp_id);
+          localStorage.setItem('empNombre', data.data.empresa || '');
+          localStorage.setItem('user', data.data.usuario || user);
+          localStorage.setItem('rol', data.data.rol || 'admin');
+          alert(data.error || 'Tu cuenta necesita un pago para seguir operando.');
+          window.location.href = data.billing_url || 'panel-admin.html#billing';
+          return;
+        }
         if (data.success && data.data) {
+          sessionStorage.removeItem('lm_billing_only');
           const d = data.data;
           sessionStorage.setItem('lm_token', data.token || '');
           if (data.refresh_token) {
@@ -286,6 +301,9 @@
           }
 
           const panels = {
+            // Sin 'superadmin' el operador de la plataforma caia en el panel de
+            // operacion y no llegaba nunca a su propio panel.
+            'superadmin': 'panel-saas.html',
             'admin': 'panel-admin.html',
             'operacion': 'panel-operacion.html',
             'chofer': 'panel-chofer.html',
@@ -322,6 +340,7 @@
 
     document.addEventListener('DOMContentLoaded', () => ThemeManager.init());
   </script>
+  <script>if (window.LMBrand) LMBrand.loadForHost();</script>
   <script src="js/cookie-consent.js"></script>
 </body>
 </html>

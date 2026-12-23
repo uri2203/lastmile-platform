@@ -93,7 +93,7 @@ def seed():
         CLI_ESTADO TEXT, CLI_CP TEXT, CLI_LATITUD REAL, CLI_LONGITUD REAL,
         CLI_ZONA TEXT, CLI_ESTATUS TEXT DEFAULT 'ACTIVO', CLI_FECHA_ALTA TEXT,
         CLI_TIPO_CLIENTE TEXT DEFAULT 'GENERAL', CLI_CREDITO REAL DEFAULT 0,
-        CLI_SALDO REAL DEFAULT 0,
+        CLI_SALDO REAL DEFAULT 0, CLI_REGIMEN_FISCAL TEXT, CLI_USO_CFDI TEXT,
         FOREIGN KEY (EMP_ID) REFERENCES EMPRESAS(EMP_ID)
     )""")
 
@@ -504,7 +504,7 @@ def seed():
         (3,'Enterprise','$5,999/mes - ilimitado',5999,59990,999,99999,999,99,'todo,soporte_dedicado,sla'),
     ]
     for p in planes:
-        c.execute("INSERT INTO SAAS_PLANES (PLAN_ID,PLAN_NOMBRE,PLAN_DESCRIPCION,PLAN_PRECIO_MENSUAL,PLAN_PRECIO_ANUAL,PLAN_MAX_CHOFERES,PLAN_MAX_ENVIOS_MES,PLAN_MAX_USUARIOS,PLAN_MAX_SUCURSALES,PLAN_FEATURES) VALUES (?,?,?,?,?,?,?,?,?,?)", list(p))
+        c.execute("INSERT OR IGNORE INTO SAAS_PLANES (PLAN_ID,PLAN_NOMBRE,PLAN_DESCRIPCION,PLAN_PRECIO_MENSUAL,PLAN_PRECIO_ANUAL,PLAN_MAX_CHOFERES,PLAN_MAX_ENVIOS_MES,PLAN_MAX_USUARIOS,PLAN_MAX_SUCURSALES,PLAN_FEATURES) VALUES (?,?,?,?,?,?,?,?,?,?)", list(p))
 
     # Suscripciones
     for emp_id, plan_id in [(1,2),(2,1),(3,1)]:
@@ -578,6 +578,32 @@ def seed():
     print(f'[SEED] DONE! Database created at {DB_PATH}')
     print(f'[SEED] Size: {os.path.getsize(DB_PATH)/1024:.1f} KB')
     print(f'[SEED] 3 empresas, 14 usuarios, 100 pedidos, 7 zonas, 21 tarifas')
+
+
+# Catalogo de planes (mismos valores que la semilla demo). NO son datos demo: la
+# landing, el onboarding y billing los necesitan aunque no se siembre nada mas.
+PLANES_CATALOGO = [
+    ('Starter', '$999/mes - 5 choferes, 200 envios', 999, 9990, 5, 200, 3, 1, 'basicos'),
+    ('Pro', '$2,499/mes - 15 choferes, 1000 envios', 2499, 24990, 15, 1000, 10, 5, 'avanzado,reportes,api'),
+    ('Enterprise', '$5,999/mes - ilimitado', 5999, 59990, 999, 99999, 999, 99, 'todo,soporte_dedicado,sla'),
+]
+
+
+def seed_catalogo_planes():
+    """Inserta el catalogo de planes si SAAS_PLANES esta vacia (SQLite o PostgreSQL)."""
+    from db import query, execute
+    try:
+        if query("SELECT COUNT(*) AS TOTAL FROM SAAS_PLANES")[0]['TOTAL']:
+            return 0
+    except Exception as e:
+        print(f'[SEED] SAAS_PLANES no disponible: {e}')
+        return 0
+    for p in PLANES_CATALOGO:
+        execute("INSERT INTO SAAS_PLANES (PLAN_NOMBRE,PLAN_DESCRIPCION,PLAN_PRECIO_MENSUAL,PLAN_PRECIO_ANUAL,"
+                "PLAN_MAX_CHOFERES,PLAN_MAX_ENVIOS_MES,PLAN_MAX_USUARIOS,PLAN_MAX_SUCURSALES,PLAN_FEATURES) "
+                "VALUES (?,?,?,?,?,?,?,?,?)", list(p))
+    print(f'[SEED] Catalogo de planes creado ({len(PLANES_CATALOGO)})')
+    return len(PLANES_CATALOGO)
 
 
 def seed_pg():
@@ -704,13 +730,15 @@ def seed_pg():
             cur.execute("INSERT INTO ZONA_TARIFAS (ZTA_ZON_ID,ZTA_EMP_ID,ZTA_SERVICIO,ZTA_MONTO_BASE,ZTA_MONTO_POR_KG,ZTA_MONTO_POR_KM,ZTA_MONTO_POR_M3,ZTA_PESO_MIN_KG,ZTA_PESO_MAX_KG,ZTA_DISTANCIA_MAX_KM,ZTA_MONTO_MINIMO,ZTA_SEGURO_PCT) VALUES (%s,%s,%s,%s,%s,%s,0,0.5,30.0,50.0,%s,%s)",
                         [zon_id, 1, servicio, base + extra, kg, km, base + extra, seguro])
 
-    # SAAS Planes
-    cur.execute("INSERT INTO SAAS_PLANES (PLAN_NOMBRE,PLAN_DESCRIPCION,PLAN_PRECIO_MENSUAL,PLAN_PRECIO_ANUAL,PLAN_MAX_CHOFERES,PLAN_MAX_ENVIOS_MES,PLAN_MAX_USUARIOS,PLAN_MAX_SUCURSALES,PLAN_FEATURES) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)",
-                ['Starter','$999/mes - 5 choferes, 200 envios',999,9990,5,200,3,1,'basicos'])
-    cur.execute("INSERT INTO SAAS_PLANES (PLAN_NOMBRE,PLAN_DESCRIPCION,PLAN_PRECIO_MENSUAL,PLAN_PRECIO_ANUAL,PLAN_MAX_CHOFERES,PLAN_MAX_ENVIOS_MES,PLAN_MAX_USUARIOS,PLAN_MAX_SUCURSALES,PLAN_FEATURES) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)",
-                ['Pro','$2,499/mes - 15 choferes, 1000 envios',2499,24990,15,1000,10,5,'avanzado,reportes,api'])
-    cur.execute("INSERT INTO SAAS_PLANES (PLAN_NOMBRE,PLAN_DESCRIPCION,PLAN_PRECIO_MENSUAL,PLAN_PRECIO_ANUAL,PLAN_MAX_CHOFERES,PLAN_MAX_ENVIOS_MES,PLAN_MAX_USUARIOS,PLAN_MAX_SUCURSALES,PLAN_FEATURES) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)",
-                ['Enterprise','$5,999/mes - ilimitado',5999,59990,999,99999,999,99,'todo,soporte_dedicado,sla'])
+    # SAAS Planes (si el catalogo ya existe no se duplica)
+    cur.execute("SELECT COUNT(*) FROM SAAS_PLANES")
+    if cur.fetchone()[0] == 0:
+        cur.execute("INSERT INTO SAAS_PLANES (PLAN_NOMBRE,PLAN_DESCRIPCION,PLAN_PRECIO_MENSUAL,PLAN_PRECIO_ANUAL,PLAN_MAX_CHOFERES,PLAN_MAX_ENVIOS_MES,PLAN_MAX_USUARIOS,PLAN_MAX_SUCURSALES,PLAN_FEATURES) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+                    ['Starter','$999/mes - 5 choferes, 200 envios',999,9990,5,200,3,1,'basicos'])
+        cur.execute("INSERT INTO SAAS_PLANES (PLAN_NOMBRE,PLAN_DESCRIPCION,PLAN_PRECIO_MENSUAL,PLAN_PRECIO_ANUAL,PLAN_MAX_CHOFERES,PLAN_MAX_ENVIOS_MES,PLAN_MAX_USUARIOS,PLAN_MAX_SUCURSALES,PLAN_FEATURES) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+                    ['Pro','$2,499/mes - 15 choferes, 1000 envios',2499,24990,15,1000,10,5,'avanzado,reportes,api'])
+        cur.execute("INSERT INTO SAAS_PLANES (PLAN_NOMBRE,PLAN_DESCRIPCION,PLAN_PRECIO_MENSUAL,PLAN_PRECIO_ANUAL,PLAN_MAX_CHOFERES,PLAN_MAX_ENVIOS_MES,PLAN_MAX_USUARIOS,PLAN_MAX_SUCURSALES,PLAN_FEATURES) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+                    ['Enterprise','$5,999/mes - ilimitado',5999,59990,999,99999,999,99,'todo,soporte_dedicado,sla'])
 
     # Suscripciones
     cur.execute("INSERT INTO SAAS_SUSCRIPCIONES (EMP_ID,PLAN_ID,SUS_ESTADO,SUS_FECHA_INICIO,SUS_FECHA_FIN) VALUES (1,2,'ACTIVA',CURRENT_DATE,CURRENT_DATE + INTERVAL '30 days')")

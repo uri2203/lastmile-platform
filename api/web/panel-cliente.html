@@ -105,9 +105,9 @@
     <!-- Sidebar -->
     <nav class="sidebar" id="sidebar">
       <div class="sidebar-brand">
-        <img src="img/logo-ta.jpg" alt="Logo" class="sidebar-brand-icon" style="width:40px;height:40px;border-radius:10px;object-fit:contain;background:#fff;padding:3px;box-shadow:0 2px 8px rgba(0,0,0,0.3);">
+        <img src="img/logo-ta.jpg" alt="Logo" data-brand-logo class="sidebar-brand-icon" style="width:40px;height:40px;border-radius:10px;object-fit:contain;background:#fff;padding:3px;box-shadow:0 2px 8px rgba(0,0,0,0.3);">
         <div>
-          <div class="sidebar-brand-text">Last Mile</div>
+          <div class="sidebar-brand-text" data-brand-name>Last Mile</div>
           <div class="sidebar-brand-sub">Portal Cliente</div>
         </div>
       </div>
@@ -230,6 +230,10 @@
           </div>
           <div class="card" style="max-width:640px;">
             <div class="card-body">
+              <div class="form-group">
+                <label class="form-label" for="nuevo-origen">Direccion de recoleccion</label>
+                <input type="text" id="nuevo-origen" placeholder="Donde recogemos el paquete (calle, numero, colonia)">
+              </div>
               <div class="form-group">
                 <label class="form-label" data-i18n="cliente.form_nombre">Nombre del destinatario *</label>
                 <input type="text" id="nuevo-nombre" data-i18n-ph="cliente.form_nombre_ph" placeholder="Nombre completo">
@@ -423,7 +427,8 @@
   </div>
 
   <script src="js/app.js"></script>
-  <script>if(window.LMAuth)LMAuth.requireAuth();</script>
+  <script src="js/branding.js"></script>
+  <script>if(window.LMAuth)LMAuth.requireAuth();if(window.LMBrand)LMBrand.loadForTenant();</script>
   <script>
     let trackingMap = null;
     let allEnvios = [];
@@ -558,14 +563,14 @@
       data.forEach(p => {
         const tr = document.createElement('tr');
         tr.innerHTML = `
-          <td><strong>${p.PED_NUMERO || ''}</strong></td>
-          <td>${Utils.date(p.PED_FECHA_PEDIDO)}</td>
-          <td>${p.PED_DESTINO_COL || ''}</td>
-          <td>${p.PED_BULTOS || 0}</td>
+          <td><strong>${escHtml(p.PED_NUMERO || '')}</strong></td>
+          <td>${escHtml(Utils.date(p.PED_FECHA_PEDIDO))}</td>
+          <td>${escHtml(p.PED_DESTINO_COL || p.PED_DESTINO_DIR || '')}</td>
+          <td>${Number(p.PED_BULTOS) || 0}</td>
           <td>${Utils.$(p.PED_COSTO_TOTAL)}</td>
-          <td>${p.CHOFER_ASIGNADO || '<span style="color:var(--text-muted);">' + window.i18n.t('cliente.sin_asignar') + '</span>'}</td>
+          <td>${p.CHOFER_ASIGNADO ? escHtml(p.CHOFER_ASIGNADO) : '<span style="color:var(--text-muted);">' + window.i18n.t('cliente.sin_asignar') + '</span>'}</td>
           <td>${Utils.badge(p.PED_ESTADO)}</td>
-          <td><button class="btn btn-ghost btn-sm" onclick="trackEnvio('${p.PED_NUMERO}')"><i class="fas fa-map-marker-alt"></i></button></td>
+          <td><button class="btn btn-ghost btn-sm" onclick="trackEnvio(${escHtml(JSON.stringify(String(p.PED_NUMERO || '')))})"><i class="fas fa-map-marker-alt"></i></button>${botonPagarEnvio(p)}</td>
         `;
         tbody.appendChild(tr);
       });
@@ -581,17 +586,17 @@
         div.className = 'shipment-card';
         div.innerHTML = `
           <div class="shipment-card-header">
-            <span style="font-weight:600;">${p.PED_NUMERO || ''}</span>
+            <span style="font-weight:600;">${escHtml(p.PED_NUMERO || '')}</span>
             ${Utils.badge(p.PED_ESTADO)}
           </div>
-          <div class="shipment-card-dest"><i class="fas fa-map-marker-alt" style="color:var(--accent);margin-right:4px;"></i>${p.PED_DESTINO_DIR || ''}, ${p.PED_DESTINO_COL || ''}</div>
+          <div class="shipment-card-dest"><i class="fas fa-map-marker-alt" style="color:var(--accent);margin-right:4px;"></i>${escHtml([p.PED_DESTINO_DIR, p.PED_DESTINO_COL].filter(Boolean).join(', '))}</div>
           <div class="shipment-card-meta">
-            <span><i class="fas fa-box"></i> ${p.PED_BULTOS || 0}</span>
+            <span><i class="fas fa-box"></i> ${Number(p.PED_BULTOS) || 0}</span>
             <span><i class="fas fa-dollar-sign"></i> ${Utils.$(p.PED_COSTO_TOTAL)}</span>
-            <span><i class="fas fa-calendar"></i> ${Utils.date(p.PED_FECHA_PEDIDO)}</span>
+            <span><i class="fas fa-calendar"></i> ${escHtml(Utils.date(p.PED_FECHA_PEDIDO))}</span>
           </div>
           <div style="margin-top:10px;">
-            <button class="btn btn-primary btn-sm" onclick="trackEnvio('${p.PED_NUMERO}')"><i class="fas fa-map-marker-alt"></i> ${window.i18n.t('cliente.rastrear')}</button>
+            <button class="btn btn-primary btn-sm" onclick="trackEnvio(${escHtml(JSON.stringify(String(p.PED_NUMERO || '')))})"><i class="fas fa-map-marker-alt"></i> ${window.i18n.t('cliente.rastrear')}</button>${botonPagarEnvio(p)}
           </div>
         `;
         mobileContainer.appendChild(div);
@@ -608,44 +613,47 @@
 
     /* ---- Crear Pedido ---- */
     async function crearPedido() {
-      const nombre = document.getElementById('nuevo-nombre').value;
-      const telefono = document.getElementById('nuevo-telefono').value;
-      const destino = document.getElementById('nuevo-direccion').value;
-      const colonia = document.getElementById('nuevo-colonia').value;
-      const data = {
-        origin_address: 'Mostrador Last Mile',
-        destination_address: [destino, colonia, document.getElementById('nuevo-cp').value,
-          document.getElementById('nuevo-referencias').value].filter(Boolean).join(', '),
-        destination_contact: nombre,
-        destination_phone: telefono,
-        weight_kg: parseFloat(document.getElementById('nuevo-peso').value) || 1,
-        description: document.getElementById('nuevo-indicaciones').value || 'Envío desde portal',
-        service_type: (document.getElementById('nuevo-prioridad').value || 'NORMAL').toLowerCase()
-      };
-
+      const val = id => (document.getElementById(id).value || '').trim();
+      const nombre = val('nuevo-nombre');
+      const telefono = val('nuevo-telefono');
+      const destino = val('nuevo-direccion');
+      const colonia = val('nuevo-colonia');
       if (!nombre || !telefono || !destino || !colonia) {
         Utils.toast(window.i18n.t('cliente.completar_campos'), 'warning');
         return;
       }
+      const bultos = Math.max(1, parseInt(val('nuevo-bultos'), 10) || 1);
+      const data = {
+        origin_address: val('nuevo-origen'),
+        destination_address: [destino, colonia, val('nuevo-cp')].filter(Boolean).join(', '),
+        dest_colonia: colonia,
+        destination_contact: nombre,
+        destination_phone: telefono,
+        weight_kg: parseFloat(val('nuevo-peso')) || 1,
+        packages: bultos,
+        priority: val('nuevo-prioridad') || 'NORMAL',
+        description: [val('nuevo-indicaciones'), val('nuevo-referencias') ? 'Referencias: ' + val('nuevo-referencias') : ''].filter(Boolean).join(' | ') || 'Envio desde portal',
+        service_type: 'estandar'
+      };
 
       const result = await Utils.api('/api/shipments', {
         method: 'POST',
         body: JSON.stringify(data)
       });
 
-      if (result && (result.success !== false)) {
+      if (result && result.success) {
         const folio = (result.shipment && (result.shipment.tracking_number || result.shipment.tracking)) || '';
-        Utils.toast(window.i18n.t('cliente.envio_creado') + ' ' + folio, 'success');
+        Utils.toast(window.i18n.t('cliente.envio_creado') + ' ' + escHtml(folio), 'success');
         loadMisEnvios();
-        // Clear form
-        ['nuevo-nombre','nuevo-telefono','nuevo-direccion','nuevo-colonia','nuevo-cp','nuevo-referencias','nuevo-indicaciones'].forEach(id => {
+        loadDashboard();
+        ['nuevo-origen','nuevo-nombre','nuevo-telefono','nuevo-direccion','nuevo-colonia','nuevo-cp','nuevo-referencias','nuevo-indicaciones'].forEach(id => {
           document.getElementById(id).value = '';
         });
         document.getElementById('nuevo-bultos').value = '1';
         document.getElementById('nuevo-peso').value = '1';
         document.getElementById('nuevo-prioridad').value = 'NORMAL';
       } else {
-        Utils.toast(window.i18n.t('cliente.error_crear_envio'), 'error');
+        Utils.toast(escHtml((result && result.error) || window.i18n.t('cliente.error_crear_envio')), 'error');
       }
     }
 
@@ -654,7 +662,7 @@
       const num = document.getElementById('tracking-input').value;
       if (!num) { Utils.toast(window.i18n.t('cliente.ingresa_numero'), 'warning'); return; }
 
-      const result = await Utils.api(`/api/pedidos?numero=${num}`);
+      const result = await Utils.api(`/api/pedidos?numero=${encodeURIComponent(num.trim())}`);
       const container = document.getElementById('tracking-result');
       container.innerHTML = '';
 
@@ -663,21 +671,21 @@
         const steps = [
           { label: window.i18n.t('cliente.timeline_creado'), time: p.PED_FECHA_PEDIDO, done: true, icon: 'fas fa-plus-circle' },
           { label: window.i18n.t('cliente.timeline_asignado'), time: p.PED_FECHA_ASIGNACION, done: !!p.PED_FECHA_ASIGNACION, icon: 'fas fa-user-check' },
-          { label: window.i18n.t('cliente.timeline_en_ruta'), time: p.PED_FECHA_SALIDA, done: p.PED_ESTADO === 'EN_RUTA' || p.PED_ESTADO === 'ENTREGADO', icon: 'fas fa-truck' },
+          { label: window.i18n.t('cliente.timeline_en_ruta'), time: p.PED_FECHA_SALIDA, done: !!p.PED_FECHA_SALIDA || p.PED_ESTADO === 'EN_RUTA' || p.PED_ESTADO === 'ENTREGADO', icon: 'fas fa-truck' },
           { label: window.i18n.t('cliente.timeline_entregado'), time: p.PED_FECHA_ENTREGA, done: p.PED_ESTADO === 'ENTREGADO', icon: 'fas fa-check-double' }
         ];
 
         let html = `
           <div class="tracking-card">
             <div class="tracking-header">
-              <span class="tracking-number">${p.PED_NUMERO}</span>
+              <span class="tracking-number">${escHtml(p.PED_NUMERO || '')}</span>
               ${Utils.badge(p.PED_ESTADO)}
             </div>
-            <div class="tracking-destino"><i class="fas fa-map-marker-alt" style="color:var(--accent);margin-right:4px;"></i>${p.PED_DESTINO_DIR}, ${p.PED_DESTINO_COL}</div>
+            <div class="tracking-destino"><i class="fas fa-map-marker-alt" style="color:var(--accent);margin-right:4px;"></i>${escHtml([p.PED_DESTINO_DIR, p.PED_DESTINO_COL].filter(Boolean).join(', '))}</div>
             <div class="tracking-info">
-              <span><i class="fas fa-box"></i> ${p.PED_BULTOS || 0} ${window.i18n.t('cliente.bultos_unit')}</span>
+              <span><i class="fas fa-box"></i> ${Number(p.PED_BULTOS) || 0} ${window.i18n.t('cliente.bultos_unit')}</span>
               <span><i class="fas fa-dollar-sign"></i> ${Utils.$(p.PED_COSTO_TOTAL)}</span>
-              <span><i class="fas fa-user"></i> ${p.CHOFER_ASIGNADO || window.i18n.t('cliente.sin_asignar')}</span>
+              <span><i class="fas fa-user"></i> ${p.CHOFER_ASIGNADO ? escHtml(p.CHOFER_ASIGNADO) : window.i18n.t('cliente.sin_asignar')}</span>
             </div>
             <div class="timeline">
         `;
@@ -688,7 +696,7 @@
               <div class="timeline-dot ${dotClass}"><i class="${s.icon}" style="font-size:10px;"></i></div>
               <div class="timeline-content">
                 <div class="timeline-title">${s.label}</div>
-                <div class="timeline-time">${s.time ? Utils.datetime(s.time) : window.i18n.t('cliente.pendiente_label')}</div>
+                <div class="timeline-time">${s.time ? escHtml(Utils.datetime(s.time)) : window.i18n.t('cliente.pendiente_label')}</div>
               </div>
             </div>
           `;
@@ -702,21 +710,26 @@
 
     /* ---- Facturas ---- */
     async function loadFacturas() {
-      const result = await Utils.api('/api/cfdi/facturas');
+      // Facturas del propio cliente (emitidas a su email/RFC o ligadas a sus pedidos).
+      const result = await Utils.api('/api/cliente/facturas');
       const container = document.getElementById('facturas-list');
       container.innerHTML = '';
       if (result.success && result.data && result.data.length > 0) {
         result.data.forEach(f => {
           const div = document.createElement('div');
           div.className = 'invoice-item';
+          const facId = parseInt(f.FAC_ID, 10);
+          const folio = escHtml((f.FAC_SERIE || '') + '-' + (f.FAC_FOLIO || facId));
+          const prueba = f.PRUEBA ? ' <span class="badge badge-danger" title="Sin validez fiscal">PRUEBA</span>' : '';
           div.innerHTML = `
             <div class="invoice-info">
-              <span class="invoice-num">${f.FAC_NUMERO || 'FAC-' + (f.FAC_ID || '')}</span>
-              <span class="invoice-date">${Utils.date(f.FAC_FECHA)} &middot; ${Utils.$(f.FAC_TOTAL)}</span>
+              <span class="invoice-num">${folio}${prueba}</span>
+              <span class="invoice-date">${escHtml(Utils.date(f.FAC_FECHA_TIMBRADO || f.FAC_FECHA_EMISION))} &middot; ${Utils.$(f.FAC_TOTAL)}</span>
             </div>
             <div style="display:flex;align-items:center;gap:8px;">
-              ${Utils.badge(f.FAC_ESTADO || 'PENDIENTE')}
-              <button class="btn btn-ghost btn-sm"><i class="fas fa-download"></i> PDF</button>
+              ${Utils.badge(f.FAC_ESTATUS || 'PENDIENTE')}
+              <button class="btn btn-ghost btn-sm" onclick="descargarFactura(${facId},'pdf')"><i class="fas fa-download"></i> PDF</button>
+              <button class="btn btn-ghost btn-sm" onclick="descargarFactura(${facId},'xml')"><i class="fas fa-file-code"></i> XML</button>
             </div>
           `;
           container.appendChild(div);
@@ -743,6 +756,70 @@
     });
   </script>
 
+  <script>
+    /* ---- Pago de envios (OXXO / SPEI via Stripe) y descarga de facturas (w5) ---- */
+    function botonPagarEnvio(p) {
+      const st = String(p.PED_PAGO_ESTATUS || '').toUpperCase();
+      if (st === 'PAGADO' || st === 'COBRADO' || String(p.PED_ESTADO || '').toUpperCase().startsWith('CANCEL')) return '';
+      return ' <button class="btn btn-ghost btn-sm" onclick="abrirPagoEnvio(' + parseInt(p.PED_ID, 10) + ')"><i class="fas fa-money-bill-wave"></i> Pagar</button>';
+    }
+    function cerrarPagoEnvio() { const o = document.getElementById('pago-envio-overlay'); if (o) o.remove(); }
+    async function abrirPagoEnvio(pedId) {
+      cerrarPagoEnvio();
+      const o = document.createElement('div');
+      o.id = 'pago-envio-overlay';
+      o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:9999;display:flex;align-items:center;justify-content:center;';
+      o.innerHTML = '<div class="card" style="max-width:440px;width:92%;padding:20px;"><h3 style="margin-bottom:12px;">Pagar envio</h3><div id="pago-envio-body">Cargando...</div><div style="text-align:right;margin-top:14px;"><button class="btn btn-ghost btn-sm" onclick="cerrarPagoEnvio()">Cerrar</button></div></div>';
+      document.body.appendChild(o);
+      const body = document.getElementById('pago-envio-body');
+      try {
+        const r = await fetch('/api/pedidos/' + pedId + '/metodos-pago');
+        const j = await r.json();
+        if (!j.success) { body.textContent = j.error || 'No disponible'; return; }
+        const d = j.data;
+        let h = '<p style="margin-bottom:10px;">Total: <strong>' + Utils.$(d.monto) + ' MXN</strong></p>';
+        d.metodos.filter(m => m.metodo === 'OXXO' || m.metodo === 'SPEI').forEach(m => {
+          h += m.disponible
+            ? '<button class="btn btn-primary btn-sm" style="margin:4px;" onclick="generarPagoEnvio(' + pedId + ',\'' + m.metodo.toLowerCase() + '\')">' + escHtml(m.nombre) + '</button>'
+            : '<div style="font-size:12px;color:var(--text-muted);margin:4px;">' + escHtml(m.nombre) + ': ' + escHtml(m.motivo || 'no disponible') + '</div>';
+        });
+        body.innerHTML = h + '<div id="pago-envio-ref" style="margin-top:12px;"></div>';
+      } catch (e) { body.textContent = 'Error de red'; }
+    }
+    async function generarPagoEnvio(pedId, metodo) {
+      const out = document.getElementById('pago-envio-ref');
+      out.textContent = 'Generando...';
+      try {
+        const r = await fetch('/api/pedidos/' + pedId + '/pago/' + metodo, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}'});
+        const d = await r.json();
+        if (!d.success) { out.textContent = d.error || 'No se pudo generar'; return; }
+        let h = '';
+        if (d.tipo === 'OXXO') {
+          h += '<div>Referencia OXXO: <strong style="font-family:monospace;">' + escHtml(d.referencia) + '</strong></div>';
+          if (d.expira) h += '<div style="font-size:12px;">Vence: ' + escHtml(new Date(d.expira * 1000).toLocaleString('es-MX')) + '</div>';
+          if (d.voucher_url && /^https:\/\//.test(d.voucher_url)) h += '<div><a href="' + escHtml(d.voucher_url) + '" target="_blank" rel="noopener">Abrir ficha para pagar en OXXO</a></div>';
+        } else {
+          h += '<div>CLABE: <strong style="font-family:monospace;">' + escHtml(d.clabe || '') + '</strong> (' + escHtml(d.banco || '') + ')</div>';
+          h += '<div>Referencia: <strong style="font-family:monospace;">' + escHtml(d.referencia || '') + '</strong></div>';
+          if (d.instrucciones_url && /^https:\/\//.test(d.instrucciones_url)) h += '<div><a href="' + escHtml(d.instrucciones_url) + '" target="_blank" rel="noopener">Ver instrucciones</a></div>';
+        }
+        out.innerHTML = h + '<div style="font-size:11px;color:var(--text-muted);margin-top:6px;">Tu envio se marca pagado en cuanto el banco/OXXO confirma el pago.</div>';
+      } catch (e) { out.textContent = 'Error de red'; }
+    }
+    async function descargarFactura(facId, fmt) {
+      try {
+        const r = await fetch('/api/cfdi/facturas/' + facId + '/' + fmt);
+        if (!r.ok) { const j = await r.json().catch(() => ({})); Utils.toast(escHtml(j.error || 'No disponible'), 'error'); return; }
+        const cd = r.headers.get('Content-Disposition') || '';
+        const m = cd.match(/filename="([^"]+)"/);
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(await r.blob());
+        a.download = m ? m[1] : ('factura-' + facId + '.' + fmt);
+        document.body.appendChild(a); a.click();
+        setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+      } catch (e) { Utils.toast('Error de red', 'error'); }
+    }
+  </script>
   <script src="js/pwa-install.js"></script>
   <script src="js/cookie-consent.js"></script>
   <div style="text-align:center; padding:1rem; color:#666; font-size:0.75rem; border-top:1px solid #eee; margin-top:2rem;">

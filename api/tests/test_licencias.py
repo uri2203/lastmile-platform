@@ -9,7 +9,7 @@ import os
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 
-from db import query, execute
+from db import execute
 from billing_service import (
     suspender_licencia, activar_licencia, invalidar_cache_licencia,
     evaluar_licencia, licencia_bloqueo,
@@ -76,7 +76,12 @@ def test_api_bloqueada_con_sesion_abierta(client):
         activar_licencia(emp_id)
         invalidar_cache_licencia(emp_id)
 
+    # La suspension cerro las sesiones abiertas: el token viejo ya no vale
+    # tras reactivar, hay que volver a iniciar sesion.
     res = client.get('/api/shipments', headers=headers)
+    assert res.status_code == 401
+    token = _login(client).get_json().get('token')
+    res = client.get('/api/shipments', headers={'Authorization': f'Bearer {token}'})
     assert res.status_code == 200
 
 

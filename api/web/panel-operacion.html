@@ -29,9 +29,9 @@
   <!-- Sidebar -->
   <nav class="sidebar" id="sidebar">
     <div class="sidebar-brand">
-      <img src="img/logo-ta.jpg" alt="Logo" class="sidebar-brand-icon" style="width:40px;height:40px;border-radius:10px;object-fit:contain;background:#fff;padding:3px;box-shadow:0 2px 8px rgba(0,0,0,0.3);">
+      <img src="img/logo-ta.jpg" alt="Logo" data-brand-logo class="sidebar-brand-icon" style="width:40px;height:40px;border-radius:10px;object-fit:contain;background:#fff;padding:3px;box-shadow:0 2px 8px rgba(0,0,0,0.3);">
       <div>
-        <div class="sidebar-brand-text">Last Mile</div>
+        <div class="sidebar-brand-text" data-brand-name>Last Mile</div>
         <div class="sidebar-brand-sub" id="sidebar-empresa">DELIVERY EXPRESS MX</div>
       </div>
     </div>
@@ -414,11 +414,30 @@
     </div>
   </div>
 
+  <!-- Modal Asignar Chofer -->
+  <div class="modal-overlay" id="modal-asignar">
+    <div class="modal" style="max-width:420px">
+      <div class="modal-header">
+        <h3><i class="fas fa-user-plus text-accent"></i> <span data-i18n="operacion.asignar_chofer">Asignar Chofer</span> <span id="asignar-pedido-label" class="text-muted"></span></h3>
+        <button class="modal-close" onclick="closeModal('modal-asignar')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <label class="form-label" for="asignar-chofer-select">Chofer activo</label>
+        <select id="asignar-chofer-select" class="input"></select>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost btn-sm" onclick="closeModal('modal-asignar')" data-i18n="operacion.cerrar">Cerrar</button>
+        <button class="btn btn-primary btn-sm" onclick="confirmarAsignacion()"><i class="fas fa-check"></i> Asignar</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Container -->
   <div class="toast-container" id="toast-container"></div>
 
   <script src="js/app.js"></script>
-  <script>if(window.LMAuth)LMAuth.requireAuth();</script>
+  <script src="js/branding.js"></script>
+  <script>if(window.LMAuth)LMAuth.requireAuth();if(window.LMBrand)LMBrand.loadForTenant();</script>
   <script>
     /* ---- i18n ---- */
     window.i18n.init().then(() => {
@@ -501,11 +520,11 @@
         window._wsMarkers[id].setLatLng([data.lat, data.lng]);
         window._wsMarkers[id].setPopupContent(
           `<div style="font-family:Inter,sans-serif;min-width:160px">
-            <strong style="font-size:14px">${data.nombre} ${data.apellido || ''}</strong><br>
+            <strong style="font-size:14px">${escHtml(data.nombre || '')} ${escHtml(data.apellido || '')}</strong><br>
             <span class="badge badge-success" style="margin:6px 0">ACTIVO</span><br>
-            <small style="color:#6b7280">${window.i18n.t('operacion.velocidad')}: ${data.speed} km/h</small><br>
-            <small style="color:#6b7280">${window.i18n.t('operacion.bateria')}: ${data.battery}%</small><br>
-            <small style="color:#6b7280">${data.lat.toFixed(4)}, ${data.lng.toFixed(4)}</small>
+            <small style="color:#6b7280">${window.i18n.t('operacion.velocidad')}: ${Number(data.speed) || 0} km/h</small><br>
+            <small style="color:#6b7280">${window.i18n.t('operacion.bateria')}: ${Number(data.battery) || 0}%</small><br>
+            <small style="color:#6b7280">${Number(data.lat).toFixed(4)}, ${Number(data.lng).toFixed(4)}</small>
           </div>`
         );
       } else {
@@ -513,53 +532,53 @@
         const marker = L.circleMarker([data.lat, data.lng], {
           radius: 8, fillColor: '#10b981', color: '#065f46', weight: 2, fillOpacity: 0.9
         }).addTo(mapRef);
-        marker.bindPopup(`${data.nombre}`);
+        marker.bindPopup('<strong>' + escHtml(data.nombre || '') + ' ' + escHtml(data.apellido || '') + '</strong>');
         window._wsMarkers[id] = marker;
       }
     }
 
-    // Demo data
-    const DEMO_DRIVERS = [
-      { id: 1, nombre: 'Carlos López', estatus: 'ACTIVO', lat: 19.4326, lng: -99.1332, entregas: 8 },
-      { id: 2, nombre: 'María García', estatus: 'ACTIVO', lat: 19.4270, lng: -99.1280, entregas: 12 },
-      { id: 3, nombre: 'Juan Hernández', estatus: 'ACTIVO', lat: 19.4410, lng: -99.1400, entregas: 6 },
-      { id: 4, nombre: 'Ana Martínez', estatus: 'EN_RUTA', lat: 19.4190, lng: -99.1550, entregas: 10 },
-      { id: 5, nombre: 'Pedro Sánchez', estatus: 'ACTIVO', lat: 19.4350, lng: -99.1200, entregas: 9 },
-    ];
-
     async function fetchLiveTracking() {
+      // Posiciones reales del GPS de los choferes del tenant; si no hay,
+      // se devuelve una lista vacia (nada de choferes de demostracion).
       try {
-        const user = JSON.parse(localStorage.getItem('user') || '{}');
-        const empId = user.emp_id || localStorage.getItem('empId') || '1';
-        const res = await fetch(API_BASE + '/api/tracking/live?emp_id=' + empId);
-        const data = await res.json();
-        if (data.success && data.data && data.data.length > 0) {
-          return data.data.map(d => ({
+        const data = await api('/api/tracking/live');
+        if (data.success && Array.isArray(data.data)) {
+          return data.data.filter(d => d.TRK_LATITUD != null && d.TRK_LONGITUD != null).map(d => ({
             id: d.CHO_ID,
-            nombre: d.CHO_NOMBRE || 'Chofer ' + d.CHO_ID,
-            estatus: 'ACTIVO',
-            lat: d.TRK_LATITUD,
-            lng: d.TRK_LONGITUD,
-            speed: d.TRK_VELOCIDAD || 0,
-            battery: d.TRK_BATERIA || 0,
-            lastUpdate: d.TRK_FECHA,
-            entregas: 0
+            nombre: `${d.CHO_NOMBRE || ''} ${d.CHO_APELLIDO || ''}`.trim() || ('Chofer ' + d.CHO_ID),
+            lat: Number(d.TRK_LATITUD),
+            lng: Number(d.TRK_LONGITUD),
+            speed: Number(d.TRK_VELOCIDAD || 0),
+            battery: Number(d.TRK_BATERIA || 0),
+            lastUpdate: d.TRK_FECHA
           }));
         }
-      } catch(e) { console.log('GPS fetch failed, using demo'); }
-      return null;
+      } catch(e) { console.warn('GPS fetch failed', e); }
+      return [];
     }
 
-    const DEMO_PEDIDOS = [
-      { PED_ID: 1001, PED_NUMERO: 'PED-2026-001', PED_CLIENTE_NOMBRE: 'Tech Solutions SA', PED_DESTINO_DIR: 'Av. Reforma 255, Col. Centro', PED_DESTINO_COL: 'Centro', PED_BULTOS: 3, PED_COSTO_TOTAL: 450, PED_PRIORIDAD: 'URGENTE', PED_ESTADO: 'EN_RUTA', CHOFER_ASIGNADO: 'Carlos López', PED_FECHA_PEDIDO: new Date().toISOString() },
-      { PED_ID: 1002, PED_NUMERO: 'PED-2026-002', PED_CLIENTE_NOMBRE: 'Comercial ABC', PED_DESTINO_DIR: 'Calle 5 de Mayo 120, Col. Juárez', PED_DESTINO_COL: 'Juárez', PED_BULTOS: 1, PED_COSTO_TOTAL: 180, PED_PRIORIDAD: 'NORMAL', PED_ESTADO: 'ENTREGADO', CHOFER_ASIGNADO: 'María García', PED_FECHA_PEDIDO: new Date(Date.now()-3600000).toISOString() },
-      { PED_ID: 1003, PED_NUMERO: 'PED-2026-003', PED_CLIENTE_NOMBRE: 'Distribuidora Norte', PED_DESTINO_DIR: 'Blvd. Insurgentes 890, Col. Roma', PED_DESTINO_COL: 'Roma Norte', PED_BULTOS: 5, PED_COSTO_TOTAL: 720, PED_PRIORIDAD: 'ALTA', PED_ESTADO: 'PENDIENTE', CHOFER_ASIGNADO: null, PED_FECHA_PEDIDO: new Date().toISOString() },
-      { PED_ID: 1004, PED_NUMERO: 'PED-2026-004', PED_CLIENTE_NOMBRE: 'Minería del Valle', PED_DESTINO_DIR: 'Calz. de Tlalpan 456, Col. Portales', PED_DESTINO_COL: 'Portales', PED_BULTOS: 2, PED_COSTO_TOTAL: 320, PED_PRIORIDAD: 'NORMAL', PED_ESTADO: 'ASIGNADO', CHOFER_ASIGNADO: 'Juan Hernández', PED_FECHA_PEDIDO: new Date().toISOString() },
-      { PED_ID: 1005, PED_NUMERO: 'PED-2026-005', PED_CLIENTE_NOMBRE: 'Grupo Logístico MX', PED_DESTINO_DIR: 'Periférico Sur 1200, Col. Del Valle', PED_DESTINO_COL: 'Del Valle', PED_BULTOS: 4, PED_COSTO_TOTAL: 560, PED_PRIORIDAD: 'BAJA', PED_ESTADO: 'EN_RUTA', CHOFER_ASIGNADO: 'Ana Martínez', PED_FECHA_PEDIDO: new Date(Date.now()-7200000).toISOString() },
-      { PED_ID: 1006, PED_NUMERO: 'PED-2026-006', PED_CLIENTE_NOMBRE: 'Farmacias Guadalajara', PED_DESTINO_DIR: 'Av. Universidad 300, Col. Narvarte', PED_DESTINO_COL: 'Narvarte', PED_BULTOS: 8, PED_COSTO_TOTAL: 980, PED_PRIORIDAD: 'URGENTE', PED_ESTADO: 'PENDIENTE', CHOFER_ASIGNADO: null, PED_FECHA_PEDIDO: new Date().toISOString() },
-      { PED_ID: 1007, PED_NUMERO: 'PED-2026-007', PED_CLIENTE_NOMBRE: 'Superama Express', PED_DESTINO_DIR: 'Calle Montes de Oca 45, Col. San Angel', PED_DESTINO_COL: 'San Ángel', PED_BULTOS: 6, PED_COSTO_TOTAL: 840, PED_PRIORIDAD: 'ALTA', PED_ESTADO: 'ENTREGADO', CHOFER_ASIGNADO: 'Pedro Sánchez', PED_FECHA_PEDIDO: new Date(Date.now()-10800000).toISOString() },
-      { PED_ID: 1008, PED_NUMERO: 'PED-2026-008', PED_CLIENTE_NOMBRE: 'Restaurant El Bajío', PED_DESTINO_DIR: 'Av.墨西哥-库埃纳瓦卡 km 22, Col. Pedregal', PED_DESTINO_COL: 'Pedregal', PED_BULTOS: 2, PED_COSTO_TOTAL: 290, PED_PRIORIDAD: 'NORMAL', PED_ESTADO: 'FALLIDO', CHOFER_ASIGNADO: 'Carlos López', PED_FECHA_PEDIDO: new Date(Date.now()-14400000).toISOString() },
-    ];
+    function driverPopup(d) {
+      return `<div style="font-family:Inter,sans-serif;min-width:160px">
+              <strong style="font-size:14px">${escHtml(d.nombre)}</strong><br>
+              <small style="color:#6b7280">${window.i18n.t('operacion.velocidad')}: ${d.speed.toFixed(0)} km/h</small><br>
+              <small style="color:#6b7280">${window.i18n.t('operacion.bateria')}: ${d.battery}%</small><br>
+              <small style="color:#6b7280">${d.lat.toFixed(4)}, ${d.lng.toFixed(4)}</small><br>
+              <small style="color:#6b7280">${d.lastUpdate ? escHtml(Utils.relative(d.lastUpdate)) : ''}</small>
+            </div>`;
+    }
+
+    function mapEmptyNotice(el, show) {
+      if (!el) return;
+      let n = el.querySelector('.map-empty-notice');
+      if (!show) { if (n) n.remove(); return; }
+      if (!n) {
+        n = document.createElement('div');
+        n.className = 'map-empty-notice';
+        n.style.cssText = 'position:absolute;left:0;right:0;bottom:10px;text-align:center;z-index:500;pointer-events:none;font-size:12px;color:var(--text-muted);';
+        n.textContent = 'Ningun chofer esta reportando GPS en este momento';
+        el.appendChild(n);
+      }
+    }
 
     // ========================================
     // NAVIGATION
@@ -600,56 +619,50 @@
     // ========================================
     // DASHBOARD
     // ========================================
+    let DASH_DATA = {};
     async function loadDashboard() {
       let data = null;
-      let recentPedidos = null;
+      let recentPedidos = [];
       try {
         const [dashResult, pedidosResult] = await Promise.all([
-          api(`/api/dashboard/${currentEmpId}`),
-          api(`/api/pedidos?emp_id=${currentEmpId}&limit=5`)
+          api(`/api/dashboard/${currentEmpId}?periodo=hoy`),
+          api('/api/pedidos?limite=5')
         ]);
         if (dashResult.success && dashResult.data) data = dashResult.data;
-        if (pedidosResult.success && pedidosResult.pedidos) recentPedidos = pedidosResult.pedidos;
+        if (pedidosResult.success && Array.isArray(pedidosResult.data)) recentPedidos = pedidosResult.data;
       } catch(e) { Utils.toast('Error cargando dashboard', 'error'); }
 
-      if (!data) {
-        const total = DEMO_PEDIDOS.length;
-        const entregados = DEMO_PEDIDOS.filter(p => p.PED_ESTADO === 'ENTREGADO').length;
-        const enRuta = DEMO_PEDIDOS.filter(p => p.PED_ESTADO === 'EN_RUTA').length;
-        const pendientes = DEMO_PEDIDOS.filter(p => ['PENDIENTE','ASIGNADO'].includes(p.PED_ESTADO)).length;
-        data = {
-          TOTAL_PEDIDOS: total, EN_RUTA: enRuta, ENTREGADOS: entregados,
-          PENDIENTES: pendientes, CHOFERES_ACTIVOS: DEMO_DRIVERS.length, TIEMPO_PROM_GENERAL: '28 min'
-        };
-      }
-
-      document.getElementById('kpi-pedidos').textContent = data.TOTAL_PEDIDOS || 0;
-      document.getElementById('kpi-ruta').textContent = data.EN_RUTA || 0;
-      document.getElementById('kpi-entregados').textContent = data.ENTREGADOS || 0;
-      document.getElementById('kpi-pendientes').textContent = data.PENDIENTES || 0;
+      data = data || {};
+      DASH_DATA = data;
+      document.getElementById('kpi-pedidos').textContent = data.PEDIDOS_HOY || 0;
+      document.getElementById('kpi-ruta').textContent = data.PEDIDOS_EN_RUTA || 0;
+      document.getElementById('kpi-entregados').textContent = data.ENTREGAS_HOY || 0;
+      document.getElementById('kpi-pendientes').textContent = data.PEDIDOS_PENDIENTES || 0;
       document.getElementById('kpi-choferes').textContent = data.CHOFERES_ACTIVOS || 0;
-      document.getElementById('kpi-tiempo-prom').textContent = data.TIEMPO_PROM_GENERAL || '--';
+      document.getElementById('kpi-tiempo-prom').textContent = data.TIEMPO_PROMEDIO_MIN != null ? Math.round(data.TIEMPO_PROMEDIO_MIN) + ' min' : '--';
+      const ch = document.getElementById('cho-entregas-hoy');
+      if (ch) ch.textContent = data.ENTREGAS_HOY || 0;
 
       loadDashboardPedidos(recentPedidos);
       initDashboardMap();
     }
 
-    function loadDashboardPedidos(realPedidos) {
+    function loadDashboardPedidos(pedidos) {
       const tbody = document.getElementById('dashboard-pedidos-tbody');
-      const pedidos = (realPedidos && realPedidos.length > 0) ? realPedidos.slice(0, 5) : DEMO_PEDIDOS.slice(0, 5);
-      tbody.innerHTML = pedidos.map(p => {
+      if (!pedidos || !pedidos.length) {
+        tbody.innerHTML = `<tr><td colspan="5" class="table-empty">Aun no hay pedidos</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = pedidos.slice(0, 5).map(p => {
         const num = p.PED_NUMERO || `PED-${p.PED_ID}`;
-        const cliente = p.PED_CLIENTE_NOMBRE || p.cliente_nombre || '-';
-        const estado = p.PED_ESTADO || p.estado || 'PENDIENTE';
-        const chofer = p.CHOFER_ASIGNADO || p.chofer_asignado || '-';
-        const fecha = p.PED_FECHA_PEDIDO || p.fecha_pedido || '';
+        const fecha = p.PED_FECHA_PEDIDO || '';
         return `
-        <tr style="cursor:pointer" onclick="verPedido(${p.PED_ID})">
-          <td><strong>${num}</strong></td>
-          <td class="truncate" style="max-width:120px">${cliente}</td>
-          <td>${Utils.badge(estado)}</td>
-          <td class="text-muted">${chofer}</td>
-          <td class="text-muted text-xs">${fecha ? Utils.relative(fecha) : '-'}</td>
+        <tr style="cursor:pointer" onclick="verPedido(${Number(p.PED_ID)})">
+          <td><strong>${escHtml(num)}</strong></td>
+          <td class="truncate" style="max-width:120px">${escHtml(p.PED_CLIENTE_NOMBRE || '-')}</td>
+          <td>${Utils.badge(p.PED_ESTADO || 'PENDIENTE')}</td>
+          <td class="text-muted">${escHtml(p.CHOFER_ASIGNADO || '-')}</td>
+          <td class="text-muted text-xs">${fecha ? escHtml(Utils.relative(fecha)) : '-'}</td>
         </tr>`;
       }).join('');
     }
@@ -664,6 +677,7 @@
     }
 
     async function initDashboardMap() {
+      if (typeof L === 'undefined') return;
       if (map) { map.remove(); map = null; }
       const el = document.getElementById('dashboard-mini-map');
       if (!el) return;
@@ -674,35 +688,24 @@
       driverMarkers = [];
       driverBounds = L.latLngBounds();
 
-      const liveDrivers = await fetchLiveTracking();
-      const drivers = liveDrivers || DEMO_DRIVERS;
-
+      const drivers = await fetchLiveTracking();
+      mapEmptyNotice(el, drivers.length === 0);
       drivers.forEach(d => {
         const marker = L.circleMarker([d.lat, d.lng], {
           radius: 7, fillColor: '#10b981', color: '#065f46', weight: 2, fillOpacity: 0.9
         }).addTo(map);
-        const popup = d.speed !== undefined
-          ? `<div style="font-family:Inter,sans-serif;min-width:140px">
-              <strong>${d.nombre}</strong><br>
-              <span class="badge badge-success" style="margin:4px 0">ACTIVO</span><br>
-              <small>${d.speed.toFixed(0)} km/h</small><br>
-              <small>${d.lat.toFixed(4)}, ${d.lng.toFixed(4)}</small>
-            </div>`
-          : `<div style="font-family:Inter,sans-serif;min-width:140px">
-              <strong>${d.nombre}</strong><br>
-              <span class="badge badge-${d.estatus === 'ACTIVO' ? 'success' : 'info'}" style="margin:4px 0">${d.estatus}</span><br>
-              <small>${d.entregas} ${window.i18n.t('operacion.entregas_hoy')}</small>
-            </div>`;
-        marker.bindPopup(popup);
+        marker.bindPopup(driverPopup(d));
         driverMarkers.push(marker);
         driverBounds.extend([d.lat, d.lng]);
       });
 
       if (driverMarkers.length > 1) map.fitBounds(driverBounds.pad(0.2));
+      else if (driverMarkers.length === 1) map.setView(driverBounds.getCenter(), 14);
       setTimeout(() => map.invalidateSize(), 200);
     }
 
     async function initFullMap() {
+      if (typeof L === 'undefined') return;
       if (fullMap) { fullMap.remove(); fullMap = null; }
       const el = document.getElementById('full-map');
       if (!el) return;
@@ -710,29 +713,17 @@
       fullMap = L.map(el, { zoomControl: true, attributionControl: false }).setView([19.4326, -99.1332], 12);
       fullMap._tileLayer = L.tileLayer(getTileUrl(), { maxZoom: 19 }).addTo(fullMap);
 
-      const liveDrivers = await fetchLiveTracking();
-      const drivers = liveDrivers || DEMO_DRIVERS;
-
+      const drivers = await fetchLiveTracking();
+      mapEmptyNotice(el, drivers.length === 0);
+      const bounds = L.latLngBounds();
       drivers.forEach(d => {
-        const marker = L.circleMarker([d.lat, d.lng], {
+        L.circleMarker([d.lat, d.lng], {
           radius: 8, fillColor: '#10b981', color: '#065f46', weight: 2, fillOpacity: 0.9
-        }).addTo(fullMap);
-        const popup = d.speed !== undefined
-          ? `<div style="font-family:Inter,sans-serif;min-width:160px">
-              <strong style="font-size:14px">${d.nombre}</strong><br>
-              <span class="badge badge-success" style="margin:6px 0">ACTIVO</span><br>
-              <small style="color:#6b7280">${window.i18n.t('operacion.velocidad')}: ${d.speed.toFixed(0)} km/h</small><br>
-              <small style="color:#6b7280">${window.i18n.t('operacion.bateria')}: ${d.battery}%</small><br>
-              <small style="color:#6b7280">${d.lat.toFixed(4)}, ${d.lng.toFixed(4)}</small>
-            </div>`
-          : `<div style="font-family:Inter,sans-serif;min-width:160px">
-              <strong style="font-size:14px">${d.nombre}</strong><br>
-              <span class="badge badge-${d.estatus === 'ACTIVO' ? 'success' : 'info'}" style="margin:6px 0">${d.estatus}</span><br>
-              <small style="color:#6b7280">${d.entregas} ${window.i18n.t('operacion.entregas_hoy')}</small><br>
-              <small style="color:#6b7280">${d.lat.toFixed(4)}, ${d.lng.toFixed(4)}</small>
-            </div>`;
-        marker.bindPopup(popup);
+        }).addTo(fullMap).bindPopup(driverPopup(d));
+        bounds.extend([d.lat, d.lng]);
       });
+      if (drivers.length > 1) fullMap.fitBounds(bounds.pad(0.2));
+      else if (drivers.length === 1) fullMap.setView(bounds.getCenter(), 14);
 
       setTimeout(() => fullMap.invalidateSize(), 200);
     }
@@ -748,7 +739,7 @@
         if (result.success) data = result.data;
       } catch(e) { Utils.toast('Error cargando pedidos', 'error'); }
 
-      allPedidos = data || DEMO_PEDIDOS;
+      allPedidos = data || [];
       if (estado) {
         allPedidos = allPedidos.filter(p => p.PED_ESTADO === estado);
       }
@@ -763,7 +754,8 @@
         const matchSearch = !search ||
           (p.PED_NUMERO || '').toLowerCase().includes(search) ||
           (p.PED_CLIENTE_NOMBRE || '').toLowerCase().includes(search) ||
-          (p.PED_DESTINO_COL || '').toLowerCase().includes(search);
+          (p.PED_DESTINO_COL || '').toLowerCase().includes(search) ||
+          (p.CHOFER_ASIGNADO || '').toLowerCase().includes(search);
         return matchSearch;
       });
       pedidosPage = 1;
@@ -786,22 +778,22 @@
       }
 
       tbody.innerHTML = pageData.map(p => `
-        <tr style="cursor:pointer" onclick="verPedido(${p.PED_ID})">
-          <td><strong>${p.PED_NUMERO || ''}</strong></td>
-          <td class="truncate" style="max-width:130px">${p.PED_CLIENTE_NOMBRE || ''}</td>
-          <td class="truncate" style="max-width:140px">${(p.PED_DESTINO_COL || '')}</td>
-          <td class="text-muted">${p.CHOFER_ASIGNADO || '-'}</td>
-          <td>${p.PED_BULTOS || 0}</td>
+        <tr style="cursor:pointer" onclick="verPedido(${Number(p.PED_ID)})">
+          <td><strong>${escHtml(p.PED_NUMERO || '')}</strong></td>
+          <td class="truncate" style="max-width:130px">${escHtml(p.PED_CLIENTE_NOMBRE || '')}</td>
+          <td class="truncate" style="max-width:140px">${escHtml(p.PED_DESTINO_COL || p.PED_DESTINO_DIR || '')}</td>
+          <td class="text-muted">${escHtml(p.CHOFER_ASIGNADO || '-')}</td>
+          <td>${Number(p.PED_BULTOS) || 0}</td>
           <td>${Utils.$(p.PED_COSTO_TOTAL)}</td>
-          <td>${Utils.badge(p.PED_PRIORIDAD)}</td>
+          <td>${Utils.badge(p.PED_PRIORIDAD || 'NORMAL')}</td>
           <td>${Utils.badge(p.PED_ESTADO)}</td>
-          <td class="text-xs text-muted">${Utils.relative(p.PED_FECHA_PEDIDO)}</td>
+          <td class="text-xs text-muted">${escHtml(Utils.relative(p.PED_FECHA_PEDIDO))}</td>
           <td>
             <div class="flex gap-xs">
-              <button class="btn btn-sm btn-ghost" onclick="event.stopPropagation();verPedido(${p.PED_ID})" title="Ver">
+              <button class="btn btn-sm btn-ghost" onclick="event.stopPropagation();verPedido(${Number(p.PED_ID)})" title="Ver">
                 <i class="fas fa-eye"></i>
               </button>
-              <button class="btn btn-sm btn-ghost" onclick="event.stopPropagation();asignarPedido(${p.PED_ID})" title="Asignar">
+              <button class="btn btn-sm btn-ghost" onclick="event.stopPropagation();asignarPedido(${Number(p.PED_ID)})" title="Asignar">
                 <i class="fas fa-user-plus"></i>
               </button>
             </div>
@@ -834,58 +826,36 @@
     }
 
     async function verPedido(pedId) {
-      let pedido = DEMO_PEDIDOS.find(p => p.PED_ID === pedId);
-      if (!pedido) {
-        try {
-          const result = await api(`/api/pedidos/${pedId}`);
-          if (result.success && result.data) pedido = result.data;
-        } catch(e) {}
-      }
+      let pedido = null;
+      try {
+        const result = await api(`/api/pedidos/${Number(pedId)}`);
+        if (result.success && result.data) pedido = result.data;
+      } catch(e) {}
       if (!pedido) { Utils.toast(window.i18n.t('operacion.toast_pedido_no_encontrado'), 'error'); return; }
 
-      pendingPedidoId = pedId;
+      pendingPedidoId = Number(pedId);
+      const t = (k) => window.i18n.t(k);
       document.getElementById('pedido-detail').innerHTML = `
         <div class="flex flex-col gap-md">
           <div class="flex justify-between items-center">
-            <span class="font-semibold text-lg">${pedido.PED_NUMERO}</span>
+            <span class="font-semibold text-lg">${escHtml(pedido.PED_NUMERO || ('#' + pedido.PED_ID))}</span>
             ${Utils.badge(pedido.PED_ESTADO)}
           </div>
           <hr class="divider">
           <div class="grid grid-2 gap-md">
-            <div>
-              <span class="form-label">${window.i18n.t('operacion.detalle_cliente')}</span>
-              <p class="text-sm">${pedido.PED_CLIENTE_NOMBRE || '-'}</p>
-            </div>
-            <div>
-              <span class="form-label">${window.i18n.t('operacion.detalle_telefono')}</span>
-              <p class="text-sm">${pedido.PED_CLIENTE_TELEFONO || '-'}</p>
-            </div>
+            <div><span class="form-label">${t('operacion.detalle_cliente')}</span><p class="text-sm">${escHtml(pedido.PED_CLIENTE_NOMBRE || '-')}</p></div>
+            <div><span class="form-label">${t('operacion.detalle_telefono')}</span><p class="text-sm">${escHtml(pedido.PED_CLIENTE_TELEFONO || '-')}</p></div>
           </div>
-          <div>
-            <span class="form-label">${window.i18n.t('operacion.detalle_destino')}</span>
-            <p class="text-sm">${pedido.PED_DESTINO_DIR || ''}, ${pedido.PED_DESTINO_COL || ''}</p>
-          </div>
+          <div><span class="form-label">${t('operacion.detalle_destino')}</span><p class="text-sm">${escHtml([pedido.PED_DESTINO_DIR, pedido.PED_DESTINO_COL, pedido.PED_DESTINO_CIUDAD].filter(Boolean).join(', ') || '-')}</p></div>
           <div class="grid grid-3 gap-md">
-            <div>
-              <span class="form-label">${window.i18n.t('operacion.detalle_bultos')}</span>
-              <p class="text-sm">${pedido.PED_BULTOS || 0}</p>
-            </div>
-            <div>
-              <span class="form-label">${window.i18n.t('operacion.detalle_peso')}</span>
-              <p class="text-sm">${pedido.PED_PESO_KG || 0} kg</p>
-            </div>
-            <div>
-              <span class="form-label">${window.i18n.t('operacion.detalle_costo')}</span>
-              <p class="text-sm font-semibold text-accent">${Utils.$(pedido.PED_COSTO_TOTAL)}</p>
-            </div>
+            <div><span class="form-label">${t('operacion.detalle_bultos')}</span><p class="text-sm">${Number(pedido.PED_BULTOS) || 0}</p></div>
+            <div><span class="form-label">${t('operacion.detalle_peso')}</span><p class="text-sm">${Number(pedido.PED_PESO_KG) || 0} kg</p></div>
+            <div><span class="form-label">${t('operacion.detalle_costo')}</span><p class="text-sm font-semibold text-accent">${Utils.$(pedido.PED_COSTO_TOTAL)}</p></div>
           </div>
-          <div>
-            <span class="form-label">${window.i18n.t('operacion.detalle_chofer_asignado')}</span>
-            <p class="text-sm">${pedido.CHOFER_ASIGNADO || `<span class="text-muted">${window.i18n.t('operacion.detalle_sin_asignar')}</span>`}</p>
-          </div>
-          <div>
-            <span class="form-label">${window.i18n.t('operacion.detalle_prioridad')}</span>
-            ${Utils.badge(pedido.PED_PRIORIDAD || 'NORMAL')}
+          <div><span class="form-label">${t('operacion.detalle_chofer_asignado')}</span><p class="text-sm">${pedido.CHOFER_ASIGNADO ? escHtml(pedido.CHOFER_ASIGNADO) : `<span class="text-muted">${t('operacion.detalle_sin_asignar')}</span>`}</p></div>
+          <div class="grid grid-2 gap-md">
+            <div><span class="form-label">${t('operacion.detalle_prioridad')}</span>${Utils.badge(pedido.PED_PRIORIDAD || 'NORMAL')}</div>
+            <div><span class="form-label">Instrucciones</span><p class="text-sm">${escHtml(pedido.PED_INSTRUCCIONES || pedido.PED_DESCRIPCION || '-')}</p></div>
           </div>
         </div>
       `;
@@ -914,47 +884,51 @@
           loadPedidos();
           select.value = '';
         } else {
-          Utils.toast('Error al cambiar estado', 'error');
+          Utils.toast(escHtml(result.error || 'Error al cambiar estado'), 'error');
         }
       } catch(e) {
         Utils.toast('Error de conexion', 'error');
       }
     }
 
+    let pedidoAsignar = null;
     async function asignarPedido(pedId) {
-      // Load available choferes for selection
+      // Desde la tabla llega el id; desde el modal de detalle se usa el pedido abierto.
+      pedidoAsignar = Number(pedId || pendingPedidoId) || null;
+      if (!pedidoAsignar) { Utils.toast('Abre un pedido para asignarlo', 'warning'); return; }
       let choferes = [];
       try {
         const result = await api('/api/choferes');
-        if (result.success && result.choferes) choferes = result.choferes;
+        if (result.success && Array.isArray(result.data)) choferes = result.data;
       } catch(e) {}
-      if (choferes.length === 0) {
-        Utils.toast('No hay choferes disponibles', 'warning');
+      const activos = choferes.filter(c => (c.CHO_ESTATUS || 'ACTIVO') === 'ACTIVO');
+      if (activos.length === 0) {
+        Utils.toast(choferes.length ? 'No hay choferes activos' : 'No hay choferes registrados', 'warning');
         return;
       }
-      const choferList = choferes.filter(c => (c.CHO_ESTATUS || c.estatus) === 'ACTIVO');
-      if (choferList.length === 0) {
-        Utils.toast('No hay choferes activos', 'warning');
-        return;
-      }
-      const names = choferList.map((c, i) => `${i+1}. ${c.CHO_NOMBRE || ''} ${c.CHO_APELLIDO || ''}`.trim()).join('\n');
-      const choice = prompt(`Selecciona chofer (1-${choferList.length}):\n${names}`);
-      if (!choice) return;
-      const idx = parseInt(choice) - 1;
-      if (idx < 0 || idx >= choferList.length) { Utils.toast('Opcion invalida', 'error'); return; }
-      const selected = choferList[idx];
+      const sel = document.getElementById('asignar-chofer-select');
+      sel.innerHTML = activos.map(c => `<option value="${Number(c.CHO_ID)}">${escHtml(`${c.CHO_NOMBRE || ''} ${c.CHO_APELLIDO || ''}`.trim())}</option>`).join('');
+      document.getElementById('asignar-pedido-label').textContent = '#' + pedidoAsignar;
+      document.getElementById('modal-pedido').classList.remove('active');
+      document.getElementById('modal-asignar').classList.add('active');
+    }
+
+    async function confirmarAsignacion() {
+      const choId = Number(document.getElementById('asignar-chofer-select').value);
+      if (!pedidoAsignar || !choId) return;
       try {
-        const result = await api(`/api/pedidos/${pedId}/asignar`, {
+        const result = await api(`/api/pedidos/${pedidoAsignar}/asignar`, {
           method: 'POST',
-          body: JSON.stringify({ cho_id: selected.CHO_ID, usuario: localStorage.getItem('user') || 'operator' })
+          body: JSON.stringify({ cho_id: choId, usuario: localStorage.getItem('user') || 'operator' })
         });
         if (result.success) {
-          Utils.toast(`Pedido asignado a ${selected.CHO_NOMBRE} ${selected.CHO_APELLIDO}`, 'success');
-          closeModal('modal-pedido');
+          Utils.toast('Pedido asignado', 'success');
+          closeModal('modal-asignar');
+          pedidoAsignar = null;
           loadDashboard();
           loadPedidos();
         } else {
-          Utils.toast('Error al asignar', 'error');
+          Utils.toast(escHtml(result.error || 'Error al asignar'), 'error');
         }
       } catch(e) {
         Utils.toast('Error de conexion', 'error');
@@ -964,59 +938,58 @@
     // ========================================
     // CHOFERES
     // ========================================
+    let CHOFERES_DATA = [];
     async function loadChoferes() {
-      let data = null;
+      let data = [];
       try {
         const result = await api('/api/choferes/rendimiento');
-        if (result.success) data = result.data;
+        if (result.success && Array.isArray(result.data)) data = result.data;
       } catch(e) { Utils.toast('Error cargando choferes', 'error'); }
+      CHOFERES_DATA = data;
 
-      const drivers = data || DEMO_DRIVERS;
-      const activos = drivers.filter(d => d.estatus === 'ACTIVO' || d.ESTATUS === 'ACTIVO').length;
-      const totalEntregas = drivers.reduce((sum, d) => sum + (d.entregas || d.TOTAL_ENTREGAS || 0), 0);
-
+      const activos = data.filter(d => (d.CHO_ESTATUS || 'ACTIVO') === 'ACTIVO').length;
       document.getElementById('cho-activos').textContent = activos;
-      document.getElementById('cho-entregas-hoy').textContent = totalEntregas;
+      document.getElementById('cho-entregas-hoy').textContent = data.reduce((s, d) => s + (Number(d.ENTREGAS_HOY) || 0), 0);
 
       const tbody = document.getElementById('choferes-tbody');
-      tbody.innerHTML = drivers.map(d => {
-        const nombre = d.nombre || `${d.CHO_NOMBRE || ''} ${d.CHO_APELLIDO || ''}`;
-        const estatus = d.estatus || d.CHO_ESTATUS || 'ACTIVO';
-        const entregas = d.entregas || d.TOTAL_ENTREGAS || 0;
-        const tasa = d.TASA_EXITO || (entregas > 0 ? Math.round(85 + Math.random() * 15) : 0);
-        const tiempo = d.TIEMPO_PROM_ESPERA || Math.round(20 + Math.random() * 15);
-        const choId = d.CHO_ID || d.cho_id || d.id;
+      if (!data.length) {
+        tbody.innerHTML = `<tr><td colspan="7" class="table-empty">No hay choferes registrados</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = data.map(d => {
+        const nombre = `${d.CHO_NOMBRE || ''} ${d.CHO_APELLIDO || ''}`.trim() || ('Chofer ' + d.CHO_ID);
+        const choId = Number(d.CHO_ID);
         const livePos = liveDriverPositions[choId];
         const isOnline = !!livePos;
         const onlineDot = isOnline
           ? '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#22c55e;margin-right:6px;" title="Online"></span>'
           : '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#6b7280;margin-right:6px;" title="Offline"></span>';
-        const lat = livePos ? livePos.lat : (d.lat || (19.4326 + (Math.random() - 0.5) * 0.02));
-        const lng = livePos ? livePos.lng : (d.lng || (-99.1332 + (Math.random() - 0.5) * 0.02));
-        const tasaClass = tasa >= 85 ? 'text-success' : tasa >= 70 ? 'text-warning' : 'text-danger';
-
+        const lat = livePos ? livePos.lat : d.CHO_LAT_ACTUAL;
+        const lng = livePos ? livePos.lng : d.CHO_LNG_ACTUAL;
+        const ubic = (lat != null && lng != null) ? `${Number(lat).toFixed(4)}, ${Number(lng).toFixed(4)}` : 'Sin GPS';
+        const tasa = d.TASA_EXITO != null ? Math.round(Number(d.TASA_EXITO)) : null;
+        const tasaClass = tasa == null ? 'text-muted' : tasa >= 85 ? 'text-success' : tasa >= 70 ? 'text-warning' : 'text-danger';
+        const tel = String(d.CHO_TELEFONO || '').replace(/[^\d+]/g, '');
+        const wa = tel.replace(/\D/g, '');
+        const iniciales = nombre.split(' ').filter(Boolean).map(n => n[0]).join('').slice(0, 2);
         return `
         <tr>
           <td>
             <div class="flex items-center gap-sm">
-              <div class="avatar sm">${nombre.split(' ').map(n=>n[0]).join('')}</div>
-              <strong>${onlineDot}${nombre}</strong>
+              <div class="avatar sm">${escHtml(iniciales)}</div>
+              <strong>${onlineDot}${escHtml(nombre)}</strong>
             </div>
           </td>
-          <td>${Utils.badge(isOnline ? 'EN LINEA' : estatus)}</td>
-          <td class="text-xs text-muted">${lat.toFixed(4)}, ${lng.toFixed(4)}</td>
-          <td><strong>${entregas}</strong></td>
-          <td class="${tasaClass} font-semibold">${tasa}%</td>
-          <td>${tiempo} min</td>
+          <td>${Utils.badge(isOnline ? 'EN LINEA' : (d.CHO_ESTATUS || 'ACTIVO'))}</td>
+          <td class="text-xs text-muted">${ubic}</td>
+          <td><strong>${Number(d.ENTREGAS_HOY) || 0}</strong></td>
+          <td class="${tasaClass} font-semibold">${tasa == null ? '--' : tasa + '%'}</td>
+          <td>${d.TIEMPO_PROM_MIN != null ? d.TIEMPO_PROM_MIN + ' min' : '--'}</td>
           <td>
             <div class="flex gap-xs">
-              <button class="btn btn-sm btn-ghost" onclick="Utils.toast('${window.i18n.t('operacion.toast_llamando')}: ${nombre}', 'info')" title="Llamar">
-                <i class="fas fa-phone"></i>
-              </button>
-              <button class="btn btn-sm btn-ghost" onclick="Utils.toast('${window.i18n.t('operacion.toast_mensaje_enviado')}: ${nombre}', 'success')" title="Mensaje">
-                <i class="fas fa-comment"></i>
-              </button>
-              <button class="btn btn-sm btn-ghost" onclick="Utils.toast('${window.i18n.t('operacion.toast_reasignacion_info')}', 'info')" title="Reasignar">
+              ${tel ? `<a class="btn btn-sm btn-ghost" href="tel:${escHtml(tel)}" title="Llamar"><i class="fas fa-phone"></i></a>` : `<button class="btn btn-sm btn-ghost" disabled title="Sin telefono registrado"><i class="fas fa-phone"></i></button>`}
+              ${wa ? `<a class="btn btn-sm btn-ghost" href="https://wa.me/${wa.length === 10 ? '52' + wa : wa}" target="_blank" rel="noopener" title="Mensaje por WhatsApp"><i class="fas fa-comment"></i></a>` : `<button class="btn btn-sm btn-ghost" disabled title="Sin telefono registrado"><i class="fas fa-comment"></i></button>`}
+              <button class="btn btn-sm btn-ghost" onclick="verPedidosDeChofer(${escHtml(JSON.stringify(nombre))})" title="Ver y reasignar sus pedidos">
                 <i class="fas fa-exchange-alt"></i>
               </button>
             </div>
@@ -1026,24 +999,39 @@
       }).join('');
     }
 
+    function verPedidosDeChofer(nombre) {
+      showSection('pedidos');
+      const inp = document.getElementById('pedido-search');
+      if (inp) { inp.value = nombre; filterPedidos(); }
+    }
+
     // ========================================
     // REPORTES
     // ========================================
+    let REP_ENTREGAS = [], REP_CHOFERES = [];
     async function loadReportes() {
+      const desde = (document.getElementById('reporte-fecha-inicio') || {}).value || '';
+      const hasta = (document.getElementById('reporte-fecha-fin') || {}).value || '';
+      if (desde && hasta && desde > hasta) { Utils.toast('La fecha inicio es posterior a la fecha fin', 'warning'); return; }
+      const qs = new URLSearchParams();
+      if (desde) qs.set('desde', desde);
+      if (hasta) qs.set('hasta', hasta);
       let entregas = [], choferesRend = [];
       try {
         const [entregasRes, rendRes] = await Promise.all([
-          api('/api/reportes/entregas'),
+          api('/api/reportes/entregas' + (qs.toString() ? '?' + qs.toString() : '')),
           api('/api/reportes/rendimiento-choferes')
         ]);
         if (entregasRes.success) entregas = entregasRes.data || [];
+        else Utils.toast(escHtml(entregasRes.error || 'Error cargando reportes'), 'error');
         if (rendRes.success) choferesRend = rendRes.data || [];
       } catch(e) { Utils.toast('Error cargando reportes', 'error'); }
+      REP_ENTREGAS = entregas; REP_CHOFERES = choferesRend;
 
       const totalEnvios = entregas.length;
-      const ingresos = entregas.reduce((s, p) => s + (p.PED_COSTO_TOTAL || 0), 0);
-      const entregados = entregas.filter(p => p.PED_ESTADO === 'ENTREGADO').length;
-      const tasaExito = totalEnvios > 0 ? Math.round((entregados / totalEnvios) * 100) : 0;
+      const entregados = entregas.filter(p => p.PED_ESTADO === 'ENTREGADO');
+      const ingresos = entregados.reduce((s, p) => s + (Number(p.PED_COSTO_TOTAL) || 0), 0);
+      const tasaExito = totalEnvios > 0 ? Math.round((entregados.length / totalEnvios) * 100) : 0;
 
       document.getElementById('rep-total-envios').textContent = totalEnvios;
       document.getElementById('rep-ingresos').textContent = Utils.$(ingresos);
@@ -1101,9 +1089,9 @@
       if (!ctx) return;
       if (ctx._chart) ctx._chart.destroy();
 
-      const drivers = (choferesRend && choferesRend.length > 0) ? choferesRend.slice(0, 5) : [];
+      const drivers = (choferesRend && choferesRend.length > 0) ? [...choferesRend].sort((a, b) => (Number(b.ENTREGAS_REALIZADAS) || 0) - (Number(a.ENTREGAS_REALIZADAS) || 0)).slice(0, 5) : [];
       const names = drivers.map(d => (d.CHO_NOMBRE || '').split(' ')[0] || 'N/A');
-      const entregas = drivers.map(d => d.TOTAL_ENTREGAS || d.entregas || 0);
+      const entregas = drivers.map(d => Number(d.ENTREGAS_REALIZADAS) || 0);
       const theme = ThemeManager.get();
       const gridColor = theme === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)';
       const textColor = theme === 'dark' ? '#8a8a9a' : '#6b7280';
@@ -1133,8 +1121,8 @@
     // Listen for theme changes to re-render charts
     window.addEventListener('themechange', () => {
       if (currentSection === 'reportes') {
-        renderPedidosChart();
-        renderChoferesChart();
+        renderPedidosChart(REP_ENTREGAS);
+        renderChoferesChart(REP_CHOFERES);
       }
       // Swap map tiles on theme change
       const url = getTileUrl();
@@ -1161,21 +1149,56 @@
       }
     }
 
-    function toggleNotifications() {
-      Utils.toast(window.i18n.t('operacion.toast_notificaciones'), 'info');
+    async function toggleNotifications() {
+      // Avisos reales del tenant: pedidos sin chofer e incidencias abiertas.
+      try {
+        const [stats, inc] = await Promise.all([api('/api/pedidos/estadisticas'), api('/api/incidencias')]);
+        const pend = (stats && stats.data && Number(stats.data.pendientes)) || 0;
+        const abiertas = ((inc && inc.data) || []).filter(i => (i.INC_RESUELTA || 'N') !== 'S').length;
+        const partes = [];
+        if (pend) partes.push(pend + ' pedido(s) pendiente(s) de asignar');
+        if (abiertas) partes.push(abiertas + ' incidencia(s) abierta(s)');
+        Utils.toast(partes.length ? partes.join(' · ') : 'Sin avisos pendientes', partes.length ? 'warning' : 'info');
+      } catch (e) { Utils.toast('No se pudieron cargar los avisos', 'error'); }
     }
 
-    function exportReport(type) {
+    async function exportReport(type) {
+      // Descarga real (CSV o PDF) de los pedidos del rango seleccionado.
+      const qs = new URLSearchParams({ format: type === 'pdf' ? 'pdf' : 'csv' });
+      const desde = (document.getElementById('reporte-fecha-inicio') || {}).value || '';
+      const hasta = (document.getElementById('reporte-fecha-fin') || {}).value || '';
+      if (desde) qs.set('desde', desde);
+      if (hasta) qs.set('hasta', hasta);
       Utils.toast(`${window.i18n.t('operacion.toast_exportando')} ${type.toUpperCase()}...`, 'info');
+      try {
+        const resp = await fetch(API_BASE + '/api/export/pedidos?' + qs.toString(), { headers: { 'X-Emp-Id': HEADERS['X-Emp-Id'] } });
+        if (!resp.ok) {
+          let msg = 'No se pudo exportar';
+          try { const j = await resp.json(); msg = j.error || msg; } catch (e) {}
+          Utils.toast(escHtml(resp.status === 404 ? 'No hay datos para exportar' : msg), 'error');
+          return;
+        }
+        const blob = await resp.blob();
+        const m = /filename=([^;]+)/.exec(resp.headers.get('Content-Disposition') || '');
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = m ? m[1].replace(/"/g, '').trim() : ('pedidos.' + (type === 'pdf' ? 'pdf' : 'csv'));
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      } catch (e) { Utils.toast('Error de conexion al exportar', 'error'); }
     }
 
     // ========================================
     // INIT
     // ========================================
     document.addEventListener('DOMContentLoaded', () => {
-      const empName = localStorage.getItem('emp-name') || 'DELIVERY EXPRESS MX';
+      const empName = localStorage.getItem('empNombre') || localStorage.getItem('emp-name') || ((window.LMBrand && LMBrand.cached()) || {}).nombre || '';
       const userName = localStorage.getItem('user') || 'Operador';
       document.getElementById('sidebar-empresa').textContent = empName;
+      const iso = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+      const ri = document.getElementById('reporte-fecha-inicio'), rf = document.getElementById('reporte-fecha-fin');
+      if (ri && !ri.value) ri.value = iso(new Date(Date.now() - 6 * 86400000));
+      if (rf && !rf.value) rf.value = iso(new Date());
       document.getElementById('sidebar-user').textContent = userName;
       document.getElementById('sidebar-avatar').textContent = userName.substring(0, 2).toUpperCase();
       document.getElementById('topbar-avatar').textContent = userName.substring(0, 2).toUpperCase();

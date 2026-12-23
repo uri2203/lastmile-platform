@@ -53,22 +53,42 @@ def test_status_entregado_registra_urls_en_historial():
     tok = r.get_json()['token']
     h = {'Authorization': f'Bearer {tok}', 'Content-Type': 'application/json'}
 
-    # Pedido sin chofer asignado: chofer1 puede tomarlo y entregarlo
-    ped = query("SELECT PED_ID FROM PEDIDOS WHERE EMP_ID=1 AND PED_ESTADO IN ('PENDIENTE','EN_RUTA') AND (CHO_ID IS NULL OR CHO_ID=0) LIMIT 1")
+    # El chofer debe ser el dueno real del pedido: con la regla de propiedad un
+    # chofer solo mueve pedidos asignados a su perfil o PENDIENTES sin asignar
+    # (un EN_RUTA sin chofer, que el seed aleatorio genera, se rechaza con 403).
+    # Se arma un pedido EN_RUTA asignado a chofer1 y con pago no en efectivo para
+    # que la prueba verifique solo la evidencia (sin COBRO_REQUERIDO).
+    # El perfil se liga por la via de la app (email exacto, perezoso en el primer
+    # uso): una llamada de chofer lo deja ligado por CHO_USU_ID.
+    assert c.get('/api/chofer/stats', headers=h).status_code == 200
+    usu = query("SELECT USU_ID FROM USUARIOS WHERE USU_USUARIO='chofer1' AND USU_EMP_ID=1")
+    assert usu, 'chofer1 no existe en EMP_ID=1'
+    cho = query("SELECT CHO_ID FROM CHOFERES WHERE CHO_USU_ID=? AND EMP_ID=1 ORDER BY CHO_ID", [usu[0]['USU_ID']])
+    assert cho, 'chofer1 no tiene perfil CHOFERES ligado'
+    cho_id = cho[0]['CHO_ID']
+
+    ped = query("SELECT PED_ID, PED_ESTADO, CHO_ID, PED_FORMA_PAGO FROM PEDIDOS "
+                "WHERE EMP_ID=1 ORDER BY PED_ID LIMIT 1")
     if not ped:
-        pytest.skip('sin pedidos sin asignar')
-    ped_id = ped[0]['PED_ID']
+        pytest.skip('sin pedidos en EMP_ID=1')
+    orig = ped[0]
+    ped_id = orig['PED_ID']
+    execute("UPDATE PEDIDOS SET PED_ESTADO='EN_RUTA', CHO_ID=?, PED_FORMA_PAGO='TARJETA' WHERE PED_ID=?",
+            [cho_id, ped_id])
 
-    foto = 'data:image/jpeg;base64,' + 'A' * 200
-    with mock.patch('storage_service.upload_evidencia', return_value='https://x/evid.jpg'):
-        resp = c.put(f'/api/deliveries/{ped_id}/status',
-                     headers=h, json={'status': 'ENTREGADO', 'evidence_photos': [foto]})
-    assert resp.status_code == 200, resp.get_data(as_text=True)
+    try:
+        foto = 'data:image/jpeg;base64,' + 'A' * 200
+        with mock.patch('storage_service.upload_evidencia', return_value='https://x/evid.jpg'):
+            resp = c.put(f'/api/deliveries/{ped_id}/status',
+                         headers=h, json={'status': 'ENTREGADO', 'evidence_photos': [foto]})
+        assert resp.status_code == 200, resp.get_data(as_text=True)
 
-    hist = query(
-        "SELECT HIS_OBSERVACIONES FROM PEDIDO_HISTORIAL WHERE PED_ID=? ORDER BY HIS_ID DESC LIMIT 1",
-        [ped_id],
-    )
-    assert hist and 'https://x/evid.jpg' in (hist[0].get('HIS_OBSERVACIONES') or '')
-    # rollback del cambio de estado para no ensuciar otros tests
-    execute("UPDATE PEDIDOS SET PED_ESTADO='PENDIENTE', CHO_ID=NULL WHERE PED_ID=?", [ped_id])
+        hist = query(
+            "SELECT HIS_OBSERVACIONES FROM PEDIDO_HISTORIAL WHERE PED_ID=? ORDER BY HIS_ID DESC LIMIT 1",
+            [ped_id],
+        )
+        assert hist and 'https://x/evid.jpg' in (hist[0].get('HIS_OBSERVACIONES') or '')
+    finally:
+        # rollback del pedido para no ensuciar otros tests
+        execute("UPDATE PEDIDOS SET PED_ESTADO=?, CHO_ID=?, PED_FORMA_PAGO=? WHERE PED_ID=?",
+                [orig['PED_ESTADO'], orig['CHO_ID'], orig['PED_FORMA_PAGO'], ped_id])
