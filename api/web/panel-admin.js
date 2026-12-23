@@ -654,7 +654,29 @@ function refrescarCFDI(id){
 }
 /* --- Datos fiscales del emisor: una sola tarjeta (renderEmpresaFiscal / saveEmpresaFiscal) --- */
 var CFDI_EMISOR=null;
-function cargarEmisorCFDI(){renderEmpresaFiscal();}
+/* Series de folios: sin una serie activa el timbrado responde "No hay folios
+   disponibles" y hasta ahora no habia donde darla de alta. */
+function renderFolios(){
+  apiGet('/api/cfdi/folios').then(res=>{
+    const act=((res&&res.data)||[]).filter(f=>String(f.FOL_ESTATUS||'').toUpperCase()==='ACTIVO')[0];
+    const set=(id,v)=>{const el=document.getElementById(id);if(el&&v!==undefined&&v!==null)el.value=v;};
+    if(act){set('folSerie',act.FOL_SERIE);set('folSiguiente',act.FOL_SIGUIENTE);}
+  }).catch(()=>{});
+}
+
+function saveFolios(){
+  const val=id=>{const el=document.getElementById(id);return el?String(el.value).trim():'';};
+  const serie=val('folSerie').toUpperCase();
+  const inicio=parseInt(val('folSiguiente')||'1',10);
+  if(!serie){showToast('Escribe la serie (por ejemplo A)','error');return;}
+  if(!(inicio>=1)){showToast('El folio inicial es un numero mayor a cero','error');return;}
+  apiPost('/api/cfdi/folios',{serie:serie,inicio:inicio}).then(res=>{
+    if(res.success){showToast(escHtml(res.message||'Serie guardada'),'success');renderFolios();}
+    else showToast(escHtml(res.error||'Error al guardar la serie'),'error');
+  });
+}
+
+function cargarEmisorCFDI(){renderEmpresaFiscal();renderFolios();}
 function guardarEmisorCFDI(){saveEmpresaFiscal();}
 /* --- Alta de factura: desde pedido entregado o manual --- */
 function nuevaFacturaCFDI(){
@@ -1546,7 +1568,7 @@ function refreshData(){
   showToast('Actualizando datos...','info');
   setTimeout(()=>{
     loadDashboard();renderPedidos();renderChoferes();renderVehiculos();
-    renderClientes();renderCFDI();renderEmpresaFiscal();renderPagos();loadBilling();renderUsuarios();renderAudit();
+    renderClientes();renderCFDI();renderEmpresaFiscal();renderFolios();renderPagos();loadBilling();renderUsuarios();renderAudit();
     renderReferidos();loadNotifications();
     showToast('Datos actualizados','success');
   },800);
@@ -1585,7 +1607,7 @@ function copyRefLink(){navigator.clipboard.writeText(document.getElementById('re
    ========================================== */
 window.addEventListener('load',()=>{
   loadDashboard();renderPedidos();renderChoferes();renderVehiculos();
-  renderClientes();renderCFDI();renderEmpresaFiscal();renderPagos();loadBilling();renderUsuarios();renderAudit();
+  renderClientes();renderCFDI();renderEmpresaFiscal();renderFolios();renderPagos();loadBilling();renderUsuarios();renderAudit();
   renderReferidos();
   initCharts();initCancelChart();initActivityFeed();loadNotifications();
   setTimeout(()=>{initDashboardMap();initDashboardMapFromChofres();},500);

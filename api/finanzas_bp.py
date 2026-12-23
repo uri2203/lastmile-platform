@@ -287,6 +287,56 @@ def get_folios():
     return jsonify({'success': True, 'data': query('SELECT * FROM CFDI_FOLIOS WHERE EMP_ID = ?', [_emp()])})
 
 
+@finanzas_bp.route('/api/cfdi/folios', methods=['POST'])
+@requiere_rol(*ADMIN)
+def crear_folio():
+    """Da de alta (o reactiva) la serie de folios del tenant.
+
+    Las series solo salian del seed, asi que una empresa dada de alta por la
+    aplicacion chocaba contra "No hay folios disponibles: da de alta una serie
+    activa" sin tener donde darla de alta. Ahora se captura desde el panel.
+    """
+    emp_id = _emp()
+    f = request.get_json(silent=True) or {}
+    serie = (f.get('serie') or '').strip().upper()
+    if not serie or len(serie) > 10 or not serie.isalnum():
+        return jsonify({'success': False, 'error': 'La serie es de 1 a 10 letras o numeros'}), 400
+    try:
+        inicio = int(f.get('inicio') or 1)
+        final = int(f.get('final') or 100000)
+    except (TypeError, ValueError):
+        return jsonify({'success': False, 'error': 'El folio inicial y el final son numeros'}), 400
+    if inicio < 1 or final <= inicio:
+        return jsonify({'success': False, 'error': 'El folio final tiene que ser mayor al inicial'}), 400
+
+    # Un folio no se repite dentro de una serie: si se deja reiniciar el
+    # consecutivo por debajo de lo ya emitido salen dos facturas con el mismo
+    # folio y el SAT las rechaza.
+    usados = []
+    for fila in query('SELECT FAC_FOLIO FROM CFDI_FACTURAS WHERE EMP_ID = ? AND FAC_SERIE = ?',
+                      [emp_id, serie]):
+        try:
+            usados.append(int(str(fila.get('FAC_FOLIO') or '').strip()))
+        except (TypeError, ValueError):
+            continue
+    if usados and inicio <= max(usados):
+        return jsonify({'success': False,
+                        'error': 'La serie %s ya uso el folio %s; empieza desde el %s'
+                                 % (serie, max(usados), max(usados) + 1)}), 400
+
+    existe = query('SELECT FOL_ID FROM CFDI_FOLIOS WHERE EMP_ID = ? AND FOL_SERIE = ?', [emp_id, serie])
+    execute("UPDATE CFDI_FOLIOS SET FOL_ESTATUS = 'INACTIVO' WHERE EMP_ID = ?", [emp_id])
+    if existe:
+        execute("UPDATE CFDI_FOLIOS SET FOL_SIGUIENTE=?, FOL_FINAL=?, FOL_ESTATUS='ACTIVO' "
+                "WHERE EMP_ID = ? AND FOL_SERIE = ?", [inicio, final, emp_id, serie])
+    else:
+        execute("INSERT INTO CFDI_FOLIOS (EMP_ID, FOL_SERIE, FOL_SIGUIENTE, FOL_FINAL, FOL_ESTATUS) "
+                "VALUES (?,?,?,?,'ACTIVO')", [emp_id, serie, inicio, final])
+    _audit('folios_configurados', 'serie=%s desde=%s hasta=%s' % (serie, inicio, final), 'CFDI_FOLIOS')
+    return jsonify({'success': True,
+                    'message': 'Serie %s activa desde el folio %s' % (serie, inicio)})
+
+
 @finanzas_bp.route('/api/cfdi/timbrado-log', methods=['GET'])
 @requiere_rol(*ADMIN)
 def get_timbrado_log():
