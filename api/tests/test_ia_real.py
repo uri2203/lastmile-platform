@@ -16,8 +16,9 @@ def _h(t):
 
 @pytest.fixture(scope='module')
 def toks(client, _seed):
-    return {u: _tok(client, u, p) for u, p in [('admin', 'admin123'), ('admin2', 'admin123'), ('chofer1', 'chof123'),
-                                                ('cliente1', 'clie123'), ('cliente3', 'clie123'), ('admin3', 'admin123')]}
+    users = [('admin', 'admin123'), ('admin2', 'admin123'), ('chofer1', 'chof123'),
+             ('cliente1', 'clie123'), ('cliente3', 'clie123'), ('admin3', 'admin123')]
+    return {u: _tok(client, u, p) for u, p in users}
 
 
 def _body(r):
