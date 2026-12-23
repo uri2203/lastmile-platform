@@ -307,3 +307,85 @@ def test_envio_cliente_respeta_prioridad_bultos_y_origen(client, H, monkeypatch)
     tn = r.get_json()['shipment']['tracking_number']
     p = query("SELECT PED_BULTOS, PED_PRIORIDAD, PED_ORIGEN_DIR FROM PEDIDOS WHERE PED_NUMERO=?", [tn])[0]
     assert p['PED_BULTOS'] == 4 and p['PED_PRIORIDAD'] == 'URGENTE' and p['PED_ORIGEN_DIR'] == 'Bodega Norte 12'
+
+
+# ---------------- PANEL ADMIN: botones que ahora hacen lo que dicen ----------------
+
+def test_nuevo_pedido_guarda_extras_y_devuelve_id(client, H):
+    cli = query("SELECT CLI_ID FROM CLIENTES_LM WHERE EMP_ID=1 LIMIT 1")[0]['CLI_ID']
+    r = client.post('/api/pedidos', headers=H['admin'], json={
+        'pedNumero': f'NP-{int(time.time() * 1000)}', 'cliId': cli, 'clienteNombre': 'Ana', 'destinoDir': 'Calle 2',
+        'destinoLat': 19.4, 'destinoLon': -99.1, 'prioridad': 'URGENTE', 'fechaEntregaEst': '2026-12-30 23:59:00',
+        'instrucciones': 'Tocar timbre', 'origenDir': 'Bodega', 'clienteEmail': 'ana@x.mx'})
+    body = r.get_json()
+    assert r.status_code == 200 and body['ped_id']
+    p = query("SELECT * FROM PEDIDOS WHERE PED_ID=?", [body['ped_id']])[0]
+    assert p['PED_PRIORIDAD'] == 'URGENTE' and p['PED_INSTRUCCIONES'] == 'Tocar timbre'
+    assert p['PED_FECHA_ENTREGA_EST'].startswith('2026-12-30') and p['PED_ORIGEN_DIR'] == 'Bodega'
+    otro_cli = query("SELECT CLI_ID FROM CLIENTES_LM WHERE EMP_ID=2 LIMIT 1")
+    if otro_cli:
+        r = client.post('/api/pedidos', headers=H['admin'], json={'cliId': otro_cli[0]['CLI_ID'], 'destinoDir': 'x',
+                                                                  'destinoLat': 1, 'destinoLon': 1})
+        assert r.status_code == 400
+
+
+def test_chofer_con_vehiculo_asignado(client, H, chofer_ctx):
+    veh = query("SELECT VEH_ID FROM VEHICULOS WHERE EMP_ID=1 LIMIT 1")[0]['VEH_ID']
+    cid = chofer_ctx['otro']
+    c = query("SELECT * FROM CHOFERES WHERE CHO_ID=?", [cid])[0]
+    r = client.put(f'/api/choferes/{cid}', headers=H['admin'], json={
+        'nombre': c['CHO_NOMBRE'], 'telefono': c['CHO_TELEFONO'], 'estatus': 'ACTIVO', 'veh_id': veh})
+    assert r.status_code == 200
+    assert query("SELECT CHO_VEH_ID FROM CHOFERES WHERE CHO_ID=?", [cid])[0]['CHO_VEH_ID'] == veh
+    pid = _crear_pedido(client, H['admin'], f'VEH-{int(time.time() * 1000)}')
+    client.post(f'/api/pedidos/{pid}/asignar', headers=H['oper'], json={'cho_id': cid})
+    assert query("SELECT VEH_ID FROM PEDIDOS WHERE PED_ID=?", [pid])[0]['VEH_ID'] == veh
+
+
+def test_config_del_tenant_se_fusiona(client, H):
+    client.post('/api/tenant/config', headers=H['admin'], json={'coverage_radius_km': 33})
+    client.post('/api/tenant/config', headers=H['admin'], json={'cancel_policy': {'ventana_horas': 1, 'penalizacion_pct': 10}})
+    cfg = client.get('/api/tenant/config', headers=H['admin']).get_json()['data']
+    assert cfg['coverage_radius_km'] == 33 and cfg['cancel_policy']['penalizacion_pct'] == 10
+
+
+def test_cancelacion_guarda_motivo_y_resumen(client, H):
+    pid = _crear_pedido(client, H['admin'], f'CAN-{int(time.time() * 1000)}', costoTotal=200)
+    client.post('/api/tenant/config', headers=H['admin'], json={'cancel_policy': {'ventana_horas': 2, 'penalizacion_pct': 10}})
+    antes = client.get('/api/dashboard/1/charts', headers=H['admin']).get_json()['data']['cancelaciones_resumen']
+    r = client.put(f'/api/pedidos/{pid}/estado', headers=H['admin'], json={'estado': 'CANCELADO', 'razon': 'Clima adverso'})
+    assert r.status_code == 200
+    h = query("SELECT HIS_OBSERVACIONES FROM PEDIDO_HISTORIAL WHERE PED_ID=? AND HIS_ESTADO='CANCELADO'", [pid])[0]
+    assert h['HIS_OBSERVACIONES'] == 'Clima adverso'
+    desp = client.get('/api/dashboard/1/charts', headers=H['admin']).get_json()['data']['cancelaciones_resumen']
+    assert desp['mes'] == antes['mes'] + 1
+    assert round(desp['penalizaciones'] - antes['penalizaciones'], 2) == 20.0
+
+
+def test_export_filtros_de_reporte(client, H):
+    num = f'EXP-{int(time.time() * 1000)}'
+    pid = _crear_pedido(client, H['admin'], num)
+    client.put(f'/api/pedidos/{pid}/estado', headers=H['admin'], json={'estado': 'CANCELADO'})
+    r = client.get('/api/export/pedidos?format=csv&estado=CANCELADO', headers=H['admin'])
+    txt = r.data.decode()
+    assert num in txt and all(',CANCELADO,' in ln for ln in txt.splitlines()[1:] if ln.strip())
+    r = client.get('/api/export/pedidos?format=csv&desde=2000-01-01&hasta=2000-01-02', headers=H['admin'])
+    assert r.status_code == 200 and len(r.data.decode().strip().splitlines()) == 1
+    assert client.get('/api/export/rutas?format=xlsx', headers=H['admin']).status_code == 200
+
+
+def test_preferencias_de_notificacion_apagan_envios(client, H, monkeypatch):
+    from notification_service import notification_service as ns
+    enviados = []
+    monkeypatch.setattr(ns.email, 'send', lambda *a, **k: enviados.append('email') or {'success': True})
+    monkeypatch.setattr(ns.sms, 'send', lambda *a, **k: enviados.append('sms') or {'success': True})
+    pid = _crear_pedido(client, H['admin'], f'NOT-{int(time.time() * 1000)}')
+    client.post('/api/tenant/config', headers=H['admin'], json={'notif_eventos': {'pedido_cancelado': False}})
+    enviados.clear()
+    res = ns.send('pedido_cancelado', pid, 1, cli_id=1)
+    assert res.get('skipped') and enviados == []
+    prefs = {'notif_eventos': {'pedido_cancelado': True}, 'notif_canales': {'email': False, 'sms': True}}
+    client.post('/api/tenant/config', headers=H['admin'], json=prefs)
+    ns.send('pedido_cancelado', pid, 1, cli_id=1)
+    assert 'email' not in enviados
+    client.post('/api/tenant/config', headers=H['admin'], json={'notif_canales': {'email': True, 'sms': True}})

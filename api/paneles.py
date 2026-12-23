@@ -227,6 +227,22 @@ def dashboard_charts(emp_id):
         if d and (d.year, d.month) in cancel:
             cancel[(d.year, d.month)] += 1
 
+    # Resumen del mes actual con la politica de cancelacion del tenant.
+    pol = politica_cancelacion(emp_id)
+    ini_mes = datetime(hoy_local.year, hoy_local.month, 1).strftime(DB_FMT)
+    resumen = {'mes': 0, 'penalizaciones': 0.0, 'ventana_horas': pol['ventana_horas'],
+               'penalizacion_pct': pol['penalizacion_pct']}
+    try:
+        for r in query("SELECT h.HIS_FECHA, p.PED_FECHA_PEDIDO, p.PED_COSTO_TOTAL FROM PEDIDO_HISTORIAL h "
+                       "JOIN PEDIDOS p ON p.PED_ID = h.PED_ID WHERE p.EMP_ID = ? AND h.HIS_ESTADO = 'CANCELADO' "
+                       "AND h.HIS_FECHA >= ?", [emp_id, ini_mes]):
+            resumen['mes'] += 1
+            resumen['penalizaciones'] += penalizacion(pol, r.get('PED_FECHA_PEDIDO'), r.get('PED_COSTO_TOTAL'),
+                                                      to_dt(r.get('HIS_FECHA')))
+    except Exception:
+        pass
+    resumen['penalizaciones'] = round(resumen['penalizaciones'], 2)
+
     try:
         act = query("SELECT h.HIS_ESTADO, h.HIS_FECHA, h.HIS_USUARIO, p.PED_NUMERO, p.PED_ID, p.CHOFER_ASIGNADO "
                     "FROM PEDIDO_HISTORIAL h JOIN PEDIDOS p ON p.PED_ID = h.PED_ID "
@@ -248,8 +264,40 @@ def dashboard_charts(emp_id):
         'pedidos_semana': [{'dia': labels_dias[i], 'total': pedidos_cnt[i]} for i in range(7)],
         'ingresos_semana': [{'dia': labels_dias[i], 'total': round(ingresos[i], 2)} for i in range(7)],
         'cancelaciones_mes': [{'mes': f'{yy:04d}-{mm:02d}', 'total': cancel[(yy, mm)]} for yy, mm in meses],
+        'cancelaciones_resumen': resumen,
         'actividad': actividad,
     }
+
+
+DEFAULT_MOTIVOS = ['Cliente no disponible', 'Direccion incorrecta', 'Chofer en ruta', 'Solicitud del cliente',
+                   'Clima adverso', 'Direccion no encontrada', 'Otro']
+
+
+def politica_cancelacion(emp_id):
+    """Politica de cancelacion del tenant (Config > Politica de cancelacion)."""
+    pol = tenant_settings(emp_id).get('cancel_policy') or {}
+    try:
+        ventana = max(0.0, float(pol.get('ventana_horas', 2)))
+    except (TypeError, ValueError):
+        ventana = 2.0
+    try:
+        pct = min(100.0, max(0.0, float(pol.get('penalizacion_pct', 15))))
+    except (TypeError, ValueError):
+        pct = 15.0
+    motivos = [str(m).strip()[:120] for m in (pol.get('motivos') or DEFAULT_MOTIVOS) if str(m).strip()]
+    return {'ventana_horas': ventana, 'penalizacion_pct': pct, 'motivos': motivos or DEFAULT_MOTIVOS}
+
+
+def penalizacion(pol, fecha_pedido, costo, cuando=None):
+    """Penalizacion si se cancela dentro de la ventana (horas desde que se
+    creo el pedido), tal como lo describe la pantalla de la politica."""
+    fp = to_dt(fecha_pedido)
+    cuando = cuando or datetime.now(timezone.utc).replace(tzinfo=None)
+    if not fp or pol['penalizacion_pct'] <= 0:
+        return 0.0
+    if (cuando - fp).total_seconds() <= pol['ventana_horas'] * 3600:
+        return round(_num(costo) * pol['penalizacion_pct'] / 100.0, 2)
+    return 0.0
 
 
 # ========================================
@@ -536,6 +584,7 @@ def ensure_panel_columns():
     stmts_pg = [
         "ALTER TABLE LEGAL_ACCEPTANCE ADD COLUMN IF NOT EXISTS LA_IA TEXT DEFAULT 'N'",
         "ALTER TABLE LEGAL_ACCEPTANCE ADD COLUMN IF NOT EXISTS LA_FECHA_NACIMIENTO TEXT",
+        "ALTER TABLE CHOFERES ADD COLUMN IF NOT EXISTS CHO_VEH_ID INTEGER",
     ]
     if USE_POSTGRES:
         from db import run_setup_sql
@@ -550,9 +599,11 @@ def ensure_panel_columns():
             LA_FECHA TEXT DEFAULT (datetime('now')), LA_ACCEPTED_ALL TEXT DEFAULT 'N')''')
     except Exception:
         pass
-    for col in ("LA_IA TEXT DEFAULT 'N'", 'LA_FECHA_NACIMIENTO TEXT'):
+    for tabla, col in (('LEGAL_ACCEPTANCE', "LA_IA TEXT DEFAULT 'N'"),
+                       ('LEGAL_ACCEPTANCE', 'LA_FECHA_NACIMIENTO TEXT'),
+                       ('CHOFERES', 'CHO_VEH_ID INTEGER')):
         try:
-            execute(f'ALTER TABLE LEGAL_ACCEPTANCE ADD COLUMN {col}')
+            execute(f'ALTER TABLE {tabla} ADD COLUMN {col}')
         except Exception:
             pass
 
@@ -636,3 +687,34 @@ def guardar_datos_registro(emp_id, usr_id, reg, legal):
                  'S' if (legal.get('mayor_edad') or reg['fecha_nacimiento']) else 'N', emp_id, usr_id])
     except Exception as e:
         print(f'[ONBOARDING] consentimiento IA: {e}')
+
+
+# ========================================
+# PREFERENCIAS DE NOTIFICACION DEL TENANT
+# ========================================
+EVENTO_DE_PLANTILLA = {
+    'pedido_asignado_chofer': 'pedido_asignado',
+    'pedido_en_ruta': 'pedido_asignado',
+    'pedido_entregado': 'pedido_entregado',
+    'pedido_cancelado': 'pedido_cancelado',
+}
+
+
+def canal_activo(emp_id, canal):
+    """Config > Notificaciones > Canales (email, sms, push, whatsapp).
+    Por defecto activos (mismo comportamiento que antes de la pantalla)."""
+    canales = (tenant_settings(emp_id).get('notif_canales') or {}) if emp_id else {}
+    if canal in canales:
+        return bool(canales[canal])
+    return True
+
+
+def evento_activo(emp_id, plantilla_o_evento):
+    """Config > Notificaciones > Eventos. Por defecto activos."""
+    if not emp_id:
+        return True
+    ev = EVENTO_DE_PLANTILLA.get(plantilla_o_evento, plantilla_o_evento)
+    eventos = tenant_settings(emp_id).get('notif_eventos') or {}
+    if ev in eventos:
+        return bool(eventos[ev])
+    return True

@@ -2871,6 +2871,8 @@ def create_pedido():
     p = request.json
     if not p:
         return jsonify({'success': False, 'error': 'Datos requeridos'}), 400
+    if p.get('cliId') and not query("SELECT CLI_ID FROM CLIENTES_LM WHERE CLI_ID=? AND EMP_ID=?", [p.get('cliId'), emp_id]):
+        return jsonify({'success': False, 'error': 'Cliente no encontrado en este tenant'}), 400
     destino_lat, destino_lon = p.get('destinoLat'), p.get('destinoLon')
     if destino_lat is None and destino_lon is None:
         destino_lat, destino_lon = _geocode_address(p.get('destinoDir'), p.get('destinoCol'), p.get('destinoCiudad'))
@@ -2898,7 +2900,16 @@ def create_pedido():
     # Get the new pedido ID
     try:
         last = query("SELECT MAX(PED_ID) as id FROM PEDIDOS WHERE EMP_ID=?", [emp_id])
-        new_id = last[0]['id'] if last else None
+        new_id = (last[0].get('id') or last[0].get('ID')) if last else None
+        # Fecha compromiso, instrucciones, origen y email del destinatario que
+        # captura el modal "Nuevo pedido" del panel admin.
+        extras = {'PED_FECHA_ENTREGA_EST': p.get('fechaEntregaEst'), 'PED_INSTRUCCIONES': p.get('instrucciones'),
+                  'PED_ORIGEN_DIR': p.get('origenDir'), 'PED_CLIENTE_EMAIL': p.get('clienteEmail'),
+                  'PED_DESTINO_CP': p.get('destinoCp'), 'PED_REFERENCIA': p.get('referencia')}
+        extras = {k: str(v)[:500] for k, v in extras.items() if v not in (None, '')}
+        if new_id and extras:
+            execute("UPDATE PEDIDOS SET " + ', '.join(f'{k}=?' for k in extras) + " WHERE PED_ID=? AND EMP_ID=?",
+                    list(extras.values()) + [new_id, emp_id])
         # Send notification
         try:
             if notification_service:
@@ -2908,8 +2919,8 @@ def create_pedido():
         except Exception:
             pass
     except Exception:
-        pass
-    return jsonify({'success': True, 'message': 'Pedido creado'})
+        new_id = None
+    return jsonify({'success': True, 'message': 'Pedido creado', 'ped_id': new_id})
 
 
 @app.route('/api/pedidos/<int:ped_id>/asignar', methods=['POST'])
@@ -2920,6 +2931,12 @@ def asignar_pedido(ped_id):
     cho_id = data.get('cho_id')
     veh_id = data.get('veh_id')
     notas = data.get('notas', '')
+    if cho_id and not veh_id:
+        try:
+            ch_v = query("SELECT CHO_VEH_ID FROM CHOFERES WHERE CHO_ID=? AND EMP_ID=?", [cho_id, emp_id])
+            veh_id = ch_v[0].get('CHO_VEH_ID') if ch_v else None
+        except Exception:
+            veh_id = None
     try:
         updates = ["CHO_ID=?"]
         params = [cho_id]
@@ -2960,6 +2977,12 @@ def _ensure_entrega_row(ped_id, emp_id, cho_id, veh_id=None):
         app.logger.warning(f'_ensure_entrega_row error: {str(e)}')
 
     try:
+        from paneles import canal_activo, evento_activo
+        if not (canal_activo(emp_id, 'push') and evento_activo(emp_id, 'pedido_asignado')):
+            return
+    except Exception:
+        pass
+    try:
         from notification_service import send_push_to_chofer
         ped = query("SELECT PED_NUMERO, PED_DESTINO_DIR FROM PEDIDOS WHERE PED_ID=?", [ped_id])
         numero = ped[0].get('PED_NUMERO', f'#{ped_id}') if ped else f'#{ped_id}'
@@ -2972,6 +2995,12 @@ def _ensure_entrega_row(ped_id, emp_id, cho_id, veh_id=None):
 
 def _notify_clientes_push(emp_id, ped_id, title, body):
     """Push best-effort a los clientes del tenant tras un cambio de estado."""
+    try:
+        from paneles import canal_activo
+        if not canal_activo(emp_id, 'push'):
+            return
+    except Exception:
+        pass
     try:
         from notification_service import send_push_to_clientes
         send_push_to_clientes(emp_id, title, body, ped_id)
@@ -3001,7 +3030,8 @@ def update_estado_pedido(ped_id):
     if not query('SELECT PED_ID FROM PEDIDOS WHERE PED_ID = ? AND EMP_ID = ?', [ped_id, emp_id]):
         return jsonify({'success': False, 'error': 'Pedido no encontrado'}), 404
     execute('UPDATE PEDIDOS SET PED_ESTADO = ? WHERE PED_ID = ? AND EMP_ID = ?', [estado, ped_id, emp_id])
-    execute('INSERT INTO PEDIDO_HISTORIAL (PED_ID, HIS_ESTADO, HIS_USUARIO) VALUES (?, ?, ?)', [ped_id, estado, usuario])
+    execute('INSERT INTO PEDIDO_HISTORIAL (PED_ID, HIS_ESTADO, HIS_USUARIO, HIS_OBSERVACIONES) VALUES (?, ?, ?, ?)',
+            [ped_id, estado, usuario, str(data.get('razon') or data.get('notas') or '')[:500] or None])
     marcar_fechas_estado(ped_id, emp_id, estado)
 
     # Send notification based on status change
@@ -3413,6 +3443,10 @@ def create_chofer():
              c.get('email', c.get('CHO_EMAIL', '')), c.get('estatus', c.get('CHO_ESTATUS', 'ACTIVO')),
              c.get('rfc', c.get('CHO_RFC', ''))]
         )
+        if 'veh_id' in c:
+            nuevo = query("SELECT MAX(CHO_ID) as M FROM CHOFERES WHERE EMP_ID=?", [emp_id])
+            if nuevo and nuevo[0].get('M'):
+                _set_chofer_vehiculo(nuevo[0]['M'], emp_id, c.get('veh_id'))
         return jsonify({'success': True, 'message': 'Chofer creado'})
     except Exception as e:
         return safe_error(e, 'create_chofer')
@@ -3433,9 +3467,25 @@ def update_chofer(cho_id):
              c.get('email', c.get('CHO_EMAIL', '')), c.get('estatus', c.get('CHO_ESTATUS', 'ACTIVO')),
              c.get('rfc', c.get('CHO_RFC', '')), cho_id, emp_id]
         )
+        if 'veh_id' in c:
+            _set_chofer_vehiculo(cho_id, emp_id, c.get('veh_id'))
         return jsonify({'success': True, 'message': 'Chofer actualizado'})
     except Exception as e:
         return safe_error(e, 'update_chofer')
+
+
+def _set_chofer_vehiculo(cho_id, emp_id, veh_id):
+    """Vehiculo asignado al chofer (CHOFERES.CHO_VEH_ID), solo del mismo tenant."""
+    try:
+        veh_id = int(veh_id) if veh_id not in (None, '', 0, '0') else None
+    except (TypeError, ValueError):
+        veh_id = None
+    if veh_id and not query("SELECT VEH_ID FROM VEHICULOS WHERE VEH_ID=? AND EMP_ID=?", [veh_id, emp_id]):
+        veh_id = None
+    try:
+        execute("UPDATE CHOFERES SET CHO_VEH_ID=? WHERE CHO_ID=? AND EMP_ID=?", [veh_id, cho_id, emp_id])
+    except Exception as e:
+        app.logger.warning(f'CHO_VEH_ID update error: {str(e)}')
 
 
 @app.route('/api/choferes/me', methods=['GET'])
@@ -4352,8 +4402,11 @@ def get_whitelabel(emp_id):
     out = dict(data[0]) if data else {}
     # Marca guardada (logo, colores, nombre comercial, dominio): los paneles
     # la leen al cargar para aplicarla. Antes este GET no la devolvia.
-    from paneles import branding_for
+    from paneles import branding_for, tenant_settings
     out['branding'] = branding_for(emp_id=emp_id)
+    # Destino del CNAME para el dominio propio (la pantalla Marca lo muestra).
+    out['cname_target'] = os.environ.get('CUSTOM_DOMAIN_CNAME_TARGET') or request.host.split(':')[0]
+    out['tracking_mostrar_telefono_chofer'] = tenant_settings(emp_id).get('tracking_mostrar_telefono_chofer') is True
     return jsonify({'success': True, 'data': out})
 
 
@@ -4520,7 +4573,16 @@ def save_tenant_config():
             SETTINGS_JSON TEXT,
             UPDATED_AT TIMESTAMP
         )''')
-        payload = _json.dumps(data)
+        # Se fusiona con lo guardado: cada pantalla (Config, Notificaciones,
+        # Politica de cancelacion, Marca) guarda solo sus claves sin borrar
+        # las de las demas.
+        try:
+            prev = query("SELECT SETTINGS_JSON FROM TENANT_SETTINGS WHERE EMP_ID=?", [emp_id])
+            merged = _json.loads(prev[0]['SETTINGS_JSON']) if prev and prev[0].get('SETTINGS_JSON') else {}
+        except Exception:
+            merged = {}
+        merged.update(data)
+        payload = _json.dumps(merged)
         if query("SELECT EMP_ID FROM TENANT_SETTINGS WHERE EMP_ID=?", [emp_id]):
             execute("UPDATE TENANT_SETTINGS SET SETTINGS_JSON=?, UPDATED_AT=NOW() WHERE EMP_ID=?",
                     [payload, emp_id])
@@ -4568,14 +4630,32 @@ def export_entity(entity):
         'choferes': ('CHOFERES', 'EMP_ID'), 'vehiculos': ('VEHICULOS', 'EMP_ID'),
         'usuarios': ('USUARIOS', 'USU_EMP_ID'),
         'pagos': ('PAGOS_TRANSACCIONES', 'EMP_ID'), 'facturas': ('CFDI_FACTURAS', 'EMP_ID'),
+        'rutas': ('V_COSTOS_RUTA', 'EMP_ID'),
     }
     mapped = table_map.get(entity)
     if not mapped:
         return jsonify({'success': False, 'error': f'Entidad {entity} no soportada'}), 400
     table, tenant_col = mapped
 
+    # Filtros del generador de reportes: rango de fechas y estado.
+    date_cols = {'pedidos': 'PED_FECHA_PEDIDO', 'rutas': 'PED_FECHA_PEDIDO', 'pagos': 'TRP_FECHA_REGISTRO',
+                 'facturas': 'FAC_FECHA_EMISION'}
+    where, params = [f'{tenant_col}=?'], [emp_id]
+    desde, hasta = request.args.get('desde', ''), request.args.get('hasta', '')
+    if entity in date_cols:
+        if re.match(r'^\d{4}-\d{2}-\d{2}$', desde):
+            where.append(f'{date_cols[entity]} >= ?')
+            params.append(desde + ' 00:00:00')
+        if re.match(r'^\d{4}-\d{2}-\d{2}$', hasta):
+            where.append(f'{date_cols[entity]} <= ?')
+            params.append(hasta + ' 23:59:59')
+    estado_f = (request.args.get('estado') or '').strip().upper()
+    if estado_f and entity in ('pedidos', 'rutas') and re.match(r'^[A-Z_]{2,30}$', estado_f):
+        where.append('PED_ESTADO = ?')
+        params.append(estado_f)
+
     try:
-        data = query(f"SELECT * FROM {table} WHERE {tenant_col}=? ORDER BY 1 DESC LIMIT 5000", [emp_id])
+        data = query(f"SELECT * FROM {table} WHERE {' AND '.join(where)} ORDER BY 1 DESC LIMIT 5000", params)
     except Exception:
         # Fallback jamas sin filtro de tenant: exportar todo filtraria datos
         # de los demas tenants (fuga cross-tenant).

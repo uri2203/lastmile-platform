@@ -718,34 +718,52 @@ class NotificationService:
 
         results = {'email': None, 'sms': None, 'whatsapp': None}
 
+        # Preferencias del tenant (Config > Notificaciones): eventos y canales
+        # apagados no se envian.
+        try:
+            from paneles import canal_activo, evento_activo
+        except Exception:
+            def canal_activo(_e, _c):
+                return True
+
+            def evento_activo(_e, _k):
+                return True
+        if not evento_activo(emp_id, template_key):
+            return {'success': True, 'skipped': 'evento desactivado por el tenant'}
+        usar_email = canal_activo(emp_id, 'email')
+        usar_sms = canal_activo(emp_id, 'sms')
+        usar_wa = canal_activo(emp_id, 'whatsapp')
+
         # Get contacts
         if cli_id:
             contacts = self.get_cliente_contacts(cli_id)
-            if contacts.get('email'):
+            if usar_email and contacts.get('email'):
                 subject = template['email_subject'].format(**vars)
                 html = _apply_brand(template['email_html'].format(**vars), brand)
                 results['email'] = self.email.send(contacts['email'], subject, html)
             if contacts.get('phone'):
                 sms_text = template['sms'].format(**vars)
-                results['sms'] = self.sms.send(contacts['phone'], sms_text)
-                if self.whatsapp and self.whatsapp.enabled:
+                if usar_sms:
+                    results['sms'] = self.sms.send(contacts['phone'], sms_text)
+                if usar_wa and self.whatsapp and self.whatsapp.enabled:
                     results['whatsapp'] = self.whatsapp.send(contacts['phone'], sms_text)
 
         if chofer_id and template_key == 'pedido_asignado_chofer':
             contacts = self.get_chofer_contacts(chofer_id)
-            if contacts.get('email'):
+            if usar_email and contacts.get('email'):
                 subject = template['email_subject'].format(**vars)
                 html = _apply_brand(template['email_html'].format(**vars), brand)
                 results['email'] = self.email.send(contacts['email'], subject, html)
             if contacts.get('phone'):
                 sms_text = template['sms'].format(**vars)
-                results['sms'] = self.sms.send(contacts['phone'], sms_text)
-                if self.whatsapp and self.whatsapp.enabled:
+                if usar_sms:
+                    results['sms'] = self.sms.send(contacts['phone'], sms_text)
+                if usar_wa and self.whatsapp and self.whatsapp.enabled:
                     results['whatsapp'] = self.whatsapp.send(contacts['phone'], sms_text)
 
         if emp_id and template_key in ('pedido_creado', 'pedido_entregado', 'pedido_cancelado', 'pago_recibido'):
             contacts = self.get_empresa_contacts(emp_id)
-            if contacts['emails']:
+            if usar_email and contacts['emails']:
                 subject = template['email_subject'].format(**vars)
                 html = _apply_brand(template['email_html'].format(**vars), brand)
                 for email in contacts['emails'][:3]:
