@@ -9,6 +9,7 @@ import {
   Alert,
   Modal,
   ActivityIndicator,
+  Linking,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme-context';
@@ -17,7 +18,8 @@ import Card from '../shared/components/Card';
 import Avatar from '../shared/components/Avatar';
 import { get } from '../shared/api';
 import { formatCurrency } from '../shared/formatters';
-import { SUPPORT_EMAIL } from '../shared/constants';
+import { SUPPORT_EMAIL, API_BASE_URL } from '../shared/constants';
+import DeleteAccountModal from '../components/DeleteAccountModal';
 import { colors, typography, spacing, borderRadius, shadows } from '../shared/theme';
 import {
   isPushNotificationsEnabled,
@@ -40,6 +42,7 @@ export default function ProfileScreen({ navigation }) {
   const [sectionLoading, setSectionLoading] = useState(false);
   const [sectionData, setSectionData] = useState(null);
   const [sectionError, setSectionError] = useState(null);
+  const [showDelete, setShowDelete] = useState(false);
 
   useEffect(() => {
     fetchStats();
@@ -203,6 +206,18 @@ export default function ProfileScreen({ navigation }) {
       icon: 'information-circle',
       color: colors.neutral[500],
     },
+    {
+      id: 'privacy',
+      label: 'Aviso de Privacidad',
+      icon: 'shield-checkmark',
+      color: colors.primary[500],
+    },
+    {
+      id: 'delete',
+      label: 'Eliminar mi cuenta',
+      icon: 'trash',
+      color: colors.error[500],
+    },
   ];
 
   const handleMenuPress = (id) => {
@@ -213,6 +228,12 @@ export default function ProfileScreen({ navigation }) {
     switch (id) {
       case 'support':
         Alert.alert('Soporte', `Contacta soporte en: ${SUPPORT_EMAIL}`);
+        break;
+      case 'privacy':
+        Linking.openURL(`${API_BASE_URL}/legal/aviso-privacidad.html`);
+        break;
+      case 'delete':
+        setShowDelete(true);
         break;
       case 'about':
         Alert.alert(
@@ -358,6 +379,16 @@ export default function ProfileScreen({ navigation }) {
       <Text style={[styles.version, { color: theme.textDisabled }]}>
         Last Mile v2.0.0
       </Text>
+
+      <DeleteAccountModal
+        visible={showDelete}
+        theme={theme}
+        onClose={() => setShowDelete(false)}
+        onDeleted={() => {
+          setShowDelete(false);
+          logout();
+        }}
+      />
 
       <View style={{ height: 40 }} />
 

@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   Switch,
   Alert,
+  Linking,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -19,7 +20,8 @@ import { colors, typography, spacing, borderRadius, shadows } from '../shared/th
 import useAuth from '../hooks/useAuth';
 import useTracking from '../shared/hooks/useTracking';
 import usePushNotifications from '../shared/hooks/usePushNotifications';
-import { SUPPORT_EMAIL } from '../shared/config';
+import { SUPPORT_EMAIL, API_URL } from '../shared/config';
+import DeleteAccountModal from '../components/DeleteAccountModal';
 
 export default function ProfileScreen() {
   const { user, logout } = useAuth();
@@ -30,8 +32,9 @@ export default function ProfileScreen() {
     today: 0,
     week: 0,
     month: 0,
-    rating: 0,
+    rating: null,
   });
+  const [showDelete, setShowDelete] = useState(false);
   const { isTracking: gpsEnabled, toggleTracking } = useTracking();
   const { enabled: notificationsEnabled, toggle: toggleNotifications } = usePushNotifications();
 
@@ -46,7 +49,8 @@ export default function ProfileScreen() {
         today: data?.today || 0,
         week: data?.week || 0,
         month: data?.month || 0,
-        rating: data?.rating || 0,
+        // null = aun sin calificaciones de clientes (no se inventa un valor)
+        rating: typeof data?.rating === 'number' ? data.rating : null,
       });
     } catch (error) {
       console.error('Error fetching stats:', error);
@@ -65,6 +69,14 @@ export default function ProfileScreen() {
       Alert.alert('Soporte', `Escríbenos a ${SUPPORT_EMAIL}`);
       return;
     }
+    if (item.key === 'privacy') {
+      Linking.openURL(`${API_URL}/legal/aviso-privacidad.html`);
+      return;
+    }
+    if (item.key === 'delete') {
+      setShowDelete(true);
+      return;
+    }
     Alert.alert(item.label, 'Función próximamente disponible');
   };
 
@@ -73,6 +85,8 @@ export default function ProfileScreen() {
     { icon: 'wallet-outline', label: 'Historial de pagos', key: 'payments' },
     { icon: 'chatbubble-ellipses-outline', label: 'Soporte', key: 'support' },
     { icon: 'information-circle-outline', label: 'Acerca de', key: 'about' },
+    { icon: 'shield-checkmark-outline', label: 'Aviso de Privacidad', key: 'privacy' },
+    { icon: 'trash-outline', label: 'Eliminar mi cuenta', key: 'delete' },
   ];
 
   return (
@@ -102,7 +116,7 @@ export default function ProfileScreen() {
           <ProfileStat icon="cube-outline" label="Hoy" value={stats.today} color={theme.primary} theme={theme} />
           <ProfileStat icon="calendar-outline" label="Semana" value={stats.week} color={colors.accent[500]} theme={theme} />
           <ProfileStat icon="bar-chart-outline" label="Mes" value={stats.month} color={colors.success[500]} theme={theme} />
-          <ProfileStat icon="star-outline" label="Rating" value={Number(stats.rating || 0).toFixed(1)} color={colors.accent[400]} theme={theme} />
+          <ProfileStat icon="star-outline" label="Rating" value={stats.rating === null ? '—' : Number(stats.rating).toFixed(1)} color={colors.accent[400]} theme={theme} />
         </View>
 
         <Card style={[styles.settingsCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
@@ -180,6 +194,15 @@ export default function ProfileScreen() {
           Last Mile Chofer v2.0.0
         </Text>
       </ScrollView>
+      <DeleteAccountModal
+        visible={showDelete}
+        theme={theme}
+        onClose={() => setShowDelete(false)}
+        onDeleted={() => {
+          setShowDelete(false);
+          logout();
+        }}
+      />
     </View>
   );
 }

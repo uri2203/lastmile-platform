@@ -160,13 +160,14 @@
           userVisibleOnly: true,
           applicationServerKey: vapidKey
         }).then(subscription => {
-          const user = localStorage.getItem('user') || '';
-          const empId = localStorage.getItem('empId') || '1';
-          if (!user) return;
+          // El backend toma tenant y usuario del token (ya no del body).
+          let token = '';
+          try { token = sessionStorage.getItem('lm_token') || ''; } catch (e) {}
+          if (!token) return;
           return fetch('/api/push/subscribe', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-Emp-Id': empId },
-            body: JSON.stringify({ user_id: user, subscription, emp_id: parseInt(empId) })
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+            body: JSON.stringify({ subscription: subscription.toJSON ? subscription.toJSON() : subscription })
           }).then(() => console.log('[PWA] Push subscribed'));
         });
       }).catch(() => {});

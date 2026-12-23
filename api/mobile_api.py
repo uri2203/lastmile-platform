@@ -9,6 +9,8 @@ from security import hash_password, validate_password_strength
 from datetime import datetime, timedelta
 import math
 import time
+import threading
+import pedido_eventos as eventos
 
 mobile_bp = Blueprint('mobile_api', __name__)
 
@@ -17,40 +19,74 @@ def _emp_id():
     return getattr(g, 'emp_id', None)
 
 
-def _evidence_urls(row):
-    """URLs reales de evidencia de un pedido, para la app del chofer.
+def _evidence_refs(row):
+    """Referencias de evidencia (fotos y firma) de un pedido.
 
-    Fuentes: ENTREGAS.ENT_EVIDENCIA (campo que usa la PWA) y las entradas
-    'Fotos: <urls>' de PEDIDO_HISTORIAL (donde el guarda base64 de la app nativa
-    registra todas las fotos subidas). Solo se devuelven URLs http(s)."""
+    Fuentes: ENTREGAS.ENT_EVIDENCIA / ENT_FIRMA (campos que usa la PWA) y las
+    entradas 'Fotos: ...' / 'Firma: ...' de PEDIDO_HISTORIAL (donde la app
+    nativa registra lo que sube). Acepta referencias del storage privado
+    (sb://...) y URLs http(s)."""
     ped_id = row.get('PED_ID') if row else None
     if not ped_id:
-        return []
+        return [], None
     emp_id = row.get('EMP_ID') or _emp_id()
-    urls = []
+    fotos, firma = [], None
 
-    def add(text):
+    def add(text, destino):
         for token in str(text or '').split():
-            if token.startswith(('http://', 'https://')) and token not in urls:
-                urls.append(token)
+            if token.startswith(('http://', 'https://', 'sb://')) and token not in destino:
+                destino.append(token)
 
     try:
         if emp_id:
-            rows = query("SELECT ENT_EVIDENCIA FROM ENTREGAS WHERE PED_ID=? AND EMP_ID=?",
+            rows = query("SELECT ENT_EVIDENCIA, ENT_FIRMA FROM ENTREGAS WHERE PED_ID=? AND EMP_ID=?",
                          [ped_id, emp_id])
             for r in rows:
-                add(r.get('ENT_EVIDENCIA'))
+                add(r.get('ENT_EVIDENCIA'), fotos)
+                f = []
+                add(r.get('ENT_FIRMA'), f)
+                if f:
+                    firma = f[0]
         hist = query(
             "SELECT HIS_OBSERVACIONES FROM PEDIDO_HISTORIAL WHERE PED_ID=? ORDER BY HIS_ID",
             [ped_id],
         )
         for h in hist:
             obs = str(h.get('HIS_OBSERVACIONES') or '')
-            if obs.startswith('Fotos:'):
-                add(obs)
+            for parte in obs.split(' | '):
+                if parte.startswith('Fotos:'):
+                    add(parte, fotos)
+                elif parte.startswith('Firma:'):
+                    f = []
+                    add(parte, f)
+                    if f:
+                        firma = f[0]
     except Exception:
         pass
-    return urls
+    return fotos, firma
+
+
+def _evidence_urls(row):
+    """URLs de evidencia listas para mostrar: las del storage privado se
+    firman con vida corta; las http(s) externas se devuelven tal cual."""
+    fotos, _firma = _evidence_refs(row)
+    try:
+        from storage_service import firmar_referencias
+        return firmar_referencias(fotos)
+    except Exception:
+        return [u for u in fotos if u.startswith(('http://', 'https://'))]
+
+
+def _signature_url(row):
+    _fotos, firma = _evidence_refs(row)
+    if not firma:
+        return None
+    try:
+        from storage_service import firmar_referencias
+        urls = firmar_referencias([firma])
+        return urls[0] if urls else None
+    except Exception:
+        return firma if firma.startswith(('http://', 'https://')) else None
 
 
 def _haversine_km(lat1, lon1, lat2, lon2):
@@ -66,15 +102,63 @@ def _haversine_km(lat1, lon1, lat2, lon2):
     return 6371.0 * 2 * math.asin(min(1.0, math.sqrt(a)))
 
 
-def _calculate_shipping_cost(emp_id, service, peso_kg, valor_declarado,
-                             dest_lat, dest_lon, dest_text=''):
-    """Calcula el costo SOLO en el servidor; ignora estimated_cost del cliente.
+# Cache de geocodificacion (direccion normalizada -> (lat, lon, expira)).
+_GEO_CACHE = {}
+_GEO_LOCK = threading.Lock()
+_GEO_TTL_OK = 7 * 24 * 3600
+_GEO_TTL_FALLA = 10 * 60
+_GEO_MAX = 1000
+
+
+def _geocode_cached(direccion):
+    """Geocodifica con el mismo geocodificador del backend (server._geocode_address,
+    Nominatim con timeout de 5 s), con cache en memoria. Las fallas tambien se
+    cachean un rato para no castigar cada alta con otro timeout."""
+    clave = ' '.join(str(direccion or '').lower().split())
+    if not clave:
+        return None, None
+    ahora = time.time()
+    with _GEO_LOCK:
+        hit = _GEO_CACHE.get(clave)
+        if hit and hit[2] > ahora:
+            return hit[0], hit[1]
+    lat = lon = None
+    try:
+        from server import _geocode_address
+        lat, lon = _geocode_address(direccion)
+    except Exception:
+        lat = lon = None
+    with _GEO_LOCK:
+        if len(_GEO_CACHE) >= _GEO_MAX:
+            for k in sorted(_GEO_CACHE, key=lambda k: _GEO_CACHE[k][2])[:_GEO_MAX // 10]:
+                _GEO_CACHE.pop(k, None)
+        _GEO_CACHE[clave] = (lat, lon, ahora + (_GEO_TTL_OK if lat is not None else _GEO_TTL_FALLA))
+    return lat, lon
+
+
+def _cotizar_envio(emp_id, service, peso_kg, valor_declarado,
+                   dest_lat, dest_lon, dest_text='', origin_lat=None, origin_lon=None):
+    """Costo del envio calculado SOLO en el servidor (ignora estimated_cost del
+    cliente) y su desglose.
+
+    Distancia: la real origen->destino (haversine) cuando hay coordenadas de
+    ambos puntos. Sin distancia no se inventa un kilometraje: se cobra la
+    tarifa de la zona del tenant sin el componente por km (o la base de la
+    regla general) y el desglose lo dice.
 
     1) Si el tenant tiene ZONAS/ZONA_TARIFAS activas para el servicio, se aplica
        la tarifa de la zona del destino: base + por kg + por km + seguro, con el
-       monto minimo configurado. 2) Sin tarifas configuradas, regla simple:
-       max(35, 85 + 2*kg + 8.5*km), usando 5 km si no hay coordenadas."""
-    distancia_km = 5.0
+       monto minimo configurado. 2) Sin tarifas configuradas, regla general:
+       max(35, 85 + 2*kg + 8.5*km)."""
+    distancia_km = _haversine_km(origin_lat, origin_lon, dest_lat, dest_lon)
+    if distancia_km is not None:
+        distancia_km = round(distancia_km, 2)
+    desglose = {
+        'servicio': service,
+        'peso_kg': peso_kg,
+        'distancia_km': distancia_km,
+        'distancia_fuente': 'coordenadas' if distancia_km is not None else 'no_disponible',
+    }
     zona = None
     try:
         zonas = query("SELECT * FROM ZONAS WHERE ZON_EMP_ID=? AND COALESCE(ZON_ACTIVO,'S')='S'",
@@ -90,6 +174,7 @@ def _calculate_shipping_cost(emp_id, service, peso_kg, valor_declarado,
                 if d is not None:
                     scored.append((d, z))
         if scored:
+            scored.sort(key=lambda t: t[0])
             dentro = [(d, z) for d, z in scored if d <= float(z.get('ZON_RADIO_KM') or 0)]
             zona = (dentro or scored)[0][1]
         if zona is None:
@@ -112,20 +197,77 @@ def _calculate_shipping_cost(emp_id, service, peso_kg, valor_declarado,
             tarifas = []
         if tarifas:
             t = tarifas[0]
-            total = (float(t.get('ZTA_MONTO_BASE') or 0)
-                     + peso_kg * float(t.get('ZTA_MONTO_POR_KG') or 0)
-                     + distancia_km * float(t.get('ZTA_MONTO_POR_KM') or 0))
-            if valor_declarado > 0:
-                total += valor_declarado * float(t.get('ZTA_SEGURO_PCT') or 0) / 100.0
-            return round(max(total, float(t.get('ZTA_MONTO_MINIMO') or 0)), 2)
-    return round(max(35.0, 85.0 + 2.0 * peso_kg + 8.5 * distancia_km), 2)
+            base = float(t.get('ZTA_MONTO_BASE') or 0)
+            por_kg = float(t.get('ZTA_MONTO_POR_KG') or 0)
+            por_km = float(t.get('ZTA_MONTO_POR_KM') or 0)
+            cargo_peso = peso_kg * por_kg
+            cargo_dist = (distancia_km or 0) * por_km
+            seguro = (valor_declarado * float(t.get('ZTA_SEGURO_PCT') or 0) / 100.0) if valor_declarado > 0 else 0
+            minimo = float(t.get('ZTA_MONTO_MINIMO') or 0)
+            subtotal = base + cargo_peso + cargo_dist + seguro
+            total = round(max(subtotal, minimo), 2)
+            desglose.update({
+                'metodo': 'tarifa_zona', 'zona': zona.get('ZON_NOMBRE'),
+                'base': round(base, 2), 'por_kg': por_kg, 'cargo_peso': round(cargo_peso, 2),
+                'por_km': por_km, 'cargo_distancia': round(cargo_dist, 2),
+                'seguro': round(seguro, 2), 'minimo': minimo,
+                'se_aplico_minimo': subtotal < minimo, 'total': total,
+            })
+            if distancia_km is None:
+                desglose['nota'] = ('No se pudo calcular la distancia origen-destino: se aplico la tarifa '
+                                    'de la zona sin cargo por kilometro.')
+            return desglose
+    base, por_kg, por_km, minimo = 85.0, 2.0, 8.5, 35.0
+    cargo_peso = por_kg * peso_kg
+    cargo_dist = por_km * (distancia_km or 0)
+    subtotal = base + cargo_peso + cargo_dist
+    total = round(max(minimo, subtotal), 2)
+    desglose.update({
+        'metodo': 'regla_general', 'zona': None,
+        'base': base, 'por_kg': por_kg, 'cargo_peso': round(cargo_peso, 2),
+        'por_km': por_km, 'cargo_distancia': round(cargo_dist, 2),
+        'seguro': 0.0, 'minimo': minimo, 'se_aplico_minimo': subtotal < minimo, 'total': total,
+    })
+    if distancia_km is None:
+        desglose['nota'] = ('No se pudo calcular la distancia origen-destino: se cobro la base y el peso, '
+                            'sin cargo por kilometro.')
+    return desglose
+
+
+def _calculate_shipping_cost(emp_id, service, peso_kg, valor_declarado,
+                             dest_lat, dest_lon, dest_text='', origin_lat=None, origin_lon=None):
+    """Total del envio (ver _cotizar_envio para el desglose)."""
+    return _cotizar_envio(emp_id, service, peso_kg, valor_declarado, dest_lat, dest_lon,
+                          dest_text, origin_lat, origin_lon)['total']
+
+
+def _split_data_uri(item, default_type='image/jpeg'):
+    """(content_type, base64) de un data URI o base64 puro; None si no aplica."""
+    if not isinstance(item, str) or not item:
+        return None
+    if item.startswith('data:'):
+        try:
+            header, b64 = item.split(',', 1)
+        except ValueError:
+            return None
+        ct = default_type
+        if 'image/' in header:
+            ct = header.split(';')[0].split(':')[1] or default_type
+        return (ct, b64) if b64 else None
+    if item.startswith(('http://', 'https://', 'file://', 'sb://')):
+        return None
+    if len(item) < 100:
+        return None
+    return default_type, item
 
 
 def _upload_evidence_photos(evidence, emp_id, ped_id):
-    """Sube evidencia base64 (data:image/... o base64 puro) a Supabase Storage
-    y devuelve las URLs publicas. Las entradas que sean URIs locales (file://)
-    se ignoran (no hay binario que subir). Best-effort: si el storage no esta
-    configurado, devuelve lista vacia y el caller registra solo el conteo."""
+    """Sube evidencia base64 (data:image/... o base64 puro) al storage privado
+    y devuelve sus referencias. Las URIs locales (file://) se ignoran (no hay
+    binario que subir); las URLs/referencias ya subidas se conservan. Solo
+    JPEG/PNG y con tope de tamano (lo valida storage_service). Best-effort: si
+    el storage no esta configurado devuelve lista vacia y el caller registra
+    solo el conteo."""
     urls = []
     try:
         from storage_service import upload_evidencia
@@ -134,93 +276,96 @@ def _upload_evidence_photos(evidence, emp_id, ped_id):
     for item in (evidence or [])[:6]:  # tope de 6 fotos por entrega
         if not isinstance(item, str) or not item:
             continue
-        content_type = 'image/jpeg'
-        b64 = item
-        has_data_prefix = item.startswith('data:')
-        if has_data_prefix:
+        if item.startswith(('http://', 'https://', 'sb://')):
+            # Una foto ya subida vuelve como URL firmada (caduca): se guarda
+            # su referencia estable del storage privado.
             try:
-                header, b64 = item.split(',', 1)
-                if 'image/' in header:
-                    content_type = header.split(';')[0].split(':')[1] or content_type
-            except ValueError:
-                continue
-        elif item.startswith(('http://', 'https://', 'file://')):
-            # URI local o URL ya existente: conservar URLs http(s) tal cual
-            if item.startswith('http'):
+                from storage_service import referencia_estable
+                item = referencia_estable(item)
+            except Exception:
+                pass
+            if item not in urls:
                 urls.append(item)
             continue
-        elif len(item) < 100:
-            # base64 suelto demasiado corto para ser una imagen real
+        partes = _split_data_uri(item)
+        if not partes:
             continue
-        if not b64:
-            continue
+        content_type, b64 = partes
         url = upload_evidencia(b64, content_type, emp_id, ped_id)
         if url:
             urls.append(url)
     return urls
 
 
+def _upload_signature(signature, emp_id, ped_id):
+    """Sube la firma digital del destinatario (PNG base64) igual que las fotos."""
+    partes = _split_data_uri(signature, 'image/png')
+    if not partes:
+        return None
+    try:
+        from storage_service import upload_evidencia
+    except Exception:
+        return None
+    return upload_evidencia(partes[1], partes[0], emp_id, ped_id, tipo='firma')
+
+
+CHOFER_SIN_PERFIL = ('Tu usuario no esta ligado a un perfil de chofer. '
+                     'Pide a tu admin que te asigne desde el panel (Choferes > Vincular usuario).')
+
+
 def _chofer_profile():
-    """Resolve CHOFERES row for the logged-in user (auto-link by email if needed)."""
+    """Perfil CHOFERES del usuario chofer autenticado.
+
+    Solo se liga por CHO_USU_ID o por email EXACTO de un perfil que no tenga
+    otro usuario. Nunca se toma "el primer chofer libre" ni el de otro usuario
+    (eso dejaba a admin/operacion o a un chofer nuevo quedarse con el perfil,
+    pedidos y GPS de otro). La vinculacion manual es
+    PUT /api/choferes/<id>/link-usuario."""
+    if getattr(g, 'rol', None) != 'chofer':
+        return None
     emp_id = _emp_id()
     usu_id = getattr(g, 'usu_id', None)
+    if not usu_id or not emp_id:
+        return None
     rows = query(
-        "SELECT * FROM CHOFERES WHERE CHO_USU_ID=? AND EMP_ID=?",
+        "SELECT * FROM CHOFERES WHERE CHO_USU_ID=? AND EMP_ID=? ORDER BY CHO_ID",
         [usu_id, emp_id],
     )
     if rows:
         return rows[0]
 
-    # Auto-link by email
-    user = query("SELECT USU_EMAIL, USU_NOMBRE FROM USUARIOS WHERE USU_ID=?", [usu_id])
+    user = query("SELECT USU_EMAIL FROM USUARIOS WHERE USU_ID=? AND USU_EMP_ID=?", [usu_id, emp_id])
     email = (user[0].get('USU_EMAIL') or '').strip().lower() if user else ''
-    if email:
-        by_email = query(
-            "SELECT * FROM CHOFERES WHERE EMP_ID=? AND LOWER(COALESCE(CHO_EMAIL,''))=?",
-            [emp_id, email],
-        )
-        if by_email:
-            execute(
-                "UPDATE CHOFERES SET CHO_USU_ID=? WHERE CHO_ID=? AND EMP_ID=?",
-                [usu_id, by_email[0]['CHO_ID'], emp_id],
-            )
-            return by_email[0]
-
-    # Fallback: first active chofer without user link, else first active
-    free = query(
-        "SELECT * FROM CHOFERES WHERE EMP_ID=? AND (CHO_USU_ID IS NULL OR CHO_USU_ID=0) AND COALESCE(CHO_ESTATUS,'ACTIVO')='ACTIVO' ORDER BY CHO_ID LIMIT 1",
-        [emp_id],
+    if not email or '@' not in email:
+        return None
+    by_email = query(
+        "SELECT * FROM CHOFERES WHERE EMP_ID=? AND LOWER(TRIM(COALESCE(CHO_EMAIL,'')))=? "
+        "AND (CHO_USU_ID IS NULL OR CHO_USU_ID=0) ORDER BY CHO_ID",
+        [emp_id, email],
     )
-    if not free:
-        free = query(
-            "SELECT * FROM CHOFERES WHERE EMP_ID=? AND COALESCE(CHO_ESTATUS,'ACTIVO')='ACTIVO' ORDER BY CHO_ID LIMIT 1",
-            [emp_id],
-        )
-    if free:
-        execute(
-            "UPDATE CHOFERES SET CHO_USU_ID=? WHERE CHO_ID=? AND EMP_ID=?",
-            [usu_id, free[0]['CHO_ID'], emp_id],
-        )
-        return free[0]
+    if len(by_email) != 1:
+        # Ninguno o ambiguo (dos perfiles con el mismo email): lo decide el admin.
+        return None
+    n = execute(
+        "UPDATE CHOFERES SET CHO_USU_ID=? WHERE CHO_ID=? AND EMP_ID=? AND (CHO_USU_ID IS NULL OR CHO_USU_ID=0)",
+        [usu_id, by_email[0]['CHO_ID'], emp_id],
+    )
+    if not n:
+        return None
+    by_email[0]['CHO_USU_ID'] = usu_id
+    return by_email[0]
 
-    # Create a profile for this user if none exist for the tenant
-    nombre = (user[0].get('USU_NOMBRE') if user else None) or getattr(g, 'usuario', '') or 'Chofer'
-    partes = str(nombre).split(' ', 1)
-    try:
-        execute(
-            '''INSERT INTO CHOFERES (EMP_ID, CHO_USU_ID, CHO_NOMBRE, CHO_APELLIDO, CHO_EMAIL, CHO_ESTATUS)
-               VALUES (?, ?, ?, ?, ?, 'ACTIVO')''',
-            [emp_id, usu_id, partes[0], partes[1] if len(partes) > 1 else '', email or ''],
-        )
-        created = query(
-            "SELECT * FROM CHOFERES WHERE EMP_ID=? AND CHO_USU_ID=? ORDER BY CHO_ID DESC LIMIT 1",
-            [emp_id, usu_id],
-        )
-        if created:
-            return created[0]
-    except Exception:
-        pass
-    return None
+
+def _sin_perfil_chofer():
+    return jsonify({'success': False, 'error': CHOFER_SIN_PERFIL, 'code': 'CHOFER_SIN_PERFIL'}), 409
+
+
+def _chofer_puede_ver(row, chofer):
+    """Un chofer ve sus pedidos y los pendientes sin asignar de su tenant."""
+    if not chofer or not row:
+        return False
+    cho = row.get('CHO_ID')
+    return cho == chofer['CHO_ID'] or (not cho and (row.get('PED_ESTADO') or 'PENDIENTE') == 'PENDIENTE')
 
 
 def _map_pedido(row, driver=None):
@@ -277,6 +422,13 @@ def _map_pedido(row, driver=None):
         'priority': row.get('PED_PRIORIDAD') or 'NORMAL',
         'driver_id': row.get('CHO_ID'),
         'evidence_photos': _evidence_urls(row),
+        'signature_url': _signature_url(row),
+        'payment_status': row.get('PED_PAGO_ESTATUS') or 'PENDIENTE',
+        'cod_required': (eventos.es_forma_pago_efectivo(row.get('PED_FORMA_PAGO') or 'EFECTIVO')
+                         and str(row.get('PED_PAGO_ESTATUS') or 'PENDIENTE').upper()
+                         not in eventos.ESTATUS_PAGO_LIQUIDADO),
+        'amount_collected': row.get('PED_CANTIDAD_COBRADA'),
+        'distance_km': row.get('PED_DISTANCIA_KM'),
     }
 
 
@@ -285,14 +437,21 @@ def _map_pedido(row, driver=None):
 def mobile_deliveries():
     emp_id = _emp_id()
     status = request.args.get('status')
+    if getattr(g, 'rol', None) != 'chofer':
+        # Admin/operacion: cola activa del tenant (sin tomar ningun perfil de chofer).
+        sql = "SELECT * FROM PEDIDOS WHERE EMP_ID = ?"
+        params = [emp_id]
+        if status:
+            sql += ' AND PED_ESTADO = ?'
+            params.append(status)
+        else:
+            sql += " AND PED_ESTADO IN ('PENDIENTE','ASIGNADO','EN_RUTA')"
+        sql += ' ORDER BY PED_FECHA_PEDIDO DESC LIMIT 200'
+        return jsonify([_map_pedido(r) for r in query(sql, params)])
+
     chofer = _chofer_profile()
     if not chofer:
-        # Still return tenant pendings so the app is not empty
-        rows = query(
-            "SELECT * FROM PEDIDOS WHERE EMP_ID = ? AND PED_ESTADO IN ('PENDIENTE','ASIGNADO','EN_RUTA') ORDER BY PED_FECHA_PEDIDO DESC LIMIT 50",
-            [emp_id],
-        )
-        return jsonify([_map_pedido(r) for r in rows])
+        return _sin_perfil_chofer()
 
     sql = (
         'SELECT * FROM PEDIDOS WHERE EMP_ID = ? AND (CHO_ID = ? OR CHO_ID IS NULL) '
@@ -302,13 +461,15 @@ def mobile_deliveries():
     if status:
         sql += ' AND PED_ESTADO = ?'
         params.append(status)
-    elif not status:
+    else:
         # Active work queue: assigned to me + unassigned pendings
         sql += " AND PED_ESTADO IN ('PENDIENTE','ASIGNADO','EN_RUTA')"
     sql += ' ORDER BY PED_FECHA_PEDIDO DESC LIMIT 200'
     rows = query(sql, params)
     out = []
     for r in rows:
+        if r.get('CHO_ID') is None and (r.get('PED_ESTADO') or 'PENDIENTE') != 'PENDIENTE':
+            continue
         d = chofer if r.get('CHO_ID') == chofer['CHO_ID'] else None
         out.append(_map_pedido(r, d))
     return jsonify(out)
@@ -319,19 +480,23 @@ def mobile_deliveries():
 def mobile_deliveries_history():
     emp_id = _emp_id()
     period = request.args.get('period', 'all')
-    chofer = _chofer_profile()
-    if not chofer:
-        return jsonify([])
-
-    sql = (
-        "SELECT * FROM PEDIDOS WHERE EMP_ID = ? AND (CHO_ID = ? OR CHO_ID IS NULL) "
-        "AND PED_ESTADO IN ('ENTREGADO','CANCELADO','FALLIDO','NO_ENTREGADO')"
-    )
-    params = [emp_id, chofer['CHO_ID']]
-    sql += ' ORDER BY PED_FECHA_PEDIDO DESC LIMIT 300'
-    rows = query(sql, params)
-    # Keep only rows linked to this chofer or unassigned (already filtered)
-    rows = [r for r in rows if not r.get('CHO_ID') or r.get('CHO_ID') == chofer['CHO_ID']]
+    estados = "('ENTREGADO','CANCELADO','FALLIDO','NO_ENTREGADO','DEVUELTO')"
+    chofer = None
+    if getattr(g, 'rol', None) == 'chofer':
+        chofer = _chofer_profile()
+        if not chofer:
+            return _sin_perfil_chofer()
+        rows = query(
+            f"SELECT * FROM PEDIDOS WHERE EMP_ID = ? AND CHO_ID = ? AND PED_ESTADO IN {estados} "
+            "ORDER BY PED_FECHA_PEDIDO DESC LIMIT 300",
+            [emp_id, chofer['CHO_ID']],
+        )
+    else:
+        rows = query(
+            f"SELECT * FROM PEDIDOS WHERE EMP_ID = ? AND PED_ESTADO IN {estados} "
+            "ORDER BY PED_FECHA_PEDIDO DESC LIMIT 300",
+            [emp_id],
+        )
 
     if period in ('today', 'week', 'month'):
         now = datetime.utcnow()
@@ -348,88 +513,168 @@ def mobile_deliveries_history():
     return jsonify([_map_pedido(r, chofer) for r in rows])
 
 
+def _cargar_pedido_visible(ped_id):
+    """Pedido del tenant que el usuario puede ver, o (None, respuesta_error).
+
+    - cliente: solo si PED_CLIENTE_EMAIL es su email (mismo criterio que
+      _cliente_email_scope del panel web);
+    - chofer: los suyos y los pendientes sin asignar;
+    - admin/operacion/superadmin: todo su tenant."""
+    emp_id = _emp_id()
+    rol = getattr(g, 'rol', None)
+    rows = query('SELECT * FROM PEDIDOS WHERE PED_ID = ? AND EMP_ID = ?', [ped_id, emp_id])
+    if not rows:
+        return None, (jsonify({'error': 'Envío no encontrado'}), 404)
+    row = rows[0]
+    if rol == 'cliente':
+        email, _nombre = _cliente_email()
+        if not email or (row.get('PED_CLIENTE_EMAIL') or '').strip().lower() != email:
+            return None, (jsonify({'error': 'Envío no encontrado'}), 404)
+    elif rol == 'chofer':
+        chofer = _chofer_profile()
+        if not chofer:
+            return None, _sin_perfil_chofer()
+        if not _chofer_puede_ver(row, chofer):
+            return None, (jsonify({'error': 'Entrega no encontrada'}), 404)
+    return row, None
+
+
+def _driver_de(row):
+    if not row or not row.get('CHO_ID'):
+        return None
+    d = query('SELECT * FROM CHOFERES WHERE CHO_ID = ? AND EMP_ID = ?', [row['CHO_ID'], row.get('EMP_ID') or _emp_id()])
+    return d[0] if d else None
+
+
 @mobile_bp.route('/api/deliveries/<int:delivery_id>', methods=['GET'])
 @requiere_rol('chofer', 'admin', 'operacion', 'superadmin', 'cliente')
 def mobile_delivery_detail(delivery_id):
-    emp_id = _emp_id()
-    rows = query('SELECT * FROM PEDIDOS WHERE PED_ID = ? AND EMP_ID = ?', [delivery_id, emp_id])
-    if not rows:
-        return jsonify({'error': 'Entrega no encontrada'}), 404
-    driver = None
-    if rows[0].get('CHO_ID'):
-        d = query('SELECT * FROM CHOFERES WHERE CHO_ID = ? AND EMP_ID = ?', [rows[0]['CHO_ID'], emp_id])
-        driver = d[0] if d else None
-    return jsonify(_map_pedido(rows[0], driver))
+    row, err = _cargar_pedido_visible(delivery_id)
+    if err:
+        return err
+    return jsonify(_map_pedido(row, _driver_de(row)))
+
+
+def _historial(ped_id, estado, obs=''):
+    try:
+        execute(
+            'INSERT INTO PEDIDO_HISTORIAL (PED_ID, HIS_ESTADO, HIS_USUARIO, HIS_OBSERVACIONES) VALUES (?, ?, ?, ?)',
+            [ped_id, estado, getattr(g, 'usuario', None) or 'MOBILE', obs],
+        )
+    except Exception:
+        pass
+
+
+def _autorizar_cambio_chofer(row, nuevo):
+    """Valida que un chofer pueda mover este pedido a `nuevo`.
+    Devuelve (chofer, respuesta_error)."""
+    chofer = _chofer_profile()
+    if not chofer:
+        return None, _sin_perfil_chofer()
+    actual_cho = row.get('CHO_ID')
+    if actual_cho and actual_cho != chofer['CHO_ID']:
+        return None, (jsonify({'success': False, 'error': 'No autorizado: este pedido no esta asignado a tu perfil'}), 403)
+    if not actual_cho and (row.get('PED_ESTADO') or 'PENDIENTE') != 'PENDIENTE':
+        return None, (jsonify({'success': False, 'error': 'No autorizado: el pedido no esta disponible'}), 403)
+    err = eventos.validar_transicion_chofer(row.get('PED_ESTADO'), nuevo)
+    if err:
+        return None, (jsonify({'success': False, 'error': err, 'code': 'TRANSICION_INVALIDA'}), 409)
+    return chofer, None
 
 
 @mobile_bp.route('/api/deliveries/<int:delivery_id>/status', methods=['PUT', 'POST'])
 @requiere_rol('chofer', 'admin', 'operacion', 'superadmin')
 def mobile_delivery_status(delivery_id):
     emp_id = _emp_id()
+    rol = getattr(g, 'rol', None)
     data = request.json or {}
-    status = data.get('status') or data.get('estado')
+    status = eventos.normalizar_estado(data.get('status') or data.get('estado'))
     if not status:
         return jsonify({'error': 'status requerido'}), 400
+    err = eventos.validar_estado(status)
+    if err:
+        return jsonify({'success': False, 'error': err}), 400
 
     rows = query('SELECT * FROM PEDIDOS WHERE PED_ID = ? AND EMP_ID = ?', [delivery_id, emp_id])
     if not rows:
         return jsonify({'error': 'Entrega no encontrada'}), 404
+    row = rows[0]
 
-    if getattr(g, 'rol', None) == 'chofer':
-        chofer = _chofer_profile()
-        if not chofer or rows[0].get('CHO_ID') != chofer['CHO_ID']:
-            # Allow if unassigned but this chofer is taking it
-            if rows[0].get('CHO_ID') not in (None, 0, chofer['CHO_ID'] if chofer else None):
-                return jsonify({'error': 'No autorizado'}), 403
-            if chofer and not rows[0].get('CHO_ID'):
-                execute('UPDATE PEDIDOS SET CHO_ID = ? WHERE PED_ID = ? AND EMP_ID = ?',
-                        [chofer['CHO_ID'], delivery_id, emp_id])
+    chofer = None
+    if rol == 'chofer':
+        chofer, resp = _autorizar_cambio_chofer(row, status)
+        if resp:
+            return resp
 
-    historial_obs = ''
+    # Contra entrega: el cobro se registra por la misma via validada que
+    # /api/pedidos/<id>/collect-cash (monto esperado del servidor, un solo
+    # cobro por pedido, incidencia si no cuadra). Antes cod_amount solo
+    # pisaba PED_CANTIDAD_COBRADA y nunca creaba el DRIVER_CASH_HOLDINGS.
+    cobro = None
+    cod_amount = data.get('cod_amount')
+    requiere_cobro = (status == 'ENTREGADO'
+                      and eventos.es_forma_pago_efectivo(row.get('PED_FORMA_PAGO') or 'EFECTIVO')
+                      and str(row.get('PED_PAGO_ESTATUS') or 'PENDIENTE').upper() not in eventos.ESTATUS_PAGO_LIQUIDADO
+                      and not eventos.cobro_ya_registrado(emp_id, delivery_id))
+    if requiere_cobro and cod_amount in (None, '') and rol == 'chofer':
+        return jsonify({'success': False, 'code': 'COBRO_REQUERIDO',
+                        'error': 'Este pedido es contra entrega: registra el monto cobrado (cod_amount).',
+                        'monto_esperado': float(row.get('PED_COSTO_TOTAL') or 0)}), 400
+
+    if chofer and not row.get('CHO_ID'):
+        # El chofer toma un pendiente sin asignar
+        execute('UPDATE PEDIDOS SET CHO_ID = ? WHERE PED_ID = ? AND EMP_ID = ? AND CHO_ID IS NULL',
+                [chofer['CHO_ID'], delivery_id, emp_id])
+        row['CHO_ID'] = chofer['CHO_ID']
+
+    if requiere_cobro and cod_amount not in (None, ''):
+        try:
+            cobro = eventos.registrar_cobro_contraentrega(
+                emp_id, delivery_id, cod_amount, getattr(g, 'usuario', '') or 'MOBILE', rol,
+                cho_id_actor=chofer['CHO_ID'] if chofer else None,
+                notas=str(data.get('cod_notes') or 'Cobro desde app chofer'))
+        except eventos.CobroError as e:
+            return jsonify({'success': False, 'error': e.mensaje, 'code': e.codigo}), e.status
+
+    historial_obs = []
     evidence = data.get('evidence_photos') or []
+    urls = []
     if evidence:
         urls = _upload_evidence_photos(evidence, emp_id, delivery_id)
-        if urls:
-            historial_obs = f"Fotos: {' '.join(urls)}"
-        else:
-            historial_obs = f"Fotos: {len(evidence)}"
-    if data.get('cod_amount'):
-        historial_obs = (historial_obs + ' | ' if historial_obs else '') + f"COD: {data['cod_amount']}"
+        historial_obs.append(f"Fotos: {' '.join(urls)}" if urls else f"Fotos: {len(evidence)}")
+    firma_ref = None
+    if data.get('signature'):
+        firma_ref = _upload_signature(data.get('signature'), emp_id, delivery_id)
+        historial_obs.append(f'Firma: {firma_ref}' if firma_ref else 'Firma: no se pudo subir')
+    if cobro:
+        historial_obs.append(f"COD: {cobro['monto']:.2f}")
 
     if status == 'ENTREGADO':
         execute(
             """UPDATE PEDIDOS SET PED_ESTADO = ?,
-               PED_FECHA_ENTREGA_REAL = COALESCE(CAST(NOW() AS TEXT), PED_FECHA_ENTREGA_REAL),
-               PED_CANTIDAD_COBRADA = COALESCE(?, PED_CANTIDAD_COBRADA)
+               PED_FECHA_ENTREGA_REAL = COALESCE(CAST(NOW() AS TEXT), PED_FECHA_ENTREGA_REAL)
                WHERE PED_ID = ? AND EMP_ID = ?""",
-            [status, data.get('cod_amount'), delivery_id, emp_id],
+            [status, delivery_id, emp_id],
         )
     else:
         execute('UPDATE PEDIDOS SET PED_ESTADO = ? WHERE PED_ID = ? AND EMP_ID = ?',
                 [status, delivery_id, emp_id])
+    _historial(delivery_id, status, ' | '.join(historial_obs))
 
-    try:
-        execute(
-            'INSERT INTO PEDIDO_HISTORIAL (PED_ID, HIS_ESTADO, HIS_USUARIO, HIS_OBSERVACIONES) VALUES (?, ?, ?, ?)',
-            [delivery_id, status, getattr(g, 'usuario', 'MOBILE'), historial_obs],
-        )
-    except Exception:
-        pass
-
-    # Si hay evidencia subida y existe fila ENTREGAS, guardar la URL principal
-    # (mismo campo que usa la PWA: ENT_EVIDENCIA).
-    if evidence and urls and status == 'ENTREGADO':
+    # Mismo flujo que el panel web: ENTREGAS + correo/SMS/WhatsApp + push.
+    eventos.sincronizar_entrega(emp_id, delivery_id, status, evidencia=urls[0] if urls else None,
+                                notas=data.get('notes'), cho_id=row.get('CHO_ID'))
+    if firma_ref:
         try:
-            execute(
-                'UPDATE ENTREGAS SET ENT_EVIDENCIA=? WHERE PED_ID=? AND EMP_ID=?',
-                [urls[0], delivery_id, emp_id],
-            )
+            execute('UPDATE ENTREGAS SET ENT_FIRMA=? WHERE PED_ID=? AND EMP_ID=?', [firma_ref, delivery_id, emp_id])
         except Exception:
             pass
+    eventos.notificar_cambio_estado(emp_id, delivery_id, status, razon=data.get('notes') or data.get('razon'))
 
     rows = query('SELECT * FROM PEDIDOS WHERE PED_ID = ? AND EMP_ID = ?', [delivery_id, emp_id])
     return jsonify({'success': True, 'message': f'Estado actualizado a {status}',
-                    'delivery': _map_pedido(rows[0] if rows else None)})
+                    'cobro': cobro,
+                    'delivery': _map_pedido(rows[0] if rows else None, chofer)})
 
 
 @mobile_bp.route('/api/deliveries/<int:delivery_id>/report', methods=['POST'])
@@ -438,49 +683,83 @@ def mobile_delivery_report(delivery_id):
     emp_id = _emp_id()
     data = request.json or {}
     notes = (data.get('notes') or data.get('nota') or '').strip()
-    status = data.get('status') or 'FALLIDO'
+    status = eventos.normalizar_estado(data.get('status') or 'FALLIDO')
     if not notes:
         return jsonify({'error': 'notes requerido'}), 400
+    if status not in eventos.ESTADOS_REPORTE_CHOFER:
+        return jsonify({'success': False,
+                        'error': f"status de reporte invalido. Validos: {', '.join(eventos.ESTADOS_REPORTE_CHOFER)}"}), 400
 
     rows = query('SELECT * FROM PEDIDOS WHERE PED_ID = ? AND EMP_ID = ?', [delivery_id, emp_id])
     if not rows:
         return jsonify({'error': 'Entrega no encontrada'}), 404
+    row = rows[0]
+
+    cho_id = row.get('CHO_ID')
+    if getattr(g, 'rol', None) == 'chofer':
+        chofer, resp = _autorizar_cambio_chofer(row, status)
+        if resp:
+            return resp
+        if not cho_id:
+            execute('UPDATE PEDIDOS SET CHO_ID = ? WHERE PED_ID = ? AND EMP_ID = ? AND CHO_ID IS NULL',
+                    [chofer['CHO_ID'], delivery_id, emp_id])
+            cho_id = chofer['CHO_ID']
 
     execute('UPDATE PEDIDOS SET PED_ESTADO = ? WHERE PED_ID = ? AND EMP_ID = ?',
             [status, delivery_id, emp_id])
+    _historial(delivery_id, status, notes)
+
     try:
         execute(
-            'INSERT INTO PEDIDO_HISTORIAL (PED_ID, HIS_ESTADO, HIS_USUARIO, HIS_OBSERVACIONES) VALUES (?, ?, ?, ?)',
-            [delivery_id, status, getattr(g, 'usuario', 'MOBILE'), notes],
+            '''INSERT INTO INCIDENCIAS (EMP_ID, PED_ID, CHO_ID, INC_TIPO, INC_DESCRIPCION, INC_RESUELTA, INC_USUARIO_REPORTA)
+               VALUES (?, ?, ?, 'PROBLEMA_ENTREGA', ?, 'N', ?)''',
+            [emp_id, delivery_id, cho_id, notes, getattr(g, 'usuario', None) or 'MOBILE'],
         )
     except Exception:
         pass
 
-    try:
-        execute(
-            '''INSERT INTO INCIDENCIAS (EMP_ID, PED_ID, INC_TIPO, INC_DESCRIPCION, INC_RESUELTA)
-               VALUES (?, ?, 'PROBLEMA_ENTREGA', ?, 'N')''',
-            [emp_id, delivery_id, notes],
-        )
-    except Exception:
-        pass
-
+    eventos.sincronizar_entrega(emp_id, delivery_id, status, notas=notes, cho_id=cho_id)
+    eventos.notificar_cambio_estado(emp_id, delivery_id, status, razon=notes)
     return jsonify({'success': True, 'message': 'Reporte enviado'})
+
+
+def _rating_chofer(emp_id, cho_id=None):
+    """Promedio REAL de las calificaciones del cliente (PEDIDOS.PED_CALIFICACION).
+    Sin calificaciones devuelve None (antes se inventaba 4.0 + tasa)."""
+    sql = "SELECT AVG(PED_CALIFICACION) AS PROM, COUNT(PED_CALIFICACION) AS N FROM PEDIDOS WHERE EMP_ID = ? AND PED_CALIFICACION IS NOT NULL"
+    params = [emp_id]
+    if cho_id:
+        sql += ' AND CHO_ID = ?'
+        params.append(cho_id)
+    try:
+        r = query(sql, params)
+    except Exception:
+        return None, 0
+    if not r:
+        return None, 0
+    n = int(r[0].get('N') or r[0].get('n') or 0)
+    prom = r[0].get('PROM') if 'PROM' in r[0] else r[0].get('prom')
+    if not n or prom is None:
+        return None, 0
+    return round(float(prom), 1), n
 
 
 @mobile_bp.route('/api/chofer/stats', methods=['GET'])
 @requiere_rol('chofer', 'admin', 'superadmin')
 def mobile_chofer_stats():
     emp_id = _emp_id()
-    chofer = _chofer_profile()
-    if not chofer:
-        return jsonify({'today': 0, 'week': 0, 'month': 0, 'rating': 0})
-
-    cho_id = chofer['CHO_ID']
-    all_rows = query(
-        "SELECT PED_ESTADO, PED_FECHA_PEDIDO FROM PEDIDOS WHERE EMP_ID = ? AND CHO_ID = ?",
-        [emp_id, cho_id],
-    )
+    cho_id = None
+    if getattr(g, 'rol', None) == 'chofer':
+        chofer = _chofer_profile()
+        if not chofer:
+            return _sin_perfil_chofer()
+        cho_id = chofer['CHO_ID']
+        all_rows = query(
+            "SELECT PED_ESTADO, PED_FECHA_PEDIDO FROM PEDIDOS WHERE EMP_ID = ? AND CHO_ID = ?",
+            [emp_id, cho_id],
+        )
+    else:
+        all_rows = query("SELECT PED_ESTADO, PED_FECHA_PEDIDO FROM PEDIDOS WHERE EMP_ID = ?", [emp_id])
     now = datetime.utcnow()
     today = str(now.date())
     week_cut = (now - timedelta(days=7)).date().isoformat()
@@ -495,49 +774,123 @@ def mobile_chofer_stats():
     today_n = sum(1 for r in all_rows if is_delivered(r) and day_of(r) == today)
     week_n = sum(1 for r in all_rows if is_delivered(r) and day_of(r) >= week_cut)
     month_n = sum(1 for r in all_rows if is_delivered(r) and day_of(r) >= month_cut)
+    rating, n_ratings = _rating_chofer(emp_id, cho_id)
 
-    delivered = sum(1 for r in all_rows if is_delivered(r))
-    failed = sum(1 for r in all_rows if (r.get('PED_ESTADO') or '') in ('FALLIDO', 'NO_ENTREGADO', 'CANCELADO'))
-    total_done = delivered + failed
-    rating = round(min(5.0, 4.0 + (delivered / total_done if total_done else 0)), 1) if total_done else 5.0
+    return jsonify({'today': today_n, 'week': week_n, 'month': month_n,
+                    'rating': rating, 'ratings_count': n_ratings})
 
-    return jsonify({'today': today_n, 'week': week_n, 'month': month_n, 'rating': rating})
+
+def _parse_ts(valor):
+    if not valor:
+        return None
+    try:
+        txt = str(valor).replace('Z', '+00:00')
+        dt = datetime.fromisoformat(txt)
+        if dt.tzinfo is not None:
+            from datetime import timezone
+            dt = dt.astimezone(timezone.utc).replace(tzinfo=None)
+        return dt.strftime('%Y-%m-%d %H:%M:%S')
+    except (TypeError, ValueError):
+        return None
+
+
+def _num(valor, lo=None, hi=None):
+    """float o None (nunca un valor inventado)."""
+    if valor is None or valor == '':
+        return None
+    try:
+        v = float(valor)
+    except (TypeError, ValueError):
+        return None
+    if v != v:  # NaN
+        return None
+    if lo is not None and v < lo:
+        return None
+    if hi is not None:
+        v = min(v, hi)
+    return v
+
+
+def _punto_gps(p):
+    """Normaliza un punto GPS de la app. Velocidad en km/h: acepta
+    'velocidad' (km/h), 'speed_mps' (m/s, como lo da expo-location) o 'speed'
+    (legado, tal cual). Bateria solo si la app la manda; si no, NULL."""
+    lat = _num(p.get('latitude', p.get('latitud', p.get('lat'))))
+    lng = _num(p.get('longitude', p.get('longitud', p.get('lng'))))
+    if lat is None or lng is None or not (-90 <= lat <= 90) or not (-180 <= lng <= 180):
+        return None
+    if p.get('velocidad') is not None:
+        speed = _num(p.get('velocidad'), 0, 300)
+    elif p.get('speed_mps') is not None:
+        mps = _num(p.get('speed_mps'), 0)
+        speed = round(mps * 3.6, 2) if mps is not None else None
+        speed = min(speed, 300) if speed is not None else None
+    else:
+        speed = _num(p.get('speed'), 0, 300)
+    heading = _num(p.get('heading', p.get('rumbo')), 0)
+    if heading is not None:
+        heading = heading % 360
+    battery = _num(p.get('battery', p.get('bateria')), 0, 100)
+    return {'lat': lat, 'lng': lng, 'speed': speed, 'heading': heading, 'battery': battery,
+            'ts': _parse_ts(p.get('timestamp'))}
+
+
+MAX_PUNTOS_LOTE = 100
 
 
 @mobile_bp.route('/api/gps/update', methods=['POST'])
-@requiere_rol('chofer', 'admin', 'operacion', 'superadmin')
+@requiere_rol('chofer')
 def mobile_gps_update():
+    """Posicion del chofer autenticado. Acepta un punto o un lote
+    (`locations: [...]`, como lo entrega la tarea de segundo plano).
+    Solo rol chofer: admin/operacion ya no pueden reportar (ni ligarse a un
+    perfil ajeno al hacerlo)."""
     emp_id = _emp_id()
     data = request.json or {}
-    lat = data.get('latitude', data.get('latitud', data.get('lat')))
-    lng = data.get('longitude', data.get('longitud', data.get('lng')))
-    if lat is None or lng is None:
-        return jsonify({'error': 'latitude/longitude required'}), 400
-    try:
-        lat = float(lat)
-        lng = float(lng)
-    except (TypeError, ValueError):
-        return jsonify({'error': 'invalid coordinates'}), 400
+    lote = data.get('locations')
+    if isinstance(lote, list) and lote:
+        puntos = [x for x in (_punto_gps(p) for p in lote[:MAX_PUNTOS_LOTE] if isinstance(p, dict)) if x]
+        if not puntos:
+            return jsonify({'error': 'invalid coordinates'}), 400
+    else:
+        lat = data.get('latitude', data.get('latitud', data.get('lat')))
+        lng = data.get('longitude', data.get('longitud', data.get('lng')))
+        if lat is None or lng is None:
+            return jsonify({'error': 'latitude/longitude required'}), 400
+        punto = _punto_gps(data)
+        if not punto:
+            return jsonify({'error': 'invalid coordinates'}), 400
+        puntos = [punto]
 
     chofer = _chofer_profile()
     if not chofer:
-        return jsonify({'success': True, 'message': 'GPS recibido (sin perfil chofer)'})
+        return _sin_perfil_chofer()
 
     cho_id = chofer['CHO_ID']
+    guardados = 0
+    for pt in puntos:
+        try:
+            if pt['ts']:
+                execute(
+                    '''INSERT INTO TRACKING (EMP_ID, CHO_ID, TRK_LATITUD, TRK_LONGITUD, TRK_VELOCIDAD, TRK_RUMBO,
+                       TRK_BATERIA, TRK_FECHA) VALUES (?, ?, ?, ?, ?, ?, ?, ?)''',
+                    [emp_id, cho_id, pt['lat'], pt['lng'], pt['speed'], pt['heading'], pt['battery'], pt['ts']],
+                )
+            else:
+                execute(
+                    '''INSERT INTO TRACKING (EMP_ID, CHO_ID, TRK_LATITUD, TRK_LONGITUD, TRK_VELOCIDAD, TRK_RUMBO,
+                       TRK_BATERIA) VALUES (?, ?, ?, ?, ?, ?, ?)''',
+                    [emp_id, cho_id, pt['lat'], pt['lng'], pt['speed'], pt['heading'], pt['battery']],
+                )
+            guardados += 1
+        except Exception:
+            pass
+    # La posicion actual es la mas reciente del lote.
+    ultimo = max(puntos, key=lambda x: x['ts'] or '')
     try:
-        speed = data.get('speed')
-        if speed is None:
-            speed = data.get('velocidad') or 0
-        battery = data.get('battery') or data.get('bateria') or 100
-        heading = data.get('heading') or data.get('rumbo') or 0
-        execute(
-            '''INSERT INTO TRACKING (EMP_ID, CHO_ID, TRK_LATITUD, TRK_LONGITUD, TRK_VELOCIDAD, TRK_RUMBO, TRK_BATERIA)
-               VALUES (?, ?, ?, ?, ?, ?, ?)''',
-            [emp_id, cho_id, lat, lng, float(speed), float(heading), float(battery)],
-        )
         execute(
             "UPDATE CHOFERES SET CHO_LAT_ACTUAL=?, CHO_LNG_ACTUAL=? WHERE CHO_ID=? AND EMP_ID=?",
-            [lat, lng, cho_id, emp_id],
+            [ultimo['lat'], ultimo['lng'], cho_id, emp_id],
         )
     except Exception:
         pass
@@ -548,13 +901,14 @@ def mobile_gps_update():
             'choId': cho_id,
             'nombre': chofer.get('CHO_NOMBRE', ''),
             'apellido': chofer.get('CHO_APELLIDO', ''),
-            'lat': lat, 'lng': lng,
+            'lat': ultimo['lat'], 'lng': ultimo['lng'],
+            'speed': ultimo['speed'], 'heading': ultimo['heading'], 'battery': ultimo['battery'],
             'timestamp': datetime.now().isoformat(),
         }, room=f'emp_{emp_id}')
     except Exception:
         pass
 
-    return jsonify({'success': True})
+    return jsonify({'success': True, 'guardados': guardados})
 
 
 @mobile_bp.route('/api/push/register', methods=['POST'])
@@ -563,37 +917,23 @@ def mobile_push_register():
     emp_id = _emp_id()
     data = request.json or {}
     token = data.get('push_token') or data.get('token')
-    platform = data.get('platform') or 'android'
-    role = data.get('role') or getattr(g, 'rol', '')
-    if not token:
+    platform = str(data.get('platform') or 'android')[:20]
+    # El rol SIEMPRE sale del token: antes se aceptaba `role` del body y un
+    # chofer se registraba como 'cliente' para recibir los avisos de todos.
+    role = getattr(g, 'rol', '') or ''
+    if not token or not isinstance(token, str) or len(token) > 300:
         return jsonify({'error': 'push_token required'}), 400
     try:
-        execute(
-            '''CREATE TABLE IF NOT EXISTS MOBILE_PUSH_TOKENS (
-                id SERIAL PRIMARY KEY, emp_id INTEGER, usu_id INTEGER,
-                push_token TEXT, platform TEXT, role TEXT, created_at TIMESTAMP DEFAULT NOW()
-            )''',
-            [],
-        )
-    except Exception:
-        try:
-            execute(
-                '''CREATE TABLE IF NOT EXISTS MOBILE_PUSH_TOKENS (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT, emp_id INTEGER, usu_id INTEGER,
-                    push_token TEXT, platform TEXT, role TEXT, created_at TEXT
-                )''',
-                [],
-            )
-        except Exception:
-            pass
-    try:
+        # Un dispositivo pertenece a una sola sesion: si el token estaba
+        # registrado por otro usuario (cambio de cuenta), se reasigna.
+        execute("DELETE FROM MOBILE_PUSH_TOKENS WHERE push_token=?", [token])
         execute(
             '''INSERT INTO MOBILE_PUSH_TOKENS (emp_id, usu_id, push_token, platform, role)
                VALUES (?, ?, ?, ?, ?)''',
             [emp_id, getattr(g, 'usu_id', None), token, platform, role],
         )
     except Exception:
-        pass
+        return jsonify({'success': False, 'error': 'No se pudo registrar el dispositivo'}), 500
     return jsonify({'success': True})
 
 
@@ -606,7 +946,8 @@ def mobile_push_unregister():
     if not token:
         return jsonify({'error': 'push_token required'}), 400
     try:
-        execute("DELETE FROM MOBILE_PUSH_TOKENS WHERE push_token=? AND emp_id=?", [token, emp_id])
+        execute("DELETE FROM MOBILE_PUSH_TOKENS WHERE push_token=? AND emp_id=? AND usu_id=?",
+                [token, emp_id, getattr(g, 'usu_id', None)])
     except Exception:
         pass
     return jsonify({'success': True})
@@ -783,15 +1124,69 @@ def mobile_shipments_stats():
 @mobile_bp.route('/api/shipments/<int:shipment_id>', methods=['GET'])
 @requiere_rol('cliente', 'chofer', 'admin', 'operacion', 'superadmin')
 def mobile_shipment_detail(shipment_id):
-    emp_id = _emp_id()
-    rows = query('SELECT * FROM PEDIDOS WHERE PED_ID = ? AND EMP_ID = ?', [shipment_id, emp_id])
-    if not rows:
-        return jsonify({'error': 'Envío no encontrado'}), 404
-    driver = None
-    if rows[0].get('CHO_ID'):
-        d = query('SELECT * FROM CHOFERES WHERE CHO_ID = ? AND EMP_ID = ?', [rows[0]['CHO_ID'], emp_id])
-        driver = d[0] if d else None
-    return jsonify(_map_shipment(rows[0], driver))
+    row, err = _cargar_pedido_visible(shipment_id)
+    if err:
+        return err
+    return jsonify(_map_shipment(row, _driver_de(row)))
+
+
+def _metodos_pago_tenant(emp_id):
+    """Codigos de forma de pago habilitados para el pais del tenant (los
+    mismos que lista /api/mobile/payment-methods)."""
+    country = 'MX'
+    try:
+        cfg = query("SELECT TFC_COUNTRY_CODE FROM TENANT_FISCAL_CONFIG WHERE EMP_ID=?", [emp_id])
+        if cfg and cfg[0].get('TFC_COUNTRY_CODE'):
+            country = str(cfg[0]['TFC_COUNTRY_CODE']).upper()
+    except Exception:
+        pass
+    methods = []
+    try:
+        rows = query(
+            "SELECT PMC_METHOD_CODE, PMC_METHOD_NAME, PMC_PROVIDER FROM PAYMENT_METHODS_COUNTRY "
+            "WHERE PMC_COUNTRY_CODE=? AND COALESCE(PMC_ACTIVO,'S')='S' ORDER BY PMC_ID",
+            [country],
+        )
+        for r in rows:
+            methods.append({
+                'id': r.get('PMC_METHOD_CODE'),
+                'code': r.get('PMC_METHOD_CODE'),
+                'name': r.get('PMC_METHOD_NAME'),
+                'brand': r.get('PMC_METHOD_NAME'),
+                'type': r.get('PMC_METHOD_CODE'),
+                'metodo': r.get('PMC_METHOD_NAME'),
+                'provider': r.get('PMC_PROVIDER') or '',
+            })
+    except Exception:
+        pass
+    if not methods:
+        methods = [
+            {'id': 'EFECTIVO', 'code': 'EFECTIVO', 'name': 'Efectivo (contra entrega)', 'brand': 'Efectivo',
+             'type': 'EFECTIVO', 'metodo': 'Efectivo', 'provider': ''},
+            {'id': 'TARJETA', 'code': 'TARJETA', 'name': 'Tarjeta', 'brand': 'Tarjeta',
+             'type': 'TARJETA', 'metodo': 'Tarjeta', 'provider': ''},
+        ]
+    return country, methods
+
+
+def _normalizar_forma_pago(valor, emp_id):
+    """Forma de pago valida para el tenant (o None). 'COD'/'CONTRA_ENTREGA'
+    se guardan como EFECTIVO, que es lo que el resto del backend entiende."""
+    codigo = str(valor or 'EFECTIVO').strip().upper().replace(' ', '_')
+    if eventos.es_forma_pago_efectivo(codigo):
+        codigo = 'EFECTIVO'
+    _country, methods = _metodos_pago_tenant(emp_id)
+    validos = {str(m.get('code') or '').upper() for m in methods}
+    validos.add('EFECTIVO')  # el cobro contra entrega siempre esta disponible
+    return codigo if codigo in validos else None
+
+
+def _coord(valor):
+    try:
+        v = float(valor)
+    except (TypeError, ValueError):
+        return None
+    return v if v == v else None
 
 
 @mobile_bp.route('/api/shipments', methods=['POST'])
@@ -803,22 +1198,28 @@ def mobile_shipment_create():
     if not dest_dir:
         return jsonify({'error': 'destination_address requerido'}), 400
 
-    destino_lat = p.get('dest_lat')
-    destino_lon = p.get('dest_lng')
+    destino_lat = _coord(p.get('dest_lat'))
+    destino_lon = _coord(p.get('dest_lng'))
+    origen_lat = _coord(p.get('origin_lat'))
+    origen_lon = _coord(p.get('origin_lng'))
     origen_dir = p.get('origin_address') or p.get('origen') or ''
     email, nombre_default = _cliente_email()
     cliente_nombre = p.get('destination_contact') or p.get('clienteNombre') or nombre_default
     cliente_tel = p.get('destination_phone') or p.get('clienteTelefono') or ''
 
-    if destino_lat is None and destino_lon is None:
-        try:
-            from server import _geocode_address
-            destino_lat, destino_lon = _geocode_address(dest_dir)
-        except Exception:
-            pass
+    forma_pago = _normalizar_forma_pago(p.get('payment_method') or p.get('formaPago'), emp_id)
+    if not forma_pago:
+        _c, methods = _metodos_pago_tenant(emp_id)
+        return jsonify({'success': False, 'error': 'Forma de pago no disponible',
+                        'methods': [m['code'] for m in methods]}), 400
+
+    if destino_lat is None or destino_lon is None:
+        destino_lat, destino_lon = _geocode_cached(dest_dir)
+    if (origen_lat is None or origen_lon is None) and origen_dir:
+        origen_lat, origen_lon = _geocode_cached(origen_dir)
 
     try:
-        numero = f"LM-{int(datetime.utcnow().timestamp())}"
+        numero = f"LM-{int(datetime.utcnow().timestamp() * 1000)}"
     except Exception:
         numero = 'LM-MOBILE'
 
@@ -830,13 +1231,18 @@ def mobile_shipment_create():
     else:
         service = 'ESTANDAR'
 
-    peso_kg = float(p.get('weight_kg') or 0)
-    valor_declarado = float(p.get('declared_value') or 0)
-    # El costo lo fija el servidor con las tarifas del tenant; el valor que
-    # envió la app (estimated_cost/costoTotal) se ignora por completo.
-    costo_total = _calculate_shipping_cost(
+    try:
+        peso_kg = max(0.0, float(p.get('weight_kg') or 0))
+        valor_declarado = max(0.0, float(p.get('declared_value') or 0))
+    except (TypeError, ValueError):
+        return jsonify({'success': False, 'error': 'Peso o valor declarado invalido'}), 400
+    # El costo lo fija el servidor con las tarifas del tenant y la distancia
+    # real origen->destino; el valor que envio la app se ignora por completo.
+    cotizacion = _cotizar_envio(
         emp_id, service, peso_kg, valor_declarado, destino_lat, destino_lon, dest_dir,
+        origen_lat, origen_lon,
     )
+    costo_total = cotizacion['total']
 
     execute(
         '''INSERT INTO PEDIDOS (
@@ -844,15 +1250,17 @@ def mobile_shipment_create():
             PED_ORIGEN_DIR, PED_DESTINO_DIR, PED_DESTINO_COL, PED_DESTINO_CIUDAD,
             PED_PESO_KG, PED_BULTOS, PED_DESCRIPCION, PED_VALOR_DECLARADO, PED_COSTO_TOTAL,
             PED_FORMA_PAGO, PED_MONEDA, PED_TIPO_ENVIO, PED_PAGO_ESTATUS, PED_ESTADO,
-            PED_PRIORIDAD, PED_DESTINO_LAT, PED_DESTINO_LON
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)''',
+            PED_PRIORIDAD, PED_DESTINO_LAT, PED_DESTINO_LON, PED_ORIGEN_LAT, PED_ORIGEN_LON,
+            PED_LATITUD, PED_LONGITUD, PED_DISTANCIA_KM
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)''',
         [
             emp_id, numero, cliente_nombre, cliente_tel, email or p.get('origin_contact_email') or '',
             origen_dir, dest_dir, p.get('dest_colonia') or '', p.get('dest_city') or '',
             peso_kg, 1, p.get('description') or '',
             valor_declarado, costo_total,
-            (p.get('payment_method') or 'EFECTIVO').upper(), 'MXN', service,
-            'PENDIENTE', 'PENDIENTE', 'NORMAL', destino_lat, destino_lon,
+            forma_pago, 'MXN', service,
+            'PENDIENTE', 'PENDIENTE', 'NORMAL', destino_lat, destino_lon, origen_lat, origen_lon,
+            destino_lat, destino_lon, cotizacion.get('distancia_km'),
         ],
     )
 
@@ -861,6 +1269,7 @@ def mobile_shipment_create():
         [emp_id, numero],
     )
     return jsonify({'success': True, 'shipment': _map_shipment(created[0] if created else None),
+                    'cost_breakdown': cotizacion,
                     'message': 'Envío creado'})
 
 
@@ -868,18 +1277,22 @@ def mobile_shipment_create():
 @requiere_rol('cliente', 'admin', 'operacion', 'superadmin')
 def mobile_shipment_delete(shipment_id):
     emp_id = _emp_id()
-    rows = query('SELECT * FROM PEDIDOS WHERE PED_ID = ? AND EMP_ID = ?', [shipment_id, emp_id])
-    if not rows:
-        return jsonify({'error': 'Envío no encontrado'}), 404
+    row, err = _cargar_pedido_visible(shipment_id)
+    if err:
+        return err
+    estado = (row.get('PED_ESTADO') or 'PENDIENTE').upper()
+    if getattr(g, 'rol', None) == 'cliente':
+        if estado not in ('PENDIENTE', 'ASIGNADO'):
+            return jsonify({'success': False,
+                            'error': 'El envío ya está en ruta o terminado; contacta a la empresa para cancelarlo.'}), 409
+    elif estado in eventos.ESTADOS_FINALES:
+        return jsonify({'success': False, 'error': f'El envío ya está {estado}'}), 409
     execute("UPDATE PEDIDOS SET PED_ESTADO = 'CANCELADO' WHERE PED_ID = ? AND EMP_ID = ?",
             [shipment_id, emp_id])
-    try:
-        execute(
-            'INSERT INTO PEDIDO_HISTORIAL (PED_ID, HIS_ESTADO, HIS_USUARIO) VALUES (?, ?, ?)',
-            [shipment_id, 'CANCELADO', getattr(g, 'usuario', 'MOBILE')],
-        )
-    except Exception:
-        pass
+    _historial(shipment_id, 'CANCELADO', 'Cancelado desde la app')
+    eventos.sincronizar_entrega(emp_id, shipment_id, 'CANCELADO')
+    eventos.notificar_cambio_estado(emp_id, shipment_id, 'CANCELADO', razon='Cancelado por el cliente'
+                                    if getattr(g, 'rol', None) == 'cliente' else 'Cancelado por la empresa')
     return jsonify({'success': True, 'message': 'Envío cancelado'})
 
 
@@ -953,41 +1366,7 @@ def mobile_location_report():
 @requiere_rol('cliente')
 def mobile_payment_methods():
     """Metodos de pago habilitados para el pais del tenant del cliente autenticado."""
-    emp_id = _emp_id()
-    country = 'MX'
-    try:
-        cfg = query("SELECT TFC_COUNTRY_CODE FROM TENANT_FISCAL_CONFIG WHERE EMP_ID=?", [emp_id])
-        if cfg and cfg[0].get('TFC_COUNTRY_CODE'):
-            country = str(cfg[0]['TFC_COUNTRY_CODE']).upper()
-    except Exception:
-        pass
-
-    methods = []
-    try:
-        rows = query(
-            "SELECT PMC_METHOD_CODE, PMC_METHOD_NAME, PMC_PROVIDER FROM PAYMENT_METHODS_COUNTRY "
-            "WHERE PMC_COUNTRY_CODE=? AND COALESCE(PMC_ACTIVO,'S')='S' ORDER BY PMC_ID",
-            [country],
-        )
-        for r in rows:
-            methods.append({
-                'id': r.get('PMC_METHOD_CODE'),
-                'code': r.get('PMC_METHOD_CODE'),
-                'name': r.get('PMC_METHOD_NAME'),
-                'brand': r.get('PMC_METHOD_NAME'),
-                'type': r.get('PMC_METHOD_CODE'),
-                'metodo': r.get('PMC_METHOD_NAME'),
-                'provider': r.get('PMC_PROVIDER') or '',
-            })
-    except Exception:
-        pass
-    if not methods:
-        methods = [
-            {'id': 'EFECTIVO', 'code': 'EFECTIVO', 'name': 'Efectivo', 'brand': 'Efectivo',
-             'type': 'EFECTIVO', 'metodo': 'Efectivo', 'provider': ''},
-            {'id': 'TARJETA', 'code': 'TARJETA', 'name': 'Tarjeta', 'brand': 'Tarjeta',
-             'type': 'TARJETA', 'metodo': 'Tarjeta', 'provider': ''},
-        ]
+    country, methods = _metodos_pago_tenant(_emp_id())
     return jsonify({'success': True, 'country': country, 'data': methods, 'methods': methods})
 
 
@@ -1069,3 +1448,117 @@ def mobile_fiscal_profile():
             pass
 
     return jsonify({'success': True, 'data': perfil, 'fiscal_profile': perfil})
+
+
+# ========================================
+# BAJA DE CUENTA (obligatorio en Google Play)
+# ========================================
+
+def _auditar(accion, detalle, tabla='USUARIOS', registro_id=None):
+    try:
+        from server import log_audit
+        log_audit(accion, detalle, tabla=tabla, registro_id=registro_id)
+    except Exception:
+        pass
+
+
+@mobile_bp.route('/api/mobile/account', methods=['DELETE', 'POST'])
+@requiere_rol('cliente', 'chofer')
+def mobile_account_delete():
+    """Elimina la cuenta del usuario autenticado (app cliente o chofer, y la
+    pagina publica /eliminar-cuenta.html). Exige la contrasena actual.
+
+    Cliente: se anonimiza el usuario (nombre, email, telefono, contrasena) y se
+    desliga de sus envios; los envios PENDIENTES se cancelan. Se CONSERVAN las
+    facturas CFDI y los importes de los envios porque la ley fiscal obliga a
+    guardarlos (CFF art. 30: 5 anos); solo pierden el vinculo con la persona.
+    Si tiene envios asignados o en ruta se pide esperar a que terminen.
+
+    Chofer: su cuenta de acceso se desactiva y anonimiza y se desliga de su
+    perfil; el perfil CHOFERES (historial laboral/operativo de la empresa) se
+    conserva y se avisa a admin/operacion.
+
+    Siempre: se borran sus tokens push y suscripciones web, se invalida la
+    sesion y queda registro en AUDIT_LOG (sin datos personales)."""
+    from security import verify_password
+    from auth import current_token, blacklist_token
+    emp_id = _emp_id()
+    usu_id = getattr(g, 'usu_id', None)
+    rol = getattr(g, 'rol', None)
+    data = request.get_json(silent=True) or {}
+    password = data.get('password') or ''
+    if request.method == 'POST' and not data.get('confirm'):
+        return jsonify({'success': False, 'error': 'Confirma la eliminacion (confirm: true)'}), 400
+
+    rows = query("SELECT USU_ID, USU_PASS, USU_EMAIL, USU_NOMBRE FROM USUARIOS WHERE USU_ID=? AND USU_EMP_ID=?",
+                 [usu_id, emp_id])
+    if not rows:
+        return jsonify({'success': False, 'error': 'Cuenta no encontrada'}), 404
+    user = rows[0]
+    if not password or not verify_password(password, user.get('USU_PASS') or ''):
+        return jsonify({'success': False, 'error': 'Contrasena incorrecta'}), 403
+
+    email = (user.get('USU_EMAIL') or '').strip().lower()
+    nombre = user.get('USU_NOMBRE') or ''
+    anon_email = f'eliminado+{usu_id}@baja.invalid'
+    detalle = {'rol': rol}
+
+    if rol == 'cliente' and email:
+        activos = query(
+            "SELECT COUNT(*) AS N FROM PEDIDOS WHERE EMP_ID=? AND LOWER(COALESCE(PED_CLIENTE_EMAIL,''))=? "
+            "AND PED_ESTADO IN ('ASIGNADO','RECOLECTADO','EN_RUTA')", [emp_id, email])
+        n_activos = int((activos[0].get('N') if activos else 0) or 0)
+        if n_activos:
+            return jsonify({'success': False, 'code': 'ENVIOS_EN_CURSO',
+                            'error': f'Tienes {n_activos} envio(s) en camino. Podras eliminar tu cuenta cuando se entreguen.'}), 409
+        pendientes = query(
+            "SELECT PED_ID FROM PEDIDOS WHERE EMP_ID=? AND LOWER(COALESCE(PED_CLIENTE_EMAIL,''))=? "
+            "AND PED_ESTADO='PENDIENTE'", [emp_id, email])
+        for pr in pendientes:
+            execute("UPDATE PEDIDOS SET PED_ESTADO='CANCELADO' WHERE PED_ID=? AND EMP_ID=?", [pr['PED_ID'], emp_id])
+            _historial(pr['PED_ID'], 'CANCELADO', 'Cancelado por baja de cuenta del cliente')
+            eventos.sincronizar_entrega(emp_id, pr['PED_ID'], 'CANCELADO')
+        # Desligar a la persona de sus envios; el importe y el destino (datos de la
+        # operacion de la empresa) se conservan.
+        n = execute(
+            "UPDATE PEDIDOS SET PED_CLIENTE_EMAIL=? WHERE EMP_ID=? AND LOWER(COALESCE(PED_CLIENTE_EMAIL,''))=?",
+            [anon_email, emp_id, email])
+        if nombre:
+            execute("UPDATE PEDIDOS SET PED_CLIENTE_NOMBRE='Cliente eliminado' WHERE EMP_ID=? "
+                    "AND PED_CLIENTE_EMAIL=? AND PED_CLIENTE_NOMBRE=?", [emp_id, anon_email, nombre])
+        detalle.update({'envios_desligados': n, 'envios_cancelados': len(pendientes)})
+    elif rol == 'chofer':
+        cho = query("SELECT CHO_ID FROM CHOFERES WHERE CHO_USU_ID=? AND EMP_ID=?", [usu_id, emp_id])
+        execute("UPDATE CHOFERES SET CHO_USU_ID=NULL WHERE CHO_USU_ID=? AND EMP_ID=?", [usu_id, emp_id])
+        detalle['perfil_chofer'] = cho[0]['CHO_ID'] if cho else None
+        try:
+            from notification_service import send_push_to_admins
+            send_push_to_admins(emp_id, 'Baja de cuenta de chofer',
+                                'Un chofer elimino su cuenta de acceso; su perfil quedo sin usuario vinculado.',
+                                {'tipo': 'baja_chofer', 'cho_id': detalle['perfil_chofer']})
+        except Exception:
+            pass
+
+    for sql in ("DELETE FROM MOBILE_PUSH_TOKENS WHERE usu_id=? AND emp_id=?",
+                "DELETE FROM PUSH_SUBSCRIPTIONS WHERE user_id=? AND emp_id=?",
+                "UPDATE NOTIF_DISPOSITIVOS SET DISP_ACTIVO='N' WHERE USR_ID=? AND EMP_ID=?"):
+        try:
+            execute(sql, [str(usu_id) if 'PUSH_SUBSCRIPTIONS' in sql else usu_id, emp_id])
+        except Exception:
+            pass
+
+    import secrets
+    execute(
+        "UPDATE USUARIOS SET USU_ACTIVO='N', USU_EMAIL=?, USU_USUARIO=?, USU_NOMBRE='Usuario eliminado', "
+        "USU_TELEFONO=NULL, USU_PASS=?, USU_FECHA_BAJA=? WHERE USU_ID=? AND USU_EMP_ID=?",
+        [anon_email, f'eliminado_{usu_id}', hash_password(secrets.token_urlsafe(32)),
+         datetime.utcnow().strftime('%Y-%m-%d %H:%M:%S'), usu_id, emp_id])
+
+    tok = current_token()
+    if tok:
+        blacklist_token(tok)
+    if data.get('refresh_token'):
+        blacklist_token(data.get('refresh_token'))
+    _auditar('cuenta_eliminada', detalle, registro_id=usu_id)
+    return jsonify({'success': True,
+                    'message': 'Tu cuenta fue eliminada. Conservamos solo lo que la ley fiscal obliga a guardar.'})

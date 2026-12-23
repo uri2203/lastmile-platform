@@ -134,7 +134,9 @@ def test_push_clientes_filtra_roles_y_dedupe(ctx):
         execute("INSERT INTO MOBILE_PUSH_TOKENS (emp_id, usu_id, push_token, platform, role) "
                 "VALUES (1, ?, ?, 'ios', ?)", [usu_id, token, role])
 
-    pid = _new_pedido(state, f'{MARK}-PUSH', 'Cliente Push', '', cho_id=1, estado='EN_RUTA')
+    # El push va SOLO al cliente dueno del pedido (email del pedido = email del
+    # usuario 5, cliente1); el token de usu 6 es el mismo dispositivo.
+    pid = _new_pedido(state, f'{MARK}-PUSH', 'Cliente Push', 'juan@perez.mx', cho_id=1, estado='EN_RUTA')
     with mock.patch('requests.post') as post:
         send_push_to_clientes(1, 'hola', 'texto', pid)
         assert post.called
@@ -145,6 +147,12 @@ def test_push_clientes_filtra_roles_y_dedupe(ctx):
         assert sent[0]['data']['ped_id'] == pid
         assert sent[0]['data']['cho_id'] == 1
         assert sent[0]['data']['type'] == 'pedido_en_ruta'
+
+    # Pedido de alguien sin cuenta en la app: no se avisa a ningun otro cliente.
+    ajeno = _new_pedido(state, f'{MARK}-PUSH2', 'Otro', 'nadie@ajeno.mx', cho_id=1, estado='EN_RUTA')
+    with mock.patch('requests.post') as post:
+        send_push_to_clientes(1, 'hola', 'texto', ajeno)
+        assert not post.called
 
 
 def test_costo_no_se_toma_del_payload(ctx):

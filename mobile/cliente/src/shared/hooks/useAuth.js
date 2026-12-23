@@ -10,6 +10,7 @@ import {
   setToken,
   getToken,
   setRefreshToken,
+  getRefreshToken,
   setUserData,
   getUserData,
   logout as clearAuth,
@@ -84,6 +85,14 @@ export default function useAuth() {
   }, []);
 
   const logout = useCallback(async () => {
+    // Invalida el token tambien en el servidor (antes solo se borraba del
+    // telefono y seguia sirviendo hasta expirar).
+    try {
+      const refreshToken = await getRefreshToken();
+      await post('/api/auth/logout', { refresh_token: refreshToken || '' });
+    } catch (error) {
+      console.error('Logout API error:', error);
+    }
     try {
       await clearAuth();
     } catch (error) {

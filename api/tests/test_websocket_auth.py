@@ -26,10 +26,22 @@ def test_anonimo_no_entra_a_sala_de_flota(app, client, _seed, sio):
     anon.emit('subscribe', {'emp_id': 2})
     anon.get_received()
     ch3 = _login(client, 'chofer3', 'chof123')
-    cho = query("SELECT CHO_ID FROM CHOFERES WHERE EMP_ID=2 LIMIT 1")[0]['CHO_ID']
+    # Desde #46 un chofer sin perfil ligado recibe 409 y no emite nada; para que
+    # la prueba si genere un driver_location en emp_2, se liga chofer3 a un
+    # perfil de su tenant con el endpoint real (admin2).
+    usu3 = query("SELECT USU_ID FROM USUARIOS WHERE USU_USUARIO='chofer3'")[0]['USU_ID']
+    ligado = query("SELECT CHO_ID FROM CHOFERES WHERE EMP_ID=2 AND CHO_USU_ID=?", [usu3])
+    if ligado:
+        cho = ligado[0]['CHO_ID']
+    else:
+        cho = query("SELECT CHO_ID FROM CHOFERES WHERE EMP_ID=2 AND CHO_USU_ID IS NULL ORDER BY CHO_ID LIMIT 1")[0]['CHO_ID']
+        adm2 = _login(client, 'admin2', 'admin123')
+        lk = client.put(f'/api/choferes/{cho}/link-usuario', headers={'Authorization': f'Bearer {adm2}'},
+                        json={'usu_id': usu3})
+        assert lk.status_code == 200, lk.get_data(as_text=True)
     r = client.post('/api/tracking', headers={'Authorization': f'Bearer {ch3}'},
                     json={'choId': cho, 'latitud': 19.4, 'longitud': -99.1})
-    assert r.status_code in (200, 403)
+    assert r.status_code == 200, r.get_data(as_text=True)
     assert _events(anon, 'driver_location') == []
     anon.disconnect()
 

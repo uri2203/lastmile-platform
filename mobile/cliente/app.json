@@ -17,11 +17,7 @@
     ],
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.lastmile.cliente",
-      "infoPlist": {
-        "NSLocationWhenInUseUsageDescription": "Last Mile necesita tu ubicación para calcular distancias y rutas de envío.",
-        "NSLocationAlwaysAndWhenInUseUsageDescription": "Last Mile necesita tu ubicación para rastrear envíos en tiempo real."
-      }
+      "bundleIdentifier": "com.lastmile.cliente"
     },
     "android": {
       "googleServicesFile": "./google-services.json",
@@ -31,23 +27,17 @@
       },
       "package": "com.lastmile.cliente",
       "permissions": [
-        "ACCESS_FINE_LOCATION",
-        "ACCESS_COARSE_LOCATION",
         "RECEIVE_BOOT_COMPLETED",
         "VIBRATE",
-        "WAKE_LOCK",
+        "WAKE_LOCK"
+      ],
+      "blockedPermissions": [
+        "android.permission.ACCESS_FINE_LOCATION",
         "android.permission.ACCESS_COARSE_LOCATION",
-        "android.permission.ACCESS_FINE_LOCATION"
+        "android.permission.ACCESS_BACKGROUND_LOCATION"
       ]
     },
     "plugins": [
-      [
-        "expo-location",
-        {
-          "locationWhenInUsePermission": "Last Mile necesita tu ubicación para calcular distancias y rutas de envío.",
-          "locationAlwaysAndWhenInUsePermission": "Last Mile necesita tu ubicación para rastrear envíos en tiempo real."
-        }
-      ],
       [
         "expo-notifications",
         {
