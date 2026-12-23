@@ -547,9 +547,11 @@ function renderPlanes(planes){
   if(!el)return;
   el.innerHTML=planes.map(p=>{
     const price=p.price_mxn||p.PLAN_PRECIO_MENSUAL||0;
-    const maxU=p.max_usuarios||p.PLAN_MAX_USUARIOS||0;
-    const maxC=p.max_choferes||p.PLAN_MAX_CHOFERES||0;
-    const maxP=p.max_pedidos_mes||p.PLAN_MAX_ENVIOS_MES||0;
+    // null = ilimitado (fuente unica: SAAS_PLANES)
+    const lim=(a,b)=>{const v=(a!==undefined?a:b);return (v===null||v===undefined)?'∞':v;};
+    const maxU=lim(p.max_usuarios,p.PLAN_MAX_USUARIOS);
+    const maxC=lim(p.max_choferes,p.PLAN_MAX_CHOFERES);
+    const maxP=lim(p.max_pedidos_mes,p.PLAN_MAX_ENVIOS_MES);
     const features=(typeof p.features==='string'?p.features.split(' '):p.features)||[];
     return '<div class="card" style="text-align:center;">'+
       '<div style="width:48px;height:48px;background:var(--accent-bg);border-radius:12px;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;"><i class="fas fa-'+(p.id==='ENTERPRISE'||p.PLAN_ID===3?'crown':'bolt')+'" style="color:var(--accent);font-size:18px;"></i></div>'+
@@ -557,14 +559,31 @@ function renderPlanes(planes){
       '<div style="font-size:28px;font-weight:700;color:var(--accent);margin:8px 0;">$'+price.toLocaleString()+'<span style="font-size:12px;color:var(--text-muted);font-weight:400;">/mes</span></div>'+
       '<div style="font-size:12px;color:var(--text-muted);margin-bottom:16px;">'+maxP+' '+window.i18n.t('saas.kpi_pedidos_mes').toLowerCase()+'</div>'+
       '<div style="text-align:left;font-size:12px;color:var(--text-secondary);line-height:2.4;padding:0 16px;">'+
-        '<div><i class="fas fa-check" style="color:var(--success);margin-right:8px;font-size:10px;"></i> '+maxU+' '+window.i18n.t('saas.col_choferes').toLowerCase()+'</div>'+
+        '<div><i class="fas fa-check" style="color:var(--success);margin-right:8px;font-size:10px;"></i> '+maxU+' usuarios</div>'+
         '<div><i class="fas fa-check" style="color:var(--success);margin-right:8px;font-size:10px;"></i> '+maxC+' '+window.i18n.t('saas.col_choferes').toLowerCase()+'</div>'+
         (Array.isArray(features)?features.slice(0,3).map(f=>'<div><i class="fas fa-check" style="color:var(--success);margin-right:8px;font-size:10px;"></i> '+f.replace(/_/g,' ')+'</div>').join(''):'')+
       '</div>'+
+      (p.PLAN_ID?'<button class="btn btn-ghost btn-sm" style="margin-top:12px;" onclick="editarPlan('+parseInt(p.PLAN_ID)+')"><i class="fas fa-pen" style="font-size:10px;"></i> Editar precio y limites</button>':'')+
       '<div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border-primary);font-size:11px;color:var(--text-muted);">'+
         p.stripe_available||p.mp_available?'<i class="fas fa-credit-card" style="color:var(--success);margin-right:4px;"></i> '+window.i18n.t('saas.kpi_cobrado'):'<i class="fas fa-info-circle" style="color:var(--text-muted);margin-right:4px;"></i> '+window.i18n.t('saas.btn_guardar_config')+
       '</div></div>';
   }).join('');
+}
+
+/* Edicion de un plan (fuente unica de limites). Vacio = ilimitado. */
+function editarPlan(planId){
+  apiGet('/api/saas/planes/'+planId).then(res=>{
+    const p=res.data;if(!p)return;
+    const pedir=(txt,v)=>{const r=prompt(txt+' (vacio = ilimitado)',v===null||v===undefined?'':v);return r===null?undefined:r.trim();};
+    const precio=prompt('Precio mensual MXN de '+p.PLAN_NOMBRE,p.PLAN_PRECIO_MENSUAL);if(precio===null)return;
+    const cho=pedir('Maximo de choferes',p.PLAN_MAX_CHOFERES);if(cho===undefined)return;
+    const ped=pedir('Maximo de pedidos por mes',p.PLAN_MAX_ENVIOS_MES);if(ped===undefined)return;
+    const usu=pedir('Maximo de usuarios del panel',p.PLAN_MAX_USUARIOS);if(usu===undefined)return;
+    apiPut('/api/saas/planes/'+planId,{precio:precio,max_choferes:cho===''?null:cho,max_pedidos_mes:ped===''?null:ped,max_usuarios:usu===''?null:usu}).then(r=>{
+      if(r.success){showToast('Plan actualizado','success');loadPlanes();}
+      else showToast(r.error||'Error','error');
+    });
+  });
 }
 
 /* ==========================================

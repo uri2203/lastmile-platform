@@ -267,7 +267,21 @@
       })
       .then(r => r.json())
       .then(data => {
+        // Licencia vencida o pausada por falta de pago: el admin entra solo a
+        // Billing para pagar y reactivar su cuenta al momento.
+        if (!data.success && data.billing_token && data.data) {
+          sessionStorage.setItem('lm_token', data.billing_token);
+          sessionStorage.setItem('lm_billing_only', '1');
+          localStorage.setItem('empId', data.data.emp_id);
+          localStorage.setItem('empNombre', data.data.empresa || '');
+          localStorage.setItem('user', data.data.usuario || user);
+          localStorage.setItem('rol', data.data.rol || 'admin');
+          alert(data.error || 'Tu cuenta necesita un pago para seguir operando.');
+          window.location.href = data.billing_url || 'panel-admin.html#billing';
+          return;
+        }
         if (data.success && data.data) {
+          sessionStorage.removeItem('lm_billing_only');
           const d = data.data;
           sessionStorage.setItem('lm_token', data.token || '');
           if (data.refresh_token) {
