@@ -5859,6 +5859,18 @@ def get_ots_mantto():
 # ========================================
 # AGENTES INTELIGENTES (AI)
 # ========================================
+# Todos trabajan con datos REALES del tenant del token (ai_real.py) y dejan
+# registro en AI_DECISION_LOG. Los que aceptan coordenadas sueltas en el body
+# lo hacen como simulacion ("que pasaria si"), marcado en la respuesta.
+from ai_real import (BUSINESS_ROLES as _AI_ROLES, log_ai_decision, ensure_ai_decision_log,
+                     get_pedido as _ai_get_pedido, get_drivers as _ai_get_drivers,
+                     chofer_position as _ai_chofer_position, pedido_destino as _ai_destino,
+                     pedido_origen as _ai_origen, tenant_speed_profile as _ai_speed,
+                     tenant_tariff as _ai_tariff, current_demand_level as _ai_demand_now,
+                     customer_history as _ai_customer_history, haversine_km as _ai_km,
+                     DEFAULT_DEPOT as _AI_DEPOT)
+from ai_endpoints import tenant_orders as _ai_tenant_orders, tenant_drivers as _ai_tenant_drivers
+
 route_optimizer = RouteOptimizer()
 smart_assignment = SmartAssignment()
 eta_predictor = ETAPredictor()
@@ -5868,98 +5880,106 @@ dynamic_pricing = DynamicPricing()
 fraud_detector = FraudDetector()
 sentiment_analyzer = SentimentAnalyzer()
 
+try:
+    ensure_ai_decision_log()
+except Exception as _ai_log_err:
+    print(f'[DB] AI_DECISION_LOG check skipped: {_ai_log_err}')
+
+
+def _ai_point(obj):
+    """{'lat','lng'} numericos y en rango, o None."""
+    try:
+        lat, lng = float(obj.get('lat')), float(obj.get('lng'))
+    except (AttributeError, TypeError, ValueError):
+        return None
+    if not (-90 <= lat <= 90 and -180 <= lng <= 180):
+        return None
+    return {'lat': lat, 'lng': lng}
+
+
+def _ai_chofer_of_user():
+    rows = query('SELECT CHO_ID FROM CHOFERES WHERE CHO_USU_ID = ? AND EMP_ID = ?', [g.usu_id, get_emp_id()])
+    return int(rows[0]['CHO_ID']) if rows else None
+
 
 @app.route('/api/ai/route', methods=['POST'])
-@requiere_rol('admin', 'operacion', 'superadmin')
+@requiere_rol(*_AI_ROLES)
 def ai_optimize_route():
-    """Agente 1: Optimiza ruta para múltiples entregas"""
-    data = request.json
-    origin = data.get('origin', {})
-    deliveries = data.get('deliveries', [])
-    constraints = data.get('constraints', {})
-    if not origin or not deliveries:
-        return jsonify({'error': 'origin y deliveries requeridos'}), 400
+    """Agente 1: ruta optima. Datos reales: {"cho_id": X} (sale de la posicion
+    real del chofer y ordena SUS pedidos activos) o {"pedido_ids": [...]}.
+    Simulacion: {"origin": {...}, "deliveries": [...]} con coordenadas."""
+    emp_id = get_emp_id()
+    data = request.get_json(silent=True) or {}
+    cho_id = data.get('cho_id')
+    pedido_ids = data.get('pedido_ids')
+    deliveries = data.get('deliveries') or []
+    origin = _ai_point(data.get('origin') or {})
+    constraints = dict(data.get('constraints') or {})
+    speed = _ai_speed(emp_id)
+    if speed['avg_kmh']:
+        constraints['avg_speed_kmh'] = speed['avg_kmh']
+    mode = 'simulacion'
+    sin = []
+    try:
+        if cho_id or pedido_ids or not deliveries:
+            mode = 'datos_reales'
+            if cho_id:
+                if not _ai_get_drivers(emp_id, ids=[int(cho_id)], only_active=False):
+                    return jsonify({'success': False, 'error': 'Chofer no encontrado'}), 404
+                pos = _ai_chofer_position(emp_id, int(cho_id))
+                if pos and not origin:
+                    origin = {'lat': pos['lat'], 'lng': pos['lng']}
+            deliveries, sin = _ai_tenant_orders(pedido_ids, cho_id=int(cho_id) if (cho_id and not pedido_ids) else None)
+        else:
+            clean = []
+            for d in deliveries:
+                pt = _ai_point(d)
+                if not pt:
+                    return jsonify({'success': False, 'error': 'Cada entrega necesita lat/lng numericos'}), 400
+                clean.append({**d, **pt})
+            deliveries = clean
+    except (TypeError, ValueError):
+        return jsonify({'success': False, 'error': 'Parametros invalidos'}), 400
+    if not origin:
+        origin = {'lat': _AI_DEPOT[0], 'lng': _AI_DEPOT[1]}
+    if not deliveries:
+        return jsonify({'success': False, 'error': 'No hay entregas con coordenadas para optimizar',
+                        'orders_without_coordinates': sin}), 400
     result = route_optimizer.optimize_route(origin, deliveries, constraints)
-    return jsonify({'success': True, 'result': result})
+    result['mode'] = mode
+    result['orders_without_coordinates'] = sin
+    result['speed_basis'] = 'velocidad real de tu flota' if speed['avg_kmh'] else 'velocidad urbana de referencia'
+    log_ai_decision('/api/ai/route', {'mode': mode, 'cho_id': cho_id, 'stops': len(deliveries)},
+                    {'total_distance_km': result.get('total_distance_km'), 'stops': result.get('stops'),
+                     'order': [s.get('id') for s in result.get('route', [])]}, 'nearest-neighbor+2opt')
+    return jsonify({'success': True, 'result': result, 'data': result})
 
 
 @app.route('/api/ai/batch-optimize', methods=['POST'])
-@requiere_rol('admin', 'operacion', 'superadmin')
+@requiere_rol(*_AI_ROLES)
 def ai_batch_optimize():
-    """Optimiza rutas para TODOS los pedidos pendientes y choferes del tenant.
-    Body: {"depot_lat": 19.43, "depot_lng": -99.13} (optional)
-    Pulls real PEDIDOS + CHOFERES from DB."""
-    emp_id = get_emp_id()
-    data = request.json or {}
-    depot_lat = data.get('depot_lat', 19.4326)
-    depot_lng = data.get('depot_lng', -99.1332)
+    """Optimiza rutas para TODOS los pedidos activos con coordenadas y los
+    choferes activos del tenant (posicion y carga reales).
+    Body: {"depot_lat": 19.43, "depot_lng": -99.13} (opcional)."""
+    data = request.get_json(silent=True) or {}
+    try:
+        depot_lat = float(data.get('depot_lat', _AI_DEPOT[0]))
+        depot_lng = float(data.get('depot_lng', _AI_DEPOT[1]))
+    except (TypeError, ValueError):
+        return jsonify({'success': False, 'error': 'depot invalido'}), 400
     start_location = {'lat': depot_lat, 'lng': depot_lng}
-
-    # Get pending orders with coordinates
-    try:
-        pedidos = query(
-            "SELECT PED_ID, PED_CLIENTE_NOMBRE, PED_DESTINO_DIR, "
-            "COALESCE(PED_LATITUD, 0) as PED_LATITUD, COALESCE(PED_LONGITUD, 0) as PED_LONGITUD, "
-            "PED_PRIORIDAD, PED_BULTOS, PED_COSTO_TOTAL "
-            "FROM PEDIDOS WHERE EMP_ID=? AND PED_ESTADO IN ('PENDIENTE','ASIGNADO')",
-            [emp_id]
-        )
-    except Exception:
-        pedidos = query(
-            "SELECT PED_ID, PED_CLIENTE_NOMBRE, PED_DESTINO_DIR, "
-            "0 as PED_LATITUD, 0 as PED_LONGITUD, "
-            "PED_PRIORIDAD, PED_BULTOS, PED_COSTO_TOTAL "
-            "FROM PEDIDOS WHERE EMP_ID=? AND PED_ESTADO IN ('PENDIENTE','ASIGNADO')",
-            [emp_id]
-        )
-    orders = []
-    for p in pedidos:
-        orders.append({
-            'id': p['PED_ID'],
-            'lat': float(p['PED_LATITUD']),
-            'lng': float(p['PED_LONGITUD']),
-            'priority': (p.get('PED_PRIORIDAD') or 'normal').lower(),
-            'name': p.get('PED_CLIENTE_NOMBRE', ''),
-            'address': p.get('PED_DESTINO_DIR', ''),
-            'packages': p.get('PED_BULTOS', 1) or 1,
-            'cost': float(p.get('PED_COSTO_TOTAL', 0) or 0)
-        })
-
-    # Get active drivers
-    try:
-        choferes = query(
-            "SELECT CHO_ID, CHO_NOMBRE, CHO_APELLIDO, "
-            "COALESCE(CHO_LAT_ACTUAL, 0) as CHO_LAT_ACTUAL, COALESCE(CHO_LNG_ACTUAL, 0) as CHO_LNG_ACTUAL "
-            "FROM CHOFERES WHERE EMP_ID=? AND CHO_ESTATUS='ACTIVO'",
-            [emp_id]
-        )
-    except Exception:
-        choferes = query(
-            "SELECT CHO_ID, CHO_NOMBRE, CHO_APELLIDO, 0 as CHO_LAT_ACTUAL, 0 as CHO_LNG_ACTUAL "
-            "FROM CHOFERES WHERE EMP_ID=?",
-            [emp_id]
-        )
-    drivers = []
-    for c in choferes:
-        lat = float(c.get('CHO_LAT_ACTUAL') or depot_lat)
-        lng = float(c.get('CHO_LNG_ACTUAL') or depot_lng)
-        drivers.append({
-            'id': c['CHO_ID'],
-            'lat': lat,
-            'lng': lng,
-            'name': f"{c['CHO_NOMBRE']} {c['CHO_APELLIDO']}",
-            'capacity': 10,
-            'current_orders': []
-        })
+    orders, sin = _ai_tenant_orders(None, estados=('PENDIENTE', 'ASIGNADO'))
+    drivers = _ai_tenant_drivers(None, start_location)
 
     if not orders:
-        return jsonify({'success': True, 'data': {'routes': {}, 'summary': {'total_orders': 0, 'message': 'No hay pedidos pendientes con coordenadas'}}})
+        return jsonify({'success': True, 'data': {'routes': {}, 'orders_without_coordinates': sin,
+                                                  'summary': {'total_orders': 0, 'message': 'No hay pedidos pendientes con coordenadas'}}})
     if not drivers:
         return jsonify({'success': True, 'data': {'routes': {}, 'summary': {'total_orders': len(orders), 'drivers_used': 0, 'message': 'No hay choferes activos'}}})
 
     result = optimize_routes(orders, drivers, start_location)
+    result['orders_without_coordinates'] = sin
 
-    # Save optimized routes as PEDIDO_HISTORIAL entries
     routes = result.get('routes', {})
     for driver_id, route_data in routes.items():
         for idx, stop in enumerate(route_data.get('route', [])):
@@ -5968,132 +5988,245 @@ def ai_batch_optimize():
                     execute(
                         "INSERT INTO PEDIDO_HISTORIAL (PED_ID, HIS_ESTADO, HIS_USUARIO, HIS_OBSERVACIONES) "
                         "VALUES (?, 'RUTA_OPTIMIZADA', 'AI', ?)",
-                        [stop['id'], f"Posición #{idx + 1} en ruta optimizada del chofer {driver_id}"]
+                        [stop['id'], f"Posición #{idx} en ruta optimizada del chofer {driver_id}"]
                     )
                 except Exception:
                     pass
-
+    log_ai_decision('/api/ai/batch-optimize', {'orders': len(orders), 'drivers': len(drivers), 'depot': start_location},
+                    result.get('summary'), 'nearest-neighbor+2opt')
     return jsonify({'success': True, 'data': result})
 
 
 @app.route('/api/ai/route-stats', methods=['GET'])
+@requiere_rol(*_AI_ROLES)
 def ai_route_stats():
-    """Estadísticas de optimización de rutas del tenant."""
+    """Estadísticas de optimización de rutas del tenant (solo SUS pedidos)."""
     emp_id = get_emp_id()
+    hoy = datetime.now().strftime('%Y-%m-%d')
     try:
         today_routes = query(
-            "SELECT COUNT(*) as cnt FROM PEDIDO_HISTORIAL "
-            "WHERE HIS_ESTADO='RUTA_OPTIMIZADA' AND DATE(HIS_FECHA) = CURRENT_DATE",
-            []
+            "SELECT COUNT(*) AS CNT FROM PEDIDO_HISTORIAL H JOIN PEDIDOS P ON P.PED_ID = H.PED_ID "
+            "WHERE P.EMP_ID = ? AND H.HIS_ESTADO='RUTA_OPTIMIZADA' AND H.HIS_FECHA >= ?",
+            [emp_id, hoy]
         )
-        total_optimized = today_routes[0].get('CNT', 0) if today_routes else 0
+        total_optimized = int(today_routes[0].get('CNT', 0) or 0) if today_routes else 0
     except Exception:
         total_optimized = 0
-
-    pending = query(
-        "SELECT COUNT(*) as cnt FROM PEDIDOS WHERE EMP_ID=? AND PED_ESTADO IN ('PENDIENTE','ASIGNADO')",
-        [emp_id]
-    )
-    active_drivers = query(
-        "SELECT COUNT(*) as cnt FROM CHOFERES WHERE EMP_ID=? AND CHO_ESTATUS='ACTIVO'",
-        [emp_id]
-    )
+    pending = query("SELECT COUNT(*) AS CNT FROM PEDIDOS WHERE EMP_ID=? AND PED_ESTADO IN ('PENDIENTE','ASIGNADO')", [emp_id])
+    active_drivers = query("SELECT COUNT(*) AS CNT FROM CHOFERES WHERE EMP_ID=? AND CHO_ESTATUS='ACTIVO'", [emp_id])
     return jsonify({
         'success': True,
         'data': {
-            'pending_orders': pending[0].get('CNT', 0) if pending else 0,
-            'active_drivers': active_drivers[0].get('CNT', 0) if active_drivers else 0,
+            'pending_orders': int(pending[0].get('CNT', 0) or 0) if pending else 0,
+            'active_drivers': int(active_drivers[0].get('CNT', 0) or 0) if active_drivers else 0,
             'optimized_today': total_optimized
         }
     })
 
 
 @app.route('/api/ai/assign', methods=['POST'])
-@requiere_rol('admin', 'operacion', 'superadmin')
+@requiere_rol(*_AI_ROLES)
 def ai_smart_assign():
-    """Agente 2: Asigna pedido al chofer óptimo"""
-    data = request.json
-    order = data.get('order', {})
-    drivers = data.get('drivers', [])
-    if not order or not drivers:
-        return jsonify({'error': 'order y drivers requeridos'}), 400
+    """Agente 2: sugiere el chofer optimo entre los choferes REALES del tenant
+    (posicion, carga de pedidos ASIGNADO/EN_RUTA, calificacion y colonias
+    habituales). Body: {"ped_id": X} o {"order": {pickup_lat, pickup_lng, zone}};
+    "drivers": [{id}, ...] opcional para limitar a esos choferes del tenant.
+    No asigna: para asignar usa POST /api/pedidos/<id>/asignar."""
+    emp_id = get_emp_id()
+    data = request.get_json(silent=True) or {}
+    order = dict(data.get('order') or {})
+    ped_id = data.get('ped_id') or order.get('ped_id')
+    try:
+        if ped_id:
+            p = _ai_get_pedido(emp_id, int(ped_id))
+            if not p:
+                return jsonify({'success': False, 'error': 'Pedido no encontrado'}), 404
+            pick = _ai_origen(p) or _ai_destino(p)
+            order = {'ped_id': p['PED_ID'], 'pickup_lat': pick[0] if pick else None,
+                     'pickup_lng': pick[1] if pick else None, 'zone': p.get('PED_DESTINO_COL') or ''}
+        elif not _ai_point({'lat': order.get('pickup_lat'), 'lng': order.get('pickup_lng')}):
+            return jsonify({'success': False, 'error': 'ped_id u order con pickup_lat/pickup_lng requeridos'}), 400
+        ids = [int(d['id']) for d in (data.get('drivers') or []) if isinstance(d, dict) and d.get('id') is not None]
+    except (TypeError, ValueError):
+        return jsonify({'success': False, 'error': 'Parametros invalidos'}), 400
+    drivers = _ai_get_drivers(emp_id, ids=ids or None)
+    if not drivers:
+        return jsonify({'success': False, 'error': 'No hay choferes activos en tu empresa'}), 400
     result = smart_assignment.assign_order(order, drivers)
-    return jsonify({'success': True, 'result': result})
+    result['drivers_considered'] = len(drivers)
+    log_ai_decision('/api/ai/assign', {'ped_id': ped_id, 'drivers': len(drivers)},
+                    {k: result.get(k) for k in ('driver_id', 'score', 'distance_km', 'reason')}, 'scoring-ponderado')
+    return jsonify({'success': True, 'result': result, 'data': result})
 
 
 @app.route('/api/ai/eta', methods=['POST'])
+@requiere_rol('admin', 'operacion', 'superadmin', 'chofer')
 def ai_predict_eta():
-    """Agente 3: Predice tiempo real de llegada"""
-    data = request.json
-    origin = data.get('origin', {})
-    destination = data.get('destination', {})
-    context = data.get('context', {})
+    """Agente 3: ETA con distancia real (haversine desde la posicion del
+    chofer en TRACKING) y la velocidad/tiempos historicos del tenant.
+    Body: {"ped_id": X} o {"origin": {...}, "destination": {...}}."""
+    emp_id = get_emp_id()
+    data = request.get_json(silent=True) or {}
+    ped_id = data.get('ped_id')
+    origin = _ai_point(data.get('origin') or {})
+    destination = _ai_point(data.get('destination') or {})
+    source = 'body'
+    if ped_id:
+        try:
+            p = _ai_get_pedido(emp_id, int(ped_id))
+        except (TypeError, ValueError):
+            p = None
+        if p and g.rol == 'chofer':
+            mine = _ai_chofer_of_user()
+            if not mine or p.get('CHO_ID') is None or int(p['CHO_ID']) != mine:
+                p = None
+        if not p:
+            return jsonify({'success': False, 'error': 'Pedido no encontrado'}), 404
+        d = _ai_destino(p)
+        if not d:
+            return jsonify({'success': False, 'error': 'El pedido no tiene coordenadas de destino'}), 400
+        destination = {'lat': d[0], 'lng': d[1]}
+        if not origin and p.get('CHO_ID'):
+            pos = _ai_chofer_position(emp_id, int(p['CHO_ID']))
+            if pos:
+                origin, source = {'lat': pos['lat'], 'lng': pos['lng']}, f"chofer ({pos['source']})"
+        if not origin:
+            o = _ai_origen(p)
+            if o:
+                origin, source = {'lat': o[0], 'lng': o[1]}, 'origen del pedido'
     if not origin or not destination:
-        return jsonify({'error': 'origin y destination requeridos'}), 400
-    result = eta_predictor.predict_eta(origin, destination, context)
-    return jsonify({'success': True, 'result': result})
-
-
-@app.route('/api/ai/chat', methods=['POST'])
-def ai_chatbot():
-    """Agente 4: Chatbot de soporte 24/7"""
-    data = request.json
-    message = data.get('message', '')
-    context = data.get('context', {})
-    if not message:
-        return jsonify({'error': 'message requerido'}), 400
-    result = support_chatbot.get_response(message, context)
-    return jsonify({'success': True, 'result': result})
+        return jsonify({'success': False, 'error': 'origin y destination (o ped_id con chofer/origen) requeridos'}), 400
+    result = eta_predictor.predict_for_tenant(emp_id, origin, destination, data.get('context') or {})
+    result['origin_source'] = source
+    log_ai_decision('/api/ai/eta', {'ped_id': ped_id, 'origin': origin, 'destination': destination},
+                    {k: result.get(k) for k in ('eta_minutes', 'distance_km', 'confidence')}, 'historico-tenant')
+    return jsonify({'success': True, 'result': result, 'data': result})
 
 
 @app.route('/api/ai/demand', methods=['POST'])
+@requiere_rol(*_AI_ROLES)
 def ai_demand_forecast():
-    """Agente 5: Predice volumen de pedidos"""
-    data = request.json
-    zone = data.get('zone', '')
-    if not zone:
-        return jsonify({'error': 'zone requerido'}), 400
-    # Use hourly prediction + recommendations
-    hourly = demand_forecaster.predict_hourly_volume(zone)
-    now = datetime.now()
-    recommendations = demand_forecaster.get_recommendations(zone, now.hour)
-    result = {'hourly_forecast': hourly, 'recommendations': recommendations}
-    return jsonify({'success': True, 'result': result})
+    """Agente 5: pronostico de demanda con el historico REAL de PEDIDOS del
+    tenant por hora, dia de la semana y zona (id/nombre de ZONA, colonia o CP;
+    vacio = todas)."""
+    data = request.get_json(silent=True) or {}
+    zone = str(data.get('zone') or '')
+    result = demand_forecaster.forecast_for_tenant(get_emp_id(), zone)
+    log_ai_decision('/api/ai/demand', {'zone': zone},
+                    {'orders_analyzed': result['basis']['orders_analyzed'],
+                     'current_level': result['recommendations']['current_level']}, 'historico-tenant')
+    return jsonify({'success': True, 'result': result, 'data': result})
 
 
 @app.route('/api/ai/pricing', methods=['POST'])
+@requiere_rol(*_AI_ROLES)
 def ai_dynamic_pricing():
-    """Agente 6: Calcula precio dinámico"""
-    data = request.json
-    order = data.get('order', {})
-    demand_level = data.get('demand_level', 'medium')
+    """Agente 6: precio dinamico sobre la tarifa del tenant (ZONA_TARIFAS) y
+    la demanda real del momento (demand_level "auto" o ausente)."""
+    emp_id = get_emp_id()
+    data = request.get_json(silent=True) or {}
+    order = dict(data.get('order') or {})
+    ped_id = data.get('ped_id') or order.get('ped_id')
+    if ped_id:
+        try:
+            p = _ai_get_pedido(emp_id, int(ped_id))
+        except (TypeError, ValueError):
+            p = None
+        if not p:
+            return jsonify({'success': False, 'error': 'Pedido no encontrado'}), 404
+        o, d = _ai_origen(p), _ai_destino(p)
+        if o and d:
+            order['distance_km'] = round(_ai_km(o[0], o[1], d[0], d[1]) * 1.3, 2)
+        order.setdefault('weight_kg', float(p.get('PED_PESO_KG') or 1))
+        order.setdefault('priority', (p.get('PED_PRIORIDAD') or 'normal').lower())
+        order.setdefault('zone', (p.get('PED_DESTINO_COL') or '').lower())
     if not order:
-        return jsonify({'error': 'order requerido'}), 400
-    result = dynamic_pricing.calculate_price(order, demand_level)
-    return jsonify({'success': True, 'result': result})
+        return jsonify({'error': 'order o ped_id requerido'}), 400
+    demand_level = data.get('demand_level') or 'auto'
+    demand_info = None
+    if demand_level == 'auto':
+        demand_info = _ai_demand_now(emp_id)
+        demand_level = demand_info['level']
+    servicio = {'express': 'EXPRESS', 'urgent': 'EXPRESS', 'urgente': 'EXPRESS'}.get(str(order.get('priority', '')).lower(), 'ESTANDAR')
+    tariff = _ai_tariff(emp_id, servicio)
+    result = dynamic_pricing.calculate_price(order, demand_level, tariff=tariff)
+    if demand_info:
+        result['demand_basis'] = demand_info
+    log_ai_decision('/api/ai/pricing', {'ped_id': ped_id, 'order': order, 'demand_level': demand_level},
+                    {'price': result.get('price'), 'tariff_source': result.get('tariff_source')}, 'tarifa-tenant')
+    return jsonify({'success': True, 'result': result, 'data': result})
 
 
 @app.route('/api/ai/fraud', methods=['POST'])
+@requiere_rol(*_AI_ROLES)
 def ai_fraud_detect():
-    """Agente 7: Detecta pedidos sospechosos"""
-    data = request.json
-    order = data.get('order', {})
-    customer_history = data.get('customer_history', {})
+    """Agente 7: riesgo de fraude con el historial REAL del cliente dentro del
+    tenant (pedidos ultima hora, cancelados/fallidos, incidencias) y el ticket
+    promedio del tenant. Body: {"ped_id": X} o {"order": {...}}."""
+    emp_id = get_emp_id()
+    data = request.get_json(silent=True) or {}
+    order = dict(data.get('order') or {})
+    ped_id = data.get('ped_id') or order.get('ped_id')
+    cli_id = None
+    if ped_id:
+        try:
+            p = _ai_get_pedido(emp_id, int(ped_id))
+        except (TypeError, ValueError):
+            p = None
+        if not p:
+            return jsonify({'success': False, 'error': 'Pedido no encontrado'}), 404
+        cli_id = p.get('CLI_ID')
+        order = {'total': float(p.get('PED_COSTO_TOTAL') or 0),
+                 'address': ' '.join(str(p.get(k) or '') for k in ('PED_DESTINO_DIR', 'PED_DESTINO_COL', 'PED_DESTINO_CIUDAD')).strip(),
+                 'phone': p.get('PED_CLIENTE_TELEFONO') or '', 'email': p.get('PED_CLIENTE_EMAIL') or ''}
     if not order:
-        return jsonify({'error': 'order requerido'}), 400
-    result = fraud_detector.analyze_order(order, customer_history)
-    return jsonify({'success': True, 'result': result})
+        return jsonify({'error': 'order o ped_id requerido'}), 400
+    history = _ai_customer_history(emp_id, phone=order.get('phone') or None, email=order.get('email') or None,
+                                   cli_id=cli_id, exclude_ped_id=ped_id)
+    history_source = 'tenant'
+    if not history:
+        history = data.get('customer_history') or {}
+        history_source = 'body (simulacion)' if history else 'sin identificadores del cliente'
+    stats = query("SELECT COUNT(*) AS N, AVG(PED_COSTO_TOTAL) AS A FROM PEDIDOS WHERE EMP_ID = ? AND PED_COSTO_TOTAL > 0", [emp_id])
+    tenant_stats = {'orders': int(stats[0].get('N') or 0), 'avg_order_total': float(stats[0].get('A') or 0)} if stats else None
+    result = fraud_detector.analyze_order(order, history, tenant_stats)
+    result['customer_history'] = history
+    result['history_source'] = history_source
+    log_ai_decision('/api/ai/fraud', {'ped_id': ped_id, 'history_source': history_source},
+                    {k: result.get(k) for k in ('risk_score', 'risk_level', 'risk_factors')}, 'reglas+historial-tenant')
+    return jsonify({'success': True, 'result': result, 'data': result})
 
 
 @app.route('/api/ai/sentiment', methods=['POST'])
+@requiere_rol(*_AI_ROLES)
 def ai_sentiment():
-    """Agente 8: Analiza sentimiento de feedback"""
-    data = request.json
-    text = data.get('text', '')
-    if not text:
-        return jsonify({'error': 'text requerido'}), 400
-    result = sentiment_analyzer.analyze(text)
-    return jsonify({'success': True, 'result': result})
+    """Agente 8: sentimiento. Body: {"text": "..."}, {"ped_id": X} (comentario
+    del pedido) o {} (lote con los comentarios recientes de tus clientes)."""
+    emp_id = get_emp_id()
+    data = request.get_json(silent=True) or {}
+    text = str(data.get('text') or '').strip()
+    ped_id = data.get('ped_id')
+    if text:
+        result = sentiment_analyzer.analyze(text[:5000])
+        src = 'texto'
+    else:
+        try:
+            if ped_id:
+                rows = query("SELECT PED_COMENTARIO FROM PEDIDOS WHERE PED_ID = ? AND EMP_ID = ?", [int(ped_id), emp_id])
+            else:
+                rows = query("SELECT PED_COMENTARIO FROM PEDIDOS WHERE EMP_ID = ? AND PED_COMENTARIO IS NOT NULL "
+                             "AND PED_COMENTARIO <> '' ORDER BY PED_ID DESC LIMIT 100", [emp_id])
+        except Exception:
+            rows = []
+        comments = [str(r.get('PED_COMENTARIO')) for r in rows if r.get('PED_COMENTARIO')]
+        if not comments:
+            return jsonify({'error': 'text requerido (no hay comentarios de clientes para analizar)'}), 400
+        result = sentiment_analyzer.analyze(comments[0]) if ped_id else sentiment_analyzer.batch_analyze(comments)
+        src = 'comentario del pedido' if ped_id else 'comentarios recientes del tenant'
+    result['source'] = src
+    log_ai_decision('/api/ai/sentiment', {'source': src, 'ped_id': ped_id, 'chars': len(text)},
+                    {k: result.get(k) for k in ('sentiment', 'score', 'average_score', 'total')}, 'lexico')
+    return jsonify({'success': True, 'result': result, 'data': result})
 
 
 # ========================================

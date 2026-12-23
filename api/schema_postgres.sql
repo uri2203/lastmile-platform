@@ -817,5 +817,22 @@ CREATE INDEX IF NOT EXISTS idx_cfdi_emp ON CFDI_FACTURAS(EMP_ID);
 CREATE INDEX IF NOT EXISTS idx_audit_emp ON AUDIT_LOG(EMP_ID);
 
 -- ========================================
+-- BITACORA DE DECISIONES DE IA (regulaciones-ia.html)
+-- ========================================
+CREATE TABLE IF NOT EXISTS AI_DECISION_LOG (
+    AIL_ID SERIAL PRIMARY KEY,
+    EMP_ID INTEGER NOT NULL,
+    USU_ID INTEGER,
+    AIL_USUARIO TEXT,
+    AIL_ROL TEXT,
+    AIL_ENDPOINT TEXT NOT NULL,
+    AIL_ENTRADA TEXT,
+    AIL_SALIDA TEXT,
+    AIL_MODELO TEXT,
+    AIL_FECHA TIMESTAMP DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_ai_log_emp_fecha ON AI_DECISION_LOG(EMP_ID, AIL_FECHA);
+
+-- ========================================
 -- END OF SCHEMA
 -- ========================================
