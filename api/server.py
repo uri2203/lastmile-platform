@@ -688,6 +688,24 @@ def ensure_gps_columns():
     ])
 
 
+def ensure_cliente_fiscal_columns():
+    """Regimen fiscal y uso de CFDI del cliente (migracion 008).
+
+    Sin estas dos columnas, cfdi_service.py timbraba a todos con regimen '601'
+    (Personas Morales) y el SAT rechazaba la factura de cualquier cliente
+    persona fisica o en RESICO.
+    """
+    if not USE_POSTGRES:
+        return
+    from db import run_setup_sql
+    run_setup_sql([
+        "ALTER TABLE CLIENTES_LM ADD COLUMN IF NOT EXISTS CLI_REGIMEN_FISCAL TEXT",
+        "ALTER TABLE CLIENTES_LM ADD COLUMN IF NOT EXISTS CLI_USO_CFDI TEXT",
+        "ALTER TABLE CFDI_FACTURAS ALTER COLUMN FAC_RECEPTOR_REGIMEN DROP DEFAULT",
+        "ALTER TABLE CFDI_FACTURAS ALTER COLUMN FAC_RECEPTOR_CP DROP DEFAULT",
+    ])
+
+
 def _run_deferred_postgres_migrations():
     """Corre las migraciones ensure_*() de PostgreSQL que dependen de columnas
     dinamicas. Se invoca aca (justo despues de que todas quedan definidas)
@@ -706,6 +724,7 @@ def _run_deferred_postgres_migrations():
         ('Tickets table', ensure_tickets_table),
         ('SaaS config table', ensure_saas_config_table),
         ('CHO_USU_ID column', ensure_chofer_usu_id_column),
+        ('Cliente fiscal columns', ensure_cliente_fiscal_columns),
     ]
     for label, fn in migrations:
         try:
@@ -3614,6 +3633,26 @@ def delete_cliente(cli_id):
         return safe_error(e, 'delete_cliente')
 
 
+def _datos_fiscales_cliente(c):
+    """Valida los datos fiscales del cliente si vienen. Devuelve (datos, error).
+
+    Se pueden dejar vacios (no todo cliente factura), pero si traen algo tiene
+    que ser del catalogo del SAT: guardar un regimen inventado solo mueve el
+    rechazo al momento de timbrar, cuando el cliente ya esta esperando.
+    """
+    from sat_catalogos import REGIMENES_FISCALES, USOS_CFDI
+    cp = str(c.get('cp') or c.get('CLI_CP') or '').strip()
+    regimen = str(c.get('regimen_fiscal') or c.get('CLI_REGIMEN_FISCAL') or '').strip()
+    uso = str(c.get('uso_cfdi') or c.get('CLI_USO_CFDI') or '').strip().upper()
+    if cp and not (len(cp) == 5 and cp.isdigit()):
+        return None, 'El codigo postal tiene que ser de 5 digitos'
+    if regimen and regimen not in REGIMENES_FISCALES:
+        return None, 'El regimen fiscal no esta en el catalogo del SAT'
+    if uso and uso not in USOS_CFDI:
+        return None, 'El uso de CFDI no esta en el catalogo del SAT'
+    return {'cp': cp, 'regimen': regimen, 'uso': uso}, None
+
+
 @app.route('/api/clientes', methods=['POST'])
 @requiere_rol('admin', 'operacion', 'superadmin')
 def create_cliente():
@@ -3625,13 +3664,18 @@ def create_cliente():
     if not razon:
         return jsonify({'success': False, 'error': 'Razon social requerida'}), 400
     try:
+        fiscal, err = _datos_fiscales_cliente(c)
+        if err:
+            return jsonify({'success': False, 'error': err}), 400
         execute(
-            "INSERT INTO CLIENTES_LM (EMP_ID, CLI_RAZON_SOCIAL, CLI_RFC, CLI_CONTACTO, CLI_TELEFONO, CLI_EMAIL, CLI_ESTATUS) VALUES (?,?,?,?,?,?,?)",
+            "INSERT INTO CLIENTES_LM (EMP_ID, CLI_RAZON_SOCIAL, CLI_RFC, CLI_CONTACTO, CLI_TELEFONO, "
+            "CLI_EMAIL, CLI_ESTATUS, CLI_CP, CLI_REGIMEN_FISCAL, CLI_USO_CFDI) VALUES (?,?,?,?,?,?,?,?,?,?)",
             [emp_id, razon, c.get('rfc', c.get('CLI_RFC', '')),
              c.get('contacto', c.get('CLI_CONTACTO', '')),
              c.get('telefono', c.get('CLI_TELEFONO', '')),
              c.get('email', c.get('CLI_EMAIL', '')),
-             c.get('estatus', c.get('CLI_ESTATUS', 'ACTIVO'))]
+             c.get('estatus', c.get('CLI_ESTATUS', 'ACTIVO')),
+             fiscal['cp'], fiscal['regimen'], fiscal['uso']]
         )
         return jsonify({'success': True, 'message': 'Cliente creado'})
     except Exception as e:
@@ -3646,14 +3690,20 @@ def update_cliente(cli_id):
     if not c:
         return jsonify({'success': False, 'error': 'Datos requeridos'}), 400
     try:
+        fiscal, err = _datos_fiscales_cliente(c)
+        if err:
+            return jsonify({'success': False, 'error': err}), 400
         execute(
-            "UPDATE CLIENTES_LM SET CLI_RAZON_SOCIAL=?, CLI_RFC=?, CLI_CONTACTO=?, CLI_TELEFONO=?, CLI_EMAIL=?, CLI_ESTATUS=? WHERE CLI_ID=? AND EMP_ID=?",
+            "UPDATE CLIENTES_LM SET CLI_RAZON_SOCIAL=?, CLI_RFC=?, CLI_CONTACTO=?, CLI_TELEFONO=?, "
+            "CLI_EMAIL=?, CLI_ESTATUS=?, CLI_CP=?, CLI_REGIMEN_FISCAL=?, CLI_USO_CFDI=? "
+            "WHERE CLI_ID=? AND EMP_ID=?",
             [c.get('razon_social', c.get('CLI_RAZON_SOCIAL', '')),
              c.get('rfc', c.get('CLI_RFC', '')),
              c.get('contacto', c.get('CLI_CONTACTO', '')),
              c.get('telefono', c.get('CLI_TELEFONO', '')),
              c.get('email', c.get('CLI_EMAIL', '')),
              c.get('estatus', c.get('CLI_ESTATUS', 'ACTIVO')),
+             fiscal['cp'], fiscal['regimen'], fiscal['uso'],
              cli_id, emp_id]
         )
         return jsonify({'success': True, 'message': 'Cliente actualizado'})
@@ -3982,7 +4032,37 @@ def get_cfdi_facturas():
 @requiere_rol('admin', 'superadmin')
 def create_cfdi_factura():
     emp_id = get_emp_id()
-    f = request.json
+    f = request.json or {}
+
+    # Los datos fiscales del receptor se validan aqui: antes se guardaban con
+    # regimen '601' y CP '00000' de relleno, y el SAT rechaza el timbrado.
+    from sat_catalogos import (DatoFiscalFaltante, datos_receptor, forma_pago_sat,
+                               METODOS_PAGO)
+    fiscal = query('SELECT * FROM CFDI_EMPRESA_FISCAL WHERE EMP_ID = ?', [emp_id])
+    cp_emisor = (fiscal[0].get('FISC_CODIGO_POSTAL') if fiscal else None)
+    try:
+        receptor = datos_receptor({
+            'CLI_RFC': (f.get('receptorRfc') or '').strip(),
+            'CLI_RAZON_SOCIAL': f.get('receptorRazon'),
+            'CLI_REGIMEN_FISCAL': f.get('receptorRegimen'),
+            'CLI_CP': f.get('receptorCp'),
+            'CLI_USO_CFDI': f.get('receptorUsoCfdi'),
+            'CLI_EMAIL': f.get('receptorEmail'),
+        }, cp_emisor)
+    except DatoFiscalFaltante as e:
+        return jsonify({'success': False, 'error': str(e)}), 400
+
+    forma_pago = forma_pago_sat(f.get('formaPago') or '01')
+    if not forma_pago:
+        return jsonify({'success': False, 'error': 'Forma de pago fuera del catalogo del SAT'}), 400
+    metodo_pago = (f.get('metodoPago') or 'PUE').upper()
+    if metodo_pago not in METODOS_PAGO:
+        return jsonify({'success': False, 'error': 'El metodo de pago tiene que ser PUE o PPD'}), 400
+    if metodo_pago == 'PPD' and forma_pago != '99':
+        return jsonify({'success': False, 'error': 'En una factura PPD la forma de pago tiene que ser 99 (Por definir)'}), 400
+    if metodo_pago == 'PUE' and forma_pago == '99':
+        return jsonify({'success': False, 'error': 'La forma de pago 99 solo se puede usar en facturas PPD'}), 400
+
     folio_data = query("SELECT FOL_SERIE, FOL_SIGUIENTE FROM CFDI_FOLIOS WHERE EMP_ID = ? AND FOL_ESTATUS = 'ACTIVO' LIMIT 1", [emp_id])
     if not folio_data:
         return jsonify({'success': False, 'error': 'No hay folios disponibles'}), 400
@@ -3994,11 +4074,11 @@ def create_cfdi_factura():
         FAC_SUBTOTAL, FAC_TOTAL_IVA, FAC_TOTAL, FAC_RECEPTOR_RFC, FAC_RECEPTOR_RAZON,
         FAC_RECEPTOR_REGIMEN, FAC_RECEPTOR_CP, FAC_RECEPTOR_USO_CFDI, FAC_RECEPTOR_EMAIL, FAC_PED_ID, FAC_ESTATUS)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDIENTE')''',
-            [emp_id, serie, str(folio), f.get('formaPago', '01'), f.get('metodoPago', 'PUE'),
+            [emp_id, serie, str(folio), forma_pago, metodo_pago,
              f.get('subtotal', 0), f.get('iva', 0), f.get('total', 0),
-             f.get('receptorRfc', ''), f.get('receptorRazon', ''),
-             f.get('receptorRegimen', '601'), f.get('receptorCp', '00000'),
-             f.get('receptorUsoCfdi', 'G03'), f.get('receptorEmail', ''),
+             receptor['rfc'], receptor['nombre'],
+             receptor['regimen_fiscal'], receptor['cp'],
+             receptor['uso_cfdi'], receptor['email'] or '',
              f.get('pedId')])
 
     return jsonify({'success': True, 'message': f'Factura {serie}-{folio} creada', 'serie': serie, 'folio': folio})
@@ -4047,6 +4127,23 @@ def cfdi_status():
 @app.route('/api/cfdi/catalogo', methods=['GET'])
 def get_cfdi_catalogo():
     return jsonify({'success': True, 'data': query("SELECT * FROM CFDI_CONCEPTOS_CATALOGO WHERE EMP_ID = ? AND COC_ESTATUS = 'ACTIVO'", [get_emp_id()])})
+
+
+@app.route('/api/cfdi/catalogos-sat', methods=['GET'])
+@requiere_rol('admin', 'operacion', 'superadmin')
+def get_catalogos_sat():
+    """Catalogos del SAT (regimen fiscal, uso de CFDI, formas y metodos de pago).
+
+    El panel los pide de aqui para que las claves no se copien a mano en el HTML
+    y se desincronicen de lo que valida el servidor al timbrar.
+    """
+    from sat_catalogos import REGIMENES_FISCALES, USOS_CFDI, FORMAS_PAGO, METODOS_PAGO
+    return jsonify({'success': True, 'data': {
+        'regimenes': REGIMENES_FISCALES,
+        'usos_cfdi': USOS_CFDI,
+        'formas_pago': FORMAS_PAGO,
+        'metodos_pago': METODOS_PAGO,
+    }})
 
 
 @app.route('/api/cfdi/empresa-fiscal', methods=['GET'])

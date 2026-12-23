@@ -5,9 +5,7 @@ Falls back to mock mode when no API key is configured.
 """
 
 import os
-import json
 import logging
-from datetime import datetime
 
 logger = logging.getLogger('lastmile.cfdi')
 
@@ -18,6 +16,7 @@ class CFDIService:
         self.enabled = bool(self.api_key)
         self.base_url = 'https://www.facturapi.io/v2'
         self.empresa_data = {}
+        self.fiscal_data = {}
 
         if self.enabled:
             logger.info('[CFDI] FacturAPI configured')
@@ -31,22 +30,67 @@ class CFDIService:
         }
 
     def configure_empresa(self, emp_id):
-        """Load empresa CFDI configuration from DB."""
+        """Carga los datos fiscales del emisor.
+
+        Con SELECT *: si la migracion 008 (EMP_REGIMEN_FISCAL, EMP_CP) todavia no
+        corrio, el dato llega vacio y se avisa, en vez de reventar el SELECT.
+        """
         from db import query
+        self.empresa_data = {}
+        self.fiscal_data = {}
         try:
-            empresa = query(
-                "SELECT EMP_RFC, EMP_NOMBRE, EMP_EMAIL, EMP_DIRECCION "
-                "FROM EMPRESAS WHERE EMP_ID=?", [emp_id]
-            )
+            empresa = query("SELECT * FROM EMPRESAS WHERE EMP_ID=?", [emp_id])
             if empresa:
                 self.empresa_data = empresa[0]
-        except Exception:
-            pass
+        except Exception as e:
+            logger.warning('[CFDI] No se pudo leer la empresa %s: %s', emp_id, e)
+        try:
+            fiscal = query("SELECT * FROM CFDI_EMPRESA_FISCAL WHERE EMP_ID=?", [emp_id])
+            if fiscal:
+                self.fiscal_data = fiscal[0]
+        except Exception as e:
+            logger.warning('[CFDI] No se pudieron leer los datos fiscales de %s: %s', emp_id, e)
+        return self.empresa_data
 
-    def create_customer(self, rfc, nombre, email=None, direccion=None, cp=None):
-        """Create a customer in FacturAPI for CFDI generation."""
+    def _cliente_del_pedido(self, pedido, emp_id):
+        """Datos fiscales del receptor. Sin cliente ligado -> publico en general."""
+        from db import query
+        cli_id = pedido.get('CLI_ID')
+        if not cli_id:
+            return {}
+        try:
+            filas = query("SELECT * FROM CLIENTES_LM WHERE CLI_ID=? AND EMP_ID=?", [cli_id, emp_id])
+            return filas[0] if filas else {}
+        except Exception as e:
+            logger.warning('[CFDI] No se pudo leer el cliente %s: %s', cli_id, e)
+            return {}
+
+    def _datos_fiscales(self, pedido, emp_id):
+        """Emisor, receptor y pago reales. Lanza DatoFiscalFaltante si falta algo."""
+        from sat_catalogos import datos_emisor, datos_receptor, datos_pago
+        emisor = datos_emisor(getattr(self, 'fiscal_data', {}), self.empresa_data)
+        receptor = datos_receptor(self._cliente_del_pedido(pedido, emp_id),
+                                  emisor['lugar_expedicion'])
+        pago = datos_pago(pedido)
+        return emisor, receptor, pago
+
+    def create_customer(self, rfc, nombre, email=None, direccion=None, cp=None,
+                        regimen_fiscal=None, uso_cfdi=None):
+        """Da de alta al receptor en FacturAPI.
+
+        El regimen y el CP vienen del cliente: antes iban fijos a 601 y 06600 y
+        el SAT rechaza el CFDI si no coinciden con su constancia.
+        """
         if not self.enabled:
             return {'success': True, 'id': 'mock_customer', 'mode': 'mock'}
+
+        from sat_catalogos import DatoFiscalFaltante, valida_regimen, valida_cp, valida_uso_cfdi
+        try:
+            regimen = valida_regimen(regimen_fiscal, rfc, 'regimen fiscal del cliente')
+            cp = valida_cp(cp, 'codigo postal del cliente')
+            uso = valida_uso_cfdi(uso_cfdi or 'G03', regimen) if uso_cfdi else None
+        except DatoFiscalFaltante as e:
+            return {'success': False, 'error': str(e)}
 
         try:
             import requests
@@ -54,12 +98,14 @@ class CFDIService:
                 'rfc': rfc,
                 'nombre': nombre,
                 'email': email,
-                'regimen_fiscal': '601',  # General de Ley Personas Morales
+                'regimen_fiscal': regimen,
                 'domicilio': {
                     'pais': 'MEX',
-                    'cp': cp or '06600'
+                    'cp': cp
                 }
             }
+            if uso:
+                payload['uso_cfdi'] = uso
             if direccion:
                 payload['domicilio']['calle'] = direccion
 
@@ -75,7 +121,7 @@ class CFDIService:
             else:
                 logger.error(f'[CFDI] Customer create error {resp.status_code}: {resp.text[:200]}')
                 return {'success': False, 'error': resp.text[:200]}
-        except Exception as e:
+        except Exception:
             return {'success': False, 'error': 'Error de facturacion'}
 
     def create_product(self, nombre, clave=None, precio=0, unidad='H87'):
@@ -102,7 +148,7 @@ class CFDIService:
                 return {'success': True, 'id': data.get('id')}
             else:
                 return {'success': False, 'error': resp.text[:200]}
-        except Exception as e:
+        except Exception:
             return {'success': False, 'error': 'Error de facturacion'}
 
     def create_invoice(self, pedido_id, emp_id):
@@ -122,9 +168,15 @@ class CFDIService:
 
             p = pedido[0]
 
-            # Get or create customer
-            rfc = p.get('PED_CLIENTE_RFC', 'XAXX010101010')
-            nombre = p.get('PED_CLIENTE_NOMBRE', 'Publico General')
+            # Receptor, emisor y pago reales. Si falta un dato que el SAT exige,
+            # se avisa y NO se timbra: una factura rechazada le cuesta mas al
+            # cliente que no poder emitirla todavia.
+            from sat_catalogos import DatoFiscalFaltante
+            try:
+                emisor, receptor, pago = self._datos_fiscales(p, emp_id)
+            except DatoFiscalFaltante as e:
+                logger.info('[CFDI] Pedido %s sin datos fiscales completos: %s', pedido_id, e)
+                return {'success': False, 'error': str(e), 'dato_faltante': True}
 
             # Build invoice items
             items = [{
@@ -139,20 +191,21 @@ class CFDIService:
 
             payload = {
                 'customer': {
-                    'rfc': rfc,
-                    'nombre': nombre,
-                    'email': p.get('PED_CLIENTE_EMAIL'),
-                    'regimen_fiscal': '601',
-                    'domicilio': {'pais': 'MEX', 'cp': '06600'}
+                    'rfc': receptor['rfc'],
+                    'nombre': receptor['nombre'],
+                    'email': receptor['email'] or p.get('PED_CLIENTE_EMAIL'),
+                    'regimen_fiscal': receptor['regimen_fiscal'],
+                    'domicilio': {'pais': 'MEX', 'cp': receptor['cp']}
                 },
                 'items': items,
-                'forma_pago': '01',  # Efectivo
-                'metodo_pago': 'PUE',  # Pago en una sola exhibicion
-                'regimen_fiscal': self.empresa_data.get('EMP_REGIMEN_FISCAL', '601'),
-                'lugar_expedicion': self.empresa_data.get('EMP_CP', '06600'),
-                'uso_cfdi': 'G03'  # Gastos en general
+                'forma_pago': pago['forma_pago'],
+                'metodo_pago': pago['metodo_pago'],
+                'regimen_fiscal': emisor['regimen_fiscal'],
+                'lugar_expedicion': emisor['lugar_expedicion'],
+                'uso_cfdi': receptor['uso_cfdi'],
             }
 
+            import requests
             resp = requests.post(
                 f'{self.base_url}/invoices',
                 headers=self._headers(),
@@ -163,7 +216,7 @@ class CFDIService:
             if resp.status_code in (200, 201):
                 data = resp.json()
                 # Save to DB
-                self._save_cfdi(pedido_id, emp_id, data, p)
+                self._save_cfdi(pedido_id, emp_id, data, p, receptor, pago)
                 return {
                     'success': True,
                     'uuid': data.get('uuid'),
@@ -217,7 +270,7 @@ class CFDIService:
             else:
                 return {'success': False, 'error': resp.text[:200]}
 
-        except Exception as e:
+        except Exception:
             return {'success': False, 'error': 'Error de facturacion'}
 
     def get_status(self):
@@ -246,25 +299,40 @@ class CFDIService:
             return {'configured': True, 'mode': 'error', 'message': str(e)}
 
     def _mock_invoice(self, pedido_id, emp_id):
-        """Generate a mock invoice for testing."""
+        """Factura simulada (sin FACTURAPI_API_KEY).
+
+        Valida los mismos datos que el timbrado real: si aqui dejara pasar lo que
+        el SAT rechaza, en desarrollo "funcionaria" y reventaria en produccion,
+        delante del cliente.
+        """
         from db import query, execute
+        from sat_catalogos import DatoFiscalFaltante
         try:
             pedido = query("SELECT * FROM PEDIDOS WHERE PED_ID=? AND EMP_ID=?", [pedido_id, emp_id])
             if not pedido:
                 return {'success': False, 'error': 'Pedido no encontrado'}
 
             p = pedido[0]
+            try:
+                emisor, receptor, pago = self._datos_fiscales(p, emp_id)
+            except DatoFiscalFaltante as e:
+                logger.info('[CFDI mock] Pedido %s sin datos fiscales completos: %s', pedido_id, e)
+                return {'success': False, 'error': str(e), 'dato_faltante': True}
+
             import uuid as uuid_mod
             mock_uuid = str(uuid_mod.uuid4())
             mock_folio = f'FAC-{emp_id}-{pedido_id}'
 
             execute(
                 "INSERT INTO CFDI_FACTURAS (EMP_ID, FAC_PED_ID, FAC_UUID, FAC_FOLIO, FAC_SERIE, "
-                "FAC_RECEPTOR_RAZON, FAC_RECEPTOR_RFC, FAC_TOTAL, FAC_ESTATUS, FAC_FECHA_EMISION) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'TIMBRADA', NOW())",
+                "FAC_RECEPTOR_RAZON, FAC_RECEPTOR_RFC, FAC_RECEPTOR_REGIMEN, FAC_RECEPTOR_CP, "
+                "FAC_RECEPTOR_USO_CFDI, FAC_FORMA_PAGO, FAC_METODO_PAGO, "
+                "FAC_TOTAL, FAC_ESTATUS, FAC_FECHA_EMISION) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'TIMBRADA', NOW())",
                 [emp_id, pedido_id, mock_uuid, mock_folio, 'A',
-                 p.get('PED_CLIENTE_NOMBRE', 'Publico General'),
-                 p.get('PED_CLIENTE_RFC', 'XAXX010101010'),
+                 receptor['nombre'], receptor['rfc'], receptor['regimen_fiscal'],
+                 receptor['cp'], receptor['uso_cfdi'],
+                 pago['forma_pago'], pago['metodo_pago'],
                  p.get('PED_COSTO_TOTAL', 0)]
             )
 
@@ -274,25 +342,34 @@ class CFDIService:
                 'folio': mock_folio,
                 'serie': 'A',
                 'tipo': 'TIMBRADA',
-                'mode': 'mock'
+                'mode': 'mock',
+                'receptor': receptor,
+                'pago': pago,
+                'lugar_expedicion': emisor['lugar_expedicion']
             }
-        except Exception as e:
+        except Exception:
             return {'success': False, 'error': 'Error de facturacion'}
 
-    def _save_cfdi(self, pedido_id, emp_id, data, pedido):
-        """Save CFDI to database."""
+    def _save_cfdi(self, pedido_id, emp_id, data, pedido, receptor=None, pago=None):
+        """Guarda el CFDI con el receptor y el pago que de verdad se timbraron."""
         from db import execute
+        from sat_catalogos import RFC_PUBLICO_GENERAL, RAZON_PUBLICO_GENERAL
+        receptor = receptor or {}
+        pago = pago or {}
         try:
             execute(
                 "INSERT INTO CFDI_FACTURAS (EMP_ID, FAC_PED_ID, FAC_UUID, FAC_FOLIO, FAC_SERIE, "
-                "FAC_RECEPTOR_RAZON, FAC_RECEPTOR_RFC, FAC_TOTAL, FAC_ESTATUS, FAC_FECHA_EMISION, FAC_XML_TIMBRADO) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'TIMBRADA', NOW(), ?)",
+                "FAC_RECEPTOR_RAZON, FAC_RECEPTOR_RFC, FAC_FORMA_PAGO, FAC_METODO_PAGO, "
+                "FAC_TOTAL, FAC_ESTATUS, FAC_FECHA_EMISION, FAC_XML_TIMBRADO) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'TIMBRADA', NOW(), ?)",
                 [emp_id, pedido_id,
                  data.get('uuid'),
                  data.get('folio'),
                  data.get('serie'),
-                 pedido.get('PED_CLIENTE_NOMBRE', 'Publico General'),
-                 pedido.get('PED_CLIENTE_RFC', 'XAXX010101010'),
+                 receptor.get('nombre') or pedido.get('PED_CLIENTE_NOMBRE') or RAZON_PUBLICO_GENERAL,
+                 receptor.get('rfc') or RFC_PUBLICO_GENERAL,
+                 pago.get('forma_pago'),
+                 pago.get('metodo_pago'),
                  float(pedido.get('PED_COSTO_TOTAL', 0) or 0),
                  data.get('xml', '')]
             )

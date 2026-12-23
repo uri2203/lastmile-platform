@@ -227,7 +227,17 @@
     "selectCountry": "Selecciona tu Pais",
     "subtitle": "Configura la facturacion electronica para tu pais en 4 pasos",
     "testConnection": "Probar Conexion",
-    "testConnectionBtn": "Probar Conexion"
+    "testConnectionBtn": "Probar Conexion",
+    "my_data": "Datos fiscales de mi empresa",
+    "my_data_hint": "Como aparecen en tu constancia de situacion fiscal. Sin estos datos no se puede timbrar.",
+    "rfc": "RFC *",
+    "razon": "Razon social *",
+    "regimen": "Regimen fiscal",
+    "cp": "Codigo postal",
+    "email": "Email fiscal",
+    "uso": "Uso de CFDI",
+    "cliente_hint": "Estos tres datos son los que el SAT exige para facturarle. Si los dejas vacios, sus pedidos se facturan como publico en general.",
+    "stamp": "Timbrar Factura"
   },
   "settings": {
     "title": "Configuración",

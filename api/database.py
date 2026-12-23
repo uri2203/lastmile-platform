@@ -128,7 +128,7 @@ def init_db():
         CLI_FECHA_ALTA TEXT,
         CLI_TIPO_CLIENTE TEXT DEFAULT 'GENERAL',
         CLI_CREDITO REAL DEFAULT 0,
-        CLI_SALDO REAL DEFAULT 0,
+        CLI_SALDO REAL DEFAULT 0, CLI_REGIMEN_FISCAL TEXT, CLI_USO_CFDI TEXT,
         FOREIGN KEY (EMP_ID) REFERENCES EMPRESAS(EMP_ID)
     )""")
 
@@ -743,6 +743,10 @@ def init_db():
         ('CHOFERES', 'CHO_USU_ID', 'INTEGER'),
         ('CHOFERES', 'CHO_LAT_ACTUAL', 'REAL'),
         ('CHOFERES', 'CHO_LNG_ACTUAL', 'REAL'),
+        # CFDI 4.0: el regimen fiscal del receptor es obligatorio y tiene que
+        # coincidir con su constancia; sin estas columnas se mandaba '601' fijo.
+        ('CLIENTES_LM', 'CLI_REGIMEN_FISCAL', 'TEXT'),
+        ('CLIENTES_LM', 'CLI_USO_CFDI', 'TEXT'),
     ]:
         try:
             _add_col(t, col, decl)

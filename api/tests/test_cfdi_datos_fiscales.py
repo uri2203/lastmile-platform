@@ -1,0 +1,346 @@
+# -*- coding: utf-8 -*-
+"""El CFDI se timbra con los datos reales, o no se timbra.
+
+Antes del 22-dic-2026 cfdi_service.py mandaba fijos el regimen del receptor
+('601'), su CP ('06600'), la forma de pago ('01 Efectivo'), el metodo ('PUE') y
+el uso ('G03'), y leia EMP_REGIMEN_FISCAL / EMP_CP, dos columnas que no existen
+en EMPRESAS. Resultado: a un cliente persona fisica o en RESICO, o a un pago con
+tarjeta, el SAT le rechazaba la factura.
+"""
+import os
+import sys
+
+import pytest
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from sat_catalogos import (  # noqa: E402
+    DatoFiscalFaltante, datos_emisor, datos_receptor, datos_pago,
+    forma_pago_sat, metodo_pago_sat, valida_regimen, valida_cp, valida_uso_cfdi,
+    RFC_PUBLICO_GENERAL, REGIMEN_PUBLICO_GENERAL, USO_PUBLICO_GENERAL,
+)
+
+FISCAL_OK = {'FISC_RFC': 'LMD210101AB1', 'FISC_REGIMEN_FISCAL': '601',
+             'FISC_CODIGO_POSTAL': '44100', 'FISC_RAZON_SOCIAL': 'LAST MILE SA DE CV'}
+
+
+# ---------- emisor ----------
+
+def test_emisor_usa_su_regimen_y_su_cp_no_el_de_la_colonia_juarez():
+    e = datos_emisor(FISCAL_OK)
+    assert e['regimen_fiscal'] == '601'
+    assert e['lugar_expedicion'] == '44100'   # antes: siempre '06600'
+
+
+def test_emisor_sin_datos_fiscales_avisa_en_vez_de_inventar():
+    with pytest.raises(DatoFiscalFaltante) as exc:
+        datos_emisor({}, {'EMP_RFC': 'LMD210101AB1'})
+    assert 'datos fiscales' in str(exc.value).lower()
+
+
+def test_emisor_sin_cp_no_timbra():
+    with pytest.raises(DatoFiscalFaltante):
+        datos_emisor(dict(FISCAL_OK, FISC_CODIGO_POSTAL=''))
+
+
+def test_emisor_con_cp_invalido_no_timbra():
+    with pytest.raises(DatoFiscalFaltante):
+        datos_emisor(dict(FISCAL_OK, FISC_CODIGO_POSTAL='4410'))
+
+
+# ---------- receptor ----------
+
+def test_cliente_persona_fisica_conserva_su_regimen():
+    """El caso que antes salia mal: RESICO persona fisica facturado como 601."""
+    r = datos_receptor({'CLI_RFC': 'GOCE850101HG1', 'CLI_RAZON_SOCIAL': 'EDGAR GOMEZ',
+                        'CLI_REGIMEN_FISCAL': '626', 'CLI_CP': '45040'}, '44100')
+    assert r['regimen_fiscal'] == '626'
+    assert r['cp'] == '45040'
+    assert r['uso_cfdi'] == 'G03'
+
+
+def test_regimen_de_persona_moral_con_rfc_de_persona_fisica_se_rechaza():
+    with pytest.raises(DatoFiscalFaltante) as exc:
+        datos_receptor({'CLI_RFC': 'GOCE850101HG1', 'CLI_RAZON_SOCIAL': 'EDGAR GOMEZ',
+                        'CLI_REGIMEN_FISCAL': '601', 'CLI_CP': '45040'}, '44100')
+    assert '601' in str(exc.value)
+
+
+def test_cliente_con_rfc_pero_sin_regimen_no_timbra():
+    with pytest.raises(DatoFiscalFaltante) as exc:
+        datos_receptor({'CLI_RFC': 'ABC010101AB1', 'CLI_RAZON_SOCIAL': 'ABC SA',
+                        'CLI_CP': '45040'}, '44100')
+    assert 'regimen fiscal' in str(exc.value).lower()
+
+
+def test_cliente_con_rfc_pero_sin_cp_no_timbra():
+    with pytest.raises(DatoFiscalFaltante):
+        datos_receptor({'CLI_RFC': 'ABC010101AB1', 'CLI_RAZON_SOCIAL': 'ABC SA',
+                        'CLI_REGIMEN_FISCAL': '601'}, '44100')
+
+
+def test_cliente_sin_razon_social_no_timbra():
+    with pytest.raises(DatoFiscalFaltante) as exc:
+        datos_receptor({'CLI_RFC': 'ABC010101AB1', 'CLI_REGIMEN_FISCAL': '601',
+                        'CLI_CP': '45040'}, '44100')
+    assert 'razon social' in str(exc.value).lower()
+
+
+def test_sin_rfc_es_publico_en_general_con_la_combinacion_del_sat():
+    r = datos_receptor({}, '44100')
+    assert r['rfc'] == RFC_PUBLICO_GENERAL
+    assert r['regimen_fiscal'] == REGIMEN_PUBLICO_GENERAL   # 616
+    assert r['uso_cfdi'] == USO_PUBLICO_GENERAL             # S01
+    assert r['cp'] == '44100'                               # el del emisor, como pide el SAT
+    assert r['publico_general'] is True
+
+
+def test_publico_en_general_necesita_el_cp_del_emisor():
+    with pytest.raises(DatoFiscalFaltante):
+        datos_receptor({}, None)
+
+
+def test_uso_s01_solo_con_regimen_616():
+    with pytest.raises(DatoFiscalFaltante):
+        valida_uso_cfdi('S01', '601')
+    with pytest.raises(DatoFiscalFaltante):
+        valida_uso_cfdi('G03', REGIMEN_PUBLICO_GENERAL)
+
+
+def test_uso_fuera_del_catalogo_se_rechaza():
+    with pytest.raises(DatoFiscalFaltante):
+        valida_uso_cfdi('G99', '601')
+
+
+def test_regimen_fuera_del_catalogo_se_rechaza():
+    with pytest.raises(DatoFiscalFaltante):
+        valida_regimen('999', 'ABC010101AB1')
+
+
+# ---------- pago ----------
+
+@pytest.mark.parametrize('texto,clave', [
+    ('EFECTIVO', '01'), ('efectivo', '01'), ('COD', '01'), ('CONTRA_ENTREGA', '01'),
+    ('TRANSFERENCIA', '03'), ('SPEI', '03'), ('MERCADOPAGO', '03'), ('OXXO', '03'),
+    ('TARJETA', '04'), ('STRIPE', '04'), ('tarjeta credito', '04'),
+    ('TARJETA_DEBITO', '28'), ('DEBITO', '28'),
+    ('CHEQUE', '02'), ('04', '04'),
+])
+def test_la_forma_de_pago_sale_del_pedido(texto, clave):
+    assert forma_pago_sat(texto) == clave
+
+
+def test_forma_de_pago_desconocida_no_se_adivina():
+    assert forma_pago_sat('bitcoin') is None
+    assert forma_pago_sat('') is None
+
+
+def test_pedido_pagado_con_tarjeta_no_se_factura_como_efectivo():
+    pago = datos_pago({'PED_PAGO_ESTATUS': 'PAGADO', 'PED_FORMA_PAGO': 'TARJETA'})
+    assert pago['forma_pago'] == '04'      # antes: siempre '01' Efectivo
+    assert pago['metodo_pago'] == 'PUE'
+
+
+def test_pedido_sin_pagar_es_ppd_con_forma_99():
+    pago = datos_pago({'PED_PAGO_ESTATUS': 'PENDIENTE', 'PED_FORMA_PAGO': 'EFECTIVO'})
+    assert pago['metodo_pago'] == 'PPD'    # antes: siempre 'PUE'
+    assert pago['forma_pago'] == '99'
+    assert pago['pagado'] is False
+
+
+def test_pedido_pagado_con_forma_rara_avisa():
+    with pytest.raises(DatoFiscalFaltante) as exc:
+        datos_pago({'PED_PAGO_ESTATUS': 'PAGADO', 'PED_FORMA_PAGO': 'bitcoin'})
+    assert 'forma de pago' in str(exc.value).lower()
+
+
+def test_metodo_pago_segun_este_pagado():
+    assert metodo_pago_sat(True) == 'PUE'
+    assert metodo_pago_sat(False) == 'PPD'
+
+
+def test_cp_valido():
+    assert valida_cp('06600') == '06600'
+    for malo in ('', None, '123', 'abcde', '066000'):
+        with pytest.raises(DatoFiscalFaltante):
+            valida_cp(malo)
+
+
+# ---------- de punta a punta contra la base ----------
+
+@pytest.fixture(scope='module')
+def entorno():
+    """Base de pruebas + un pedido con cliente persona fisica."""
+    from server import app
+    from db import init_schema, check_empty, query, execute
+    app.config['TESTING'] = True
+    app.config['DATABASE_URL'] = ''
+    try:
+        init_schema()
+        if check_empty():
+            from seed import seed
+            seed()
+    except Exception:
+        pass
+
+    emp_id = query('SELECT EMP_ID FROM EMPRESAS ORDER BY EMP_ID LIMIT 1')[0]['EMP_ID']
+    execute('DELETE FROM CFDI_EMPRESA_FISCAL WHERE EMP_ID=?', [emp_id])
+    execute(
+        'INSERT INTO CFDI_EMPRESA_FISCAL (EMP_ID, FISC_RFC, FISC_RAZON_SOCIAL, '
+        'FISC_REGIMEN_FISCAL, FISC_CODIGO_POSTAL) VALUES (?, ?, ?, ?, ?)',
+        [emp_id, 'LMD210101AB1', 'LAST MILE SA DE CV', '601', '44100'])
+
+    execute(
+        'INSERT INTO CLIENTES_LM (EMP_ID, CLI_RAZON_SOCIAL, CLI_RFC, CLI_CP, '
+        'CLI_REGIMEN_FISCAL, CLI_USO_CFDI, CLI_EMAIL) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        [emp_id, 'EDGAR GOMEZ', 'GOCE850101HG1', '45040', '626', 'G03', 'cliente@example.com'])
+    cli_id = query('SELECT CLI_ID FROM CLIENTES_LM WHERE EMP_ID=? ORDER BY CLI_ID DESC LIMIT 1',
+                   [emp_id])[0]['CLI_ID']
+
+    execute(
+        'INSERT INTO PEDIDOS (EMP_ID, CLI_ID, PED_NUMERO, PED_CLIENTE_NOMBRE, PED_COSTO_TOTAL, '
+        'PED_FORMA_PAGO, PED_PAGO_ESTATUS, PED_ESTADO) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+        [emp_id, cli_id, 'PED-CFDI-TEST', 'EDGAR GOMEZ', 250.0, 'TARJETA', 'PAGADO', 'ENTREGADO'])
+    ped_id = query('SELECT PED_ID FROM PEDIDOS WHERE EMP_ID=? AND PED_NUMERO=?',
+                   [emp_id, 'PED-CFDI-TEST'])[0]['PED_ID']
+    return {'emp_id': emp_id, 'cli_id': cli_id, 'ped_id': ped_id}
+
+
+def test_factura_de_punta_a_punta_lleva_los_datos_del_cliente(entorno):
+    """El pedido es de un RESICO persona fisica pagado con tarjeta."""
+    from cfdi_service import CFDIService
+    r = CFDIService().create_invoice(entorno['ped_id'], entorno['emp_id'])
+    assert r.get('success'), r
+    assert r['receptor']['rfc'] == 'GOCE850101HG1'
+    assert r['receptor']['regimen_fiscal'] == '626'   # no '601'
+    assert r['receptor']['cp'] == '45040'             # no '06600'
+    assert r['pago']['forma_pago'] == '04'            # tarjeta, no '01' efectivo
+    assert r['pago']['metodo_pago'] == 'PUE'
+    assert r['lugar_expedicion'] == '44100'           # el CP real del emisor
+
+
+def test_lo_timbrado_queda_guardado_en_la_factura(entorno):
+    from db import query
+    fila = query(
+        'SELECT FAC_RECEPTOR_RFC, FAC_RECEPTOR_REGIMEN, FAC_RECEPTOR_CP, FAC_FORMA_PAGO, '
+        'FAC_METODO_PAGO FROM CFDI_FACTURAS WHERE EMP_ID=? AND FAC_PED_ID=? '
+        'ORDER BY FAC_ID DESC LIMIT 1', [entorno['emp_id'], entorno['ped_id']])
+    assert fila, 'no se guardo la factura'
+    f = fila[0]
+    assert f['FAC_RECEPTOR_REGIMEN'] == '626'
+    assert f['FAC_RECEPTOR_CP'] == '45040'
+    assert f['FAC_FORMA_PAGO'] == '04'
+    assert f['FAC_METODO_PAGO'] == 'PUE'
+
+
+def test_sin_datos_fiscales_de_la_empresa_no_se_timbra(entorno):
+    """Antes esto salia con regimen 601 y CP 06600 inventados."""
+    from cfdi_service import CFDIService
+    from db import execute, query
+    guardado = query('SELECT * FROM CFDI_EMPRESA_FISCAL WHERE EMP_ID=?', [entorno['emp_id']])[0]
+    execute('DELETE FROM CFDI_EMPRESA_FISCAL WHERE EMP_ID=?', [entorno['emp_id']])
+    try:
+        r = CFDIService().create_invoice(entorno['ped_id'], entorno['emp_id'])
+        assert r.get('success') is False
+        assert r.get('dato_faltante') is True
+        assert 'datos fiscales' in r['error'].lower()
+    finally:
+        execute('INSERT INTO CFDI_EMPRESA_FISCAL (EMP_ID, FISC_RFC, FISC_RAZON_SOCIAL, '
+                'FISC_REGIMEN_FISCAL, FISC_CODIGO_POSTAL) VALUES (?, ?, ?, ?, ?)',
+                [entorno['emp_id'], guardado['FISC_RFC'], guardado['FISC_RAZON_SOCIAL'],
+                 guardado['FISC_REGIMEN_FISCAL'], guardado['FISC_CODIGO_POSTAL']])
+
+
+def test_pedido_sin_cliente_ligado_sale_como_publico_en_general(entorno):
+    from cfdi_service import CFDIService
+    from db import execute, query
+    execute('INSERT INTO PEDIDOS (EMP_ID, PED_NUMERO, PED_CLIENTE_NOMBRE, PED_COSTO_TOTAL, '
+            'PED_FORMA_PAGO, PED_PAGO_ESTATUS, PED_ESTADO) VALUES (?, ?, ?, ?, ?, ?, ?)',
+            [entorno['emp_id'], 'PED-CFDI-PG', 'Mostrador', 120.0, 'EFECTIVO', 'PAGADO', 'ENTREGADO'])
+    ped_id = query('SELECT PED_ID FROM PEDIDOS WHERE EMP_ID=? AND PED_NUMERO=?',
+                   [entorno['emp_id'], 'PED-CFDI-PG'])[0]['PED_ID']
+    r = CFDIService().create_invoice(ped_id, entorno['emp_id'])
+    assert r.get('success'), r
+    assert r['receptor']['rfc'] == RFC_PUBLICO_GENERAL
+    assert r['receptor']['regimen_fiscal'] == REGIMEN_PUBLICO_GENERAL
+    assert r['receptor']['uso_cfdi'] == USO_PUBLICO_GENERAL
+    assert r['pago']['forma_pago'] == '01'
+
+
+# ---------- API: captura de los datos fiscales ----------
+
+@pytest.fixture(scope='module')
+def cliente_http():
+    from server import app
+    from db import init_schema, check_empty
+    app.config['TESTING'] = True
+    app.config['DATABASE_URL'] = ''
+    with app.test_client() as c:
+        try:
+            init_schema()
+            if check_empty():
+                from seed import seed
+                seed()
+        except Exception:
+            pass
+        yield c
+
+
+def _token(c):
+    r = c.post('/api/auth/login', json={'user': 'admin', 'pass': 'admin123'})
+    return r.get_json().get('token', '')
+
+
+def _hdr(t):
+    return {'Authorization': 'Bearer %s' % t, 'Content-Type': 'application/json'}
+
+
+def test_el_panel_puede_pedir_los_catalogos_del_sat(cliente_http):
+    """Sin esto el HTML tendria las claves copiadas a mano."""
+    t = _token(cliente_http)
+    r = cliente_http.get('/api/cfdi/catalogos-sat', headers=_hdr(t))
+    assert r.status_code == 200
+    d = r.get_json()['data']
+    assert d['regimenes']['626'].startswith('Regimen Simplificado')
+    assert d['formas_pago']['04'] == 'Tarjeta de credito'
+    assert set(d['metodos_pago']) == {'PUE', 'PPD'}
+
+
+def test_el_alta_de_cliente_guarda_regimen_cp_y_uso(cliente_http):
+    """Antes ni el codigo postal se guardaba, aunque el CFDI lo exige."""
+    t = _token(cliente_http)
+    r = cliente_http.post('/api/clientes', headers=_hdr(t), json={
+        'razon_social': 'CLIENTE FISCAL SA DE CV', 'rfc': 'CFI010101AB1',
+        'cp': '45040', 'regimen_fiscal': '601', 'uso_cfdi': 'G03'})
+    assert r.status_code == 200 and r.get_json()['success']
+    r = cliente_http.get('/api/clientes', headers=_hdr(t))
+    fila = [c for c in r.get_json()['data'] if c.get('CLI_RFC') == 'CFI010101AB1'][0]
+    assert fila['CLI_CP'] == '45040'
+    assert fila['CLI_REGIMEN_FISCAL'] == '601'
+    assert fila['CLI_USO_CFDI'] == 'G03'
+
+
+def test_el_alta_rechaza_un_regimen_inventado(cliente_http):
+    t = _token(cliente_http)
+    r = cliente_http.post('/api/clientes', headers=_hdr(t), json={
+        'razon_social': 'X SA', 'rfc': 'XSA010101AB1', 'cp': '45040',
+        'regimen_fiscal': '999'})
+    assert r.status_code == 400
+    assert 'catalogo del SAT' in r.get_json()['error']
+
+
+def test_el_alta_rechaza_un_cp_de_tres_digitos(cliente_http):
+    t = _token(cliente_http)
+    r = cliente_http.post('/api/clientes', headers=_hdr(t), json={
+        'razon_social': 'Y SA', 'cp': '450'})
+    assert r.status_code == 400
+
+
+def test_la_factura_manual_ya_no_se_guarda_con_cp_00000(cliente_http):
+    """POST /api/cfdi/facturas ponia receptorRegimen '601' y receptorCp '00000'."""
+    t = _token(cliente_http)
+    r = cliente_http.post('/api/cfdi/facturas', headers=_hdr(t), json={
+        'receptorRfc': 'CFI010101AB1', 'receptorRazon': 'CLIENTE FISCAL SA DE CV',
+        'total': 100})
+    assert r.status_code == 400
+    assert 'regimen fiscal' in r.get_json()['error'].lower()
