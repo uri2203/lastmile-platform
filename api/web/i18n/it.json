@@ -26,7 +26,10 @@
     "deslinde": "Disclaimer",
     "sla": "SLA",
     "cookies": "Cookie",
-    "crear_cuenta": "Crea account"
+    "crear_cuenta": "Crea account",
+    "reenviar": "Invia di nuovo l email di verifica",
+    "reenviando": "Invio...",
+    "reenviado": "Ti abbiamo inviato una nuova email. Controlla la posta."
   },
   "nav": {
     "dashboard": "Pannello",
@@ -45,7 +48,8 @@
     "login": "Accedi",
     "pricing": "Prezzi",
     "product": "Piattaforma",
-    "register": "Crea azienda"
+    "register": "Crea azienda",
+    "fiscal_key": "Chiave fiscale (PAC)"
   },
   "dashboard": {
     "title": "Pannello di Controllo",

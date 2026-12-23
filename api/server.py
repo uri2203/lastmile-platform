@@ -1278,7 +1278,12 @@ def handle_rate_limit(e):
 def handle_not_found(e):
     if request.path.startswith('/api/'):
         return jsonify({'success': False, 'error': 'Endpoint no encontrado'}), 404
-    return e
+    # La pagina 404 existia y no la usaba nadie: una direccion mal escrita
+    # mostraba el error pelon de Flask, sin forma de volver al sistema.
+    try:
+        return send_from_directory('web', '404.html'), 404
+    except Exception:
+        return e
 
 
 @app.errorhandler(413)

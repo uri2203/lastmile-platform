@@ -26,7 +26,10 @@
     "deslinde": "免責事項",
     "sla": "SLA",
     "cookies": "Cookie",
-    "crear_cuenta": "アカウント作成"
+    "crear_cuenta": "アカウント作成",
+    "reenviar": "確認メールを再送信",
+    "reenviando": "送信中...",
+    "reenviado": "新しいメールを送りました。受信箱をご確認ください。"
   },
   "nav": {
     "dashboard": "ダッシュボード",
@@ -45,7 +48,8 @@
     "login": "ログイン",
     "pricing": "料金",
     "product": "プラットフォーム",
-    "register": "会社を登録"
+    "register": "会社を登録",
+    "fiscal_key": "税務キー (PAC)"
   },
   "dashboard": {
     "title": "ダッシュボード",

@@ -191,7 +191,7 @@
 
       <div class="login-error" id="login-error">
         <i class="fas fa-exclamation-circle"></i>
-        <span id="login-error-text"></span>
+        <span id="login-error-text"></span><button type="button" id="login-reenviar" onclick="reenviarVerificacion()" style="display:none;margin-top:8px;background:none;border:none;color:inherit;text-decoration:underline;cursor:pointer;font-size:12px;padding:0;" data-i18n="login.reenviar">Reenviar el correo de verificacion</button>
       </div>
 
       <div class="form-group">
@@ -236,10 +236,40 @@
       if (sel) sel.value = window.i18n.lang;
     });
 
-    function showError(msg) {
+    // El correo por verificar se guarda aqui: el boton de reenvio lo necesita.
+    let emailPorVerificar = '';
+
+    function showError(msg, emailVerificacion) {
       const el = document.getElementById('login-error');
       document.getElementById('login-error-text').textContent = msg;
+      const btn = document.getElementById('login-reenviar');
+      emailPorVerificar = emailVerificacion || '';
+      // Sin esto, el aviso pedia "solicita un nuevo enlace" y no habia donde pedirlo.
+      btn.style.display = emailPorVerificar ? 'block' : 'none';
+      btn.disabled = false;
       el.style.display = 'block';
+    }
+
+    function reenviarVerificacion() {
+      const btn = document.getElementById('login-reenviar');
+      if (!emailPorVerificar) return;
+      btn.disabled = true;
+      btn.textContent = window.i18n.t('login.reenviando');
+      fetch('/api/auth/resend-verification', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: emailPorVerificar })
+      })
+      .then(r => r.json())
+      .then(data => {
+        document.getElementById('login-error-text').textContent =
+          data.message || window.i18n.t('login.reenviado');
+        btn.style.display = 'none';
+      })
+      .catch(() => {
+        btn.disabled = false;
+        btn.textContent = window.i18n.t('login.reenviar');
+      });
     }
 
     function hideError() {
@@ -312,7 +342,8 @@
           const redirect = panels[d.rol] || 'panel-operacion.html';
           window.location.href = redirect;
         } else {
-          showError(data.error || window.i18n.t('login.error_creds'));
+          showError(data.error || window.i18n.t('login.error_creds'),
+                    data.email_verification_required ? (data.email || user) : '');
           btn.disabled = false;
           btn.innerHTML = '<i class="fas fa-arrow-right-to-bracket"></i> ' + window.i18n.t('login.btn_entrar');
         }
