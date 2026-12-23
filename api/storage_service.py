@@ -62,3 +62,49 @@ def upload_evidencia(file_b64, content_type, emp_id, ent_id):
     except Exception as e:
         logger.warning(f'[STORAGE] Upload exception: {str(e)}')
     return None
+
+
+# ========================================
+# DOCUMENTOS PRIVADOS (CFDI: PDF de facturas)
+# ========================================
+# Las facturas llevan datos fiscales del receptor: van a un bucket PRIVADO y se
+# sirven solo a traves de la API (que valida rol y tenant), nunca con URL publica.
+CFDI_BUCKET = os.environ.get('SUPABASE_CFDI_BUCKET', 'cfdi-facturas')
+PRIVATE_PREFIX = 'supabase:'
+
+
+def upload_privado(data, content_type, path, bucket=None):
+    """Sube bytes a un bucket privado. Devuelve la referencia interna
+    'supabase:<bucket>/<path>' o None si el storage no esta configurado o falla."""
+    if not ENABLED or not data:
+        return None
+    bucket = bucket or CFDI_BUCKET
+    try:
+        import requests
+        resp = requests.post(
+            f'{SUPABASE_URL}/storage/v1/object/{bucket}/{path}',
+            headers={'apikey': SUPABASE_SERVICE_KEY, 'Content-Type': content_type, 'x-upsert': 'true'},
+            data=data, timeout=20)
+        if resp.status_code in (200, 201):
+            return f'{PRIVATE_PREFIX}{bucket}/{path}'
+        logger.warning(f'[STORAGE] Upload privado fallo ({resp.status_code}): {resp.text[:200]}')
+    except Exception as e:
+        logger.warning(f'[STORAGE] Upload privado exception: {str(e)}')
+    return None
+
+
+def download_privado(ref):
+    """Descarga un objeto subido con upload_privado(). Devuelve bytes o None."""
+    if not ENABLED or not ref or not str(ref).startswith(PRIVATE_PREFIX):
+        return None
+    path = str(ref)[len(PRIVATE_PREFIX):]
+    try:
+        import requests
+        resp = requests.get(f'{SUPABASE_URL}/storage/v1/object/{path}',
+                            headers={'apikey': SUPABASE_SERVICE_KEY}, timeout=20)
+        if resp.status_code == 200:
+            return resp.content
+        logger.warning(f'[STORAGE] Download privado fallo ({resp.status_code})')
+    except Exception as e:
+        logger.warning(f'[STORAGE] Download privado exception: {str(e)}')
+    return None
