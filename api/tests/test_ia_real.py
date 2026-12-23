@@ -178,10 +178,10 @@ def test_trafico_cubre_toda_la_semana():
     assert traffic_factor(3, 2) < 1.0
 
 
-def test_eta_por_pedido_usa_posicion_real_del_chofer(client, toks):
+def test_eta_por_pedido_usa_posicion_real_del_chofer(client, toks, chofer1_cho_id):
     from ai_real import haversine_km
     ped = query("SELECT PED_ID FROM PEDIDOS WHERE EMP_ID=1 ORDER BY PED_ID DESC LIMIT 1")[0]['PED_ID']
-    cho = query("SELECT CHO_ID FROM CHOFERES WHERE EMP_ID=1 AND CHO_USU_ID IS NOT NULL LIMIT 1")[0]['CHO_ID']
+    cho = chofer1_cho_id
     execute("UPDATE PEDIDOS SET CHO_ID=?, PED_ESTADO='EN_RUTA', PED_DESTINO_LAT=19.50, PED_DESTINO_LON=-99.20 WHERE PED_ID=?",
             [cho, ped])
     execute("INSERT INTO TRACKING (EMP_ID, CHO_ID, TRK_LATITUD, TRK_LONGITUD, TRK_VELOCIDAD) VALUES (1, ?, 19.40, -99.10, 0)", [cho])

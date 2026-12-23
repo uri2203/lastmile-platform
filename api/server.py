@@ -4657,6 +4657,44 @@ def _sanitize_whitelabel(data):
     }
 
 
+_TENANT_CONFIG_COLS = """
+    EMP_ID INTEGER NOT NULL UNIQUE,
+    TC_NOMBRE TEXT DEFAULT '',
+    TC_LOGO_URL TEXT DEFAULT '',
+    TC_COLOR_PRIMARY TEXT DEFAULT '#4F46E5',
+    TC_COLOR_SECONDARY TEXT DEFAULT '#7C3AED',
+    TC_COLOR_BG TEXT DEFAULT '#F9FAFB',
+    TC_DOMINIO TEXT DEFAULT '',
+    TC_FOOTER_TEXT TEXT DEFAULT '',
+    TC_CUSTOM_CSS TEXT DEFAULT '',
+    TC_CUSTOM_JS TEXT DEFAULT '',
+    TC_FEATURES TEXT DEFAULT '{}',"""
+
+
+def ensure_tenant_config_table():
+    """TENANT_CONFIG (whitelabel + politicas del tenant en TC_FEATURES) en SQLite
+    y Postgres, idempotente. Antes solo se creaba al guardar el whitelabel, asi que
+    en una base nueva el chat de soporte (ai_real.tenant_policies) la leia sin que
+    existiera."""
+    if USE_POSTGRES:
+        from db import run_setup_sql
+        run_setup_sql([
+            "CREATE TABLE IF NOT EXISTS TENANT_CONFIG (TC_ID SERIAL PRIMARY KEY," + _TENANT_CONFIG_COLS + """
+                TC_FECHA_REGISTRO TIMESTAMP DEFAULT NOW(),
+                TC_FECHA_ACTUALIZACION TIMESTAMP DEFAULT NOW())""",
+        ])
+        return
+    execute("CREATE TABLE IF NOT EXISTS TENANT_CONFIG (TC_ID INTEGER PRIMARY KEY AUTOINCREMENT," + _TENANT_CONFIG_COLS + """
+        TC_FECHA_REGISTRO TEXT DEFAULT (datetime('now')),
+        TC_FECHA_ACTUALIZACION TEXT DEFAULT (datetime('now')))""")
+
+
+try:
+    ensure_tenant_config_table()
+except Exception as _tc_err:
+    print(f'[DB] TENANT_CONFIG check skipped: {_tc_err}')
+
+
 @app.route('/api/whitelabel/config', methods=['POST'])
 @requiere_rol('admin', 'superadmin')
 def update_whitelabel():
@@ -4665,40 +4703,7 @@ def update_whitelabel():
         if not emp_id:
             return jsonify({'success': False, 'error': 'No autenticado'}), 401
         data = _sanitize_whitelabel(request.json or {})
-        if USE_POSTGRES:
-            execute('''CREATE TABLE IF NOT EXISTS TENANT_CONFIG (
-                TC_ID SERIAL PRIMARY KEY,
-                EMP_ID INTEGER NOT NULL UNIQUE,
-                TC_NOMBRE TEXT DEFAULT '',
-                TC_LOGO_URL TEXT DEFAULT '',
-                TC_COLOR_PRIMARY TEXT DEFAULT '#4F46E5',
-                TC_COLOR_SECONDARY TEXT DEFAULT '#7C3AED',
-                TC_COLOR_BG TEXT DEFAULT '#F9FAFB',
-                TC_DOMINIO TEXT DEFAULT '',
-                TC_FOOTER_TEXT TEXT DEFAULT '',
-                TC_CUSTOM_CSS TEXT DEFAULT '',
-                TC_CUSTOM_JS TEXT DEFAULT '',
-                TC_FEATURES TEXT DEFAULT '{}',
-                TC_FECHA_REGISTRO TIMESTAMP DEFAULT NOW(),
-                TC_FECHA_ACTUALIZACION TIMESTAMP DEFAULT NOW()
-            )''')
-        else:
-            execute('''CREATE TABLE IF NOT EXISTS TENANT_CONFIG (
-                TC_ID INTEGER PRIMARY KEY AUTOINCREMENT,
-                EMP_ID INTEGER NOT NULL UNIQUE,
-                TC_NOMBRE TEXT DEFAULT '',
-                TC_LOGO_URL TEXT DEFAULT '',
-                TC_COLOR_PRIMARY TEXT DEFAULT '#4F46E5',
-                TC_COLOR_SECONDARY TEXT DEFAULT '#7C3AED',
-                TC_COLOR_BG TEXT DEFAULT '#F9FAFB',
-                TC_DOMINIO TEXT DEFAULT '',
-                TC_FOOTER_TEXT TEXT DEFAULT '',
-                TC_CUSTOM_CSS TEXT DEFAULT '',
-                TC_CUSTOM_JS TEXT DEFAULT '',
-                TC_FEATURES TEXT DEFAULT '{}',
-                TC_FECHA_REGISTRO TEXT DEFAULT (datetime('now')),
-                TC_FECHA_ACTUALIZACION TEXT DEFAULT (datetime('now'))
-            )''')
+        ensure_tenant_config_table()
         existing = query('SELECT TC_ID FROM TENANT_CONFIG WHERE EMP_ID = ?', [emp_id])
         fecha_actualizacion_sql = 'NOW()' if USE_POSTGRES else "datetime('now')"
         if existing:

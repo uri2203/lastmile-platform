@@ -138,8 +138,8 @@ def test_estado_lista_blanca_transiciones_y_usuario_del_token(client, toks, outb
     assert r.status_code == 409  # ENTREGADO es final
 
 
-def test_chofer_no_cancela(client, toks):
-    cho = query("SELECT CHO_ID FROM CHOFERES WHERE CHO_USU_ID=3")[0]['CHO_ID']
+def test_chofer_no_cancela(client, toks, chofer1_cho_id):
+    cho = chofer1_cho_id
     ped = _ped(1, 'PENDIENTE')
     execute("UPDATE PEDIDOS SET CHO_ID=?, PED_ESTADO='ASIGNADO' WHERE PED_ID=?", [cho, ped])
     r = client.put(f'/api/pedidos/{ped}/estado', headers=_h(toks['chofer1']), json={'estado': 'CANCELADO'})
@@ -183,9 +183,9 @@ def test_cliente_no_lee_choferes_vehiculos_ni_otros_clientes(client, toks):
     assert all((c.get('CLI_EMAIL') or '').lower() == 'juan@perez.mx' for c in data)
 
 
-def test_chofer_solo_lo_suyo(client, toks):
+def test_chofer_solo_lo_suyo(client, toks, chofer1_cho_id):
     h = _h(toks['chofer1'])
-    cho = query("SELECT CHO_ID FROM CHOFERES WHERE CHO_USU_ID=3")[0]['CHO_ID']
+    cho = chofer1_cho_id
     data = client.get('/api/choferes', headers=h).get_json()['data']
     assert [c['CHO_ID'] for c in data] == [cho]
     assert client.get('/api/clientes', headers=h).status_code == 403
