@@ -389,3 +389,30 @@ def test_preferencias_de_notificacion_apagan_envios(client, H, monkeypatch):
     ns.send('pedido_cancelado', pid, 1, cli_id=1)
     assert 'email' not in enviados
     client.post('/api/tenant/config', headers=H['admin'], json={'notif_canales': {'email': True, 'sms': True}})
+
+
+# ---------------- RENDIMIENTO / REPORTES ----------------
+
+def test_rendimiento_con_campos_de_los_paneles(client, H, chofer_ctx):
+    cid = chofer_ctx['cho_id']
+    execute("DELETE FROM TRACKING WHERE CHO_ID=?", [cid])
+    for lat in (19.40, 19.41):  # ~1.1 km reales entre lecturas
+        client.post('/api/tracking', headers=H['chofer'], json={'choId': cid, 'latitud': lat, 'longitud': -99.1})
+    rows = client.get('/api/choferes/rendimiento', headers=H['chofer']).get_json()['data']
+    assert len(rows) == 1 and rows[0]['CHO_ID'] == cid
+    r = rows[0]
+    for k in ('ENTREGAS_HOY', 'ENTREGAS_FALLIDAS', 'TIEMPO_PROM_MIN', 'KM_HOY', 'CALIFICACION_PROMEDIO', 'CHO_ESTATUS'):
+        assert k in r, k
+    assert 0.9 < r['KM_HOY'] < 1.3
+    ops = client.get('/api/choferes/rendimiento', headers=H['oper']).get_json()['data']
+    assert all('ENTREGAS_HOY' in x for x in ops)
+
+
+def test_reporte_entregas_con_rango(client, H):
+    num = f'REP-{int(time.time() * 1000)}'
+    _crear_pedido(client, H['admin'], num)
+    hoy = time.strftime('%Y-%m-%d', time.gmtime())
+    d = client.get(f'/api/reportes/entregas?desde={hoy}&hasta={hoy}', headers=H['oper']).get_json()['data']
+    assert num in [x['PED_NUMERO'] for x in d]
+    d = client.get('/api/reportes/entregas?desde=2000-01-01&hasta=2000-01-02', headers=H['oper']).get_json()['data']
+    assert d == []
