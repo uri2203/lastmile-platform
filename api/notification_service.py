@@ -1179,3 +1179,8 @@ send_push_to_cliente_del_pedido = send_push_to_clientes
 
 # Singleton
 notification_service = NotificationService()
+
+# Alias que importan el alta (verificación de correo), el reenvío de
+# verificación y la recuperación de contraseña: antes no existía, el import
+# tronaba dentro de un try/except y esos correos nunca salían.
+email_service = notification_service.email
