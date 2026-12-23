@@ -84,8 +84,10 @@ USOS_CFDI = {
 
 METODOS_PAGO = {'PUE': 'Pago en una sola exhibicion', 'PPD': 'Pago en parcialidades o diferido'}
 
-# Publico en general: la combinacion que el propio SAT documenta
-RFC_PUBLICO_GENERAL = 'XAXX010101010'
+# Publico en general: la combinacion que el propio SAT documenta. El RFC
+# generico es XAXX010101000; XAXX010101010 (mal escrito) se acepta como alias.
+RFC_PUBLICO_GENERAL = 'XAXX010101000'
+RFC_PUBLICO_GENERAL_ALIAS = ('XAXX010101010',)
 RAZON_PUBLICO_GENERAL = 'PUBLICO EN GENERAL'
 REGIMEN_PUBLICO_GENERAL = '616'   # Sin obligaciones fiscales
 USO_PUBLICO_GENERAL = 'S01'       # Sin efectos fiscales
@@ -168,13 +170,13 @@ def valida_uso_cfdi(uso, regimen_receptor=None):
 def datos_receptor(cliente, cp_emisor):
     """Arma el receptor desde CLIENTES_LM. Sin RFC -> publico en general.
 
-    Sin RFC el SAT pide la combinacion XAXX010101010 + regimen 616 + uso S01, y
+    Sin RFC el SAT pide la combinacion XAXX010101000 + regimen 616 + uso S01, y
     el codigo postal del receptor es el lugar de expedicion del emisor.
     """
     cliente = cliente or {}
     rfc = (cliente.get('CLI_RFC') or '').strip().upper()
 
-    if not rfc or rfc == RFC_PUBLICO_GENERAL:
+    if not rfc or rfc == RFC_PUBLICO_GENERAL or rfc in RFC_PUBLICO_GENERAL_ALIAS:
         return {
             'rfc': RFC_PUBLICO_GENERAL,
             'nombre': RAZON_PUBLICO_GENERAL,

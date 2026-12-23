@@ -81,29 +81,80 @@ class TestFiscalConfig:
         assert d['config']['TFC_COUNTRY_CODE'] == 'BR'
 
 
+class _Resp:
+    def __init__(self, status, data=None):
+        self.status_code = status
+        self._data = data or {}
+        self.text = ''
+        self.content = b''
+
+    def json(self):
+        return self._data
+
+
 class TestFiscalTestConnection:
-    def test_test_connection_mx(self, client, auth_token):
+    """test-connection hace una llamada REAL de verificacion (aqui mockeada) y
+    reporta la verdad; los paises sin integracion confirmada dicen que no estan
+    implementados (antes respondian exito con la key 'test' sin llamar a nadie)."""
+
+    def test_test_connection_mx(self, client, auth_token, monkeypatch):
+        import requests
+        llamadas = []
+
+        def fake_request(method, url, headers=None, **kw):
+            llamadas.append((method, url, headers.get('Authorization')))
+            return _Resp(200, {'legal': {'legal_name': 'EMPRESA DEMO'}})
+        monkeypatch.setattr(requests, 'request', fake_request)
         r = client.post('/api/fiscal/test-connection', headers=auth_header(auth_token),
-                        json={'country_code': 'MX'})
+                        json={'country_code': 'MX', 'api_key': 'sk_test_abc'})
         assert r.status_code == 200
         d = r.get_json()
         assert d['success'] is True
         assert d['provider'] == 'MexicoProvider'
+        assert llamadas and llamadas[0][1] == 'https://www.facturapi.io/v2/organizations/me'
+        assert llamadas[0][2] == 'Bearer sk_test_abc'
 
-    def test_test_connection_br(self, client, auth_token):
+    def test_test_connection_mx_llave_rechazada(self, client, auth_token, monkeypatch):
+        import requests
+        monkeypatch.setattr(requests, 'request', lambda *a, **k: _Resp(401, {'message': 'Unauthorized'}))
         r = client.post('/api/fiscal/test-connection', headers=auth_header(auth_token),
-                        json={'country_code': 'BR'})
+                        json={'country_code': 'MX', 'api_key': 'sk_live_mala'})
+        d = r.get_json()
+        assert d['success'] is False
+        assert 'rechazo' in d['error']
+
+    def test_test_connection_sin_llave_no_finge(self, client, auth_token):
+        r = client.post('/api/fiscal/test-connection', headers=auth_header(auth_token),
+                        json={'country_code': 'AR'})
+        assert r.status_code == 200
+        assert r.get_json()['success'] is False
+
+    def test_test_connection_br(self, client, auth_token, monkeypatch):
+        import requests
+        monkeypatch.setattr(requests, 'get', lambda *a, **k: _Resp(200))
+        r = client.post('/api/fiscal/test-connection', headers=auth_header(auth_token),
+                        json={'country_code': 'BR', 'api_key': 'br_key'})
         assert r.status_code == 200
         d = r.get_json()
         assert d['success'] is True
         assert d['provider'] == 'BrazilProvider'
 
-    def test_test_connection_all_countries(self, client, auth_token):
-        for cc in ['MX', 'BR', 'CO', 'AR', 'CL', 'PE', 'UY', 'EC']:
+    def test_test_connection_all_countries(self, client, auth_token, monkeypatch):
+        import requests
+        monkeypatch.setattr(requests, 'get', lambda *a, **k: _Resp(200))
+        monkeypatch.setattr(requests, 'request', lambda *a, **k: _Resp(200, {}))
+        for cc in ['MX', 'BR', 'AR']:
             r = client.post('/api/fiscal/test-connection', headers=auth_header(auth_token),
-                            json={'country_code': cc})
+                            json={'country_code': cc, 'api_key': 'k_' + cc})
             assert r.status_code == 200
-            assert r.get_json()['success'] is True
+            assert r.get_json()['success'] is True, cc
+        for cc in ['CO', 'CL', 'PE', 'UY', 'EC']:
+            r = client.post('/api/fiscal/test-connection', headers=auth_header(auth_token),
+                            json={'country_code': cc, 'api_key': 'k_' + cc})
+            assert r.status_code == 200
+            d = r.get_json()
+            assert d['success'] is False, cc
+            assert d['implementado'] is False
 
 
 class TestFiscalEmit:

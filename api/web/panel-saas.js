@@ -710,3 +710,46 @@ window.addEventListener('themechange',()=>{
   if(chartRevenue){chartRevenue.update()}
   if(chartPlanes){chartPlanes.update()}
 });
+
+/* ==========================================
+   CFDI DE MENSUALIDADES SaaS (w5)
+   ========================================== */
+function _esc(v){return window.escHtml?escHtml(v):String(v==null?'':v)}
+function loadCfdiSaas(){
+  apiGet('/api/saas/cfdi').then(res=>{
+    const body=document.getElementById('cfdiSaasBody');const aviso=document.getElementById('cfdiSaasAviso');
+    if(!body)return;
+    if(!res.success){body.innerHTML='<tr><td colspan="7" style="text-align:center;color:var(--danger);padding:20px;">'+_esc(res.error||'Error')+'</td></tr>';return;}
+    if(aviso)aviso.innerHTML=res.configurado?'':'<div class="card" style="border-left:3px solid var(--warning);padding:10px 14px;margin-bottom:12px;font-size:12px;">Falta <code>PLATFORM_FACTURAPI_API_KEY</code>: los CFDI de las mensualidades quedan pendientes hasta configurarla.</div>';
+    const rows=res.data||[];
+    if(!rows.length){body.innerHTML='<tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:20px;">Sin cobros pagados</td></tr>';return;}
+    const cls={TIMBRADA:'badge-success',PENDIENTE:'badge-warning',SIN_EMITIR:'badge-warning',ERROR:'badge-danger'};
+    body.innerHTML=rows.map(r=>{
+      const st=r.SCF_ESTATUS||'SIN_EMITIR';const scf=parseInt(r.SCF_ID,10);const cob=parseInt(r.COB_ID,10);
+      let acc='';
+      if(st==='TIMBRADA')acc='<button class="btn btn-ghost btn-sm" onclick="descargarCfdiSaas('+scf+',\'pdf\')">PDF</button> <button class="btn btn-ghost btn-sm" onclick="descargarCfdiSaas('+scf+',\'xml\')">XML</button>';
+      else acc='<button class="btn btn-ghost btn-sm" onclick="emitirCfdiSaas('+cob+')"><i class="fas fa-stamp" style="font-size:10px;"></i> Emitir</button>';
+      const det=st==='TIMBRADA'?((r.SCF_SERIE||'')+'-'+(r.SCF_FOLIO||'')+' '+String(r.SCF_UUID||'').substring(0,8)+(r.SCF_MODO==='SANDBOX'?' (PRUEBA)':'')):(r.SCF_MOTIVO||'');
+      return '<tr><td>#'+cob+'</td><td>'+_esc(r.EMP_NOMBRE||r.EMP_ID)+'</td><td>'+formatCurrency(r.COB_MONTO)+'</td><td>'+_esc(String(r.COB_FECHA_COBRO||'').substring(0,10))+'</td><td><span class="badge '+(cls[st]||'badge-gray')+'">'+_esc(st.replace('_',' ').toLowerCase())+'</span></td><td style="font-size:11px;max-width:280px;">'+_esc(det)+'</td><td>'+acc+'</td></tr>';
+    }).join('');
+  });
+}
+function emitirCfdiSaas(cobId){
+  apiPost('/api/saas/cfdi/'+cobId+'/emitir',{}).then(res=>{
+    showToast(_esc(res.success?'CFDI timbrado':(res.error||'Quedo pendiente')),res.success?'success':'error');loadCfdiSaas();
+  });
+}
+function emitirCfdiSaasPendientes(){
+  apiPost('/api/saas/cfdi/emitir-pendientes',{}).then(res=>{
+    const d=(res&&res.data)||{};
+    showToast('Timbrados: '+(d.timbrados||0)+' / pendientes: '+(d.pendientes||0)+' / errores: '+(d.errores||0),d.errores?'error':'info');loadCfdiSaas();
+  });
+}
+function descargarCfdiSaas(scfId,fmt){
+  fetch(API_BASE+'/api/saas/cfdi/'+scfId+'/'+fmt).then(r=>{if(!r.ok)throw new Error('No disponible');return r.blob();})
+    .then(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='cfdi-mensualidad-'+scfId+'.'+fmt;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);})
+    .catch(e=>showToast(e.message,'error'));
+}
+document.addEventListener('click',function(e){
+  if(e.target&&e.target.closest&&e.target.closest('.nav-item[data-section="cobros"]'))loadCfdiSaas();
+});

@@ -9,6 +9,7 @@ tarjeta, el SAT le rechazaba la factura.
 """
 import os
 import sys
+import uuid
 
 import pytest
 
@@ -197,12 +198,15 @@ def entorno():
     cli_id = query('SELECT CLI_ID FROM CLIENTES_LM WHERE EMP_ID=? ORDER BY CLI_ID DESC LIMIT 1',
                    [emp_id])[0]['CLI_ID']
 
+    # Numero unico por corrida: con FacturAPI v2 (#48) un pedido ya facturado no
+    # se vuelve a timbrar, y la BD SQLite local persiste entre corridas.
+    numero = 'PED-CFDI-TEST-' + uuid.uuid4().hex[:8].upper()
     execute(
         'INSERT INTO PEDIDOS (EMP_ID, CLI_ID, PED_NUMERO, PED_CLIENTE_NOMBRE, PED_COSTO_TOTAL, '
         'PED_FORMA_PAGO, PED_PAGO_ESTATUS, PED_ESTADO) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-        [emp_id, cli_id, 'PED-CFDI-TEST', 'EDGAR GOMEZ', 250.0, 'TARJETA', 'PAGADO', 'ENTREGADO'])
+        [emp_id, cli_id, numero, 'EDGAR GOMEZ', 250.0, 'TARJETA', 'PAGADO', 'ENTREGADO'])
     ped_id = query('SELECT PED_ID FROM PEDIDOS WHERE EMP_ID=? AND PED_NUMERO=?',
-                   [emp_id, 'PED-CFDI-TEST'])[0]['PED_ID']
+                   [emp_id, numero])[0]['PED_ID']
     return {'emp_id': emp_id, 'cli_id': cli_id, 'ped_id': ped_id}
 
 
@@ -254,11 +258,12 @@ def test_sin_datos_fiscales_de_la_empresa_no_se_timbra(entorno):
 def test_pedido_sin_cliente_ligado_sale_como_publico_en_general(entorno):
     from cfdi_service import CFDIService
     from db import execute, query
+    numero = 'PED-CFDI-PG-' + uuid.uuid4().hex[:8].upper()
     execute('INSERT INTO PEDIDOS (EMP_ID, PED_NUMERO, PED_CLIENTE_NOMBRE, PED_COSTO_TOTAL, '
             'PED_FORMA_PAGO, PED_PAGO_ESTATUS, PED_ESTADO) VALUES (?, ?, ?, ?, ?, ?, ?)',
-            [entorno['emp_id'], 'PED-CFDI-PG', 'Mostrador', 120.0, 'EFECTIVO', 'PAGADO', 'ENTREGADO'])
+            [entorno['emp_id'], numero, 'Mostrador', 120.0, 'EFECTIVO', 'PAGADO', 'ENTREGADO'])
     ped_id = query('SELECT PED_ID FROM PEDIDOS WHERE EMP_ID=? AND PED_NUMERO=?',
-                   [entorno['emp_id'], 'PED-CFDI-PG'])[0]['PED_ID']
+                   [entorno['emp_id'], numero])[0]['PED_ID']
     r = CFDIService().create_invoice(ped_id, entorno['emp_id'])
     assert r.get('success'), r
     assert r['receptor']['rfc'] == RFC_PUBLICO_GENERAL

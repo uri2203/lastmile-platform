@@ -212,7 +212,7 @@ async function testConnection() {
         const r = await fetch(`${API}/api/fiscal/test-connection`, {
             method: 'POST',
             headers: { 'Authorization': `Bearer ${TOKEN}`, 'Content-Type': 'application/json' },
-            body: JSON.stringify({ country_code: selected.code }),
+            body: JSON.stringify({ country_code: selected.code, api_key: (document.getElementById('fiscal-api-key') || {}).value || '' }),
         });
         const d = await r.json();
         if (d.success) {

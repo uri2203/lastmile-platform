@@ -404,7 +404,7 @@ function saveCliente(){
   const cp=val('cliCp');
   if(cp&&!/^[0-9]{5}$/.test(cp)){showToast('El codigo postal son 5 digitos','error');return;}
   // Con RFC pero sin regimen ni CP, el SAT rechaza su factura al timbrarla.
-  if(rfc&&rfc.toUpperCase()!=='XAXX010101010'&&(!val('cliRegimen')||!cp)){
+  if(rfc&&!['XAXX010101000','XAXX010101010'].includes(rfc.toUpperCase())&&(!val('cliRegimen')||!cp)){
     showToast('Para facturarle necesitas su regimen fiscal y su codigo postal','error');return;}
   const data={razon_social:razon,rfc:rfc,contacto:contacto,email:email,telefono:telefono,
     cp:cp,regimen_fiscal:val('cliRegimen'),uso_cfdi:val('cliUsoCfdi')};
@@ -425,50 +425,82 @@ function eliminarCliente(id,nombre){
 }
 
 /* ==========================================
-   FACTURAS CFDI
+   FACTURAS CFDI  (campos reales del API: FAC_*)
    ========================================== */
+function cfdiMoney(v){return '$'+(parseFloat(v)||0).toLocaleString('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function cfdiBadge(estado,modo){
+  const e=(estado||'PENDIENTE').toUpperCase();
+  const c={PENDIENTE:'badge-warning',TIMBRADA:'badge-success',CANCELADA:'badge-danger',CANCELACION_PENDIENTE:'badge-info',POR_CONFIRMAR:'badge-warning'};
+  const txt={CANCELACION_PENDIENTE:'cancelacion pendiente',POR_CONFIRMAR:'por confirmar'}[e]||e.toLowerCase();
+  let h='<span class="badge '+(c[e]||'badge-gray')+'">'+escHtml(txt)+'</span>';
+  if(modo==='PRUEBA'||modo==='SANDBOX')h+=' <span class="badge badge-danger" title="Sin validez fiscal">PRUEBA</span>';
+  return h;
+}
+function cfdiDescargar(id,fmt){
+  fetch(API_BASE+'/api/cfdi/facturas/'+id+'/'+fmt).then(r=>{
+    if(!r.ok)return r.json().then(j=>{throw new Error(j.error||'No disponible')});
+    const cd=r.headers.get('Content-Disposition')||'';const m=cd.match(/filename="([^"]+)"/);
+    return r.blob().then(b=>({b:b,n:m?m[1]:('factura-'+id+'.'+fmt)}));
+  }).then(o=>{const a=document.createElement('a');a.href=URL.createObjectURL(o.b);a.download=o.n;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);})
+    .catch(e=>showToast(escHtml(e.message),'error'));
+}
+function exportarXMLCFDI(){
+  fetch(API_BASE+'/api/cfdi/facturas/export-xml').then(r=>{if(!r.ok)throw new Error('No se pudo exportar');return r.blob();})
+    .then(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='facturas-cfdi.zip';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);})
+    .catch(e=>showToast(e.message,'error'));
+}
+function renderCFDIModo(){
+  const el=document.getElementById('cfdi-modo-banner');if(!el)return;
+  apiGet('/api/cfdi/status').then(res=>{
+    const d=(res&&res.data)||{};
+    if(!res.success){el.innerHTML='';return;}
+    if(d.mode==='mock'){el.innerHTML='<div class="card" style="border-left:3px solid var(--danger);padding:12px 16px;margin-bottom:16px;font-size:13px;"><strong style="color:var(--danger);">Modo PRUEBA:</strong> no hay llave de FacturAPI. Las facturas que timbres aqui NO se envian al SAT y no tienen validez fiscal. Configura tu llave en Configuracion fiscal.</div>';}
+    else if(d.mode==='test'){el.innerHTML='<div class="card" style="border-left:3px solid var(--warning);padding:12px 16px;margin-bottom:16px;font-size:13px;"><strong style="color:var(--warning);">Llave de pruebas de FacturAPI:</strong> se timbra con certificados de prueba (sin validez fiscal).'+(d.ok?'':' '+escHtml(d.message||''))+'</div>';}
+    else if(d.ok===false){el.innerHTML='<div class="card" style="border-left:3px solid var(--danger);padding:12px 16px;margin-bottom:16px;font-size:13px;">FacturAPI: '+escHtml(d.message||'error de conexion')+'</div>';}
+    else{el.innerHTML='';}
+  });
+}
 function renderCFDI(){
-  apiGet(`/api/cfdi/facturas?emp_id=${HEADERS['X-Emp-Id']}`).then(res=>{
+  renderCFDIModo();
+  apiGet('/api/cfdi/facturas').then(res=>{
     if(!res.data)return;
     DB_FACTURAS=res.data;
     const tbody=document.getElementById('cfdiTableBody');
     const el=id=>document.getElementById(id);
-
-    const estadoDe=f=>String(f.FAC_ESTATUS||f.CFDI_ESTADO||f.estado||'pendiente').toLowerCase();
-    const importeDe=f=>parseFloat(f.FAC_TOTAL||f.CFDI_IMPORTE||f.importe||0)||0;
-    const timbradas=DB_FACTURAS.filter(f=>estadoDe(f)==='timbrada').length;
-    const pendientes=DB_FACTURAS.filter(f=>estadoDe(f)==='pendiente').length;
-    const canceladas=DB_FACTURAS.filter(f=>estadoDe(f)==='cancelada').length;
-    const totalFac=DB_FACTURAS.filter(f=>estadoDe(f)==='timbrada').reduce((a,f)=>a+importeDe(f),0);
-
-    if(el('cfdi-timbradas'))el('cfdi-timbradas').textContent=timbradas;
-    if(el('cfdi-pendientes'))el('cfdi-pendientes').textContent=pendientes;
-    if(el('cfdi-canceladas'))el('cfdi-canceladas').textContent=canceladas;
-    if(el('cfdi-total'))el('cfdi-total').textContent=formatCurrency(totalFac);
-
+    const est=f=>(f.FAC_ESTATUS||'PENDIENTE').toUpperCase();
+    const reales=DB_FACTURAS.filter(f=>!f.PRUEBA);
+    if(el('cfdi-timbradas'))el('cfdi-timbradas').textContent=DB_FACTURAS.filter(f=>est(f)==='TIMBRADA').length;
+    if(el('cfdi-pendientes'))el('cfdi-pendientes').textContent=DB_FACTURAS.filter(f=>['PENDIENTE','POR_CONFIRMAR'].includes(est(f))).length;
+    if(el('cfdi-canceladas'))el('cfdi-canceladas').textContent=DB_FACTURAS.filter(f=>['CANCELADA','CANCELACION_PENDIENTE'].includes(est(f))).length;
+    // Total facturado: solo timbradas con validez fiscal (las de PRUEBA no suman)
+    if(el('cfdi-total'))el('cfdi-total').textContent=cfdiMoney(reales.filter(f=>est(f)==='TIMBRADA').reduce((a,f)=>a+parseFloat(f.FAC_TOTAL||0),0));
     if(!tbody)return;
-    tbody.innerHTML=DB_FACTURAS.slice(0,30).map(f=>{
-      const id=f.FAC_ID||f.CFDI_ID||f.id;
-      const serie=f.FAC_SERIE?f.FAC_SERIE+'-':'';
-      const folio=escHtml(f.FAC_FOLIO?serie+f.FAC_FOLIO:(f.CFDI_FOLIO||f.folio||'FAC-'+id));
-      const uuid=escHtml(String(f.FAC_UUID||f.CFDI_UUID||f.uuid||'').substring(0,8));
-      const cliente=escHtml(f.FAC_RECEPTOR_RAZON||f.CFDI_CLIENTE||f.cliente||'-');
-      const rfc=escHtml(f.FAC_RECEPTOR_RFC||f.CFDI_RFC||f.rfc||'-');
-      const importe=importeDe(f);
-      const fecha=escHtml(String(f.FAC_FECHA_EMISION||f.CFDI_FECHA||f.fecha||'-').substring(0,10));
-      const estado=estadoDe(f);
+    if(!DB_FACTURAS.length){tbody.innerHTML='<tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:24px;">Sin facturas. Usa "Nueva factura".</td></tr>';return;}
+    tbody.innerHTML=DB_FACTURAS.slice(0,50).map(f=>{
+      const id=parseInt(f.FAC_ID,10);
+      const e=est(f);
+      const folio=(f.FAC_SERIE||'')+'-'+(f.FAC_FOLIO||id);
+      const uuid=(f.FAC_UUID||'').substring(0,8);
+      const fecha=String(f.FAC_FECHA_TIMBRADO||f.FAC_FECHA_EMISION||'-').substring(0,16);
+      const msg=f.FAC_MENSAJE_PAC&&e==='PENDIENTE'?'<div style="font-size:10px;color:var(--danger);max-width:220px;">'+escHtml(f.FAC_MENSAJE_PAC)+'</div>':'';
+      let acc='';
+      if(e==='PENDIENTE')acc+='<button class="btn btn-success btn-sm" onclick="timbrarCFDI('+id+')" title="Timbrar"><i class="fas fa-stamp" style="font-size:10px;"></i></button>';
+      if(e==='POR_CONFIRMAR')acc+='<button class="btn btn-ghost btn-sm" onclick="timbrarCFDI('+id+',true)" title="Reintentar timbrado (verifica antes en FacturAPI)"><i class="fas fa-redo" style="font-size:10px;"></i></button>';
+      if(['TIMBRADA','CANCELADA','CANCELACION_PENDIENTE'].includes(e)){
+        acc+='<button class="btn btn-ghost btn-sm" onclick="cfdiDescargar('+id+',\'pdf\')" title="PDF"><i class="fas fa-file-pdf" style="font-size:10px;"></i></button>';
+        acc+='<button class="btn btn-ghost btn-sm" onclick="cfdiDescargar('+id+',\'xml\')" title="XML"><i class="fas fa-file-code" style="font-size:10px;"></i></button>';
+      }
+      if(e==='TIMBRADA')acc+='<button class="btn btn-danger btn-sm" onclick="cancelarCFDI('+id+')" title="Cancelar"><i class="fas fa-ban" style="font-size:10px;"></i></button>';
+      if(e==='CANCELACION_PENDIENTE')acc+='<button class="btn btn-ghost btn-sm" onclick="refrescarCFDI('+id+')" title="Consultar estado de la cancelacion"><i class="fas fa-sync" style="font-size:10px;"></i></button>';
       return '<tr>'+
-        '<td style="font-weight:500;color:var(--accent);">'+folio+'</td>'+
-        '<td style="font-size:11px;font-family:monospace;">'+(uuid||'Sin timbrar')+'</td>'+
-        '<td>'+cliente+'</td>'+
-        '<td>'+rfc+'</td>'+
-        '<td style="font-weight:500;">'+formatCurrency(importe)+'</td>'+
-        '<td>'+fecha+'</td>'+
-        '<td>'+statusBadge(estado)+'</td>'+
-        '<td><div style="display:flex;gap:4px;">'+
-          (estado==='pendiente'?'<button class="btn btn-success btn-sm" onclick="timbrarCFDI('+id+')" title="Timbrar"><i class="fas fa-stamp" style="font-size:10px;"></i></button>':'')+
-          (estado==='timbrada'?'<button class="btn btn-danger btn-sm" onclick="cancelarCFDI('+id+')" title="Cancelar"><i class="fas fa-ban" style="font-size:10px;"></i></button>':'')+
-        '</div></td></tr>';
+        '<td style="font-weight:500;color:var(--accent);">'+escHtml(folio)+'</td>'+
+        '<td style="font-size:11px;font-family:monospace;">'+escHtml(uuid||'Sin timbrar')+'</td>'+
+        '<td>'+escHtml(f.FAC_RECEPTOR_RAZON||'-')+msg+'</td>'+
+        '<td>'+escHtml(f.FAC_RECEPTOR_RFC||'-')+'</td>'+
+        '<td style="font-weight:500;">'+cfdiMoney(f.FAC_TOTAL)+'</td>'+
+        '<td>'+escHtml(fecha)+'</td>'+
+        '<td>'+cfdiBadge(e,f.FAC_MODO)+'</td>'+
+        '<td><div style="display:flex;gap:4px;">'+acc+'</div></td></tr>';
     }).join('');
   }).catch(()=>showToast('Error cargando facturas','error'));
 }
@@ -501,13 +533,16 @@ function renderEmpresaFiscal(){
     }
     return apiGet('/api/cfdi/empresa-fiscal');
   }).then(res=>{
-    const d=(res&&res.data)||{};
+    const d=(res&&res.data)||{};CFDI_EMISOR=d;
     const set=(id,v)=>{const el=document.getElementById(id);if(el)el.value=v||'';};
     set('fiscRfc',d.FISC_RFC);
     set('fiscRazon',d.FISC_RAZON_SOCIAL);
     set('fiscRegimen',d.FISC_REGIMEN_FISCAL);
     set('fiscCp',d.FISC_CODIGO_POSTAL);
     set('fiscEmail',d.FISC_EMAIL);
+    set('fiscClave',d.FISC_CLAVE_PROD_SERV||'78102203');
+    set('fiscUnidad',d.FISC_CLAVE_UNIDAD||'E48');
+    set('fiscDesc',d.FISC_DESCRIPCION_SERVICIO);
   }).catch(()=>{});
 }
 
@@ -518,25 +553,107 @@ function saveEmpresaFiscal(){
   if(!rfc||!razon){showToast('RFC y razon social son obligatorios','error');return;}
   if(!regimen){showToast('Elige tu regimen fiscal, tal como aparece en tu constancia','error');return;}
   if(!/^[0-9]{5}$/.test(cp)){showToast('El codigo postal son 5 digitos','error');return;}
+  const d=CFDI_EMISOR||{};
   apiPut('/api/cfdi/empresa-fiscal',{rfc:rfc,razonSocial:razon,regimenFiscal:regimen,
     codigoPostal:cp,email:val('fiscEmail'),
+    claveProdServ:val('fiscClave'),claveUnidad:val('fiscUnidad'),descripcionServicio:val('fiscDesc'),
+    colonia:d.FISC_COLONIA,calle:d.FISC_CALLE,numeroExterior:d.FISC_NUMERO_EXTERIOR,municipio:d.FISC_MUNICIPIO,
+    estado:d.FISC_ESTADO,telefono:d.FISC_TELEFONO,
     tipoPersona:rfc.length===12?'M':'F'}).then(res=>{
-    if(res.success)showToast('Datos fiscales guardados; ya puedes timbrar','success');
-    else showToast(res.error||'Error al guardar','error');
+    if(res.success){showToast('Datos fiscales guardados; ya puedes timbrar','success');renderEmpresaFiscal();}
+    else showToast(escHtml(res.error||'Error al guardar'),'error');
   });
 }
 
-function timbrarCFDI(id){
-  apiPost('/api/cfdi/facturas/'+id+'/timbrar',{}).then(res=>{
-    if(res.success){showToast('Factura timbrada','success');renderCFDI();}
-    else showToast(res.error||'Error al timbrar','error');
+function timbrarCFDI(id,forzar){
+  if(forzar&&!confirm('El PAC no confirmo el timbrado anterior. Verificaste en FacturAPI que no existe? Reintentar?'))return;
+  apiPost('/api/cfdi/facturas/'+id+'/timbrar',forzar?{forzar:true}:{}).then(res=>{
+    if(res.success){showToast(escHtml(res.message||'Factura timbrada'),res.mode==='mock'||res.mode==='test'?'info':'success');renderCFDI();}
+    else{showToast(escHtml(res.error||'Error al timbrar'),'error');renderCFDI();}
   });
 }
 function cancelarCFDI(id){
-  if(!confirm('Cancelar esta factura?'))return;
-  apiPost('/api/cfdi/facturas/'+id+'/cancelar',{}).then(res=>{
-    if(res.success){showToast('Factura cancelada','success');renderCFDI();}
-    else showToast(res.error||'Error al cancelar','error');
+  const m=document.getElementById('modalCancelarCFDI');if(!m)return;
+  m.setAttribute('data-fac',id);
+  const sel=document.getElementById('cfdiCancelMotivo');if(sel)sel.value='02';
+  const sus=document.getElementById('cfdiCancelSustituye');
+  if(sus){sus.innerHTML='<option value="">Selecciona la factura que la sustituye...</option>'+DB_FACTURAS.filter(f=>(f.FAC_ESTATUS||'')==='TIMBRADA'&&parseInt(f.FAC_ID,10)!==id).map(f=>'<option value="'+parseInt(f.FAC_ID,10)+'">'+escHtml((f.FAC_SERIE||'')+'-'+(f.FAC_FOLIO||'')+' '+(f.FAC_RECEPTOR_RAZON||''))+'</option>').join('');}
+  cfdiMotivoCambio();openModal('modalCancelarCFDI');
+}
+function cfdiMotivoCambio(){
+  const w=document.getElementById('cfdiCancelSustWrap');const sel=document.getElementById('cfdiCancelMotivo');
+  if(w&&sel)w.style.display=sel.value==='01'?'block':'none';
+}
+function confirmarCancelarCFDI(){
+  const m=document.getElementById('modalCancelarCFDI');const id=parseInt(m.getAttribute('data-fac'),10);
+  const motivo=document.getElementById('cfdiCancelMotivo').value;
+  const body={motivo:motivo};
+  if(motivo==='01'){const s=document.getElementById('cfdiCancelSustituye').value;if(!s){showToast('El motivo 01 requiere la factura que la sustituye','error');return;}body.sustituyeFacId=parseInt(s,10);}
+  apiPost('/api/cfdi/facturas/'+id+'/cancelar',body).then(res=>{
+    if(res.success||res.estatus){showToast(escHtml(res.message||'Solicitud enviada'),res.success?'success':'error');closeModal('modalCancelarCFDI');renderCFDI();}
+    else showToast(escHtml(res.error||'Error al cancelar'),'error');
+  });
+}
+function refrescarCFDI(id){
+  apiPost('/api/cfdi/facturas/'+id+'/estado',{}).then(res=>{
+    if(res.success){showToast('Estado: '+escHtml(res.estatus),'info');renderCFDI();}else showToast(escHtml(res.error||'Error'),'error');
+  });
+}
+/* --- Datos fiscales del emisor: una sola tarjeta (renderEmpresaFiscal / saveEmpresaFiscal) --- */
+var CFDI_EMISOR=null;
+function cargarEmisorCFDI(){renderEmpresaFiscal();}
+function guardarEmisorCFDI(){saveEmpresaFiscal();}
+/* --- Alta de factura: desde pedido entregado o manual --- */
+function nuevaFacturaCFDI(){
+  const body=document.getElementById('cfdiConceptosBody');if(body)body.innerHTML='';
+  ['cfdiRfc','cfdiRazon','cfdiCp','cfdiEmail','cfdiNotas'].forEach(i=>{const e=document.getElementById(i);if(e)e.value='';});
+  const r=document.getElementById('cfdiRegimen');if(r)r.value='601';
+  const u=document.getElementById('cfdiUso');if(u)u.value='G03';
+  document.getElementById('cfdiOrigen').value='pedido';cfdiOrigenCambio();
+  const sel=document.getElementById('cfdiPedido');
+  sel.innerHTML='<option value="">Cargando pedidos entregados...</option>';
+  apiGet('/api/pedidos?estado=ENTREGADO&limite=200').then(res=>{
+    const ya=new Set(DB_FACTURAS.filter(f=>['PENDIENTE','TIMBRADA','CANCELACION_PENDIENTE','POR_CONFIRMAR'].includes((f.FAC_ESTATUS||'').toUpperCase())).map(f=>String(f.FAC_PED_ID)));
+    const peds=(res.data||[]).filter(p=>!ya.has(String(p.PED_ID)));
+    sel.innerHTML=peds.length?'<option value="">Selecciona un pedido...</option>'+peds.map(p=>'<option value="'+parseInt(p.PED_ID,10)+'">'+escHtml((p.PED_NUMERO||('#'+p.PED_ID))+' - '+(p.PED_CLIENTE_NOMBRE||'')+' - '+cfdiMoney(p.PED_COSTO_TOTAL))+'</option>').join(''):'<option value="">No hay pedidos entregados sin factura</option>';
+  });
+  cfdiAgregarConcepto();
+  openModal('modalNuevaFacturaCFDI');
+}
+function cfdiOrigenCambio(){
+  const manual=document.getElementById('cfdiOrigen').value==='manual';
+  document.getElementById('cfdiPedidoWrap').style.display=manual?'none':'block';
+  document.getElementById('cfdiConceptosWrap').style.display=manual?'block':'none';
+}
+function cfdiRfcCambio(){
+  const rfc=(document.getElementById('cfdiRfc').value||'').trim().toUpperCase();
+  const gen=!rfc||rfc.startsWith('XAXX')||rfc.startsWith('XEXX');
+  ['cfdiRegimen','cfdiUso','cfdiCp'].forEach(i=>{const e=document.getElementById(i);if(e)e.disabled=gen;});
+}
+function cfdiAgregarConcepto(){
+  const body=document.getElementById('cfdiConceptosBody');if(!body)return;
+  const tr=document.createElement('tr');
+  tr.innerHTML='<td><input class="input cfdi-c-desc" placeholder="Descripcion"></td><td><input class="input cfdi-c-cant" type="number" min="0.01" step="0.01" value="1" style="width:70px"></td><td><input class="input cfdi-c-precio" type="number" min="0.01" step="0.01" placeholder="0.00" style="width:100px"></td><td><select class="input cfdi-c-iva" style="width:80px"><option value="0.16">16%</option><option value="0.08">8%</option><option value="0">0%</option></select></td><td><button class="btn btn-ghost btn-sm" onclick="this.closest(\'tr\').remove()"><i class="fas fa-times"></i></button></td>';
+  body.appendChild(tr);
+}
+function guardarFacturaCFDI(timbrar){
+  const origen=document.getElementById('cfdiOrigen').value;
+  const v=id=>(document.getElementById(id).value||'').trim();
+  const data={receptorRfc:v('cfdiRfc').toUpperCase(),receptorRazon:v('cfdiRazon'),receptorRegimen:v('cfdiRegimen'),receptorUsoCfdi:v('cfdiUso'),receptorCp:v('cfdiCp'),receptorEmail:v('cfdiEmail'),formaPago:v('cfdiFormaPago'),metodoPago:v('cfdiMetodoPago'),notas:v('cfdiNotas')};
+  if(origen==='pedido'){
+    const p=v('cfdiPedido');if(!p){showToast('Selecciona un pedido','error');return;}
+    data.pedId=parseInt(p,10);
+  }else{
+    data.ivaIncluido=document.getElementById('cfdiIvaIncluido').checked;
+    data.conceptos=[...document.querySelectorAll('#cfdiConceptosBody tr')].map(tr=>({descripcion:tr.querySelector('.cfdi-c-desc').value.trim(),cantidad:parseFloat(tr.querySelector('.cfdi-c-cant').value),precioUnitario:parseFloat(tr.querySelector('.cfdi-c-precio').value),tasaIva:parseFloat(tr.querySelector('.cfdi-c-iva').value)}));
+    if(!data.conceptos.length){showToast('Agrega al menos un concepto','error');return;}
+  }
+  if(!data.formaPago)delete data.formaPago;
+  apiPost('/api/cfdi/facturas',data).then(res=>{
+    if(!res.success){showToast(escHtml(res.error||'No se pudo crear la factura'),'error');return;}
+    closeModal('modalNuevaFacturaCFDI');
+    showToast(escHtml(res.message+' - total '+cfdiMoney(res.total)),'success');
+    if(timbrar&&res.fac_id)timbrarCFDI(res.fac_id);else renderCFDI();
   });
 }
 
@@ -1726,3 +1843,80 @@ async function loadAdminConfig() {
   } catch(e) { /* best-effort: si no hay config guardada se quedan los defaults */ }
 }
 document.addEventListener('DOMContentLoaded', loadAdminConfig);
+
+/* ==========================================
+   PAGOS: COBRO OXXO/SPEI Y CONCILIACION BANCARIA (w5)
+   Bloque independiente: no toca renderPagos() ni el resto del panel.
+   ========================================== */
+function abrirCobroPedido(){
+  ['cobroPedidoId'].forEach(i=>{const e=document.getElementById(i);if(e)e.value='';});
+  const out=document.getElementById('cobroResultado');if(out)out.innerHTML='';
+  openModal('modalCobroPedido');
+}
+function generarCobroPedido(){
+  const ped=parseInt(document.getElementById('cobroPedidoId').value,10);
+  const metodo=document.getElementById('cobroMetodo').value;
+  const out=document.getElementById('cobroResultado');
+  if(!ped){showToast('Captura el numero (ID) del pedido','error');return;}
+  out.innerHTML='<div style="color:var(--text-muted);font-size:12px;">Generando con Stripe...</div>';
+  apiPost('/api/pedidos/'+ped+'/pago/'+metodo,{}).then(res=>{
+    if(!res.success){out.innerHTML='<div style="color:var(--danger);font-size:13px;">'+escHtml(res.error||'No se pudo generar')+'</div>';return;}
+    let h='<div class="card" style="padding:14px;font-size:13px;line-height:1.9;">';
+    h+='<div><strong>Monto:</strong> '+cfdiMoney(res.monto)+' MXN'+(res.reutilizada?' <span class="badge badge-info">referencia vigente</span>':'')+'</div>';
+    if(res.tipo==='OXXO'){
+      h+='<div><strong>Referencia OXXO:</strong> <span style="font-family:monospace;">'+escHtml(res.referencia)+'</span></div>';
+      if(res.expira)h+='<div><strong>Vence:</strong> '+escHtml(new Date(res.expira*1000).toLocaleString('es-MX'))+'</div>';
+      if(res.voucher_url&&/^https:\/\//.test(res.voucher_url))h+='<div><a href="'+escHtml(res.voucher_url)+'" target="_blank" rel="noopener">Abrir ficha de pago</a></div>';
+    }else{
+      h+='<div><strong>CLABE:</strong> <span style="font-family:monospace;">'+escHtml(res.clabe||'-')+'</span> ('+escHtml(res.banco||'')+')</div>';
+      h+='<div><strong>Referencia:</strong> <span style="font-family:monospace;">'+escHtml(res.referencia||'-')+'</span></div>';
+      if(res.instrucciones_url&&/^https:\/\//.test(res.instrucciones_url))h+='<div><a href="'+escHtml(res.instrucciones_url)+'" target="_blank" rel="noopener">Ver instrucciones</a></div>';
+    }
+    h+='<div style="color:var(--text-muted);font-size:11px;">El pago se confirma solo cuando Stripe avisa (webhook); entonces el pedido queda pagado y conciliado.</div></div>';
+    out.innerHTML=h;
+    if(typeof renderPagos==='function')renderPagos();
+  });
+}
+function abrirConciliacion(){
+  const f=document.getElementById('concArchivo');if(f)f.value='';
+  const r=document.getElementById('concResultados');if(r)r.innerHTML='';
+  openModal('modalConciliacion');
+}
+function subirEstadoCuenta(){
+  const f=document.getElementById('concArchivo');
+  if(!f||!f.files||!f.files[0]){showToast('Selecciona el archivo CSV del banco','error');return;}
+  const cols={};
+  [['fecha','concColFecha'],['monto','concColMonto'],['referencia','concColRef'],['concepto','concColConcepto']].forEach(([k,id])=>{const v=(document.getElementById(id).value||'').trim();if(v)cols[k]=v;});
+  const fd=new FormData();
+  fd.append('archivo',f.files[0]);
+  fd.append('columnas',JSON.stringify(cols));
+  const ff=(document.getElementById('concFormatoFecha').value||'').trim();if(ff)fd.append('formato_fecha',ff);
+  const out=document.getElementById('concResultados');
+  out.innerHTML='<div style="color:var(--text-muted);font-size:12px;">Conciliando...</div>';
+  fetch(API_BASE+'/api/pagos/conciliacion/estado-cuenta',{method:'POST',body:fd}).then(r=>r.json()).then(res=>{
+    if(!res.success){out.innerHTML='<div style="color:var(--danger);font-size:13px;">'+escHtml(res.error||'Error')+'</div>';return;}
+    pintarConciliacion(res.data);
+    if(typeof renderPagos==='function')renderPagos();
+  }).catch(()=>{out.innerHTML='<div style="color:var(--danger);">Error de red</div>';});
+}
+function pintarConciliacion(d){
+  const out=document.getElementById('concResultados');
+  const fila=m=>'<td>'+escHtml(m.fecha)+'</td><td>'+cfdiMoney(m.monto)+'</td><td style="font-family:monospace;font-size:11px;">'+escHtml(m.referencia||'')+'</td><td style="font-size:11px;">'+escHtml(m.concepto||'')+'</td>';
+  let h='<div style="display:flex;gap:12px;margin:8px 0 12px;font-size:12px;flex-wrap:wrap;">'+
+    '<span class="badge badge-success">Conciliados: '+d.conciliados.length+'</span>'+
+    '<span class="badge badge-warning">Dudosos: '+d.dudosos.length+'</span>'+
+    '<span class="badge badge-gray">Sin coincidencia: '+d.sin_coincidencia.length+'</span>'+
+    (d.duplicados?'<span class="badge badge-info">Ya cargados: '+d.duplicados+'</span>':'')+
+    (d.filas_con_error&&d.filas_con_error.length?'<span class="badge badge-danger">Filas ilegibles: '+d.filas_con_error.length+'</span>':'')+'</div>';
+  if(d.conciliados.length)h+='<h4 style="font-size:12px;margin:8px 0;">Conciliados</h4><table><thead><tr><th>Fecha</th><th>Monto</th><th>Referencia</th><th>Concepto</th><th>Pago</th><th>Criterio</th></tr></thead><tbody>'+d.conciliados.map(m=>'<tr>'+fila(m)+'<td>#'+parseInt(m.pago.trp_id,10)+' '+escHtml(m.pago.metodo||'')+'</td><td>'+escHtml(m.criterio==='REFERENCIA'?'referencia':'monto y fecha')+'</td></tr>').join('')+'</tbody></table>';
+  if(d.dudosos.length)h+='<h4 style="font-size:12px;margin:12px 0 8px;">Dudosos (elige el pago correcto)</h4><table><thead><tr><th>Fecha</th><th>Monto</th><th>Referencia</th><th>Concepto</th><th>Candidatos</th></tr></thead><tbody>'+d.dudosos.map(m=>'<tr>'+fila(m)+'<td>'+m.candidatos.map(c=>'<button class="btn btn-ghost btn-sm" style="margin:2px;" onclick="conciliarManual('+parseInt(m.mov_id,10)+','+parseInt(c.trp_id,10)+',this)">#'+parseInt(c.trp_id,10)+' '+escHtml((c.metodo||'')+' '+cfdiMoney(c.monto)+' '+(c.fecha||'').substring(0,10))+'</button>').join('')+'</td></tr>').join('')+'</tbody></table>';
+  if(d.sin_coincidencia.length)h+='<h4 style="font-size:12px;margin:12px 0 8px;">Sin coincidencia</h4><table><thead><tr><th>Fecha</th><th>Monto</th><th>Referencia</th><th>Concepto</th><th>Conciliar con pago #</th></tr></thead><tbody>'+d.sin_coincidencia.map(m=>'<tr>'+fila(m)+'<td><input class="input" type="number" style="width:90px;display:inline-block;" id="concManual'+parseInt(m.mov_id,10)+'"> <button class="btn btn-ghost btn-sm" onclick="conciliarManual('+parseInt(m.mov_id,10)+',parseInt(document.getElementById(\'concManual'+parseInt(m.mov_id,10)+'\').value,10),this)">OK</button></td></tr>').join('')+'</tbody></table>';
+  out.innerHTML=h;
+}
+function conciliarManual(movId,trpId,btn){
+  if(!trpId){showToast('Indica el ID del pago','error');return;}
+  apiPost('/api/pagos/conciliacion/'+movId+'/conciliar',{trp_id:trpId}).then(res=>{
+    if(res.success){showToast('Movimiento conciliado con el pago #'+trpId,'success');const tr=btn&&btn.closest('tr');if(tr)tr.style.opacity='0.4';if(typeof renderPagos==='function')renderPagos();}
+    else showToast(escHtml(res.error||'No se pudo conciliar'),'error');
+  });
+}

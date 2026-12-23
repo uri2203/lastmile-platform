@@ -79,8 +79,14 @@ services:
         sync: false
       - key: MP_PLAN_ENTERPRISE
         sync: false
-      # Facturacion
+      # Facturacion (CFDI de los tenants y CFDI de las mensualidades SaaS)
       - key: FACTURAPI_API_KEY
+        sync: false
+      - key: PLATFORM_FACTURAPI_API_KEY
+        sync: false
+      - key: PLATFORM_CFDI_SERIE
+        sync: false
+      - key: PLATFORM_CFDI_PRODUCT_KEY
         sync: false
       # Evidencias (Supabase Storage)
       - key: SUPABASE_URL
@@ -88,6 +94,8 @@ services:
       - key: SUPABASE_SERVICE_KEY
         sync: false
       - key: SUPABASE_EVIDENCIA_BUCKET
+        sync: false
+      - key: SUPABASE_CFDI_BUCKET
         sync: false
       # Correo, SMS y WhatsApp
       - key: RESEND_API_KEY
