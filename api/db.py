@@ -16,6 +16,23 @@ DATABASE_URL = os.environ.get('DATABASE_URL', '')
 # ========================================
 USE_POSTGRES = DATABASE_URL.startswith('postgres://') or DATABASE_URL.startswith('postgresql://')
 
+
+def is_production():
+    """Produccion = FLASK_ENV=production o corriendo en Render."""
+    return os.environ.get('FLASK_ENV') == 'production' or bool(os.environ.get('RENDER'))
+
+
+# En produccion NUNCA se cae a SQLite en silencio: el disco del contenedor es
+# efimero (Render free no tiene disco) y cada deploy borraria clientes, pedidos
+# y usuarios. Sin DATABASE_URL de PostgreSQL el arranque se aborta.
+# ALLOW_SQLITE_IN_PRODUCTION=true lo permite a proposito (servidor propio con disco).
+if not USE_POSTGRES and is_production() and \
+        os.environ.get('ALLOW_SQLITE_IN_PRODUCTION', '').lower() != 'true':
+    print('[DB] FATAL: produccion sin DATABASE_URL de PostgreSQL '
+          f'({"vacia" if not DATABASE_URL else "no es postgres://"}). '
+          'Configura DATABASE_URL en Render. Abortando arranque para no perder datos en SQLite efimero.')
+    raise SystemExit(1)
+
 if USE_POSTGRES:
     import psycopg2
     import psycopg2.extras

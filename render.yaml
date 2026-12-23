@@ -4,7 +4,15 @@ services:
     runtime: python
     plan: free
     buildCommand: cd api && pip install -r requirements.txt
-    startCommand: cd api && gunicorn server:app --bind 0.0.0.0:$PORT --worker-class eventlet --workers 1 --timeout 120
+    # entrypoint.sh: esquema + superadmin (solo si no existe) + gunicorn con 1
+    # worker eventlet y SIN --max-requests (reciclar el unico worker corta los
+    # websockets y borra contadores en memoria).
+    startCommand: cd api && bash entrypoint.sh
+    # Sin `disk`: el plan free de Render no admite discos persistentes. Todo lo
+    # persistente vive fuera del contenedor: datos en PostgreSQL (DATABASE_URL,
+    # obligatoria: sin ella el arranque se aborta), evidencias de entrega en
+    # Supabase Storage (SUPABASE_*), respaldos via /api/cron/backup (respuesta
+    # HTTP). DATA_DIR solo lo usa SQLite en desarrollo.
     envVars:
       - key: FLASK_SECRET_KEY
         generateValue: true
@@ -12,21 +20,103 @@ services:
         value: production
       - key: PYTHON_VERSION
         value: "3.11"
+      # 1 proxy de Render delante: IP real del cliente para rate limit y freno de login.
+      - key: TRUSTED_PROXIES
+        value: "1"
+      # Datos demo (admin/admin123...) jamas en produccion.
+      - key: SEED_DEMO
+        value: "false"
       - key: DATABASE_URL
         sync: false
       - key: REDIS_URL
         sync: false
+      - key: ALLOWED_ORIGINS
+        sync: false
+      - key: PUBLIC_ORIGIN
+        sync: false
+      - key: BASE_URL
+        sync: false
+      - key: COMPANY_NAME
+        sync: false
+      - key: COMPANY_LOGO
+        sync: false
+      - key: SUPERADMIN_USER
+        sync: false
+      - key: SUPERADMIN_PASS
+        sync: false
+      - key: CRON_API_KEY
+        sync: false
+      - key: SENTRY_DSN
+        sync: false
+      # Pagos
       - key: STRIPE_SECRET_KEY
         sync: false
       - key: STRIPE_PUBLISHABLE_KEY
         sync: false
       - key: STRIPE_WEBHOOK_SECRET
         sync: false
+      - key: STRIPE_WEBHOOK_URL
+        sync: false
+      - key: STRIPE_PRICE_STARTER
+        sync: false
+      - key: STRIPE_PRICE_PRO
+        sync: false
+      - key: STRIPE_PRICE_ENTERPRISE
+        sync: false
       - key: MP_ACCESS_TOKEN
         sync: false
-      - key: CRON_API_KEY
+      - key: MERCADOPAGO_ACCESS_TOKEN
         sync: false
-    disk:
-      name: data
-      mountPath: /data
-      sizeGB: 1
+      - key: MP_PUBLIC_KEY
+        sync: false
+      - key: MP_WEBHOOK_SECRET
+        sync: false
+      - key: MP_WEBHOOK_URL
+        sync: false
+      - key: MP_PLAN_STARTER
+        sync: false
+      - key: MP_PLAN_PRO
+        sync: false
+      - key: MP_PLAN_ENTERPRISE
+        sync: false
+      # Facturacion
+      - key: FACTURAPI_API_KEY
+        sync: false
+      # Evidencias (Supabase Storage)
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_KEY
+        sync: false
+      - key: SUPABASE_EVIDENCIA_BUCKET
+        sync: false
+      # Correo, SMS y WhatsApp
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      - key: EMAIL_FROM_NAME
+        sync: false
+      - key: TWILIO_ACCOUNT_SID
+        sync: false
+      - key: TWILIO_AUTH_TOKEN
+        sync: false
+      - key: TWILIO_PHONE
+        sync: false
+      - key: TWILIO_WHATSAPP_FROM
+        sync: false
+      # Push web
+      - key: VAPID_PUBLIC_KEY
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false
+      - key: VAPID_SUBJECT
+        sync: false
+      # IA
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_API_KEYS
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false

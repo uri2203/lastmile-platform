@@ -5,6 +5,8 @@ import os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 
 os.environ.pop('ALLOW_SETUP', None)
+# La BD de pruebas usa los usuarios demo (admin/admin123, ...): se piden explicitos.
+os.environ.setdefault('SEED_DEMO', 'true')
 # Sin cache del estado de usuario: las pruebas cambian roles/activo directo en BD.
 os.environ.setdefault('AUTH_USER_CACHE_TTL', '0')
 

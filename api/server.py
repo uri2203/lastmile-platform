@@ -141,9 +141,35 @@ app.secret_key = _secret_key
 # ========================================
 # CORS: Restringido por origen en produccion
 # ========================================
-_render_url = os.environ.get('RENDER_EXTERNAL_URL', '')
-_default_origins = [_render_url] if _render_url else []
-ALLOWED_ORIGINS = os.environ.get('ALLOWED_ORIGINS', '').split(',') if os.environ.get('ALLOWED_ORIGINS') else (_default_origins if _default_origins else ['*'])
+# Dominio publico de la plataforma (se suma a RENDER_EXTERNAL_URL).
+PUBLIC_ORIGIN_DEFAULT = 'https://lastmile-platform.onrender.com'
+_DEV_ORIGINS = ['http://localhost:5000', 'http://127.0.0.1:5000', 'http://localhost:8080',
+                'http://localhost:8081', 'http://localhost:19006', 'http://localhost:3000']
+
+
+def _build_allowed_origins():
+    """Lista EXPLICITA de origenes. Nunca '*' con credenciales.
+
+    ALLOWED_ORIGINS (coma) manda; si no, RENDER_EXTERNAL_URL + PUBLIC_ORIGIN
+    (default el dominio de Render). Fuera de produccion se suman localhost."""
+    raw = os.environ.get('ALLOWED_ORIGINS', '')
+    origins = [o.strip().rstrip('/') for o in raw.split(',') if o.strip()]
+    if not origins:
+        for o in (os.environ.get('RENDER_EXTERNAL_URL', ''),
+                  os.environ.get('PUBLIC_ORIGIN', PUBLIC_ORIGIN_DEFAULT)):
+            o = (o or '').strip().rstrip('/')
+            if o and o not in origins:
+                origins.append(o)
+        is_prod = os.environ.get('FLASK_ENV') == 'production' or os.environ.get('RENDER')
+        if not is_prod:
+            origins += [o for o in _DEV_ORIGINS if o not in origins]
+    if '*' in origins:
+        print('[CORS] ALLOWED_ORIGINS contiene "*": se ignora (no se permite comodin con credenciales).')
+        origins = [o for o in origins if o != '*']
+    return origins
+
+
+ALLOWED_ORIGINS = _build_allowed_origins()
 CORS(app, origins=ALLOWED_ORIGINS, supports_credentials=True,
      allow_headers=['Content-Type', 'X-Emp-Id', 'Authorization'],
      methods=['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'])
@@ -151,7 +177,8 @@ CORS(app, origins=ALLOWED_ORIGINS, supports_credentials=True,
 # ========================================
 # WEBSOCKET: Flask-SocketIO para GPS tiempo real
 # ========================================
-socketio = SocketIO(app, cors_allowed_origins=ALLOWED_ORIGINS, async_mode='eventlet',
+# Socket.IO: misma lista; vacia => solo mismo origen (None en python-socketio).
+socketio = SocketIO(app, cors_allowed_origins=ALLOWED_ORIGINS or None, async_mode='eventlet',
                     ping_timeout=30, ping_interval=25)
 
 # ========================================
@@ -565,6 +592,13 @@ def safe_error(e, action='operation'):
 # DATABASE: Auto-detect SQLite or PostgreSQL via DATABASE_URL
 # ========================================
 
+def _seed_demo_enabled():
+    """Los datos demo (admin/admin123, operador, choferes y clientes de prueba)
+    solo se siembran si se pide con SEED_DEMO=true. Antes se sembraban en
+    cualquier BD vacia, incluido el PostgreSQL de produccion."""
+    return os.environ.get('SEED_DEMO', '').strip().lower() in ('1', 'true', 'yes', 'si')
+
+
 # Auto-initialize database on first run
 db_info = get_db_info()
 if db_info['type'] == 'SQLite':
@@ -573,30 +607,45 @@ if db_info['type'] == 'SQLite':
 
     if not os.path.exists(DB_PATH):
         print(f'[DB] First run - initializing SQLite database at {DB_PATH}')
-        try:
-            from seed import seed
-            seed()
-        except Exception as e:
-            print(f'[DB] Seed failed ({e}), falling back to schema only')
+        seeded = False
+        if _seed_demo_enabled():
+            try:
+                from seed import seed
+                seed()
+                seeded = True
+            except Exception as e:
+                print(f'[DB] Seed failed ({e}), falling back to schema only')
+        if not seeded:
             from database import init_db
             init_db()
-    elif check_empty():
-        print('[DB] Database exists but is empty - running seed...')
+    elif check_empty() and _seed_demo_enabled():
+        print('[DB] Database exists but is empty - running seed (SEED_DEMO=true)...')
         try:
             from seed import seed
             seed()
         except Exception as e:
             print(f'[DB] Seed failed: {e}')
 else:
-    # PostgreSQL: initialize schema, seed if empty
+    # PostgreSQL: initialize schema; datos demo solo con SEED_DEMO=true
     init_schema()
     if check_empty():
-        print('[DB] PostgreSQL empty - running seed via migrate_to_pg.py...')
-        try:
-            from seed import seed_pg
-            seed_pg()
-        except Exception as e:
-            print(f'[DB] PG seed skipped ({e}). Run: python migrate_to_pg.py DATABASE_URL')
+        if _seed_demo_enabled():
+            print('[DB] PostgreSQL empty - running demo seed (SEED_DEMO=true)...')
+            try:
+                from seed import seed_pg
+                seed_pg()
+            except Exception as e:
+                print(f'[DB] PG seed skipped ({e}). Run: python migrate_to_pg.py DATABASE_URL')
+        else:
+            print('[DB] PostgreSQL vacio: sin datos demo (SEED_DEMO no activo). '
+                  'Crea el superadmin con SUPERADMIN_USER/SUPERADMIN_PASS.')
+
+# El catalogo de planes no es demo: se asegura siempre (solo si la tabla esta vacia).
+try:
+    from seed import seed_catalogo_planes
+    seed_catalogo_planes()
+except Exception as e:
+    print(f'[DB] Catalogo de planes omitido: {e}')
 
     # Auto-add billing columns if missing
     try:
