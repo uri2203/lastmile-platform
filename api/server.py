@@ -4231,13 +4231,45 @@ def get_usuario(usu_id):
     return jsonify({'success': True, 'data': data[0] if data else None})
 
 
+# Roles que un admin de tenant puede asignar. 'superadmin' (operador de la
+# plataforma) solo lo asigna otro superadmin; nadie cambia su propio rol.
+ROLES_ASIGNABLES_ADMIN = ('admin', 'operacion', 'chofer', 'cliente')
+ROLES_VALIDOS = ROLES_ASIGNABLES_ADMIN + ('superadmin',)
+
+
+def _validar_rol_asignable(rol):
+    """(ok, error, status) para asignar `rol` siendo quien llama get_rol()."""
+    if rol not in ROLES_VALIDOS:
+        return False, f'Rol invalido. Usa uno de: {", ".join(ROLES_ASIGNABLES_ADMIN)}', 400
+    if rol == 'superadmin' and get_rol() != 'superadmin':
+        return False, 'Solo un superadmin puede asignar el rol superadmin', 403
+    return True, None, 200
+
+
+def _norm_activo(valor, default='S'):
+    if valor is None or valor == '':
+        return default
+    if isinstance(valor, bool):
+        return 'S' if valor else 'N'
+    return 'N' if str(valor).strip().upper() in ('N', 'NO', '0', 'FALSE', 'INACTIVO') else 'S'
+
+
 @app.route('/api/usuarios/<int:usu_id>', methods=['DELETE'])
 @requiere_rol('admin', 'superadmin')
 def delete_usuario(usu_id):
+    from auth import bump_token_version
     emp_id = get_emp_id()
     try:
+        rows = query("SELECT USU_ID, USU_ROL FROM USUARIOS WHERE USU_ID = ? AND USU_EMP_ID = ?", [usu_id, emp_id])
+        if not rows:
+            return jsonify({'success': False, 'error': 'Usuario no encontrado'}), 404
+        if rows[0].get('USU_ROL') == 'superadmin' and get_rol() != 'superadmin':
+            log_audit('usuario_delete_denied', f'usu_id={usu_id} rol=superadmin', 'USUARIOS', usu_id)
+            return jsonify({'success': False, 'error': 'No autorizado'}), 403
+        # Antes de borrar: sus tokens dejan de valer aunque la fila desaparezca.
+        bump_token_version(usu_id)
         execute("DELETE FROM USUARIOS WHERE USU_ID = ? AND USU_EMP_ID = ?", [usu_id, emp_id])
-        log_audit('usuario_deleted', f'usu_id={usu_id}')
+        log_audit('usuario_deleted', f'usu_id={usu_id}', 'USUARIOS', usu_id)
         return jsonify({'success': True, 'message': 'Usuario eliminado'})
     except Exception as e:
         return safe_error(e, 'delete_usuario')
@@ -4247,7 +4279,7 @@ def delete_usuario(usu_id):
 @requiere_rol('admin', 'superadmin')
 def create_usuario():
     emp_id = get_emp_id()
-    u = request.json
+    u = request.get_json(silent=True)
     if not u:
         return jsonify({'success': False, 'error': 'Datos requeridos'}), 400
     usuario = (u.get('usuario') or u.get('USU_USUARIO') or u.get('email', '') or '').strip()
@@ -4257,6 +4289,14 @@ def create_usuario():
         return jsonify({'success': False, 'error': 'Usuario y nombre requeridos'}), 400
     if not password:
         return jsonify({'success': False, 'error': 'Password requerido'}), 400
+    pwd_ok, pwd_err = validate_password_strength(password)
+    if not pwd_ok:
+        return jsonify({'success': False, 'error': pwd_err}), 400
+    rol = (u.get('rol') or u.get('USU_ROL') or 'operacion').strip()
+    ok, err, status = _validar_rol_asignable(rol)
+    if not ok:
+        log_audit('usuario_create_denied', f'usuario={usuario} rol={rol}', 'USUARIOS')
+        return jsonify({'success': False, 'error': err}), status
     pass_hash = hash_password(password)
     try:
         execute(
@@ -4264,9 +4304,10 @@ def create_usuario():
             [emp_id, usuario, pass_hash, nombre,
              u.get('email', u.get('USU_EMAIL', '')),
              u.get('telefono', u.get('USU_TELEFONO', '')),
-             u.get('rol', u.get('USU_ROL', 'operacion')),
-             u.get('activo', u.get('USU_ACTIVO', 'S'))]
+             rol,
+             _norm_activo(u.get('activo', u.get('USU_ACTIVO')))]
         )
+        log_audit('usuario_created', f'usuario={usuario} rol={rol}', 'USUARIOS')
         return jsonify({'success': True, 'message': 'Usuario creado'})
     except Exception as e:
         return safe_error(e, 'create_usuario')
@@ -4275,38 +4316,81 @@ def create_usuario():
 @app.route('/api/usuarios/<int:usu_id>', methods=['PUT'])
 @requiere_rol('admin', 'superadmin')
 def update_usuario(usu_id):
+    from auth import bump_token_version
     emp_id = get_emp_id()
-    u = request.json
+    u = request.get_json(silent=True)
     if not u:
         return jsonify({'success': False, 'error': 'Datos requeridos'}), 400
+    try:
+        rows = query(
+            "SELECT USU_ID, USU_USUARIO, USU_NOMBRE, USU_EMAIL, USU_TELEFONO, USU_ROL, USU_ACTIVO "
+            "FROM USUARIOS WHERE USU_ID = ? AND USU_EMP_ID = ?", [usu_id, emp_id])
+    except Exception as e:
+        return safe_error(e, 'update_usuario')
+    if not rows:
+        return jsonify({'success': False, 'error': 'Usuario no encontrado'}), 404
+    actual = rows[0]
+    es_propio = str(usu_id) == str(getattr(g, 'usu_id', ''))
+
+    # Un admin de tenant no toca cuentas superadmin (ni su contrasena ni su rol).
+    if actual.get('USU_ROL') == 'superadmin' and get_rol() != 'superadmin':
+        log_audit('usuario_update_denied', f'usu_id={usu_id} rol=superadmin', 'USUARIOS', usu_id)
+        return jsonify({'success': False, 'error': 'No autorizado'}), 403
+
+    # Campos ausentes conservan su valor (antes caian a 'operacion'/'S' en silencio).
+    def campo(clave, columna):
+        if clave in u:
+            return u.get(clave)
+        if columna in u:
+            return u.get(columna)
+        return actual.get(columna)
+
+    rol = (campo('rol', 'USU_ROL') or actual.get('USU_ROL') or 'operacion').strip()
+    if rol != actual.get('USU_ROL'):
+        if es_propio:
+            log_audit('usuario_role_self_change_denied', f'usu_id={usu_id} rol={rol}', 'USUARIOS', usu_id)
+            return jsonify({'success': False, 'error': 'No puedes cambiar tu propio rol'}), 403
+        ok, err, status = _validar_rol_asignable(rol)
+        if not ok:
+            log_audit('usuario_role_change_denied', f'usu_id={usu_id} rol={rol}', 'USUARIOS', usu_id)
+            return jsonify({'success': False, 'error': err}), status
+    activo = _norm_activo(campo('activo', 'USU_ACTIVO'), actual.get('USU_ACTIVO') or 'S')
+    usuario = (campo('usuario', 'USU_USUARIO') or '').strip() or actual.get('USU_USUARIO')
+    nombre = (campo('nombre', 'USU_NOMBRE') or '').strip() or actual.get('USU_NOMBRE')
+    email = campo('email', 'USU_EMAIL') or ''
+    telefono = campo('telefono', 'USU_TELEFONO') or ''
+
     password = u.get('password', u.get('USU_PASS', ''))
+    if password:
+        pwd_ok, pwd_err = validate_password_strength(password)
+        if not pwd_ok:
+            return jsonify({'success': False, 'error': pwd_err}), 400
     try:
         if password:
-            pass_hash = hash_password(password)
             execute(
                 "UPDATE USUARIOS SET USU_USUARIO=?, USU_PASS=?, USU_NOMBRE=?, USU_EMAIL=?, USU_TELEFONO=?, USU_ROL=?, USU_ACTIVO=? WHERE USU_ID=? AND USU_EMP_ID=?",
-                [u.get('usuario', u.get('USU_USUARIO', '')), pass_hash,
-                 u.get('nombre', u.get('USU_NOMBRE', '')),
-                 u.get('email', u.get('USU_EMAIL', '')),
-                 u.get('telefono', u.get('USU_TELEFONO', '')),
-                 u.get('rol', u.get('USU_ROL', 'operacion')),
-                 u.get('activo', u.get('USU_ACTIVO', 'S')),
-                 usu_id, emp_id]
+                [usuario, hash_password(password), nombre, email, telefono, rol, activo, usu_id, emp_id]
             )
         else:
             execute(
                 "UPDATE USUARIOS SET USU_USUARIO=?, USU_NOMBRE=?, USU_EMAIL=?, USU_TELEFONO=?, USU_ROL=?, USU_ACTIVO=? WHERE USU_ID=? AND USU_EMP_ID=?",
-                [u.get('usuario', u.get('USU_USUARIO', '')),
-                 u.get('nombre', u.get('USU_NOMBRE', '')),
-                 u.get('email', u.get('USU_EMAIL', '')),
-                 u.get('telefono', u.get('USU_TELEFONO', '')),
-                 u.get('rol', u.get('USU_ROL', 'operacion')),
-                 u.get('activo', u.get('USU_ACTIVO', 'S')),
-                 usu_id, emp_id]
+                [usuario, nombre, email, telefono, rol, activo, usu_id, emp_id]
             )
-        return jsonify({'success': True, 'message': 'Usuario actualizado'})
     except Exception as e:
         return safe_error(e, 'update_usuario')
+
+    cambios = []
+    if rol != actual.get('USU_ROL'):
+        cambios.append(f'rol {actual.get("USU_ROL")}->{rol}')
+    if activo != (actual.get('USU_ACTIVO') or 'S'):
+        cambios.append(f'activo {actual.get("USU_ACTIVO")}->{activo}')
+    if password:
+        cambios.append('password')
+    if cambios:
+        # Rol, estado o contrasena cambiaron: las sesiones viejas dejan de valer.
+        bump_token_version(usu_id)
+    log_audit('usuario_updated', f'usu_id={usu_id} ' + (', '.join(cambios) or 'datos'), 'USUARIOS', usu_id)
+    return jsonify({'success': True, 'message': 'Usuario actualizado'})
 
 
 @app.route('/api/usuarios/<int:usu_id>/unlock', methods=['POST'])
@@ -4872,8 +4956,16 @@ def create_saas_tenant():
 
     if emp_id:
         admin_user = data.get('admin_user', 'admin')
-        admin_pass = data.get('admin_pass', 'admin123')
-        pass_hash = hash_password(admin_pass.strip())
+        admin_pass = (data.get('admin_pass') or '').strip()
+        pwd_ok, pwd_err = validate_password_strength(admin_pass)
+        if not pwd_ok:
+            # Sin contrasena valida no hay empresa a medias: se deshace el alta.
+            try:
+                execute("DELETE FROM EMPRESAS WHERE EMP_ID = ?", [emp_id])
+            except Exception:
+                pass
+            return jsonify({'success': False, 'error': f'Contrasena del admin: {pwd_err}'}), 400
+        pass_hash = hash_password(admin_pass)
         execute("INSERT INTO USUARIOS (USU_EMP_ID, USU_USUARIO, USU_PASS, USU_NOMBRE, USU_EMAIL, USU_ROL) VALUES (?, ?, ?, ?, ?, 'admin')",
                 [emp_id, admin_user, pass_hash, f'Admin {nombre}', data.get('email', '')])
 
