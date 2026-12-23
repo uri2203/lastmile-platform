@@ -237,7 +237,10 @@
     "email": "Fiscaal e-mailadres",
     "uso": "CFDI-gebruik",
     "cliente_hint": "Deze drie gegevens eist de SAT om deze klant te factureren. Laat je ze leeg, dan worden de bestellingen als algemeen publiek gefactureerd.",
-    "stamp": "Factuur stempelen"
+    "stamp": "Factuur stempelen",
+    "serie": "Factuurreeks *",
+    "folio_siguiente": "Volgend nummer",
+    "save_serie": "Reeks opslaan"
   },
   "settings": {
     "title": "Instellingen",

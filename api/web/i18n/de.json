@@ -237,7 +237,10 @@
     "email": "Rechnungs-E-Mail",
     "uso": "CFDI-Verwendung",
     "cliente_hint": "Diese drei Angaben verlangt der SAT, um diesem Kunden eine Rechnung auszustellen. Bleiben sie leer, werden seine Bestellungen an die Allgemeinheit fakturiert.",
-    "stamp": "Rechnung stempeln"
+    "stamp": "Rechnung stempeln",
+    "serie": "Belegserie *",
+    "folio_siguiente": "Nachste Belegnummer",
+    "save_serie": "Serie speichern"
   },
   "settings": {
     "title": "Einstellungen",

@@ -237,7 +237,10 @@
     "email": "Billing email",
     "uso": "CFDI use",
     "cliente_hint": "These three details are what the SAT requires to invoice this customer. If you leave them empty, their orders are invoiced as general public.",
-    "stamp": "Stamp Invoice"
+    "stamp": "Stamp Invoice",
+    "serie": "Invoice series *",
+    "folio_siguiente": "Next number",
+    "save_serie": "Save series"
   },
   "settings": {
     "title": "Settings",
