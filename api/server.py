@@ -6,7 +6,7 @@ Multi-tenant: cada request lleva X-Emp-Id
 Produccion-ready: HTTPS, rate limiting, logging, CORS restricciones
 """
 
-from flask import Flask, request, jsonify, send_from_directory, g, Response
+from flask import Flask, Request, request, jsonify, send_from_directory, g, Response
 from werkzeug.exceptions import HTTPException
 from flask_cors import CORS
 from flask_limiter import Limiter
@@ -41,15 +41,70 @@ def _strip_html_tags(value):
     return re.sub(r'<[^>]+>', '', value)
 
 
-def _sanitize_input(data):
+# Llaves que NUNCA se tocan: contrasenas (una contrasena con "<x>" dejaria de
+# coincidir) y credenciales opacas.
+_SANITIZE_SKIP_KEYS = frozenset({
+    'pass', 'password', 'new_password', 'current_password', 'admin_pass', 'USU_PASS',
+    'refresh_token', 'reset_token', 'token', 'code',
+})
+
+# Endpoints que reciben HTML/CSS/JS legitimo en campos concretos (tienen su
+# propio saneo o el contenido ES html, p.ej. cuerpo de un correo).
+_SANITIZE_EXEMPT_FIELDS = {
+    '/api/whitelabel/config': frozenset({'custom_css', 'custom_js'}),
+    '/api/email/enviar': frozenset({'bodyHtml'}),
+    '/api/notifications/custom': frozenset({'html'}),
+}
+
+# Webhooks de terceros: el payload se procesa tal cual llega (firmas, ids).
+_SANITIZE_EXEMPT_PREFIXES = (
+    '/api/webhooks/', '/api/billing/webhook/', '/api/pagos/mercado-pago/webhook',
+    '/api/whatsapp/webhook',
+)
+
+
+def _sanitize_input(data, skip=frozenset()):
     """Recursively sanitize all string values in a dict/list to strip HTML tags."""
     if isinstance(data, dict):
-        return {k: _sanitize_input(v) for k, v in data.items()}
+        return {k: (v if (k in _SANITIZE_SKIP_KEYS or k in skip) else _sanitize_input(v, skip))
+                for k, v in data.items()}
     elif isinstance(data, list):
-        return [_sanitize_input(item) for item in data]
+        return [_sanitize_input(item, skip) for item in data]
     elif isinstance(data, str):
         return _strip_html_tags(data)
     return data
+
+
+def _sanitize_policy(path):
+    """None si el endpoint queda fuera del saneo; si no, las llaves exentas."""
+    if not path.startswith('/api/'):
+        return None
+    if any(path.startswith(p) for p in _SANITIZE_EXEMPT_PREFIXES):
+        return None
+    return _SANITIZE_EXEMPT_FIELDS.get(path, frozenset())
+
+
+class SanitizedRequest(Request):
+    """Request cuyo JSON llega ya saneado (sin etiquetas HTML) a TODOS los
+    handlers: request.json, request.get_json() y get_json(force/silent).
+
+    Antes el saneo hacia `request.json = ...` en before_request; esa propiedad
+    es de solo lectura, lanzaba AttributeError y el try se lo tragaba: no se
+    saneaba nada."""
+
+    def get_json(self, force=False, silent=False, cache=True):
+        data = super().get_json(force=force, silent=silent, cache=cache)
+        if data is None:
+            return data
+        skip = _sanitize_policy(self.path)
+        if skip is None:
+            return data
+        cached = self.environ.get('lastmile.sanitized_json')
+        if cached is not None and cached[0] is data:
+            return cached[1]
+        clean = _sanitize_input(data, skip)
+        self.environ['lastmile.sanitized_json'] = (data, clean)
+        return clean
 
 
 # ========================================
@@ -59,6 +114,7 @@ load_dotenv(os.path.join(os.path.dirname(__file__), '.env'))
 
 # Servir archivos estaticos desde /web
 app = Flask(__name__, static_folder='web', static_url_path='')
+app.request_class = SanitizedRequest
 app.register_blueprint(webhook_bp)
 app.register_blueprint(mobile_bp)
 
@@ -85,9 +141,35 @@ app.secret_key = _secret_key
 # ========================================
 # CORS: Restringido por origen en produccion
 # ========================================
-_render_url = os.environ.get('RENDER_EXTERNAL_URL', '')
-_default_origins = [_render_url] if _render_url else []
-ALLOWED_ORIGINS = os.environ.get('ALLOWED_ORIGINS', '').split(',') if os.environ.get('ALLOWED_ORIGINS') else (_default_origins if _default_origins else ['*'])
+# Dominio publico de la plataforma (se suma a RENDER_EXTERNAL_URL).
+PUBLIC_ORIGIN_DEFAULT = 'https://lastmile-platform.onrender.com'
+_DEV_ORIGINS = ['http://localhost:5000', 'http://127.0.0.1:5000', 'http://localhost:8080',
+                'http://localhost:8081', 'http://localhost:19006', 'http://localhost:3000']
+
+
+def _build_allowed_origins():
+    """Lista EXPLICITA de origenes. Nunca '*' con credenciales.
+
+    ALLOWED_ORIGINS (coma) manda; si no, RENDER_EXTERNAL_URL + PUBLIC_ORIGIN
+    (default el dominio de Render). Fuera de produccion se suman localhost."""
+    raw = os.environ.get('ALLOWED_ORIGINS', '')
+    origins = [o.strip().rstrip('/') for o in raw.split(',') if o.strip()]
+    if not origins:
+        for o in (os.environ.get('RENDER_EXTERNAL_URL', ''),
+                  os.environ.get('PUBLIC_ORIGIN', PUBLIC_ORIGIN_DEFAULT)):
+            o = (o or '').strip().rstrip('/')
+            if o and o not in origins:
+                origins.append(o)
+        is_prod = os.environ.get('FLASK_ENV') == 'production' or os.environ.get('RENDER')
+        if not is_prod:
+            origins += [o for o in _DEV_ORIGINS if o not in origins]
+    if '*' in origins:
+        print('[CORS] ALLOWED_ORIGINS contiene "*": se ignora (no se permite comodin con credenciales).')
+        origins = [o for o in origins if o != '*']
+    return origins
+
+
+ALLOWED_ORIGINS = _build_allowed_origins()
 CORS(app, origins=ALLOWED_ORIGINS, supports_credentials=True,
      allow_headers=['Content-Type', 'X-Emp-Id', 'Authorization'],
      methods=['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'])
@@ -95,8 +177,38 @@ CORS(app, origins=ALLOWED_ORIGINS, supports_credentials=True,
 # ========================================
 # WEBSOCKET: Flask-SocketIO para GPS tiempo real
 # ========================================
-socketio = SocketIO(app, cors_allowed_origins=ALLOWED_ORIGINS, async_mode='eventlet',
+# Socket.IO: misma lista; vacia => solo mismo origen (None en python-socketio).
+socketio = SocketIO(app, cors_allowed_origins=ALLOWED_ORIGINS or None, async_mode='eventlet',
                     ping_timeout=30, ping_interval=25)
+
+# ========================================
+# PROXY: IP real del cliente detras del balanceador (Render/Fly/nginx)
+# ========================================
+# Sin esto request.remote_addr es la IP del proxy: el rate limit, el freno de
+# login, el freno de altas y la IP legal del onboarding contaban a TODA la
+# plataforma como un solo cliente. TRUSTED_PROXIES = cuantos proxies de
+# confianza hay delante (Render: 1). Default 1 si corre en Render/Fly, 0 local.
+
+
+def _trusted_proxies():
+    raw = os.environ.get('TRUSTED_PROXIES', '').strip()
+    if raw:
+        try:
+            return max(0, int(raw))
+        except ValueError:
+            print(f'[PROXY] TRUSTED_PROXIES invalido ({raw!r}); se usa 0')
+            return 0
+    return 1 if (os.environ.get('RENDER') or os.environ.get('FLY_APP_NAME')) else 0
+
+
+def _wrap_proxy_fix(wsgi_app, n):
+    if n <= 0:
+        return wsgi_app
+    from werkzeug.middleware.proxy_fix import ProxyFix
+    return ProxyFix(wsgi_app, x_for=n, x_proto=n)
+
+
+app.wsgi_app = _wrap_proxy_fix(app.wsgi_app, _trusted_proxies())
 
 # ========================================
 # VAPID: Push notifications keys (fallback)
@@ -241,7 +353,7 @@ def cron_backup_download():
 
 @socketio.on('connect')
 def handle_connect():
-    from auth import decode_token, is_token_blacklisted
+    from auth import verify_access_token
     token = None
     # Prefer auth dict (Socket.IO 5.x+), fallback to query param for backward compat
     auth_data = getattr(request, 'auth', None)
@@ -251,15 +363,16 @@ def handle_connect():
         token = request.args.get('token', '')
     # Allow unauthenticated connections for public client tracking
     is_client_tracking = request.args.get('client', '') == '1'
-    if (not token or is_token_blacklisted(token)) and not is_client_tracking:
+    # Solo un token de ACCESO vigente (firma, tipo, blacklist, usuario activo y
+    # version de token) identifica al socket; un refresh token no sirve.
+    ident = verify_access_token(token) if token else None
+    if not ident and not is_client_tracking:
         print(f'[WS] Client rejected (no valid token): {request.sid}')
         return False
-    if token and not is_token_blacklisted(token):
-        ident = decode_token(token)
-        if ident:
-            request.user_id = ident.get('usu_id')
-            request.emp_id_ws = ident.get('emp_id')
-            request.rol_ws = ident.get('rol')
+    if ident:
+        request.user_id = ident.get('usu_id')
+        request.emp_id_ws = ident.get('emp_id')
+        request.rol_ws = ident.get('rol')
     print(f'[WS] Client connected: {request.sid} user={getattr(request, "user_id", "anonymous")} emp={getattr(request, "emp_id_ws", "N/A")}')
 
 
@@ -360,10 +473,25 @@ else:
     print('[RATELIMIT] Using in-memory (single-worker only). Set REDIS_URL for multi-worker.')
 
 
+def _jwt_tenant():
+    """Tenant de un access token bien firmado en el header (sin ir a la BD).
+
+    El limiter corre ANTES del gate de auth, asi que g.emp_id aun no existe:
+    por eso antes el cupo por tenant nunca aplicaba."""
+    header = request.headers.get('Authorization', '')
+    if not header.startswith('Bearer '):
+        return None
+    from auth import decode_token
+    payload = decode_token(header[7:].strip())
+    if payload and payload.get('type') == 'access' and payload.get('emp_id'):
+        return payload['emp_id']
+    return None
+
+
 def _rate_limit_key():
-    """Per-tenant rate limit key when authenticated, falls back to IP."""
+    """Cupo por tenant si viene un access token valido; si no, por IP real (ProxyFix)."""
     try:
-        emp = getattr(g, 'emp_id', None)
+        emp = _jwt_tenant()
         if emp:
             return f'tenant:{emp}'
     except Exception:
@@ -371,10 +499,20 @@ def _rate_limit_key():
     return get_remote_address()
 
 
+def _default_rate_limit():
+    """Un tenant reparte su cupo entre todos sus usuarios/choferes: mas holgado."""
+    try:
+        if _jwt_tenant():
+            return os.environ.get('RATELIMIT_TENANT_DEFAULT', '1200 per minute')
+    except Exception:
+        pass
+    return os.environ.get('RATELIMIT_IP_DEFAULT', '300 per minute')
+
+
 limiter = Limiter(
     _rate_limit_key,
     app=app,
-    default_limits=["300 per minute"],
+    default_limits=[_default_rate_limit],
     storage_uri=storage_uri,
 )
 
@@ -454,6 +592,13 @@ def safe_error(e, action='operation'):
 # DATABASE: Auto-detect SQLite or PostgreSQL via DATABASE_URL
 # ========================================
 
+def _seed_demo_enabled():
+    """Los datos demo (admin/admin123, operador, choferes y clientes de prueba)
+    solo se siembran si se pide con SEED_DEMO=true. Antes se sembraban en
+    cualquier BD vacia, incluido el PostgreSQL de produccion."""
+    return os.environ.get('SEED_DEMO', '').strip().lower() in ('1', 'true', 'yes', 'si')
+
+
 # Auto-initialize database on first run
 db_info = get_db_info()
 if db_info['type'] == 'SQLite':
@@ -462,30 +607,52 @@ if db_info['type'] == 'SQLite':
 
     if not os.path.exists(DB_PATH):
         print(f'[DB] First run - initializing SQLite database at {DB_PATH}')
-        try:
-            from seed import seed
-            seed()
-        except Exception as e:
-            print(f'[DB] Seed failed ({e}), falling back to schema only')
+        seeded = False
+        if _seed_demo_enabled():
+            try:
+                from seed import seed
+                seed()
+                seeded = True
+            except Exception as e:
+                print(f'[DB] Seed failed ({e}), falling back to schema only')
+        if not seeded:
             from database import init_db
             init_db()
-    elif check_empty():
-        print('[DB] Database exists but is empty - running seed...')
+    elif check_empty() and _seed_demo_enabled():
+        print('[DB] Database exists but is empty - running seed (SEED_DEMO=true)...')
         try:
             from seed import seed
             seed()
         except Exception as e:
             print(f'[DB] Seed failed: {e}')
+    # Migraciones SQLite (columnas de lockout, verificacion, COD, etc.): la
+    # semilla demo crea sus propias tablas sin ellas. init_db es idempotente.
+    try:
+        from database import init_db
+        init_db()
+    except Exception as e:
+        print(f'[DB] SQLite migrations skipped: {e}')
 else:
-    # PostgreSQL: initialize schema, seed if empty
+    # PostgreSQL: initialize schema; datos demo solo con SEED_DEMO=true
     init_schema()
     if check_empty():
-        print('[DB] PostgreSQL empty - running seed via migrate_to_pg.py...')
-        try:
-            from seed import seed_pg
-            seed_pg()
-        except Exception as e:
-            print(f'[DB] PG seed skipped ({e}). Run: python migrate_to_pg.py DATABASE_URL')
+        if _seed_demo_enabled():
+            print('[DB] PostgreSQL empty - running demo seed (SEED_DEMO=true)...')
+            try:
+                from seed import seed_pg
+                seed_pg()
+            except Exception as e:
+                print(f'[DB] PG seed skipped ({e}). Run: python migrate_to_pg.py DATABASE_URL')
+        else:
+            print('[DB] PostgreSQL vacio: sin datos demo (SEED_DEMO no activo). '
+                  'Crea el superadmin con SUPERADMIN_USER/SUPERADMIN_PASS.')
+
+# El catalogo de planes no es demo: se asegura siempre (solo si la tabla esta vacia).
+try:
+    from seed import seed_catalogo_planes
+    seed_catalogo_planes()
+except Exception as e:
+    print(f'[DB] Catalogo de planes omitido: {e}')
 
     # Auto-add billing columns if missing
     try:
@@ -736,6 +903,22 @@ def _run_deferred_postgres_migrations():
 _run_deferred_postgres_migrations()
 
 
+def ensure_security_tables():
+    """Migraciones de sesiones y login (PostgreSQL y SQLite): USU_TOKEN_VERSION,
+    TOKEN_BLACKLIST, LOGIN_ATTEMPTS. Idempotente; corre en cada arranque."""
+    from auth import ensure_auth_tables
+    from login_throttle import ensure_login_attempts_table
+    for label, fn in (('Auth tables', ensure_auth_tables),
+                      ('Login attempts table', ensure_login_attempts_table)):
+        try:
+            fn()
+        except Exception as e:
+            print(f'[DB] {label} check skipped: {e}')
+
+
+ensure_security_tables()
+
+
 def get_emp_id():
     """Tenant de la request, derivado del TOKEN verificado (nunca del header)."""
     return getattr(g, 'emp_id', None)
@@ -793,6 +976,25 @@ def _is_public_api(path, method):
     return any(path.startswith(p) for p in PUBLIC_API_PREFIXES)
 
 
+def _licencia_bloqueo_de_token(token):
+    """Si un access token bien firmado fue rechazado porque su tenant esta
+    suspendido/vencido, devuelve el bloqueo de licencia (para responder con su
+    code en vez de un 401 mudo). No autoriza nada."""
+    if not token:
+        return None
+    try:
+        from auth import decode_token
+        payload = decode_token(token)
+        if not payload or payload.get('type') != 'access' or payload.get('rol') == 'superadmin':
+            return None
+        if not payload.get('emp_id'):
+            return None
+        from billing_service import licencia_bloqueo
+        return licencia_bloqueo(payload['emp_id'])
+    except Exception:
+        return None
+
+
 # ========================================
 # REQUEST MIDDLEWARE (gate de autenticacion/autorizacion, fail-closed)
 # ========================================
@@ -806,12 +1008,8 @@ def before_request():
     if not path.startswith('/api/'):
         return
 
-    # Sanitize JSON input (strip HTML tags from all string values)
-    if request.is_json:
-        try:
-            request.json = _sanitize_input(request.get_json(silent=True) or {})
-        except Exception:
-            pass
+    # El saneo del JSON (quitar etiquetas HTML) lo hace SanitizedRequest al
+    # leerlo: request.json / get_json() ya devuelven el dato limpio.
 
     # Endpoints publicos legitimos.
     if _is_public_api(path, method):
@@ -821,9 +1019,13 @@ def before_request():
     if path in CRON_API_PATHS:
         return
 
-    # A partir de aqui se EXIGE un token valido.
+    # A partir de aqui se EXIGE un token valido (access, vigente en BD).
     ident = current_identity()
     if not ident:
+        bloqueo = _licencia_bloqueo_de_token(current_token())
+        if bloqueo:
+            # Sesion cerrada por suspension: se dice por que (las apps cierran sesion con el code).
+            return jsonify({'success': False, 'error': bloqueo['mensaje'], 'code': bloqueo['code']}), 403
         return jsonify({'success': False, 'error': 'No autenticado'}), 401
     g.emp_id = ident.get('emp_id')
     g.rol = ident.get('rol')
@@ -1081,6 +1283,8 @@ def ayuda_cliente():
 
 
 @app.route('/api/onboarding/register', methods=['POST'])
+@limiter.limit(lambda: os.environ.get('RATELIMIT_ONBOARDING', '5 per hour;20 per day'),
+               key_func=get_remote_address)
 def onboarding_register():
     """Register a new tenant with admin user."""
     data = request.get_json() or {}
@@ -1201,7 +1405,8 @@ def onboarding_register():
 
     # Record legal acceptance for legal protection
     legal_data = data.get('legal', {})
-    client_ip = request.headers.get('X-Forwarded-For', request.remote_addr or 'unknown')
+    # IP real ya corregida por ProxyFix (el header crudo lo escribe el cliente).
+    client_ip = request.remote_addr or 'unknown'
     user_agent = request.headers.get('User-Agent', 'unknown')
     try:
         execute(
@@ -1745,15 +1950,33 @@ def swagger_ui():
 # ========================================
 # AUTH: Login
 # ========================================
-LOGIN_MAX_ATTEMPTS = 3
-LOGIN_LOCKOUT_MINUTES = 15
+LOGIN_FAIL_MESSAGE = 'Usuario o contrasena incorrectos'
 _lockout_cols_migrated = False
+_DUMMY_HASH = None
+
+
+def _dummy_password_check(plain):
+    """bcrypt contra un hash de relleno: el tiempo de respuesta no delata si el
+    usuario existe."""
+    global _DUMMY_HASH
+    if _DUMMY_HASH is None:
+        _DUMMY_HASH = hash_password('relleno-' + secrets.token_hex(8))
+    verify_password(plain, _DUMMY_HASH)
+
+
+def _throttled_response(seconds):
+    return jsonify({
+        'success': False,
+        'error': f'Demasiados intentos fallidos. Intenta de nuevo en {max(1, int(seconds))} segundos',
+        'retry_after': max(1, int(seconds)),
+    }), 429
 
 
 @app.route('/api/auth/login', methods=['POST'])
 @limiter.limit("10 per minute")
 def auth_login():
     global _lockout_cols_migrated
+    import login_throttle
     data = request.get_json() or {}
     user = (data.get('user') or '').strip()
     passwd = data.get('pass') or ''
@@ -1771,20 +1994,32 @@ def auth_login():
             pass
 
     plain = passwd.strip()
+    ip = request.remote_addr or '-'  # IP real (ProxyFix)
+    try:
+        emp_scope = int(emp_id_param) if emp_id_param else None
+    except (TypeError, ValueError):
+        emp_scope = None
+    uip = login_throttle.user_ip_key(user, emp_scope, ip)
+    ipk = login_throttle.ip_key(ip)
+
+    # Freno de quien se equivoca (misma respuesta exista o no la cuenta).
+    wait = login_throttle.blocked_seconds([uip, ipk])
+    if wait:
+        return _throttled_response(wait)
 
     try:
         sql = (
-            "SELECT U.USU_ID, U.USU_USUARIO, U.USU_NOMBRE, U.USU_ROL, "
+            "SELECT U.USU_ID, U.USU_USUARIO, U.USU_NOMBRE, U.USU_ROL, U.USU_EMAIL, "
             "U.USU_EMP_ID, U.USU_PASS, E.EMP_NOMBRE, E.EMP_EMAIL_VERIFIED, "
-            "U.USU_FAILED_ATTEMPTS, U.USU_LOCKED_UNTIL "
+            "COALESCE(U.USU_TOKEN_VERSION, 0) AS USU_TOKEN_VERSION "
             "FROM USUARIOS U "
             "LEFT JOIN EMPRESAS E ON U.USU_EMP_ID = E.EMP_ID "
             "WHERE UPPER(U.USU_USUARIO) = UPPER(?) AND U.USU_ACTIVO = 'S'"
         )
         params = [user]
-        if emp_id_param:
+        if emp_scope:
             sql += " AND U.USU_EMP_ID = ?"
-            params.append(emp_id_param)
+            params.append(emp_scope)
         rows = query(sql, params)
     except Exception:
         try:
@@ -1796,35 +2031,17 @@ def auth_login():
                 "WHERE UPPER(U.USU_USUARIO) = UPPER(?) AND U.USU_ACTIVO = 'S'"
             )
             params = [user]
-            if emp_id_param:
+            if emp_scope:
                 sql += " AND U.USU_EMP_ID = ?"
-                params.append(emp_id_param)
+                params.append(emp_scope)
             rows = query(sql, params)
         except Exception:
             return jsonify({'success': False, 'error': 'Tabla USUARIOS no existe. Ejecuta el script de setup.'})
 
-    if not rows:
-        return jsonify({'success': False, 'error': 'Usuario o contrasena incorrectos'})
-
-    # Check account lockout
-    now = datetime.utcnow()
-    for row in rows:
-        locked_until = row.get('USU_LOCKED_UNTIL')
-        if locked_until:
-            if isinstance(locked_until, str):
-                try:
-                    locked_until = datetime.fromisoformat(locked_until.replace('Z', '+00:00'))
-                except Exception:
-                    locked_until = None
-            if locked_until and locked_until > now:
-                remaining = int((locked_until - now).total_seconds() / 60) + 1
-                return jsonify({
-                    'success': False,
-                    'error': f'Cuenta bloqueada. Intenta de nuevo en {remaining} minutos'
-                }), 429
-
     # Verifica la contrasena de cada usuario que coincide (usuarios duplicados entre tenants)
     matched = None
+    if not rows:
+        _dummy_password_check(plain)
     for row in rows:
         db_pass = str(row.get('USU_PASS', '')).strip()
         if verify_password(plain, db_pass):
@@ -1832,35 +2049,35 @@ def auth_login():
             break
 
     if not matched:
-        # Increment failed attempts for all matching users
-        for row in rows:
+        # Fallo: cuenta por (usuario, tenant) de cada cuenta candidata, por
+        # (usuario, IP) y por IP. Nunca bloquea a otros tenants por si solo.
+        emps = sorted({r.get('USU_EMP_ID') for r in rows if r.get('USU_EMP_ID')}) or [emp_scope]
+        keys = [uip, ipk] + [login_throttle.user_key(user, e) for e in emps]
+        login_throttle.register_failure(keys)
+        for row in rows:  # informativo para /api/usuarios/lock-status
             try:
-                attempts = (row.get('USU_FAILED_ATTEMPTS') or 0) + 1
-                if attempts >= LOGIN_MAX_ATTEMPTS:
-                    lock_until = now + timedelta(minutes=LOGIN_LOCKOUT_MINUTES)
-                    execute(
-                        "UPDATE USUARIOS SET USU_FAILED_ATTEMPTS=?, USU_LOCKED_UNTIL=?, USU_LAST_FAILED_AT=NOW() WHERE USU_ID=?",
-                        [attempts, lock_until, row['USU_ID']]
-                    )
-                else:
-                    execute(
-                        "UPDATE USUARIOS SET USU_FAILED_ATTEMPTS=?, USU_LAST_FAILED_AT=NOW() WHERE USU_ID=?",
-                        [attempts, row['USU_ID']]
-                    )
+                acct_wait = login_throttle.blocked_seconds([login_throttle.user_key(user, row.get('USU_EMP_ID'))])
+                execute(
+                    "UPDATE USUARIOS SET USU_FAILED_ATTEMPTS=COALESCE(USU_FAILED_ATTEMPTS, 0)+1, "
+                    "USU_LAST_FAILED_AT=NOW(), USU_LOCKED_UNTIL=? WHERE USU_ID=?",
+                    [datetime.utcnow() + timedelta(seconds=acct_wait) if acct_wait else None, row['USU_ID']])
             except Exception:
                 pass
-        remaining_attempts = LOGIN_MAX_ATTEMPTS - ((rows[0].get('USU_FAILED_ATTEMPTS') or 0) + 1)
-        if remaining_attempts <= 0:
-            return jsonify({
-                'success': False,
-                'error': f'Cuenta bloqueada por {LOGIN_LOCKOUT_MINUTES} minutos por múltiples intentos fallidos'
-            }), 429
-        return jsonify({
-            'success': False,
-            'error': f'Usuario o contrasena incorrectos. Te quedan {remaining_attempts} intentos'
-        })
+        wait = login_throttle.blocked_seconds(keys)
+        if wait:
+            return _throttled_response(wait)
+        # 200 como antes: las apps moviles tratan un 401 como sesion vencida.
+        return jsonify({'success': False, 'error': LOGIN_FAIL_MESSAGE})
 
-    # Login exitoso: reset failed attempts
+    # Contrasena correcta, pero la cuenta esta frenada por fuerza bruta distribuida:
+    # misma respuesta que con contrasena incorrecta frenada.
+    ukey = login_throttle.user_key(user, matched.get('USU_EMP_ID'))
+    wait = login_throttle.blocked_seconds([ukey])
+    if wait:
+        return _throttled_response(wait)
+
+    # Login exitoso: reset de contadores de esa cuenta
+    login_throttle.clear([uip, ukey])
     try:
         execute(
             "UPDATE USUARIOS SET USU_FAILED_ATTEMPTS=0, USU_LOCKED_UNTIL=NULL, USU_LAST_FAILED_AT=NULL WHERE USU_ID=?",
@@ -1901,11 +2118,12 @@ def auth_login():
         except Exception:
             pass
 
+    tv = matched.get('USU_TOKEN_VERSION')
     token = generate_token(
-        matched['USU_ID'], matched['USU_EMP_ID'], matched['USU_ROL'], matched['USU_USUARIO']
+        matched['USU_ID'], matched['USU_EMP_ID'], matched['USU_ROL'], matched['USU_USUARIO'], tv=tv
     )
     refresh = generate_refresh_token(
-        matched['USU_ID'], matched['USU_EMP_ID'], matched['USU_ROL'], matched['USU_USUARIO']
+        matched['USU_ID'], matched['USU_EMP_ID'], matched['USU_ROL'], matched['USU_USUARIO'], tv=tv
     )
     return jsonify({
         'success': True,
@@ -1926,7 +2144,9 @@ def auth_login():
 @app.route('/api/auth/refresh', methods=['POST'])
 @limiter.limit("30 per minute")
 def auth_refresh():
-    """Intercambia un refresh token por un nuevo access token."""
+    """Intercambia un refresh token por un nuevo access token.
+
+    Revisa blacklist, usuario activo, version de token y rol vigente en BD."""
     data = request.get_json() or {}
     refresh_token = data.get('refresh_token') or ''
     if not refresh_token:
@@ -1952,22 +2172,26 @@ def auth_refresh():
 @app.route('/api/auth/logout', methods=['POST'])
 @requiere_auth
 def auth_logout():
-    """Cierra sesion: invalida el token actual (blacklist)."""
+    """Cierra sesion: invalida el token actual y su refresh (blacklist persistente)."""
+    from auth import decode_token
     token = current_token()
     if token:
         blacklist_token(token)
-    # También blacklistear el refresh token si viene en el body
-    data = request.get_json() or {}
+    # También blacklistear el refresh token si viene en el body (solo si es del mismo usuario)
+    data = request.get_json(silent=True) or {}
     refresh_tok = data.get('refresh_token', '')
     if refresh_tok:
-        blacklist_token(refresh_tok)
+        payload = decode_token(refresh_tok)
+        if payload and str(payload.get('usu_id')) == str(g.usu_id):
+            blacklist_token(refresh_tok, payload)
     return jsonify({'success': True, 'message': 'Sesion cerrada'})
 
 
 @app.route('/api/auth/change-password', methods=['POST'])
 @requiere_auth
 def change_password():
-    """Cambia la contrasena del usuario autenticado. Invalida todos los tokens."""
+    """Cambia la contrasena del usuario autenticado. Invalida TODAS sus sesiones."""
+    from auth import bump_token_version
     data = request.get_json() or {}
     current_pass = data.get('current_password', '')
     new_pass = data.get('new_password', '')
@@ -2003,10 +2227,12 @@ def change_password():
     except Exception:
         return jsonify({'success': False, 'error': 'Error actualizando contraseña'}), 500
 
-    # Invalidar TODOS los tokens del usuario
+    # Invalidar TODOS los tokens del usuario (access y refresh de cualquier sesion)
+    bump_token_version(g.usu_id)
     token = current_token()
     if token:
         blacklist_token(token)
+    log_audit('password_changed', f'usu_id={g.usu_id}', 'USUARIOS', g.usu_id)
 
     return jsonify({'success': True, 'message': 'Contraseña actualizada. Inicia sesion nuevamente.'})
 
@@ -2163,6 +2389,7 @@ def _get_reset_table_sql():
                 PRT_CODE TEXT NOT NULL,
                 PRT_EXPIRES_AT TIMESTAMP NOT NULL,
                 PRT_USED TEXT DEFAULT 'N',
+                PRT_ATTEMPTS INTEGER DEFAULT 0,
                 PRT_CREATED_AT TIMESTAMP DEFAULT NOW(),
                 PRT_IP_ADDRESS TEXT,
                 UNIQUE(PRT_TOKEN)
@@ -2178,10 +2405,57 @@ def _get_reset_table_sql():
                 PRT_CODE TEXT NOT NULL,
                 PRT_EXPIRES_AT TIMESTAMP NOT NULL,
                 PRT_USED TEXT DEFAULT 'N',
+                PRT_ATTEMPTS INTEGER DEFAULT 0,
                 PRT_CREATED_AT TIMESTAMP DEFAULT (datetime('now')),
                 PRT_IP_ADDRESS TEXT
             )
         """
+
+
+RESET_CODE_MAX_ATTEMPTS = 5
+
+
+def _ensure_reset_table():
+    """Crea PASSWORD_RESET_TOKENS y agrega PRT_ATTEMPTS si falta (idempotente)."""
+    try:
+        execute(_get_reset_table_sql())
+    except Exception:
+        pass
+    try:
+        if USE_POSTGRES:
+            from db import run_setup_sql
+            run_setup_sql(["ALTER TABLE PASSWORD_RESET_TOKENS ADD COLUMN IF NOT EXISTS PRT_ATTEMPTS INTEGER DEFAULT 0"])
+        else:
+            cols = {str(c.get('name', '')).upper() for c in query("PRAGMA table_info(PASSWORD_RESET_TOKENS)")}
+            if cols and 'PRT_ATTEMPTS' not in cols:
+                execute("ALTER TABLE PASSWORD_RESET_TOKENS ADD COLUMN PRT_ATTEMPTS INTEGER DEFAULT 0")
+    except Exception as e:
+        print(f'[RESET] PRT_ATTEMPTS migration skipped: {e}')
+
+
+_reset_table_ready = False
+
+
+def _reset_table_once():
+    global _reset_table_ready
+    if not _reset_table_ready:
+        _ensure_reset_table()
+        _reset_table_ready = True
+
+
+def _hash_reset_code(reset_token, code):
+    """HMAC del codigo (con el token de la fila como sal): la BD nunca guarda el
+    codigo en claro y un volcado no permite probar el millon de combinaciones
+    sin la llave del servidor."""
+    key = (app.secret_key or '').encode('utf-8')
+    return _hmac.new(key, f'{reset_token}:{code}'.encode('utf-8'), 'sha256').hexdigest()
+
+
+def _reset_code_matches(record, code):
+    stored = str(record.get('PRT_CODE') or '')
+    if re.fullmatch(r'\d{6}', stored):  # filas viejas (antes del hash)
+        return _hmac.compare_digest(stored, code)
+    return _hmac.compare_digest(stored, _hash_reset_code(record.get('PRT_TOKEN', ''), code))
 
 
 @app.route('/api/auth/forgot-password', methods=['POST'])
@@ -2198,10 +2472,7 @@ def forgot_password():
     if not email:
         return jsonify({'success': False, 'error': 'Email requerido'}), 400
 
-    try:
-        execute(_get_reset_table_sql())
-    except Exception:
-        pass
+    _reset_table_once()
 
     try:
         sql = (
@@ -2230,10 +2501,16 @@ def forgot_password():
     ip_address = request.remote_addr or ''
 
     try:
+        # Un solo codigo vivo por usuario: el nuevo anula los anteriores.
         execute(
-            "INSERT INTO PASSWORD_RESET_TOKENS (EMP_ID, USU_ID, PRT_TOKEN, PRT_CODE, PRT_EXPIRES_AT, PRT_IP_ADDRESS) "
-            "VALUES (?, ?, ?, ?, ?, ?)",
-            [user['USU_EMP_ID'], user['USU_ID'], reset_token, reset_code, expires_at, ip_address]
+            "UPDATE PASSWORD_RESET_TOKENS SET PRT_USED = 'X' WHERE USU_ID = ? AND PRT_USED IN ('N', 'V')",
+            [user['USU_ID']]
+        )
+        execute(
+            "INSERT INTO PASSWORD_RESET_TOKENS (EMP_ID, USU_ID, PRT_TOKEN, PRT_CODE, PRT_EXPIRES_AT, PRT_IP_ADDRESS, "
+            "PRT_ATTEMPTS) VALUES (?, ?, ?, ?, ?, ?, 0)",
+            [user['USU_EMP_ID'], user['USU_ID'], reset_token, _hash_reset_code(reset_token, reset_code),
+             expires_at, ip_address]
         )
     except Exception:
         return jsonify({'success': False, 'error': 'Error generando código'}), 500
@@ -2284,23 +2561,46 @@ def verify_reset_code():
     if not email or not code:
         return jsonify({'success': False, 'error': 'Email y código requeridos'}), 400
 
+    _reset_table_once()
+    invalid = (jsonify({'success': False, 'error': 'Código inválido o expirado'}), 400)
+
+    # Solo el codigo vivo mas reciente cuenta (forgot anula los anteriores).
     try:
         rows = query(
             "SELECT PRT.*, U.USU_USUARIO, U.USU_NOMBRE "
             "FROM PASSWORD_RESET_TOKENS PRT "
             "JOIN USUARIOS U ON PRT.USU_ID = U.USU_ID "
-            "WHERE UPPER(U.USU_EMAIL) = UPPER(?) AND PRT.PRT_CODE = ? AND PRT.PRT_USED = 'N' "
+            "WHERE UPPER(U.USU_EMAIL) = UPPER(?) AND PRT.PRT_USED = 'N' "
             "AND PRT.PRT_EXPIRES_AT > NOW() "
             "ORDER BY PRT.PRT_ID DESC LIMIT 1",
-            [email, code]
+            [email]
         )
     except Exception:
         return jsonify({'success': False, 'error': 'Error verificando código'}), 500
 
     if not rows:
-        return jsonify({'success': False, 'error': 'Código inválido o expirado'}), 400
+        return invalid
 
     token_record = rows[0]
+    attempts = int(token_record.get('PRT_ATTEMPTS') or 0)
+    if attempts >= RESET_CODE_MAX_ATTEMPTS:
+        try:
+            execute("UPDATE PASSWORD_RESET_TOKENS SET PRT_USED = 'X' WHERE PRT_ID = ?", [token_record['PRT_ID']])
+        except Exception:
+            pass
+        return invalid
+
+    if not _reset_code_matches(token_record, code):
+        attempts += 1
+        try:
+            execute(
+                "UPDATE PASSWORD_RESET_TOKENS SET PRT_ATTEMPTS = ?, "
+                "PRT_USED = CASE WHEN ? >= ? THEN 'X' ELSE PRT_USED END WHERE PRT_ID = ?",
+                [attempts, attempts, RESET_CODE_MAX_ATTEMPTS, token_record['PRT_ID']]
+            )
+        except Exception:
+            pass
+        return invalid
 
     try:
         execute(
@@ -2366,6 +2666,10 @@ def reset_password():
         )
     except Exception:
         pass
+
+    # Quien tenia la sesion abierta (o el token robado) queda fuera.
+    from auth import bump_token_version
+    bump_token_version(token_record['USU_ID'])
 
     return jsonify({
         'success': True,
@@ -4296,13 +4600,45 @@ def get_usuario(usu_id):
     return jsonify({'success': True, 'data': data[0] if data else None})
 
 
+# Roles que un admin de tenant puede asignar. 'superadmin' (operador de la
+# plataforma) solo lo asigna otro superadmin; nadie cambia su propio rol.
+ROLES_ASIGNABLES_ADMIN = ('admin', 'operacion', 'chofer', 'cliente')
+ROLES_VALIDOS = ROLES_ASIGNABLES_ADMIN + ('superadmin',)
+
+
+def _validar_rol_asignable(rol):
+    """(ok, error, status) para asignar `rol` siendo quien llama get_rol()."""
+    if rol not in ROLES_VALIDOS:
+        return False, f'Rol invalido. Usa uno de: {", ".join(ROLES_ASIGNABLES_ADMIN)}', 400
+    if rol == 'superadmin' and get_rol() != 'superadmin':
+        return False, 'Solo un superadmin puede asignar el rol superadmin', 403
+    return True, None, 200
+
+
+def _norm_activo(valor, default='S'):
+    if valor is None or valor == '':
+        return default
+    if isinstance(valor, bool):
+        return 'S' if valor else 'N'
+    return 'N' if str(valor).strip().upper() in ('N', 'NO', '0', 'FALSE', 'INACTIVO') else 'S'
+
+
 @app.route('/api/usuarios/<int:usu_id>', methods=['DELETE'])
 @requiere_rol('admin', 'superadmin')
 def delete_usuario(usu_id):
+    from auth import bump_token_version
     emp_id = get_emp_id()
     try:
+        rows = query("SELECT USU_ID, USU_ROL FROM USUARIOS WHERE USU_ID = ? AND USU_EMP_ID = ?", [usu_id, emp_id])
+        if not rows:
+            return jsonify({'success': False, 'error': 'Usuario no encontrado'}), 404
+        if rows[0].get('USU_ROL') == 'superadmin' and get_rol() != 'superadmin':
+            log_audit('usuario_delete_denied', f'usu_id={usu_id} rol=superadmin', 'USUARIOS', usu_id)
+            return jsonify({'success': False, 'error': 'No autorizado'}), 403
+        # Antes de borrar: sus tokens dejan de valer aunque la fila desaparezca.
+        bump_token_version(usu_id)
         execute("DELETE FROM USUARIOS WHERE USU_ID = ? AND USU_EMP_ID = ?", [usu_id, emp_id])
-        log_audit('usuario_deleted', f'usu_id={usu_id}')
+        log_audit('usuario_deleted', f'usu_id={usu_id}', 'USUARIOS', usu_id)
         return jsonify({'success': True, 'message': 'Usuario eliminado'})
     except Exception as e:
         return safe_error(e, 'delete_usuario')
@@ -4312,7 +4648,7 @@ def delete_usuario(usu_id):
 @requiere_rol('admin', 'superadmin')
 def create_usuario():
     emp_id = get_emp_id()
-    u = request.json
+    u = request.get_json(silent=True)
     if not u:
         return jsonify({'success': False, 'error': 'Datos requeridos'}), 400
     usuario = (u.get('usuario') or u.get('USU_USUARIO') or u.get('email', '') or '').strip()
@@ -4322,6 +4658,14 @@ def create_usuario():
         return jsonify({'success': False, 'error': 'Usuario y nombre requeridos'}), 400
     if not password:
         return jsonify({'success': False, 'error': 'Password requerido'}), 400
+    pwd_ok, pwd_err = validate_password_strength(password)
+    if not pwd_ok:
+        return jsonify({'success': False, 'error': pwd_err}), 400
+    rol = (u.get('rol') or u.get('USU_ROL') or 'operacion').strip()
+    ok, err, status = _validar_rol_asignable(rol)
+    if not ok:
+        log_audit('usuario_create_denied', f'usuario={usuario} rol={rol}', 'USUARIOS')
+        return jsonify({'success': False, 'error': err}), status
     pass_hash = hash_password(password)
     try:
         execute(
@@ -4329,9 +4673,10 @@ def create_usuario():
             [emp_id, usuario, pass_hash, nombre,
              u.get('email', u.get('USU_EMAIL', '')),
              u.get('telefono', u.get('USU_TELEFONO', '')),
-             u.get('rol', u.get('USU_ROL', 'operacion')),
-             u.get('activo', u.get('USU_ACTIVO', 'S'))]
+             rol,
+             _norm_activo(u.get('activo', u.get('USU_ACTIVO')))]
         )
+        log_audit('usuario_created', f'usuario={usuario} rol={rol}', 'USUARIOS')
         return jsonify({'success': True, 'message': 'Usuario creado'})
     except Exception as e:
         return safe_error(e, 'create_usuario')
@@ -4340,38 +4685,81 @@ def create_usuario():
 @app.route('/api/usuarios/<int:usu_id>', methods=['PUT'])
 @requiere_rol('admin', 'superadmin')
 def update_usuario(usu_id):
+    from auth import bump_token_version
     emp_id = get_emp_id()
-    u = request.json
+    u = request.get_json(silent=True)
     if not u:
         return jsonify({'success': False, 'error': 'Datos requeridos'}), 400
+    try:
+        rows = query(
+            "SELECT USU_ID, USU_USUARIO, USU_NOMBRE, USU_EMAIL, USU_TELEFONO, USU_ROL, USU_ACTIVO "
+            "FROM USUARIOS WHERE USU_ID = ? AND USU_EMP_ID = ?", [usu_id, emp_id])
+    except Exception as e:
+        return safe_error(e, 'update_usuario')
+    if not rows:
+        return jsonify({'success': False, 'error': 'Usuario no encontrado'}), 404
+    actual = rows[0]
+    es_propio = str(usu_id) == str(getattr(g, 'usu_id', ''))
+
+    # Un admin de tenant no toca cuentas superadmin (ni su contrasena ni su rol).
+    if actual.get('USU_ROL') == 'superadmin' and get_rol() != 'superadmin':
+        log_audit('usuario_update_denied', f'usu_id={usu_id} rol=superadmin', 'USUARIOS', usu_id)
+        return jsonify({'success': False, 'error': 'No autorizado'}), 403
+
+    # Campos ausentes conservan su valor (antes caian a 'operacion'/'S' en silencio).
+    def campo(clave, columna):
+        if clave in u:
+            return u.get(clave)
+        if columna in u:
+            return u.get(columna)
+        return actual.get(columna)
+
+    rol = (campo('rol', 'USU_ROL') or actual.get('USU_ROL') or 'operacion').strip()
+    if rol != actual.get('USU_ROL'):
+        if es_propio:
+            log_audit('usuario_role_self_change_denied', f'usu_id={usu_id} rol={rol}', 'USUARIOS', usu_id)
+            return jsonify({'success': False, 'error': 'No puedes cambiar tu propio rol'}), 403
+        ok, err, status = _validar_rol_asignable(rol)
+        if not ok:
+            log_audit('usuario_role_change_denied', f'usu_id={usu_id} rol={rol}', 'USUARIOS', usu_id)
+            return jsonify({'success': False, 'error': err}), status
+    activo = _norm_activo(campo('activo', 'USU_ACTIVO'), actual.get('USU_ACTIVO') or 'S')
+    usuario = (campo('usuario', 'USU_USUARIO') or '').strip() or actual.get('USU_USUARIO')
+    nombre = (campo('nombre', 'USU_NOMBRE') or '').strip() or actual.get('USU_NOMBRE')
+    email = campo('email', 'USU_EMAIL') or ''
+    telefono = campo('telefono', 'USU_TELEFONO') or ''
+
     password = u.get('password', u.get('USU_PASS', ''))
+    if password:
+        pwd_ok, pwd_err = validate_password_strength(password)
+        if not pwd_ok:
+            return jsonify({'success': False, 'error': pwd_err}), 400
     try:
         if password:
-            pass_hash = hash_password(password)
             execute(
                 "UPDATE USUARIOS SET USU_USUARIO=?, USU_PASS=?, USU_NOMBRE=?, USU_EMAIL=?, USU_TELEFONO=?, USU_ROL=?, USU_ACTIVO=? WHERE USU_ID=? AND USU_EMP_ID=?",
-                [u.get('usuario', u.get('USU_USUARIO', '')), pass_hash,
-                 u.get('nombre', u.get('USU_NOMBRE', '')),
-                 u.get('email', u.get('USU_EMAIL', '')),
-                 u.get('telefono', u.get('USU_TELEFONO', '')),
-                 u.get('rol', u.get('USU_ROL', 'operacion')),
-                 u.get('activo', u.get('USU_ACTIVO', 'S')),
-                 usu_id, emp_id]
+                [usuario, hash_password(password), nombre, email, telefono, rol, activo, usu_id, emp_id]
             )
         else:
             execute(
                 "UPDATE USUARIOS SET USU_USUARIO=?, USU_NOMBRE=?, USU_EMAIL=?, USU_TELEFONO=?, USU_ROL=?, USU_ACTIVO=? WHERE USU_ID=? AND USU_EMP_ID=?",
-                [u.get('usuario', u.get('USU_USUARIO', '')),
-                 u.get('nombre', u.get('USU_NOMBRE', '')),
-                 u.get('email', u.get('USU_EMAIL', '')),
-                 u.get('telefono', u.get('USU_TELEFONO', '')),
-                 u.get('rol', u.get('USU_ROL', 'operacion')),
-                 u.get('activo', u.get('USU_ACTIVO', 'S')),
-                 usu_id, emp_id]
+                [usuario, nombre, email, telefono, rol, activo, usu_id, emp_id]
             )
-        return jsonify({'success': True, 'message': 'Usuario actualizado'})
     except Exception as e:
         return safe_error(e, 'update_usuario')
+
+    cambios = []
+    if rol != actual.get('USU_ROL'):
+        cambios.append(f'rol {actual.get("USU_ROL")}->{rol}')
+    if activo != (actual.get('USU_ACTIVO') or 'S'):
+        cambios.append(f'activo {actual.get("USU_ACTIVO")}->{activo}')
+    if password:
+        cambios.append('password')
+    if cambios:
+        # Rol, estado o contrasena cambiaron: las sesiones viejas dejan de valer.
+        bump_token_version(usu_id)
+    log_audit('usuario_updated', f'usu_id={usu_id} ' + (', '.join(cambios) or 'datos'), 'USUARIOS', usu_id)
+    return jsonify({'success': True, 'message': 'Usuario actualizado'})
 
 
 @app.route('/api/usuarios/<int:usu_id>/unlock', methods=['POST'])
@@ -4384,6 +4772,11 @@ def unlock_usuario(usu_id):
             "UPDATE USUARIOS SET USU_FAILED_ATTEMPTS=0, USU_LOCKED_UNTIL=NULL, USU_LAST_FAILED_AT=NULL WHERE USU_ID=? AND USU_EMP_ID=?",
             [usu_id, emp_id]
         )
+        rows = query("SELECT USU_USUARIO FROM USUARIOS WHERE USU_ID=? AND USU_EMP_ID=?", [usu_id, emp_id])
+        if rows:
+            import login_throttle
+            login_throttle.clear_user(rows[0].get('USU_USUARIO'), emp_id)
+        log_audit('usuario_unlocked', f'usu_id={usu_id}', 'USUARIOS', usu_id)
         return jsonify({'success': True, 'message': 'Cuenta desbloqueada'})
     except Exception as e:
         return safe_error(e, 'unlock_usuario')
@@ -4923,6 +5316,12 @@ def create_saas_tenant():
     nombre = data.get('nombre', '').strip()
     if not nombre:
         return jsonify({'success': False, 'error': 'Nombre requerido'})
+    # El admin del tenant nace con contrasena fuerte (antes default admin123).
+    admin_user = data.get('admin_user', 'admin')
+    admin_pass = (data.get('admin_pass') or '').strip()
+    pwd_ok, pwd_err = validate_password_strength(admin_pass)
+    if not pwd_ok:
+        return jsonify({'success': False, 'error': f'Contrasena del admin: {pwd_err}'}), 400
 
     execute("INSERT INTO EMPRESAS (EMP_NOMBRE, EMP_RFC, EMP_EMAIL, EMP_TELEFONO, EMP_ESTATUS, EMP_PLAN) VALUES (?, ?, ?, ?, 'ACTIVA', ?)",
             [nombre, data.get('rfc', ''), data.get('email', ''), data.get('telefono', ''), data.get('plan', 'STARTER')])
@@ -4931,11 +5330,10 @@ def create_saas_tenant():
     emp_id = emp[0]['EMP_ID'] if emp else 0
 
     if emp_id:
-        admin_user = data.get('admin_user', 'admin')
-        admin_pass = data.get('admin_pass', 'admin123')
-        pass_hash = hash_password(admin_pass.strip())
+        pass_hash = hash_password(admin_pass)
         execute("INSERT INTO USUARIOS (USU_EMP_ID, USU_USUARIO, USU_PASS, USU_NOMBRE, USU_EMAIL, USU_ROL) VALUES (?, ?, ?, ?, ?, 'admin')",
                 [emp_id, admin_user, pass_hash, f'Admin {nombre}', data.get('email', '')])
+        log_audit('tenant_created', f'emp_id={emp_id} admin={admin_user}', 'EMPRESAS', emp_id)
 
     return jsonify({'success': True, 'message': f'Tenant "{nombre}" creado', 'emp_id': emp_id})
 
@@ -4952,6 +5350,11 @@ def update_saas_tenant(emp_id):
         invalidar_cache_licencia(emp_id)
     except Exception:
         pass
+    if (data.get('estatus') or 'ACTIVA') != 'ACTIVA':
+        # Tenant suspendido/baja: todas sus sesiones dejan de valer.
+        from auth import bump_tenant_token_version
+        bump_tenant_token_version(emp_id)
+    log_audit('tenant_updated', f'emp_id={emp_id} estatus={data.get("estatus", "ACTIVA")}', 'EMPRESAS', emp_id)
     return jsonify({'success': True, 'message': 'Tenant actualizado'})
 
 

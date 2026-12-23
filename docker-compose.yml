@@ -29,8 +29,14 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
       REDIS_URL: redis://redis:6379/0
       FLASK_SECRET_KEY: ${FLASK_SECRET_KEY}
+      # nginx delante: 1 proxy de confianza para tomar la IP real del cliente.
+      TRUSTED_PROXIES: "1"
+      SUPERADMIN_USER: ${SUPERADMIN_USER:-}
+      SUPERADMIN_PASS: ${SUPERADMIN_PASS:-}
+    # Solo en localhost: desde fuera se entra por nginx (si el puerto 5000
+    # quedara abierto, cualquiera podria falsear X-Forwarded-For).
     ports:
-      - "5000:5000"
+      - "127.0.0.1:5000:5000"
     depends_on:
       - db
       - redis

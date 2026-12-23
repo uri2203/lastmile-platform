@@ -3,11 +3,9 @@ LAST MILE DELIVERY - Automated Billing Service
 Handles recurring subscription charging, usage tracking, and limit enforcement.
 """
 
-import os
-import json
 import time as _time
 from datetime import datetime, timedelta
-from db import query, execute, USE_POSTGRES
+from db import query, execute
 
 
 # ========================================
@@ -148,6 +146,12 @@ def suspender_licencia(emp_id, motivo='manual'):
         except Exception:
             pass
     invalidar_cache_licencia(emp_id)
+    # Las sesiones abiertas del tenant dejan de valer (access y refresh).
+    try:
+        from auth import bump_tenant_token_version
+        bump_tenant_token_version(emp_id)
+    except Exception as e:
+        print(f'[LICENSE] bump de sesiones fallo: {e}')
 
 
 def activar_licencia(emp_id, renovar_dias=None):

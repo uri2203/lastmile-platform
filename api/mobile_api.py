@@ -5,7 +5,7 @@ Bridges the mobile clients to the existing PEDIDOS/ENTREGAS/CHOFERES schema.
 from flask import Blueprint, request, jsonify, g
 from db import query, execute
 from auth import requiere_auth, requiere_rol
-from security import hash_password
+from security import hash_password, validate_password_strength
 from datetime import datetime, timedelta
 import math
 import time
@@ -627,6 +627,10 @@ def mobile_client_register():
     if not nombre or '@' not in email or len(password) < 8 or not rfc:
         return jsonify({'success': False,
                         'error': 'Nombre, RFC, email y contrasena de al menos 8 caracteres son requeridos'}), 400
+    # Misma politica que el onboarding y que valida la app (mayuscula, minuscula, digito).
+    pwd_ok, pwd_err = validate_password_strength(password)
+    if not pwd_ok:
+        return jsonify({'success': False, 'error': pwd_err}), 400
     if query("SELECT USU_ID FROM USUARIOS WHERE LOWER(USU_EMAIL)=?", [email]):
         return jsonify({'success': False, 'error': 'Ya existe una cuenta con ese email'}), 400
     if query("SELECT EMP_ID FROM EMPRESAS WHERE UPPER(EMP_RFC)=?", [rfc]):
