@@ -6,7 +6,7 @@ Multi-tenant: cada request lleva X-Emp-Id
 Produccion-ready: HTTPS, rate limiting, logging, CORS restricciones
 """
 
-from flask import Flask, request, jsonify, send_from_directory, g, Response
+from flask import Flask, Request, request, jsonify, send_from_directory, g, Response
 from werkzeug.exceptions import HTTPException
 from flask_cors import CORS
 from flask_limiter import Limiter
@@ -41,15 +41,70 @@ def _strip_html_tags(value):
     return re.sub(r'<[^>]+>', '', value)
 
 
-def _sanitize_input(data):
+# Llaves que NUNCA se tocan: contrasenas (una contrasena con "<x>" dejaria de
+# coincidir) y credenciales opacas.
+_SANITIZE_SKIP_KEYS = frozenset({
+    'pass', 'password', 'new_password', 'current_password', 'admin_pass', 'USU_PASS',
+    'refresh_token', 'reset_token', 'token', 'code',
+})
+
+# Endpoints que reciben HTML/CSS/JS legitimo en campos concretos (tienen su
+# propio saneo o el contenido ES html, p.ej. cuerpo de un correo).
+_SANITIZE_EXEMPT_FIELDS = {
+    '/api/whitelabel/config': frozenset({'custom_css', 'custom_js'}),
+    '/api/email/enviar': frozenset({'bodyHtml'}),
+    '/api/notifications/custom': frozenset({'html'}),
+}
+
+# Webhooks de terceros: el payload se procesa tal cual llega (firmas, ids).
+_SANITIZE_EXEMPT_PREFIXES = (
+    '/api/webhooks/', '/api/billing/webhook/', '/api/pagos/mercado-pago/webhook',
+    '/api/whatsapp/webhook',
+)
+
+
+def _sanitize_input(data, skip=frozenset()):
     """Recursively sanitize all string values in a dict/list to strip HTML tags."""
     if isinstance(data, dict):
-        return {k: _sanitize_input(v) for k, v in data.items()}
+        return {k: (v if (k in _SANITIZE_SKIP_KEYS or k in skip) else _sanitize_input(v, skip))
+                for k, v in data.items()}
     elif isinstance(data, list):
-        return [_sanitize_input(item) for item in data]
+        return [_sanitize_input(item, skip) for item in data]
     elif isinstance(data, str):
         return _strip_html_tags(data)
     return data
+
+
+def _sanitize_policy(path):
+    """None si el endpoint queda fuera del saneo; si no, las llaves exentas."""
+    if not path.startswith('/api/'):
+        return None
+    if any(path.startswith(p) for p in _SANITIZE_EXEMPT_PREFIXES):
+        return None
+    return _SANITIZE_EXEMPT_FIELDS.get(path, frozenset())
+
+
+class SanitizedRequest(Request):
+    """Request cuyo JSON llega ya saneado (sin etiquetas HTML) a TODOS los
+    handlers: request.json, request.get_json() y get_json(force/silent).
+
+    Antes el saneo hacia `request.json = ...` en before_request; esa propiedad
+    es de solo lectura, lanzaba AttributeError y el try se lo tragaba: no se
+    saneaba nada."""
+
+    def get_json(self, force=False, silent=False, cache=True):
+        data = super().get_json(force=force, silent=silent, cache=cache)
+        if data is None:
+            return data
+        skip = _sanitize_policy(self.path)
+        if skip is None:
+            return data
+        cached = self.environ.get('lastmile.sanitized_json')
+        if cached is not None and cached[0] is data:
+            return cached[1]
+        clean = _sanitize_input(data, skip)
+        self.environ['lastmile.sanitized_json'] = (data, clean)
+        return clean
 
 
 # ========================================
@@ -59,6 +114,7 @@ load_dotenv(os.path.join(os.path.dirname(__file__), '.env'))
 
 # Servir archivos estaticos desde /web
 app = Flask(__name__, static_folder='web', static_url_path='')
+app.request_class = SanitizedRequest
 app.register_blueprint(webhook_bp)
 app.register_blueprint(mobile_bp)
 
@@ -823,12 +879,8 @@ def before_request():
     if not path.startswith('/api/'):
         return
 
-    # Sanitize JSON input (strip HTML tags from all string values)
-    if request.is_json:
-        try:
-            request.json = _sanitize_input(request.get_json(silent=True) or {})
-        except Exception:
-            pass
+    # El saneo del JSON (quitar etiquetas HTML) lo hace SanitizedRequest al
+    # leerlo: request.json / get_json() ya devuelven el dato limpio.
 
     # Endpoints publicos legitimos.
     if _is_public_api(path, method):
