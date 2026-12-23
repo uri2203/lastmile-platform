@@ -365,9 +365,22 @@ class TestStatusYConfig:
 
 # ---------------------------------------------------------------- mensualidad SaaS
 class TestCfdiMensualidadSaaS:
+    def _suscripcion(self):
+        # SAAS_COBROS.SUS_ID tiene FK a SAAS_SUSCRIPCIONES: el cobro debe colgar de una suscripcion real.
+        sus = query("SELECT MIN(SUS_ID) AS ID FROM SAAS_SUSCRIPCIONES WHERE EMP_ID=1")
+        if sus and sus[0]['ID']:
+            return sus[0]['ID']
+        plan = query("SELECT MIN(PLAN_ID) AS ID FROM SAAS_PLANES")
+        assert plan and plan[0]['ID'], 'no hay planes SaaS sembrados'
+        execute("INSERT INTO SAAS_SUSCRIPCIONES (EMP_ID, PLAN_ID, SUS_ESTADO, SUS_FECHA_INICIO) "
+                "VALUES (1, ?, 'ACTIVA', '2026-01-01')", [plan[0]['ID']])
+        return query("SELECT MAX(SUS_ID) AS ID FROM SAAS_SUSCRIPCIONES WHERE EMP_ID=1")[0]['ID']
+
     def _cobro(self, monto=2499.0):
+        sus_id = self._suscripcion()
         execute("INSERT INTO SAAS_COBROS (SUS_ID, EMP_ID, COB_MONTO, COB_CONCEPTO, COB_ESTATUS, COB_METODO_PAGO, "
-                "COB_REFERENCIA_PAGO) VALUES (0, 1, ?, 'Pago SaaS', 'PAGADO', 'STRIPE', 'pi_saas_test')", [monto])
+                "COB_REFERENCIA_PAGO) VALUES (?, 1, ?, 'Pago SaaS', 'PAGADO', 'STRIPE', 'pi_saas_test')",
+                [sus_id, monto])
         return query("SELECT MAX(COB_ID) AS ID FROM SAAS_COBROS WHERE EMP_ID=1")[0]['ID']
 
     def test_sin_llave_queda_pendiente_y_visible(self, client, emisor, monkeypatch):
