@@ -2244,6 +2244,7 @@ def _get_reset_table_sql():
                 PRT_CODE TEXT NOT NULL,
                 PRT_EXPIRES_AT TIMESTAMP NOT NULL,
                 PRT_USED TEXT DEFAULT 'N',
+                PRT_ATTEMPTS INTEGER DEFAULT 0,
                 PRT_CREATED_AT TIMESTAMP DEFAULT NOW(),
                 PRT_IP_ADDRESS TEXT,
                 UNIQUE(PRT_TOKEN)
@@ -2259,10 +2260,57 @@ def _get_reset_table_sql():
                 PRT_CODE TEXT NOT NULL,
                 PRT_EXPIRES_AT TIMESTAMP NOT NULL,
                 PRT_USED TEXT DEFAULT 'N',
+                PRT_ATTEMPTS INTEGER DEFAULT 0,
                 PRT_CREATED_AT TIMESTAMP DEFAULT (datetime('now')),
                 PRT_IP_ADDRESS TEXT
             )
         """
+
+
+RESET_CODE_MAX_ATTEMPTS = 5
+
+
+def _ensure_reset_table():
+    """Crea PASSWORD_RESET_TOKENS y agrega PRT_ATTEMPTS si falta (idempotente)."""
+    try:
+        execute(_get_reset_table_sql())
+    except Exception:
+        pass
+    try:
+        if USE_POSTGRES:
+            from db import run_setup_sql
+            run_setup_sql(["ALTER TABLE PASSWORD_RESET_TOKENS ADD COLUMN IF NOT EXISTS PRT_ATTEMPTS INTEGER DEFAULT 0"])
+        else:
+            cols = {str(c.get('name', '')).upper() for c in query("PRAGMA table_info(PASSWORD_RESET_TOKENS)")}
+            if cols and 'PRT_ATTEMPTS' not in cols:
+                execute("ALTER TABLE PASSWORD_RESET_TOKENS ADD COLUMN PRT_ATTEMPTS INTEGER DEFAULT 0")
+    except Exception as e:
+        print(f'[RESET] PRT_ATTEMPTS migration skipped: {e}')
+
+
+_reset_table_ready = False
+
+
+def _reset_table_once():
+    global _reset_table_ready
+    if not _reset_table_ready:
+        _ensure_reset_table()
+        _reset_table_ready = True
+
+
+def _hash_reset_code(reset_token, code):
+    """HMAC del codigo (con el token de la fila como sal): la BD nunca guarda el
+    codigo en claro y un volcado no permite probar el millon de combinaciones
+    sin la llave del servidor."""
+    key = (app.secret_key or '').encode('utf-8')
+    return _hmac.new(key, f'{reset_token}:{code}'.encode('utf-8'), 'sha256').hexdigest()
+
+
+def _reset_code_matches(record, code):
+    stored = str(record.get('PRT_CODE') or '')
+    if re.fullmatch(r'\d{6}', stored):  # filas viejas (antes del hash)
+        return _hmac.compare_digest(stored, code)
+    return _hmac.compare_digest(stored, _hash_reset_code(record.get('PRT_TOKEN', ''), code))
 
 
 @app.route('/api/auth/forgot-password', methods=['POST'])
@@ -2279,10 +2327,7 @@ def forgot_password():
     if not email:
         return jsonify({'success': False, 'error': 'Email requerido'}), 400
 
-    try:
-        execute(_get_reset_table_sql())
-    except Exception:
-        pass
+    _reset_table_once()
 
     try:
         sql = (
@@ -2311,10 +2356,16 @@ def forgot_password():
     ip_address = request.remote_addr or ''
 
     try:
+        # Un solo codigo vivo por usuario: el nuevo anula los anteriores.
         execute(
-            "INSERT INTO PASSWORD_RESET_TOKENS (EMP_ID, USU_ID, PRT_TOKEN, PRT_CODE, PRT_EXPIRES_AT, PRT_IP_ADDRESS) "
-            "VALUES (?, ?, ?, ?, ?, ?)",
-            [user['USU_EMP_ID'], user['USU_ID'], reset_token, reset_code, expires_at, ip_address]
+            "UPDATE PASSWORD_RESET_TOKENS SET PRT_USED = 'X' WHERE USU_ID = ? AND PRT_USED IN ('N', 'V')",
+            [user['USU_ID']]
+        )
+        execute(
+            "INSERT INTO PASSWORD_RESET_TOKENS (EMP_ID, USU_ID, PRT_TOKEN, PRT_CODE, PRT_EXPIRES_AT, PRT_IP_ADDRESS, "
+            "PRT_ATTEMPTS) VALUES (?, ?, ?, ?, ?, ?, 0)",
+            [user['USU_EMP_ID'], user['USU_ID'], reset_token, _hash_reset_code(reset_token, reset_code),
+             expires_at, ip_address]
         )
     except Exception:
         return jsonify({'success': False, 'error': 'Error generando código'}), 500
@@ -2365,23 +2416,46 @@ def verify_reset_code():
     if not email or not code:
         return jsonify({'success': False, 'error': 'Email y código requeridos'}), 400
 
+    _reset_table_once()
+    invalid = (jsonify({'success': False, 'error': 'Código inválido o expirado'}), 400)
+
+    # Solo el codigo vivo mas reciente cuenta (forgot anula los anteriores).
     try:
         rows = query(
             "SELECT PRT.*, U.USU_USUARIO, U.USU_NOMBRE "
             "FROM PASSWORD_RESET_TOKENS PRT "
             "JOIN USUARIOS U ON PRT.USU_ID = U.USU_ID "
-            "WHERE UPPER(U.USU_EMAIL) = UPPER(?) AND PRT.PRT_CODE = ? AND PRT.PRT_USED = 'N' "
+            "WHERE UPPER(U.USU_EMAIL) = UPPER(?) AND PRT.PRT_USED = 'N' "
             "AND PRT.PRT_EXPIRES_AT > NOW() "
             "ORDER BY PRT.PRT_ID DESC LIMIT 1",
-            [email, code]
+            [email]
         )
     except Exception:
         return jsonify({'success': False, 'error': 'Error verificando código'}), 500
 
     if not rows:
-        return jsonify({'success': False, 'error': 'Código inválido o expirado'}), 400
+        return invalid
 
     token_record = rows[0]
+    attempts = int(token_record.get('PRT_ATTEMPTS') or 0)
+    if attempts >= RESET_CODE_MAX_ATTEMPTS:
+        try:
+            execute("UPDATE PASSWORD_RESET_TOKENS SET PRT_USED = 'X' WHERE PRT_ID = ?", [token_record['PRT_ID']])
+        except Exception:
+            pass
+        return invalid
+
+    if not _reset_code_matches(token_record, code):
+        attempts += 1
+        try:
+            execute(
+                "UPDATE PASSWORD_RESET_TOKENS SET PRT_ATTEMPTS = ?, "
+                "PRT_USED = CASE WHEN ? >= ? THEN 'X' ELSE PRT_USED END WHERE PRT_ID = ?",
+                [attempts, attempts, RESET_CODE_MAX_ATTEMPTS, token_record['PRT_ID']]
+            )
+        except Exception:
+            pass
+        return invalid
 
     try:
         execute(
