@@ -1,13 +1,89 @@
 """
 LAST MILE DELIVERY - WhatsApp Business API Service
 Uses Twilio WhatsApp channel (same SDK as SMS, different sending endpoint).
-Falls back to console logging when credentials are not set.
+
+Reglas de WhatsApp Business que respeta este servicio:
+- Fuera de la ventana de 24 h (desde el ultimo mensaje que el usuario nos
+  mando) solo se pueden enviar PLANTILLAS aprobadas por Meta. En Twilio cada
+  plantilla tiene un Content SID (HX...). Se configuran por evento con
+  variables de entorno TWILIO_WA_TEMPLATE_<EVENTO> (p. ej.
+  TWILIO_WA_TEMPLATE_PEDIDO_EN_RUTA=HX...).
+- Texto libre solo dentro de la ventana de 24 h. La ventana se abre cuando
+  llega un mensaje entrante al webhook (/api/whatsapp/webhook), que registra
+  el numero en WHATSAPP_VENTANA.
+- Sin credenciales NO se finge un envio: se responde NO_CONFIGURADO.
 """
 
-import os
+import json
 import logging
+import os
+from datetime import datetime, timedelta
 
 logger = logging.getLogger('lastmile.whatsapp')
+
+ESTADO_ENVIADO = 'ENVIADO'
+ESTADO_FALLIDO = 'FALLIDO'
+ESTADO_NO_CONFIGURADO = 'NO_CONFIGURADO'
+ESTADO_FUERA_DE_VENTANA = 'FUERA_DE_VENTANA'
+
+VENTANA_HORAS = 24
+
+
+def _normalizar(tel, pais='MX'):
+    from notification_service import normalizar_telefono
+    return normalizar_telefono(tel, pais)
+
+
+def template_sid_para(evento):
+    """Content SID de la plantilla aprobada para un evento (o '')."""
+    if not evento:
+        return ''
+    return os.environ.get(f'TWILIO_WA_TEMPLATE_{str(evento).upper()}', '').strip()
+
+
+def registrar_mensaje_entrante(telefono, pais='MX'):
+    """Abre/renueva la ventana de 24 h para un numero que nos escribio."""
+    tel = _normalizar(telefono, pais)
+    if not tel:
+        return False
+    try:
+        from db import execute
+        ahora = datetime.utcnow().strftime('%Y-%m-%d %H:%M:%S')
+        n = execute("UPDATE WHATSAPP_VENTANA SET WAV_ULTIMO_ENTRANTE=? WHERE WAV_TELEFONO=?", [ahora, tel])
+        if not n:
+            execute("INSERT INTO WHATSAPP_VENTANA (WAV_TELEFONO, WAV_ULTIMO_ENTRANTE) VALUES (?, ?)", [tel, ahora])
+        return True
+    except Exception as e:
+        logger.warning(f'[WHATSAPP] No se pudo registrar la ventana de {tel}: {e}')
+        return False
+
+
+def dentro_de_ventana(telefono, pais='MX'):
+    """True si el numero nos escribio en las ultimas 24 h."""
+    tel = _normalizar(telefono, pais)
+    if not tel:
+        return False
+    try:
+        from db import query
+        rows = query("SELECT WAV_ULTIMO_ENTRANTE FROM WHATSAPP_VENTANA WHERE WAV_TELEFONO=?", [tel])
+    except Exception:
+        return False
+    if not rows:
+        return False
+    valor = rows[0].get('WAV_ULTIMO_ENTRANTE')
+    if not valor:
+        return False
+    if isinstance(valor, datetime):
+        ultimo = valor.replace(tzinfo=None)
+    else:
+        try:
+            ultimo = datetime.strptime(str(valor)[:19], '%Y-%m-%d %H:%M:%S')
+        except ValueError:
+            try:
+                ultimo = datetime.fromisoformat(str(valor)[:19])
+            except ValueError:
+                return False
+    return datetime.utcnow() - ultimo <= timedelta(hours=VENTANA_HORAS)
 
 
 class WhatsAppService:
@@ -23,94 +99,93 @@ class WhatsAppService:
         else:
             logger.info('[WHATSAPP] No Twilio WhatsApp credentials - WhatsApp disabled')
 
-    def send(self, to, message, template_sid=None, template_vars=None):
+    def _no_configurado(self):
+        return {'success': False, 'status': ESTADO_NO_CONFIGURADO, 'provider': 'twilio_whatsapp',
+                'error': 'WhatsApp no configurado (faltan credenciales de Twilio)'}
+
+    def _from(self):
+        return self.from_number if self.from_number.startswith('whatsapp:') else f'whatsapp:{self.from_number}'
+
+    def _create(self, **kwargs):
+        from twilio.rest import Client
+        client = Client(self.account_sid, self.auth_token)
+        return client.messages.create(from_=self._from(), **kwargs)
+
+    def send(self, to, message, template_sid=None, template_vars=None, pais='MX'):
         """
         Send a WhatsApp message.
 
         Args:
-            to: Recipient phone in E.164 format (e.g. '+5215512345678')
+            to: Recipient phone (se normaliza a E.164; +52 por defecto en MX)
             message: Plain text message (used when no template_sid)
             template_sid: Optional Twilio Content SID for pre-approved templates
             template_vars: Optional dict of template variables
 
         Returns:
-            dict with 'success', 'sid' or 'error'
+            dict with 'success', 'status' and 'sid' or 'error'
         """
         if not self.enabled:
-            logger.info(f'[WHATSAPP] Would send to {to}: {message[:80]}...')
-            return {'success': True, 'provider': 'console', 'message': 'WhatsApp logged (no credentials)'}
+            logger.info(f'[WHATSAPP] No configurado, no se envio a {to}')
+            return self._no_configurado()
 
-        if not to:
-            return {'success': False, 'error': 'No phone number provided'}
-
-        # Ensure WhatsApp prefix
-        wa_to = to if to.startswith('whatsapp:') else f'whatsapp:{to}'
-        wa_from = self.from_number if self.from_number.startswith('whatsapp:') else f'whatsapp:{self.from_number}'
+        destino = _normalizar(to, pais)
+        if not destino:
+            return {'success': False, 'status': ESTADO_FALLIDO, 'error': 'Telefono destino invalido'}
 
         try:
-            from twilio.rest import Client
-            client = Client(self.account_sid, self.auth_token)
-
             if template_sid:
-                # Send using pre-approved template (required for first contact outside 24h window)
-                from_vars = template_vars or {}
-                msg = client.messages.create(
+                # Plantilla aprobada (obligatoria fuera de la ventana de 24 h)
+                msg = self._create(
                     content_sid=template_sid,
-                    content_variables=str(from_vars) if from_vars else None,
-                    from_=wa_from,
-                    to=wa_to
+                    content_variables=json.dumps(template_vars) if template_vars else None,
+                    to=f'whatsapp:{destino}',
                 )
             else:
-                # Send free-form message (only works within 24h conversation window)
-                msg = client.messages.create(
-                    body=message,
-                    from_=wa_from,
-                    to=wa_to
-                )
-
-            logger.info(f'[WHATSAPP] Sent to {to}: {msg.sid}')
-            return {'success': True, 'sid': msg.sid, 'status': msg.status}
-
+                # Texto libre (solo funciona dentro de la ventana de 24 h)
+                msg = self._create(body=message, to=f'whatsapp:{destino}')
+            logger.info(f'[WHATSAPP] Sent to {destino}: {msg.sid}')
+            return {'success': True, 'status': ESTADO_ENVIADO, 'sid': msg.sid,
+                    'twilio_status': getattr(msg, 'status', None)}
         except Exception as e:
-            logger.error(f'[WHATSAPP] Exception sending to {to}: {str(e)}')
-            return {'success': False, 'error': 'Error de WhatsApp'}
+            logger.error(f'[WHATSAPP] Exception sending to {destino}: {str(e)}')
+            return {'success': False, 'status': ESTADO_FALLIDO, 'error': 'Error de WhatsApp'}
 
-    def send_template(self, to, template_sid, language='es', variables=None):
+    def send_evento(self, to, evento, texto, variables=None, pais='MX'):
+        """Envia la notificacion de un evento por WhatsApp como permite Meta:
+        con la plantilla aprobada del evento si esta configurada; si no hay
+        plantilla, texto libre solo si el destinatario nos escribio en las
+        ultimas 24 h. Fuera de la ventana y sin plantilla no se manda nada y
+        se reporta FUERA_DE_VENTANA (no se finge el envio)."""
+        if not self.enabled:
+            return self._no_configurado()
+        sid = template_sid_para(evento)
+        if sid:
+            res = self.send(to, texto, template_sid=sid, template_vars=variables or {}, pais=pais)
+            res['modo'] = 'plantilla'
+            return res
+        if dentro_de_ventana(to, pais):
+            res = self.send(to, texto, pais=pais)
+            res['modo'] = 'texto_libre'
+            return res
+        return {'success': False, 'status': ESTADO_FUERA_DE_VENTANA,
+                'error': (f'Sin plantilla aprobada para {evento} (TWILIO_WA_TEMPLATE_{str(evento).upper()}) '
+                          'y el destinatario no ha escrito en las ultimas 24 h')}
+
+    def send_template(self, to, template_sid, language='es', variables=None, pais='MX'):
         """
         Send a pre-approved WhatsApp template message.
         Required for first contact or messages outside the 24h window.
 
         Args:
-            to: Recipient phone in E.164 format
+            to: Recipient phone (se normaliza a E.164)
             template_sid: Twilio Content SID for the template
             language: Template language code (es, en, pt)
             variables: Dict of template variables e.g. {"1": "Juan", "2": "PED-001"}
         """
         if not self.enabled:
-            logger.info(f'[WHATSAPP] Would send template to {to}: {template_sid}')
-            return {'success': True, 'provider': 'console', 'message': 'WhatsApp template logged'}
-
-        wa_to = to if to.startswith('whatsapp:') else f'whatsapp:{to}'
-        wa_from = self.from_number if self.from_number.startswith('whatsapp:') else f'whatsapp:{self.from_number}'
-
-        try:
-            from twilio.rest import Client
-            client = Client(self.account_sid, self.auth_token)
-
-            import json
-            msg = client.messages.create(
-                content_sid=template_sid,
-                content_variables=json.dumps(variables) if variables else None,
-                from_=wa_from,
-                to=wa_to
-            )
-
-            logger.info(f'[WHATSAPP] Template sent to {to}: {msg.sid}')
-            return {'success': True, 'sid': msg.sid, 'status': msg.status}
-
-        except Exception as e:
-            logger.error(f'[WHATSAPP] Template exception to {to}: {str(e)}')
-            return {'success': False, 'error': 'Error de WhatsApp'}
+            logger.info(f'[WHATSAPP] No configurado, plantilla no enviada a {to}: {template_sid}')
+            return self._no_configurado()
+        return self.send(to, '', template_sid=template_sid, template_vars=variables, pais=pais)
 
     def get_status(self):
         """Return service configuration status."""
@@ -118,7 +193,10 @@ class WhatsAppService:
             'enabled': self.enabled,
             'provider': 'twilio_whatsapp',
             'from_number': self.from_number if self.enabled else None,
-            'has_credentials': bool(self.account_sid and self.auth_token)
+            'has_credentials': bool(self.account_sid and self.auth_token),
+            'plantillas': {ev: bool(template_sid_para(ev)) for ev in (
+                'pedido_creado', 'pedido_asignado_chofer', 'pedido_en_ruta',
+                'pedido_entregado', 'pedido_cancelado', 'pago_recibido')},
         }
 
 
