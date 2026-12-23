@@ -203,6 +203,13 @@ def _chofer_profile():
         return free[0]
 
     # Create a profile for this user if none exist for the tenant
+    # (cuenta como chofer del plan: si ya no cabe, no se crea).
+    try:
+        from saas_billing import verificar_limite
+        if verificar_limite(emp_id, 'choferes'):
+            return None
+    except Exception:
+        pass
     nombre = (user[0].get('USU_NOMBRE') if user else None) or getattr(g, 'usuario', '') or 'Chofer'
     partes = str(nombre).split(' ', 1)
     try:
@@ -765,6 +772,13 @@ def mobile_shipment_create():
     dest_dir = p.get('destination_address') or p.get('destinoDir') or p.get('destino') or ''
     if not dest_dir:
         return jsonify({'error': 'destination_address requerido'}), 400
+    try:
+        from saas_billing import verificar_limite
+        limite = verificar_limite(emp_id, 'pedidos_mes')
+    except Exception:
+        limite = None
+    if limite:
+        return jsonify(limite), 402
 
     destino_lat = p.get('dest_lat')
     destino_lon = p.get('dest_lng')
