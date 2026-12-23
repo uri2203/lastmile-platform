@@ -97,7 +97,8 @@ COLUMNAS_LISTA = ("FAC_ID, EMP_ID, FAC_UUID, FAC_SERIE, FAC_FOLIO, FAC_FECHA_EMI
                   "FAC_METODO_PAGO, FAC_SUBTOTAL, FAC_TOTAL_IVA, FAC_TOTAL, FAC_MONEDA, FAC_RECEPTOR_RFC, FAC_RECEPTOR_RAZON, "
                   "FAC_RECEPTOR_REGIMEN, FAC_RECEPTOR_CP, FAC_RECEPTOR_USO_CFDI, FAC_RECEPTOR_EMAIL, FAC_PED_ID, FAC_ESTATUS, "
                   "FAC_MOTIVO_CANCELACION, FAC_UUID_SUSTITUCION, FAC_MODO, FAC_ESTATUS_CANCELACION, FAC_MENSAJE_PAC, "
-                  "FAC_FACTURAPI_ID, FAC_CONCEPTOS, FAC_IVA_INCLUIDO, FAC_VERIFICACION_URL")
+                  "FAC_FACTURAPI_ID, FAC_CONCEPTOS, FAC_IVA_INCLUIDO, FAC_VERIFICACION_URL, "
+                  "FAC_TIPO, FAC_CARTA_PORTE, FAC_IDCCP")
 
 
 @finanzas_bp.route('/api/cfdi/facturas', methods=['GET'])
@@ -265,6 +266,21 @@ def update_empresa_fiscal():
     unidad = str(f.get('claveUnidad') or DEFAULT_UNIT_KEY).strip().upper()
     if not clave.isdigit() or len(clave) != 8:
         return jsonify({'success': False, 'error': 'ClaveProdServ debe tener 8 digitos (catalogo SAT)'}), 400
+    # Clave por defecto de lo que se transporta (catalogo de Carta Porte). Es
+    # OTRO catalogo distinto al de productos y servicios; si no se usa Carta
+    # Porte se puede dejar vacia.
+    previo = (query('SELECT * FROM CFDI_EMPRESA_FISCAL WHERE EMP_ID = ?', [emp_id]) or [{}])[0]
+    # Lo que la pantalla no mando NO se borra: si el catalogo de estados no
+    # alcanzo a cargar, guardar no debe vaciar el estado ni la clave.
+    if 'estado' not in f:
+        f['estado'] = previo.get('FISC_ESTADO')
+    if 'claveProdCp' not in f:
+        f['claveProdCp'] = previo.get('FISC_CLAVE_PROD_CP')
+    clave_cp = str(f.get('claveProdCp') or '').strip()
+    if clave_cp and (not clave_cp.isdigit() or len(clave_cp) != 8):
+        return jsonify({'success': False,
+                        'error': 'La clave del producto transportado debe tener 8 digitos '
+                                 '(catalogo c_ClaveProdServCP de Carta Porte)'}), 400
     campos = [f.get('rfc'), f.get('razonSocial'), f.get('regimenFiscal'), f.get('codigoPostal'), f.get('colonia'),
               f.get('calle'), f.get('numeroExterior'), f.get('municipio'), f.get('estado'), f.get('telefono'),
               f.get('email'), clave, unidad, f.get('descripcionServicio')]
@@ -278,6 +294,7 @@ def update_empresa_fiscal():
             FISC_COLONIA, FISC_CALLE, FISC_NUMERO_EXTERIOR, FISC_MUNICIPIO, FISC_ESTADO, FISC_TELEFONO, FISC_EMAIL,
             FISC_CLAVE_PROD_SERV, FISC_CLAVE_UNIDAD, FISC_DESCRIPCION_SERVICIO, FISC_TIPO_PERSONA, EMP_ID)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)''', campos + [f.get('tipoPersona', 'M'), emp_id])
+    execute('UPDATE CFDI_EMPRESA_FISCAL SET FISC_CLAVE_PROD_CP=? WHERE EMP_ID=?', [clave_cp or None, emp_id])
     return jsonify({'success': True, 'message': 'Datos fiscales actualizados'})
 
 
@@ -335,6 +352,60 @@ def crear_folio():
     _audit('folios_configurados', 'serie=%s desde=%s hasta=%s' % (serie, inicio, final), 'CFDI_FOLIOS')
     return jsonify({'success': True,
                     'message': 'Serie %s activa desde el folio %s' % (serie, inicio)})
+
+
+# ========================================
+# CARTA PORTE 3.1 (CFDI de Traslado)
+# ========================================
+
+@finanzas_bp.route('/api/cfdi/carta-porte/catalogos', methods=['GET'])
+@requiere_rol(*ADMIN)
+def carta_porte_catalogos():
+    import carta_porte as cp
+    return jsonify({'success': True, 'data': {
+        'config_vehicular': cp.CONFIG_AUTOTRANSPORTE,
+        'permisos_sct': cp.TIPO_PERMISO_SCT,
+        'figuras': cp.TIPO_FIGURA,
+        'estados': cp.ESTADOS_MX,
+        # Quien solo reparte dentro de la ciudad no necesita Carta Porte.
+        'aviso': 'La Carta Porte es obligatoria cuando la mercancia circula por caminos de '
+                 'jurisdiccion federal. El reparto que no sale de la ciudad no la necesita '
+                 '(regla 2.7.7.2.1 de la RMF).',
+    }})
+
+
+@finanzas_bp.route('/api/cfdi/carta-porte/pedidos', methods=['GET'])
+@requiere_rol(*ADMIN)
+def carta_porte_pedidos():
+    """Pedidos con chofer y vehiculo asignados que aun no tienen Carta Porte."""
+    return jsonify({'success': True, 'data': query(
+        "SELECT P.PED_ID, P.PED_NUMERO, P.PED_CLIENTE_NOMBRE, P.PED_DESTINO_DIR, P.PED_DESTINO_CP, "
+        "P.PED_PESO_KG, P.PED_DISTANCIA_KM, P.CHO_ID, P.VEH_ID, P.PED_ESTADO "
+        "FROM PEDIDOS P WHERE P.EMP_ID = ? AND P.PED_ID NOT IN "
+        "(SELECT COALESCE(FAC_PED_ID, 0) FROM CFDI_FACTURAS WHERE EMP_ID = ? AND FAC_CARTA_PORTE = 'S' "
+        " AND FAC_ESTATUS IN ('PENDIENTE','TIMBRADA','POR_CONFIRMAR')) "
+        "ORDER BY P.PED_ID DESC LIMIT 100", [_emp(), _emp()])})
+
+
+@finanzas_bp.route('/api/cfdi/carta-porte/preview', methods=['POST'])
+@requiere_rol(*ADMIN)
+def carta_porte_preview():
+    """Valida los datos del SAT sin guardar nada ni gastar folio."""
+    from cfdi_service import CFDIService
+    resp, status = CFDIService().previsualizar_traslado(_emp(), request.get_json(silent=True) or {})
+    return jsonify(resp), status
+
+
+@finanzas_bp.route('/api/cfdi/carta-porte', methods=['POST'])
+@requiere_rol(*ADMIN)
+def carta_porte_crear():
+    from cfdi_service import CFDIService
+    data = request.get_json(silent=True) or {}
+    resp, status = CFDIService().crear_traslado(_emp(), data)
+    if resp.get('success'):
+        _audit('carta_porte_emitida', 'pedido=%s fac=%s' % (data.get('pedId'), resp.get('fac_id')),
+               'CFDI_FACTURAS', resp.get('fac_id'))
+    return jsonify(resp), status
 
 
 @finanzas_bp.route('/api/cfdi/timbrado-log', methods=['GET'])

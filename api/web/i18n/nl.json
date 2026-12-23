@@ -1413,5 +1413,29 @@
     "monitor": "actieve bewaking",
     "ontime": "leveringen op tijd",
     "savings": "brandstofbesparing"
+  },
+  "cp": {
+    "titulo": "Vrachtbrief (transporten)",
+    "nueva": "Nieuwe vrachtbrief",
+    "titulo_modal": "Vrachtbrief van het transport",
+    "pedido": "Order om te vervoeren *",
+    "vehiculo": "Voertuig *",
+    "chofer": "Chauffeur *",
+    "distancia": "Afgelegde afstand (km) *",
+    "revisar": "Gegevens controleren",
+    "guardar": "Opslaan zonder stempel",
+    "timbrar": "Uitgeven en stempelen",
+    "vehiculo_titulo": "Vrachtbriefgegevens (SAT)",
+    "vehiculo_hint": "Alleen bij vervoer over federale wegen.",
+    "config": "Voertuigconfiguratie",
+    "permiso": "SCT-vergunning",
+    "num_permiso": "Vergunningsnummer",
+    "peso_bruto": "Bruto voertuiggewicht (t)",
+    "aseguradora": "Verzekeraar (aansprakelijkheid)",
+    "poliza": "Polisnummer",
+    "cuando": "Nodig als de goederen over federale wegen gaan.",
+    "chofer_rfc": "Fiscaal nummer (vrachtbrief)",
+    "estado": "Staat",
+    "clave_prod": "Code van vervoerd product (vrachtbrief)"
   }
 }

@@ -1413,5 +1413,29 @@
     "monitor": "active monitoring",
     "ontime": "on-time deliveries",
     "savings": "fuel saving"
+  },
+  "cp": {
+    "titulo": "Bill of lading (transfers)",
+    "nueva": "New bill of lading",
+    "titulo_modal": "Transfer bill of lading",
+    "pedido": "Order to transfer *",
+    "vehiculo": "Vehicle *",
+    "chofer": "Driver *",
+    "distancia": "Distance travelled (km) *",
+    "revisar": "Check the data",
+    "guardar": "Save without stamping",
+    "timbrar": "Issue and stamp",
+    "vehiculo_titulo": "Bill of lading data (SAT)",
+    "vehiculo_hint": "Only if you move goods on federal highways.",
+    "config": "Vehicle configuration",
+    "permiso": "SCT permit",
+    "num_permiso": "Permit number",
+    "peso_bruto": "Gross vehicle weight (t)",
+    "aseguradora": "Insurer (liability)",
+    "poliza": "Policy number",
+    "cuando": "Required when the goods travel on federal roads.",
+    "chofer_rfc": "Tax ID (for bill of lading)",
+    "estado": "State",
+    "clave_prod": "Transported goods key (bill of lading)"
   }
 }

@@ -350,7 +350,41 @@ def validar_emisor(emp_id):
     return None
 
 
+def construir_payload_traslado(fac, emisor):
+    """CFDI de Traslado (tipo T) con el complemento Carta Porte.
+
+    Va en ceros a proposito: lo que ampara es la posesion legal de la mercancia
+    durante el viaje, no un cobro. Por eso no lleva forma ni metodo de pago ni
+    uso de CFDI, y los conceptos van con precio 0 y sin impuestos.
+    """
+    customer, _ = construir_customer(fac, emisor)
+    conceptos = json.loads(fac.get('FAC_CONCEPTOS') or '[]')
+    items = [{
+        'quantity': c.get('cantidad') or 1,
+        'product': {
+            'description': c['descripcion'],
+            'product_key': c.get('clave_prod_serv') or emisor['product_key'],
+            'unit_key': c.get('clave_unidad') or emisor['unit_key'],
+            'price': 0,
+            'taxes': [],
+        }
+    } for c in conceptos]
+    payload = {'type': 'T', 'customer': customer, 'items': items}
+    try:
+        payload['folio_number'] = int(fac.get('FAC_FOLIO'))
+    except (TypeError, ValueError):
+        pass
+    if fac.get('FAC_SERIE'):
+        payload['series'] = fac['FAC_SERIE']
+    complemento = fac.get('FAC_COMPLEMENTO')
+    if complemento:
+        payload['complements'] = [json.loads(complemento) if isinstance(complemento, str) else complemento]
+    return payload
+
+
 def construir_payload(fac, emisor):
+    if (fac.get('FAC_TIPO') or 'I') == 'T':
+        return construir_payload_traslado(fac, emisor)
     customer, uso = construir_customer(fac, emisor)
     conceptos = json.loads(fac.get('FAC_CONCEPTOS') or '[]')
     iva_incluido = (fac.get('FAC_IVA_INCLUIDO') or 'S') == 'S'
@@ -614,6 +648,119 @@ class CFDIService:
                     [emp_id, serie, str(folio)])
         return {'success': True, 'message': f'Factura {serie}-{folio} creada', 'fac_id': row[0]['FAC_ID'] if row else None,
                 'serie': serie, 'folio': folio, 'subtotal': subtotal, 'iva': iva, 'total': total}, 200
+
+    # ---------- traslado con Carta Porte ----------
+    def crear_traslado(self, emp_id, data):
+        """CFDI de Traslado con complemento Carta Porte 3.1, a partir de un pedido.
+
+        Valida TODO antes de guardar: si falta un dato del SAT se devuelve el
+        texto que dice donde capturarlo, en vez de dejar que el PAC lo rechace.
+        """
+        from carta_porte import DatoCartaPorteFaltante, construir, resumen
+        ensure_finanzas_schema()
+        data = data or {}
+        err = validar_emisor(emp_id)
+        if err:
+            return {'success': False, 'error': err, 'dato_faltante': True}, 400
+
+        try:
+            ped_id = int(data.get('pedId') or data.get('ped_id') or 0)
+        except (TypeError, ValueError):
+            ped_id = 0
+        if not ped_id:
+            return {'success': False, 'error': 'Elige el pedido que se va a trasladar'}, 400
+        peds = query("SELECT * FROM PEDIDOS WHERE PED_ID=? AND EMP_ID=?", [ped_id, emp_id])
+        if not peds:
+            return {'success': False, 'error': 'Pedido no encontrado'}, 404
+        ped = peds[0]
+
+        if not data.get('permitirDuplicado'):
+            dup = query("SELECT FAC_ID, FAC_SERIE, FAC_FOLIO, FAC_ESTATUS FROM CFDI_FACTURAS WHERE EMP_ID=? AND FAC_PED_ID=? "
+                        "AND FAC_CARTA_PORTE='S' AND FAC_ESTATUS IN ('PENDIENTE','TIMBRADA','POR_CONFIRMAR')",
+                        [emp_id, ped_id])
+            if dup:
+                d = dup[0]
+                return {'success': False, 'fac_id': d['FAC_ID'],
+                        'error': 'El pedido ya tiene la Carta Porte %s-%s (%s)'
+                                 % (d['FAC_SERIE'], d['FAC_FOLIO'], d['FAC_ESTATUS'])}, 409
+
+        veh_id = data.get('vehId') or ped.get('VEH_ID')
+        cho_id = data.get('choId') or ped.get('CHO_ID')
+        veh = query("SELECT * FROM VEHICULOS WHERE VEH_ID=? AND EMP_ID=?", [veh_id, emp_id]) if veh_id else []
+        cho = query("SELECT * FROM CHOFERES WHERE CHO_ID=? AND EMP_ID=?", [cho_id, emp_id]) if cho_id else []
+        fisc = query("SELECT * FROM CFDI_EMPRESA_FISCAL WHERE EMP_ID=?", [emp_id])
+
+        emisor = emisor_config(emp_id)
+        try:
+            complemento = construir(ped, veh[0] if veh else None, cho[0] if cho else None, emisor,
+                                    fisc[0] if fisc else None, data.get('distanciaKm'))
+        except DatoCartaPorteFaltante as e:
+            return {'success': False, 'error': str(e), 'dato_faltante': True}, 400
+
+        # Receptor del traslado: el propio emisor (traslada mercancia ajena) con uso S01.
+        serie, folio, ferr = _asignar_folio(emp_id)
+        if ferr:
+            return {'success': False, 'error': ferr}, 400
+        descripcion = (ped.get('PED_DESCRIPCION') or 'Mercancia en traslado')[:300]
+        conceptos = [{'descripcion': descripcion, 'cantidad': int(float(ped.get('PED_BULTOS') or 1)) or 1,
+                      'precio_unitario': 0, 'importe': 0,
+                      'clave_prod_serv': complemento['data']['Mercancias']['Mercancia'][0]['BienesTransp'],
+                      'clave_unidad': complemento['data']['Mercancias']['Mercancia'][0]['ClaveUnidad'],
+                      'tasa_iva': 0}]
+        execute("""INSERT INTO CFDI_FACTURAS (EMP_ID, FAC_SERIE, FAC_FOLIO, FAC_FORMA_PAGO, FAC_METODO_PAGO,
+            FAC_SUBTOTAL, FAC_TOTAL_IVA, FAC_TOTAL, FAC_RECEPTOR_RFC, FAC_RECEPTOR_RAZON, FAC_RECEPTOR_REGIMEN,
+            FAC_RECEPTOR_CP, FAC_RECEPTOR_USO_CFDI, FAC_PED_ID, FAC_ESTATUS, FAC_CONCEPTOS, FAC_IVA_INCLUIDO,
+            FAC_TIPO, FAC_CARTA_PORTE, FAC_IDCCP, FAC_COMPLEMENTO)
+            VALUES (?, ?, ?, NULL, NULL, 0, 0, 0, ?, ?, ?, ?, 'S01', ?, 'PENDIENTE', ?, 'N', 'T', 'S', ?, ?)""",
+                [emp_id, serie, str(folio), emisor['rfc'], emisor['razon'], emisor['regimen'], emisor['cp'],
+                 ped_id, json.dumps(conceptos, ensure_ascii=False),
+                 complemento['data']['IdCCP'], json.dumps(complemento, ensure_ascii=False)])
+        row = query("SELECT FAC_ID FROM CFDI_FACTURAS WHERE EMP_ID=? AND FAC_SERIE=? AND FAC_FOLIO=? "
+                    "ORDER BY FAC_ID DESC LIMIT 1", [emp_id, serie, str(folio)])
+        fac_id = row[0]['FAC_ID'] if row else None
+        # La distancia capturada se queda en el pedido: la siguiente Carta Porte
+        # del mismo viaje no la vuelve a pedir.
+        if data.get('distanciaKm'):
+            try:
+                execute('UPDATE PEDIDOS SET PED_DISTANCIA_KM=? WHERE PED_ID=? AND EMP_ID=?',
+                        [float(data['distanciaKm']), ped_id, emp_id])
+            except (TypeError, ValueError):
+                pass
+        resp = {'success': True, 'message': 'Carta Porte %s-%s lista para timbrar' % (serie, folio),
+                'fac_id': fac_id, 'serie': serie, 'folio': folio, 'carta_porte': resumen(complemento)}
+        if data.get('timbrar'):
+            tr, status = self.timbrar_factura(emp_id, fac_id)
+            tr['fac_id'] = fac_id
+            tr['carta_porte'] = resp['carta_porte']
+            if not tr.get('success'):
+                tr['message'] = 'La Carta Porte %s-%s quedo pendiente: %s' % (serie, folio, tr.get('error'))
+            return tr, status
+        return resp, 200
+
+    def previsualizar_traslado(self, emp_id, data):
+        """Valida y devuelve el resumen SIN guardar nada ni gastar folio."""
+        from carta_porte import DatoCartaPorteFaltante, construir, resumen
+        ensure_finanzas_schema()
+        data = dict(data or {})
+        try:
+            ped_id = int(data.get('pedId') or 0)
+        except (TypeError, ValueError):
+            ped_id = 0
+        peds = query("SELECT * FROM PEDIDOS WHERE PED_ID=? AND EMP_ID=?", [ped_id, emp_id]) if ped_id else []
+        if not peds:
+            return {'success': False, 'error': 'Pedido no encontrado'}, 404
+        ped = peds[0]
+        veh_id = data.get('vehId') or ped.get('VEH_ID')
+        cho_id = data.get('choId') or ped.get('CHO_ID')
+        veh = query("SELECT * FROM VEHICULOS WHERE VEH_ID=? AND EMP_ID=?", [veh_id, emp_id]) if veh_id else []
+        cho = query("SELECT * FROM CHOFERES WHERE CHO_ID=? AND EMP_ID=?", [cho_id, emp_id]) if cho_id else []
+        fisc = query("SELECT * FROM CFDI_EMPRESA_FISCAL WHERE EMP_ID=?", [emp_id])
+        try:
+            complemento = construir(ped, veh[0] if veh else None, cho[0] if cho else None,
+                                    emisor_config(emp_id), fisc[0] if fisc else None, data.get('distanciaKm'))
+        except DatoCartaPorteFaltante as e:
+            return {'success': False, 'error': str(e), 'dato_faltante': True}, 400
+        return {'success': True, 'carta_porte': resumen(complemento), 'complemento': complemento}, 200
 
     # ---------- timbrado ----------
     def timbrar_factura(self, emp_id, fac_id, forzar=False):

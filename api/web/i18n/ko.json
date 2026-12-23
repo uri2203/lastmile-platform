@@ -1413,5 +1413,29 @@
     "monitor": "상시 모니터링",
     "ontime": "정시 배송",
     "savings": "연료 절감"
+  },
+  "cp": {
+    "titulo": "화물운송장 (이송)",
+    "nueva": "새 화물운송장",
+    "titulo_modal": "이송 화물운송장",
+    "pedido": "이송할 주문 *",
+    "vehiculo": "차량 *",
+    "chofer": "기사 *",
+    "distancia": "주행 거리 (km) *",
+    "revisar": "데이터 확인",
+    "guardar": "발행 없이 저장",
+    "timbrar": "발행 및 승인",
+    "vehiculo_titulo": "화물운송장 자료 (SAT)",
+    "vehiculo_hint": "연방 도로로 운송할 때만.",
+    "config": "차량 구성",
+    "permiso": "SCT 허가",
+    "num_permiso": "허가 번호",
+    "peso_bruto": "차량 총중량 (t)",
+    "aseguradora": "보험사 (책임)",
+    "poliza": "증권 번호",
+    "cuando": "화물이 연방 도로를 지나면 필요합니다.",
+    "chofer_rfc": "세번호 (화물운송장)",
+    "estado": "주",
+    "clave_prod": "운송 품목 코드 (화물운송장)"
   }
 }

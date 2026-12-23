@@ -271,6 +271,8 @@ function editarChofer(id){
   inputs[2].value=c.CHO_LICENCIA||'';
   inputs[4].value=c.CHO_EMAIL||'';
   inputs[5].value=(c.CHO_ESTATUS||'ACTIVO')==='ACTIVO'?'Activo':'Inactivo';
+  const rfcEl=document.getElementById('choRfc');
+  if(rfcEl)rfcEl.value=c.CHO_RFC||'';
   modal.setAttribute('data-editing',id);
   const hdr=modal.querySelector('.modal-header h3');
   if(hdr)hdr.textContent='Editar Chofer';
@@ -290,7 +292,9 @@ function saveChofer(){
   const estatus=inputs[5].value==='Activo'?'ACTIVO':'INACTIVO';
   if(!nombre){showToast('Nombre requerido','error');return;}
   const vehSel=document.getElementById('cho-vehiculo');
-  const data={nombre:nombre,telefono:telefono,licencia:licencia,email:email,estatus:estatus,veh_id:vehSel?(vehSel.value||null):null};
+  const rfcEl=document.getElementById('choRfc');
+  const data={nombre:nombre,telefono:telefono,licencia:licencia,email:email,estatus:estatus,
+              rfc:rfcEl?rfcEl.value.trim().toUpperCase():'',veh_id:vehSel?(vehSel.value||null):null};
   const editingId=modal.getAttribute('data-editing');
   const isEdit=editingId&&editingId!=='';
   const promise=isEdit?apiPut('/api/choferes/'+editingId,data):apiPost('/api/choferes',data);
@@ -347,6 +351,142 @@ function renderVehiculos(){
   }).catch(()=>showToast('Error cargando vehiculos','error'));
 }
 
+/* ==========================================
+   CARTA PORTE 3.1 (CFDI de Traslado)
+   La necesita quien traslada mercancia por carretera FEDERAL; el reparto
+   dentro de la ciudad no (regla 2.7.7.2.1 de la RMF).
+   ========================================== */
+let CP_CATALOGOS=null;
+let CP_PEDIDOS=[];
+
+function cargarCatalogosCP(){
+  if(CP_CATALOGOS)return Promise.resolve(CP_CATALOGOS);
+  return apiGet('/api/cfdi/carta-porte/catalogos').then(res=>{
+    CP_CATALOGOS=(res&&res.data)||null;
+    return CP_CATALOGOS;
+  }).catch(()=>null);
+}
+
+function llenarSelectCP(id,mapa,vacio){
+  const sel=document.getElementById(id);
+  if(!sel||!mapa)return;
+  const actual=sel.value;
+  sel.innerHTML='<option value="">'+escHtml(vacio||'Sin especificar')+'</option>'+
+    Object.keys(mapa).map(k=>'<option value="'+escHtml(k)+'">'+escHtml(k+' - '+mapa[k])+'</option>').join('');
+  if(actual)sel.value=actual;
+}
+
+function camposCPVehiculo(){
+  const val=id=>{const el=document.getElementById(id);return el?String(el.value).trim():'';};
+  return {configSat:val('vehConfigSat'),permisoSct:val('vehPermisoSct'),numPermisoSct:val('vehNumPermiso'),
+          aseguradora:val('vehAseguradora'),poliza:val('vehPoliza'),pesoBrutoT:val('vehPesoBruto')};
+}
+
+function pintarCPVehiculo(v){
+  cargarCatalogosCP().then(cat=>{
+    if(cat){llenarSelectCP('vehConfigSat',cat.config_vehicular);llenarSelectCP('vehPermisoSct',cat.permisos_sct);}
+    const set=(id,valor)=>{const el=document.getElementById(id);if(el)el.value=valor==null?'':valor;};
+    set('vehConfigSat',(v||{}).VEH_CONFIG_SAT);set('vehPermisoSct',(v||{}).VEH_PERMISO_SCT);
+    set('vehNumPermiso',(v||{}).VEH_NUM_PERMISO_SCT);set('vehAseguradora',(v||{}).VEH_ASEGURADORA);
+    set('vehPoliza',(v||{}).VEH_POLIZA);set('vehPesoBruto',(v||{}).VEH_PESO_BRUTO_T);
+  });
+}
+
+function abrirCartaPorte(){
+  cargarCatalogosCP();
+  const pon=(id,html)=>{const el=document.getElementById(id);if(el)el.innerHTML=html;};
+  pon('cp-preview','');
+  const sel=document.getElementById('cpDistancia');
+  if(sel)sel.value='';
+  Promise.all([apiGet('/api/cfdi/carta-porte/pedidos'),apiGet('/api/vehiculos'),apiGet('/api/choferes')])
+    .then(([peds,vehs,chos])=>{
+      CP_PEDIDOS=(peds&&peds.data)||[];
+      pon('cpPedido',CP_PEDIDOS.length
+        ?'<option value="">Selecciona el pedido...</option>'+CP_PEDIDOS.map(p=>'<option value="'+Number(p.PED_ID)+'">'+
+            escHtml((p.PED_NUMERO||('#'+p.PED_ID))+' - '+(p.PED_CLIENTE_NOMBRE||'')+' - '+(p.PED_DESTINO_DIR||''))+'</option>').join('')
+        :'<option value="">No hay pedidos sin Carta Porte</option>');
+      pon('cpVehiculo','<option value="">Selecciona el vehiculo...</option>'+((vehs&&vehs.data)||[]).map(v=>
+        '<option value="'+Number(v.VEH_ID)+'">'+escHtml((v.VEH_UNIDAD||'')+' '+(v.VEH_PLACAS||''))+'</option>').join(''));
+      pon('cpChofer','<option value="">Selecciona el chofer...</option>'+((chos&&chos.data)||[]).map(c=>
+        '<option value="'+Number(c.CHO_ID)+'">'+escHtml(((c.CHO_NOMBRE||'')+' '+(c.CHO_APELLIDO||'')).trim())+'</option>').join(''));
+      openModal('modalCartaPorte');
+    }).catch(()=>showToast('No se pudo cargar la informacion del traslado','error'));
+}
+
+function datosCartaPorte(){
+  const val=id=>{const el=document.getElementById(id);return el?String(el.value).trim():'';};
+  const d={pedId:parseInt(val('cpPedido'),10)||0};
+  if(val('cpVehiculo'))d.vehId=parseInt(val('cpVehiculo'),10);
+  if(val('cpChofer'))d.choId=parseInt(val('cpChofer'),10);
+  if(val('cpDistancia'))d.distanciaKm=parseFloat(val('cpDistancia'));
+  return d;
+}
+
+function previewCartaPorte(){
+  const out=document.getElementById('cp-preview');
+  const d=datosCartaPorte();
+  if(!out)return;
+  if(!d.pedId){out.innerHTML='';return;}
+  // Si falta un dato del SAT se dice AQUI, antes de gastar folio y antes del PAC.
+  apiPost('/api/cfdi/carta-porte/preview',d).then(res=>{
+    if(!res.success){
+      out.innerHTML='<div style="padding:10px 12px;border-left:3px solid var(--danger);background:var(--bg-card-hover);border-radius:6px;">'+
+        escHtml(res.error||'Faltan datos')+'</div>';
+      return;
+    }
+    const c=res.carta_porte||{};
+    const fila=(k,v)=>'<div style="display:flex;justify-content:space-between;padding:3px 0;"><span style="color:var(--text-muted);">'+
+      escHtml(k)+'</span><strong>'+escHtml(v==null?'':String(v))+'</strong></div>';
+    out.innerHTML='<div style="padding:12px;border-left:3px solid var(--success);background:var(--bg-card-hover);border-radius:6px;">'+
+      '<div style="font-weight:600;margin-bottom:6px;">Listo para timbrar</div>'+
+      fila('Folio del complemento (IdCCP)',c.idccp)+fila('Distancia',(c.distancia_km||0)+' km')+
+      fila('Peso',(c.peso_kg||0)+' kg')+fila('De CP / a CP',(c.origen_cp||'')+' -> '+(c.destino_cp||''))+
+      fila('Placa',c.placa)+fila('Permiso SCT',c.permiso)+fila('Operador',c.operador)+'</div>';
+  });
+}
+
+function emitirCartaPorte(timbrar){
+  const d=datosCartaPorte();
+  if(!d.pedId){showToast('Elige el pedido que se traslada','error');return;}
+  d.timbrar=!!timbrar;
+  apiPost('/api/cfdi/carta-porte',d).then(res=>{
+    if(res.success){
+      showToast(escHtml(res.message||'Carta Porte emitida'),'success');
+      closeModal('modalCartaPorte');
+      renderCFDI();renderCartaPorte();
+    }else{
+      showToast(escHtml(res.error||'No se pudo emitir'),'error');
+      previewCartaPorte();
+    }
+  });
+}
+
+function renderCartaPorte(){
+  const el=document.getElementById('cp-lista');
+  if(!el)return;
+  apiGet('/api/cfdi/facturas').then(res=>{
+    const cps=((res&&res.data)||[]).filter(f=>f.FAC_CARTA_PORTE==='S');
+    if(!cps.length){el.textContent='Todavia no has emitido ninguna Carta Porte.';return;}
+    el.innerHTML=cps.slice(0,5).map(f=>'<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--border-primary);">'+
+      '<span><strong>'+escHtml((f.FAC_SERIE||'')+'-'+(f.FAC_FOLIO||''))+'</strong> '+escHtml(f.FAC_IDCCP||'')+'</span>'+
+      '<span>'+escHtml(f.FAC_ESTATUS||'')+'</span></div>').join('');
+  }).catch(()=>{});
+}
+
+function nuevoVehiculo(){
+  const modal=document.getElementById('modalNuevoVehiculo');
+  if(!modal)return;
+  modal.removeAttribute('data-editing');
+  const inputs=modal.querySelectorAll('input,select');
+  for(let i=0;i<6;i++){if(inputs[i]&&inputs[i].tagName==='INPUT')inputs[i].value='';}
+  const hdr=modal.querySelector('.modal-header h3');
+  if(hdr)hdr.textContent='Nuevo Vehiculo';
+  const btn=modal.querySelector('.modal-footer .btn-primary');
+  if(btn)btn.innerHTML='<i class="fas fa-save" style="font-size:10px;"></i> Crear';
+  pintarCPVehiculo(null);
+  openModal('modalNuevoVehiculo');
+}
+
 function editarVehiculo(id){
   const v=DB_VEHICULOS.find(x=>(x.VEH_ID||x.id)==id);
   if(!v)return showToast('Vehiculo no encontrado','error');
@@ -359,6 +499,7 @@ function editarVehiculo(id){
   inputs[3].value=v.VEH_MODELO||'';
   inputs[4].value=v.VEH_ANIO||'';
   inputs[5].value=(v.VEH_ESTATUS||'DISPONIBLE')==='DISPONIBLE'?'Activo':'Mantenimiento';
+  pintarCPVehiculo(v);
   modal.setAttribute('data-editing',id);
   const hdr=modal.querySelector('.modal-header h3');
   if(hdr)hdr.textContent='Editar Vehiculo';
@@ -378,7 +519,8 @@ function saveVehiculo(){
   const anio=inputs[4].value.trim();
   const estatus=inputs[5].value==='Activo'?'DISPONIBLE':'MANTENIMIENTO';
   if(!placas){showToast('Placas requeridas','error');return;}
-  const data={unidad:placas,placas:placas,tipo:tipo,marca:marca,modelo:modelo,anio:anio,estatus:estatus};
+  const data=Object.assign({unidad:placas,placas:placas,tipo:tipo,marca:marca,modelo:modelo,anio:anio,estatus:estatus},
+                           camposCPVehiculo());
   const editingId=modal.getAttribute('data-editing');
   const isEdit=editingId&&editingId!=='';
   const promise=isEdit?apiPut('/api/vehiculos/'+editingId,data):apiPost('/api/vehiculos',data);
@@ -594,6 +736,13 @@ function renderEmpresaFiscal(){
     set('fiscCp',d.FISC_CODIGO_POSTAL);
     set('fiscEmail',d.FISC_EMAIL);
     set('fiscClave',d.FISC_CLAVE_PROD_SERV||'78102203');
+    set('fiscClaveCp',d.FISC_CLAVE_PROD_CP||'');
+    // El estado va con la clave del SAT: el domicilio del origen de la Carta Porte lo exige.
+    cargarCatalogosCP().then(cat=>{
+      if(cat)llenarSelectCP('fiscEstado',cat.estados,'Sin especificar');
+      const el=document.getElementById('fiscEstado');
+      if(el)el.value=d.FISC_ESTADO||'';
+    });
     set('fiscUnidad',d.FISC_CLAVE_UNIDAD||'E48');
     set('fiscDesc',d.FISC_DESCRIPCION_SERVICIO);
   }).catch(()=>{});
@@ -609,7 +758,11 @@ function saveEmpresaFiscal(){
   const d=CFDI_EMISOR||{};
   apiPut('/api/cfdi/empresa-fiscal',{rfc:rfc,razonSocial:razon,regimenFiscal:regimen,
     codigoPostal:cp,email:val('fiscEmail'),
-    claveProdServ:val('fiscClave'),claveUnidad:val('fiscUnidad'),descripcionServicio:val('fiscDesc'),
+    claveProdServ:val('fiscClave'),claveUnidad:val('fiscUnidad'),claveProdCp:val('fiscClaveCp'),
+    // Si el catalogo de estados aun no carga, no se manda: asi no se borra el guardado.
+    ...(function(){const e=document.getElementById('fiscEstado');
+        return (e&&e.options.length>1)?{estado:e.value}:{};})(),
+    descripcionServicio:val('fiscDesc'),
     colonia:d.FISC_COLONIA,calle:d.FISC_CALLE,numeroExterior:d.FISC_NUMERO_EXTERIOR,municipio:d.FISC_MUNICIPIO,
     estado:d.FISC_ESTADO,telefono:d.FISC_TELEFONO,
     tipoPersona:rfc.length===12?'M':'F'}).then(res=>{
@@ -1568,7 +1721,7 @@ function refreshData(){
   showToast('Actualizando datos...','info');
   setTimeout(()=>{
     loadDashboard();renderPedidos();renderChoferes();renderVehiculos();
-    renderClientes();renderCFDI();renderEmpresaFiscal();renderFolios();renderPagos();loadBilling();renderUsuarios();renderAudit();
+    renderClientes();renderCFDI();renderCartaPorte();renderEmpresaFiscal();renderFolios();renderPagos();loadBilling();renderUsuarios();renderAudit();
     renderReferidos();loadNotifications();
     showToast('Datos actualizados','success');
   },800);
@@ -1607,7 +1760,7 @@ function copyRefLink(){navigator.clipboard.writeText(document.getElementById('re
    ========================================== */
 window.addEventListener('load',()=>{
   loadDashboard();renderPedidos();renderChoferes();renderVehiculos();
-  renderClientes();renderCFDI();renderEmpresaFiscal();renderFolios();renderPagos();loadBilling();renderUsuarios();renderAudit();
+  renderClientes();renderCFDI();renderCartaPorte();renderEmpresaFiscal();renderFolios();renderPagos();loadBilling();renderUsuarios();renderAudit();
   renderReferidos();
   initCharts();initCancelChart();initActivityFeed();loadNotifications();
   setTimeout(()=>{initDashboardMap();initDashboardMapFromChofres();},500);
@@ -2105,6 +2258,8 @@ function abrirNuevoPedido(){
   const ch=document.getElementById('np-chofer');
   ch.innerHTML='<option value="">Sin asignar</option>'+DB_CHOFERES.filter(c=>(c.CHO_ESTATUS||'ACTIVO')==='ACTIVO').map(c=>'<option value="'+Number(c.CHO_ID)+'">'+escHtml(((c.CHO_NOMBRE||'')+' '+(c.CHO_APELLIDO||'')).trim())+'</option>').join('');
   ['np-destinatario','np-telefono','np-email','np-origen','np-destino','np-colonia','np-ciudad','np-cp','np-fecha','np-notas'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});
+  // El estado va con la clave del SAT: sin el no se puede timbrar una Carta Porte.
+  cargarCatalogosCP().then(cat=>{if(cat)llenarSelectCP('np-estado',cat.estados,'Sin especificar');});
   document.getElementById('np-bultos').value=1;document.getElementById('np-peso').value=1;document.getElementById('np-monto').value=0;
   document.getElementById('np-prioridad').value='NORMAL';document.getElementById('np-pago').value='EFECTIVO';
   openModal('modalNuevoPedido');
@@ -2125,7 +2280,8 @@ async function crearPedidoAdmin(){
   const body={
     cliId:v('np-cliente')?Number(v('np-cliente')):null, clienteNombre:destinatario, clienteTelefono:v('np-telefono'),
     clienteEmail:v('np-email'), origenDir:v('np-origen'), destinoDir:destino, destinoCol:v('np-colonia'),
-    destinoCiudad:v('np-ciudad'), destinoCp:v('np-cp'), prioridad:v('np-prioridad')||'NORMAL',
+    destinoCiudad:v('np-ciudad'), destinoCp:v('np-cp'), destinoEstado:v('np-estado'),
+    prioridad:v('np-prioridad')||'NORMAL',
     fechaEntregaEst:v('np-fecha')?v('np-fecha')+' 23:59:00':'', bultos:Math.max(1,parseInt(v('np-bultos'))||1),
     pesoKg:parseFloat(v('np-peso'))||0, costoTotal:parseFloat(v('np-monto'))||0, formaPago:v('np-pago')||'EFECTIVO',
     instrucciones:v('np-notas')

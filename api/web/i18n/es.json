@@ -1413,5 +1413,29 @@
     "monitor": "monitoreo activo",
     "ontime": "entregas a tiempo",
     "savings": "ahorro en combustible"
+  },
+  "cp": {
+    "titulo": "Carta Porte (traslados)",
+    "nueva": "Nueva Carta Porte",
+    "titulo_modal": "Carta Porte del traslado",
+    "pedido": "Pedido a trasladar *",
+    "vehiculo": "Vehiculo *",
+    "chofer": "Chofer *",
+    "distancia": "Distancia recorrida (km) *",
+    "revisar": "Revisar datos",
+    "guardar": "Guardar sin timbrar",
+    "timbrar": "Emitir y timbrar",
+    "vehiculo_titulo": "Datos para Carta Porte (SAT)",
+    "vehiculo_hint": "Solo si trasladas mercancia por carretera federal.",
+    "config": "Configuracion vehicular",
+    "permiso": "Permiso SCT",
+    "num_permiso": "Numero de permiso",
+    "peso_bruto": "Peso bruto vehicular (ton)",
+    "aseguradora": "Aseguradora (resp. civil)",
+    "poliza": "Numero de poliza",
+    "cuando": "Se necesita cuando la mercancia circula por caminos de jurisdiccion federal.",
+    "chofer_rfc": "RFC (para Carta Porte)",
+    "estado": "Estado",
+    "clave_prod": "Clave del producto transportado (Carta Porte)"
   }
 }
