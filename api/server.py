@@ -18,6 +18,8 @@ from auth import generate_token, generate_refresh_token, refresh_access_token, c
 from security import hash_password, verify_password, is_legacy_hash, validate_password_strength
 from webhooks import webhook_bp
 from mobile_api import mobile_bp
+from migraciones_movil import ensure_esquema_movil
+import pedido_eventos
 from monitoring import init_monitoring
 from agents import RouteOptimizer, SmartAssignment, ETAPredictor, SupportChatbot, DemandForecaster, DynamicPricing, FraudDetector, SentimentAnalyzer
 from ai_service import optimize_routes
@@ -112,49 +114,43 @@ def get_vapid_key():
 
 
 @app.route('/api/push/subscribe', methods=['POST'])
+@requiere_auth
 def subscribe_push():
+    """Suscripcion Web Push de la PWA. Exige token: el tenant y el usuario
+    salen del JWT (antes era publico, aceptaba cualquier user_id del body y
+    guardaba emp_id NULL, asi que nunca se podia enviar nada)."""
     emp_id = get_emp_id()
-    data = request.json
-    user_id = data.get('user_id')
+    usu_id = getattr(g, 'usu_id', None)
+    data = request.get_json(silent=True) or {}
     subscription = data.get('subscription')
-    if not user_id or not subscription:
-        return jsonify({'error': 'Missing user_id or subscription'}), 400
+    if not isinstance(subscription, dict):
+        return jsonify({'success': False, 'error': 'Missing subscription'}), 400
+    endpoint = str(subscription.get('endpoint') or '')
+    keys = subscription.get('keys') or {}
+    if not endpoint.startswith('https://') or len(endpoint) > 1000 or not keys.get('p256dh') or not keys.get('auth'):
+        return jsonify({'success': False, 'error': 'Suscripcion invalida'}), 400
     try:
-        execute('''CREATE TABLE IF NOT EXISTS PUSH_SUBSCRIPTIONS (
-            id SERIAL PRIMARY KEY, emp_id INTEGER, user_id TEXT,
-            endpoint TEXT, p256dh TEXT, auth TEXT, created_at TIMESTAMP DEFAULT NOW()
-        )''', [])
-    except Exception:
-        pass
-    try:
-        keys = subscription.get('keys', {})
+        # Un navegador = una suscripcion: si el endpoint ya existia (otro
+        # usuario en el mismo navegador) se reasigna al usuario actual.
+        execute('DELETE FROM PUSH_SUBSCRIPTIONS WHERE endpoint=?', [endpoint])
         execute(
             'INSERT INTO PUSH_SUBSCRIPTIONS (emp_id, user_id, endpoint, p256dh, auth) VALUES (?, ?, ?, ?, ?)',
-            [emp_id, user_id, subscription.get('endpoint', ''), keys.get('p256dh', ''), keys.get('auth', '')]
+            [emp_id, str(usu_id), endpoint, str(keys.get('p256dh'))[:200], str(keys.get('auth'))[:100]]
         )
     except Exception as e:
         app.logger.warning(f'Push subscribe error: {e}')
+        return jsonify({'success': False, 'error': 'No se pudo guardar la suscripcion'}), 500
     return jsonify({'success': True})
 
 
 def send_push_notification(emp_id, user_id, title, body, url='/panel-chofer.html'):
+    """Web Push a un usuario (VAPID_* desde el entorno)."""
     try:
-        from py_vapid import Vapid
-        subs = query('SELECT endpoint, p256dh, auth FROM PUSH_SUBSCRIPTIONS WHERE emp_id=? AND user_id=?', [emp_id, user_id])
-        if not subs:
-            return
-        vapid = Vapid()
-        vapid.private_key = VAPID_PRIVATE_KEY
-        for sub in subs:
-            try:
-                from webpush import webpush as wp
-                wp(subscription_info={'endpoint': sub['endpoint'], 'keys': {'p256dh': sub['p256dh'], 'auth': sub['auth']}},
-                   data=json.dumps({'title': title, 'body': body, 'url': url}),
-                   vapid_private_key=VAPID_PRIVATE_KEY, vapid_claims={'sub': VAPID_SUBJECT})
-            except Exception:
-                pass
-    except Exception:
-        pass
+        from notification_service import send_web_push_to_users
+        return send_web_push_to_users(emp_id, [user_id], title, body, url)
+    except Exception as e:
+        app.logger.warning(f'Web push error: {e}')
+        return {'success': False, 'status': 'FALLIDO'}
 
 # ========================================
 # BACKUP: Exportación de base de datos
@@ -706,6 +702,7 @@ def _run_deferred_postgres_migrations():
         ('Tickets table', ensure_tickets_table),
         ('SaaS config table', ensure_saas_config_table),
         ('CHO_USU_ID column', ensure_chofer_usu_id_column),
+        ('Esquema movil/COD/avisos', ensure_esquema_movil),
     ]
     for label, fn in migrations:
         try:
@@ -715,6 +712,11 @@ def _run_deferred_postgres_migrations():
 
 
 _run_deferred_postgres_migrations()
+if not USE_POSTGRES:
+    try:
+        ensure_esquema_movil()
+    except Exception as _e:
+        print(f'[DB] Esquema movil check skipped: {_e}')
 
 
 def get_emp_id():
@@ -750,7 +752,6 @@ PUBLIC_API_PATHS = {
     '/api/pagos/mercado-pago/webhook',
     '/api/whatsapp/webhook',
     '/api/vapid-public-key',
-    '/api/push/subscribe',
     '/api/legal/documents',
     '/api/legal/consent',
     '/api/legal/accept',
@@ -842,7 +843,7 @@ def before_request():
 
     # Gate de LICENCIA: empresa suspendida/vencida no opera apps ni panel (fail-closed).
     # Superadmin y logout quedan exentos.
-    if g.rol != 'superadmin' and g.emp_id and path != '/api/auth/logout':
+    if g.rol != 'superadmin' and g.emp_id and path not in ('/api/auth/logout', '/api/mobile/account'):
         try:
             from billing_service import licencia_bloqueo
             bloqueo = licencia_bloqueo(g.emp_id)
@@ -2863,7 +2864,10 @@ def create_pedido():
          p.get('destinoCiudad'), p.get('pesoKg', 0), p.get('bultos', 1),
          p.get('costoTotal', 0), p.get('formaPago', 'EFECTIVO'),
          p.get('moneda', 'MXN'), p.get('tipoEnvio', 'ESTANDAR'),
-         'PAGADO' if p.get('formaPago') != 'EFECTIVO' else 'PENDIENTE',
+         # El pago queda PENDIENTE hasta que lo confirme un webhook del
+         # procesador, el cobro contra entrega del chofer o el registro manual
+         # del admin (POST /api/pedidos/<id>/pago-manual, con auditoria).
+         'PENDIENTE',
          p.get('prioridad', 'NORMAL'),
          # Coordenadas del destino: si el creador ya las mando (p.ej. un mapa
          # en el panel web) se usan tal cual; si no, se geocodificaron arriba
@@ -2948,7 +2952,7 @@ def _ensure_entrega_row(ped_id, emp_id, cho_id, veh_id=None):
 
 
 def _notify_clientes_push(emp_id, ped_id, title, body):
-    """Push best-effort a los clientes del tenant tras un cambio de estado."""
+    """Push best-effort SOLO al cliente dueno del pedido (ver send_push_to_clientes)."""
     try:
         from notification_service import send_push_to_clientes
         send_push_to_clientes(emp_id, title, body, ped_id)
@@ -2975,49 +2979,10 @@ def update_estado_pedido(ped_id):
     execute('UPDATE PEDIDOS SET PED_ESTADO = ? WHERE PED_ID = ? AND EMP_ID = ?', [estado, ped_id, emp_id])
     execute('INSERT INTO PEDIDO_HISTORIAL (PED_ID, HIS_ESTADO, HIS_USUARIO) VALUES (?, ?, ?)', [ped_id, estado, usuario])
 
-    # Send notification based on status change
-    try:
-        # Get chofer and client info
-        pedido = query("SELECT CHO_ID, CLI_ID, PED_NUMERO, PED_CLIENTE_NOMBRE, PED_DESTINO_DIR "
-                       "FROM PEDIDOS WHERE PED_ID=? AND EMP_ID=?", [ped_id, emp_id])
-        chofer_id = pedido[0].get('CHO_ID') if pedido else None
-        cli_id = pedido[0].get('CLI_ID') if pedido else None
-        numero = pedido[0].get('PED_NUMERO', f'#{ped_id}') if pedido else f'#{ped_id}'
-
-        if estado == 'EN_RUTA':
-            ch = query("SELECT CHO_NOMBRE FROM CHOFERES WHERE CHO_ID=? AND EMP_ID=?", [chofer_id, emp_id]) if chofer_id else None
-            chofer_name = ch[0].get('CHO_NOMBRE', 'Chofer') if ch else 'Chofer'
-            # Notify client that order is on the way
-            if notification_service:
-                notification_service.send('pedido_en_ruta', ped_id, emp_id,
-                                          cli_id=cli_id,
-                                          extra={'chofer': chofer_name,
-                                                 'destino': pedido[0].get('PED_DESTINO_DIR', '') if pedido else ''})
-                # Notify chofer
-                if chofer_id:
-                    notification_service.send('pedido_asignado_chofer', ped_id, emp_id,
-                                              chofer_id=chofer_id, cli_id=cli_id,
-                                              extra={'cliente': pedido[0].get('PED_CLIENTE_NOMBRE', '') if pedido else '',
-                                                     'origen': '', 'destino': pedido[0].get('PED_DESTINO_DIR', '') if pedido else ''})
-            _notify_clientes_push(emp_id, ped_id, 'Tu pedido va en camino',
-                                  f'{numero}: {chofer_name} esta en ruta')
-
-        elif estado == 'ENTREGADO':
-            if notification_service:
-                notification_service.send('pedido_entregado', ped_id, emp_id,
-                                          cli_id=cli_id,
-                                          extra={'fecha_entrega': datetime.now().strftime('%d/%m/%Y %H:%M'),
-                                                 'destino': pedido[0].get('PED_DESTINO_DIR', '') if pedido else ''})
-            _notify_clientes_push(emp_id, ped_id, 'Pedido entregado', f'{numero} fue entregado')
-
-        elif estado == 'CANCELADO':
-            if notification_service:
-                notification_service.send('pedido_cancelado', ped_id, emp_id,
-                                          cli_id=cli_id,
-                                          extra={'razon': request.json.get('razon', 'Sin especificar')})
-            _notify_clientes_push(emp_id, ped_id, 'Pedido cancelado', f'{numero} fue cancelado')
-    except Exception as e:
-        app.logger.warning(f'Notification error: {str(e)}')
+    # Flujo comun (el mismo que usa la app nativa): ENTREGAS + correo/SMS/
+    # WhatsApp + push solo al cliente del pedido.
+    pedido_eventos.sincronizar_entrega(emp_id, ped_id, estado)
+    pedido_eventos.notificar_cambio_estado(emp_id, ped_id, estado, razon=data.get('razon'))
 
     return jsonify({'success': True, 'message': f'Estado actualizado a {estado}'})
 
@@ -3076,39 +3041,65 @@ def get_pedidos_estadisticas():
 @app.route('/api/pedidos/<int:ped_id>/collect-cash', methods=['POST'])
 @requiere_rol('admin', 'operacion', 'chofer', 'superadmin')
 def collect_cash(ped_id):
-    """Driver confirms cash collection for a COD order."""
+    """Registra el efectivo cobrado de un pedido contra entrega.
+
+    Chofer: solo pedidos asignados a su perfil. Admin/operacion: registro
+    manual (queda en auditoria). Un solo cobro por pedido; el monto esperado
+    lo pone el servidor (PED_COSTO_TOTAL) y si no cuadra se abre una
+    incidencia DIFERENCIA_COBRO."""
     emp_id = get_emp_id()
-    data = request.get_json() or {}
-    monto = data.get('monto', 0)
-    notas = data.get('notas', '')
+    data = request.get_json(silent=True) or {}
+    cho_actor = None
+    if g.rol == 'chofer':
+        own = query("SELECT CHO_ID FROM CHOFERES WHERE CHO_USU_ID=? AND EMP_ID=?", [g.usu_id, emp_id])
+        cho_actor = own[0]['CHO_ID'] if own else None
+        if not cho_actor:
+            return jsonify({'success': False, 'error': 'Tu usuario no esta ligado a un perfil de chofer'}), 409
+    try:
+        res = pedido_eventos.registrar_cobro_contraentrega(
+            emp_id, ped_id, data.get('monto'), g.usuario or g.rol, g.rol,
+            cho_id_actor=cho_actor, notas=str(data.get('notas') or ''))
+    except pedido_eventos.CobroError as e:
+        return jsonify({'success': False, 'error': e.mensaje, 'code': e.codigo}), e.status
+    if g.rol != 'chofer':
+        log_audit('cobro_cod_manual', f"ped_id={ped_id} monto={res['monto']} esperado={res['esperado']}",
+                  tabla='DRIVER_CASH_HOLDINGS', registro_id=ped_id)
+    msg = f"Cobro de ${res['monto']:,.2f} registrado"
+    if res['incidencia']:
+        msg += f" (diferencia de ${res['diferencia']:,.2f} contra lo esperado; se abrio una incidencia)"
+    return jsonify({'success': True, 'message': msg, 'data': res})
 
-    if not monto or float(monto) <= 0:
-        return jsonify({'success': False, 'error': 'Monto invalido'}), 400
 
-    # Verify order exists and is COD
-    rows = query("SELECT * FROM PEDIDOS WHERE PED_ID=? AND EMP_ID=?", [ped_id, emp_id])
+@app.route('/api/pedidos/<int:ped_id>/pago-manual', methods=['POST'])
+@requiere_rol('admin', 'operacion', 'superadmin')
+def registrar_pago_manual(ped_id):
+    """Confirma a mano el pago de un pedido que no se cobra en efectivo
+    (transferencia, OXXO o terminal fuera de linea). Queda en AUDIT_LOG.
+    Los pagos en linea los confirma el webhook del procesador."""
+    emp_id = get_emp_id()
+    data = request.get_json(silent=True) or {}
+    referencia = str(data.get('referencia') or '').strip()
+    if not referencia:
+        return jsonify({'success': False, 'error': 'referencia requerida (folio, autorizacion o comprobante)'}), 400
+    rows = query("SELECT PED_ID, PED_FORMA_PAGO, PED_PAGO_ESTATUS, PED_COSTO_TOTAL FROM PEDIDOS WHERE PED_ID=? AND EMP_ID=?",
+                 [ped_id, emp_id])
     if not rows:
         return jsonify({'success': False, 'error': 'Pedido no encontrado'}), 404
-
-    pedido = rows[0]
-    cho_id = pedido.get('CHO_ID')
-    if not cho_id:
-        return jsonify({'success': False, 'error': 'Pedido sin chofer asignado'}), 400
-
-    # Update pedido
-    execute(
-        "UPDATE PEDIDOS SET PED_CANTIDAD_COBRADA=?, PED_PAGO_ESTATUS='COBRADO', PED_PAGO_FECHA=NOW() WHERE PED_ID=?",
-        [float(monto), ped_id]
-    )
-
-    # Record cash holding
-    execute(
-        "INSERT INTO DRIVER_CASH_HOLDINGS (EMP_ID, CHO_ID, PED_ID, CASH_MONTO, CASH_ESTADO, CASH_NOTAS) "
-        "VALUES (?, ?, ?, ?, 'HOLDING', ?)",
-        [emp_id, cho_id, ped_id, float(monto), notas]
-    )
-
-    return jsonify({'success': True, 'message': f'Cobro de ${float(monto):,.2f} registrado'})
+    ped = rows[0]
+    if str(ped.get('PED_PAGO_ESTATUS') or '').upper() in pedido_eventos.ESTATUS_PAGO_LIQUIDADO:
+        return jsonify({'success': False, 'error': 'El pedido ya esta pagado'}), 409
+    if pedido_eventos.es_forma_pago_efectivo(ped.get('PED_FORMA_PAGO') or 'EFECTIVO'):
+        return jsonify({'success': False, 'error': 'Pedido contra entrega: registra el cobro con /collect-cash'}), 400
+    try:
+        monto = round(float(data.get('monto', ped.get('PED_COSTO_TOTAL') or 0)), 2)
+    except (TypeError, ValueError):
+        return jsonify({'success': False, 'error': 'Monto invalido'}), 400
+    execute("UPDATE PEDIDOS SET PED_PAGO_ESTATUS='PAGADO', PED_PAGO_FECHA=NOW(), PED_CANTIDAD_COBRADA=? "
+            "WHERE PED_ID=? AND EMP_ID=?", [monto, ped_id, emp_id])
+    execute("INSERT INTO PEDIDO_HISTORIAL (PED_ID, HIS_ESTADO, HIS_USUARIO, HIS_OBSERVACIONES) VALUES (?, 'PAGO_MANUAL', ?, ?)",
+            [ped_id, g.usuario or 'ADMIN', f'Pago {ped.get("PED_FORMA_PAGO")} confirmado a mano: {monto:.2f} ref {referencia[:80]}'])
+    log_audit('pago_manual', f'ped_id={ped_id} monto={monto} ref={referencia[:80]}', tabla='PEDIDOS', registro_id=ped_id)
+    return jsonify({'success': True, 'message': 'Pago registrado', 'monto': monto})
 
 
 @app.route('/api/choferes/<int:cho_id>/cash-summary', methods=['GET'])
@@ -3154,56 +3145,78 @@ def get_cash_summary(cho_id):
 @app.route('/api/settlements/generate', methods=['POST'])
 @requiere_rol('admin', 'operacion', 'superadmin')
 def generate_settlement():
-    """Generate a settlement for a driver's COD cash holdings."""
+    """Genera la liquidacion de los cobros contra entrega de un chofer.
+
+    Cada cobro queda amarrado a UNA liquidacion (CASH_SETTLE_ID): generar
+    otra vez ya no vuelve a contar los mismos cobros."""
     emp_id = get_emp_id()
-    data = request.get_json() or {}
+    data = request.get_json(silent=True) or {}
     cho_id = data.get('cho_id')
-    fecha_inicio = data.get('fecha_inicio')
-    fecha_fin = data.get('fecha_fin')
+    fecha_inicio = data.get('fecha_inicio') or '2000-01-01'
+    fecha_fin = data.get('fecha_fin') or '2099-12-31'
 
     if not cho_id:
         return jsonify({'success': False, 'error': 'cho_id required'}), 400
+    if not query("SELECT CHO_ID FROM CHOFERES WHERE CHO_ID=? AND EMP_ID=?", [cho_id, emp_id]):
+        return jsonify({'success': False, 'error': 'Chofer no encontrado'}), 404
 
-    # Get un-reconciled cash holdings
+    # Cobros sin depositar y sin liquidacion asignada
     holdings = query(
         "SELECT * FROM DRIVER_CASH_HOLDINGS "
-        "WHERE EMP_ID=? AND CHO_ID=? AND CASH_ESTADO='HOLDING' "
+        "WHERE EMP_ID=? AND CHO_ID=? AND CASH_ESTADO='HOLDING' AND CASH_SETTLE_ID IS NULL "
         "AND CASH_FECHA_COBRO BETWEEN ? AND ?",
-        [emp_id, cho_id, fecha_inicio or '2000-01-01', fecha_fin or '2099-12-31']
+        [emp_id, cho_id, fecha_inicio, fecha_fin]
     )
 
     if not holdings:
         return jsonify({'success': False, 'error': 'No hay cobros pendientes para este chofer'}), 400
 
-    total_cod = sum(float(h.get('CASH_MONTO', 0)) for h in holdings)
+    total_cod = round(sum(float(h.get('CASH_MONTO') or 0) for h in holdings), 2)
     # Get driver commission percentage (safe if column doesn't exist)
     try:
-        cho_data = query("SELECT CHO_COMISION_PCT FROM CHOFERES WHERE CHO_ID=?", [cho_id])
+        cho_data = query("SELECT CHO_COMISION_PCT FROM CHOFERES WHERE CHO_ID=? AND EMP_ID=?", [cho_id, emp_id])
         comision_pct = float(cho_data[0].get('CHO_COMISION_PCT', 0) or 0) if cho_data else 0
     except Exception:
         comision_pct = 0
-    comision = total_cod * (comision_pct / 100)
-    a_depositar = total_cod - comision
+    comision = round(total_cod * (comision_pct / 100), 2)
+    a_depositar = round(total_cod - comision, 2)
 
-    # Create settlement
-    execute(
+    insert_sql = (
         "INSERT INTO DRIVER_SETTLEMENTS "
         "(EMP_ID, CHO_ID, SETTLE_FECHA_INICIO, SETTLE_FECHA_FIN, SETTLE_TOTAL_PEDIDOS, "
-        "SETTLE_TOTAL_COD, SETTLE_TOTAL_COMISION, SETTLE_TOTAL_A_DEPOSITAR, SETTLE_ESTATUS) "
-        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'PENDIENTE')",
-        [emp_id, cho_id, fecha_inicio, fecha_fin, len(holdings), total_cod, comision, a_depositar]
+        "SETTLE_TOTAL_COD, SETTLE_TOTAL_COMISION, SETTLE_TOTAL_A_DEPOSITAR, SETTLE_ESTATUS, SETTLE_DIFERENCIA) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'PENDIENTE', ?)"
     )
+    insert_params = [emp_id, cho_id, fecha_inicio, fecha_fin, len(holdings), total_cod, comision, a_depositar, a_depositar]
+    if USE_POSTGRES:
+        settle_id = execute_returning(insert_sql + ' RETURNING SETTLE_ID', insert_params)
+    else:
+        execute(insert_sql, insert_params)
+        settle_row = query("SELECT MAX(SETTLE_ID) as id FROM DRIVER_SETTLEMENTS WHERE EMP_ID=? AND CHO_ID=?", [emp_id, cho_id])
+        settle_id = (settle_row[0].get('id') or settle_row[0].get('ID')) if settle_row else None
 
-    settle_row = query("SELECT MAX(SETTLE_ID) as id FROM DRIVER_SETTLEMENTS WHERE EMP_ID=? AND CHO_ID=?", [emp_id, cho_id])
-    settle_id = settle_row[0]['id'] if settle_row else None
-
-    # Create line items
+    incluidos = []
     for h in holdings:
+        # Amarre atomico: si otra peticion ya lo tomo, no se cuenta aqui.
+        n = execute("UPDATE DRIVER_CASH_HOLDINGS SET CASH_SETTLE_ID=? WHERE HOLDING_ID=? AND CASH_SETTLE_ID IS NULL",
+                    [settle_id, h['HOLDING_ID']])
+        if not n:
+            continue
+        incluidos.append(h)
+        esperado = h.get('CASH_MONTO_ESPERADO')
+        esperado = float(esperado) if esperado is not None else float(h['CASH_MONTO'])
         execute(
             "INSERT INTO SETTLEMENT_LINE_ITEMS (SETTLE_ID, PED_ID, SLI_MONTO_ESPERADO, SLI_MONTO_COBRADO, SLI_DIFERENCIA) "
-            "VALUES (?, ?, ?, ?, 0)",
-            [settle_id, h['PED_ID'], float(h['CASH_MONTO']), float(h['CASH_MONTO'])]
+            "VALUES (?, ?, ?, ?, ?)",
+            [settle_id, h['PED_ID'], esperado, float(h['CASH_MONTO']), round(float(h['CASH_MONTO']) - esperado, 2)]
         )
+    if len(incluidos) != len(holdings):
+        total_cod = round(sum(float(h.get('CASH_MONTO') or 0) for h in incluidos), 2)
+        comision = round(total_cod * (comision_pct / 100), 2)
+        a_depositar = round(total_cod - comision, 2)
+        execute("UPDATE DRIVER_SETTLEMENTS SET SETTLE_TOTAL_PEDIDOS=?, SETTLE_TOTAL_COD=?, SETTLE_TOTAL_COMISION=?, "
+                "SETTLE_TOTAL_A_DEPOSITAR=?, SETTLE_DIFERENCIA=? WHERE SETTLE_ID=?",
+                [len(incluidos), total_cod, comision, a_depositar, a_depositar, settle_id])
 
     return jsonify({
         'success': True,
@@ -3211,38 +3224,62 @@ def generate_settlement():
         'total_cod': total_cod,
         'comision': comision,
         'a_depositar': a_depositar,
-        'pedidos': len(holdings)
+        'pedidos': len(incluidos)
     })
 
 
 @app.route('/api/settlements/<int:settle_id>/deposit', methods=['POST'])
 @requiere_rol('admin', 'operacion', 'superadmin')
 def record_deposit(settle_id):
-    """Record that a driver deposited the cash."""
+    """Registra un deposito del chofer contra UNA liquidacion.
+
+    Los depositos se acumulan. Solo queda COMPLETADO cuando lo depositado
+    cubre lo esperado; si no, PARCIAL con la diferencia. Solo se marcan
+    DEPOSITED los cobros de esta liquidacion (antes un deposito de $0.01
+    cerraba todo y marcaba tambien cobros posteriores)."""
     emp_id = get_emp_id()
-    data = request.get_json() or {}
-    monto = data.get('monto', 0)
-    referencia = data.get('referencia', '')
+    data = request.get_json(silent=True) or {}
+    referencia = str(data.get('referencia') or '')[:200]
+    try:
+        monto = round(float(data.get('monto', 0)), 2)
+    except (TypeError, ValueError):
+        return jsonify({'success': False, 'error': 'Monto invalido'}), 400
+    if monto <= 0:
+        return jsonify({'success': False, 'error': 'Monto invalido'}), 400
 
     rows = query("SELECT * FROM DRIVER_SETTLEMENTS WHERE SETTLE_ID=? AND EMP_ID=?", [settle_id, emp_id])
     if not rows:
         return jsonify({'success': False, 'error': 'Settlement no encontrado'}), 404
-
     settlement = rows[0]
+    if str(settlement.get('SETTLE_ESTATUS') or '').upper() == 'COMPLETADO':
+        return jsonify({'success': False, 'error': 'La liquidacion ya esta completada'}), 409
+
+    esperado = round(float(settlement.get('SETTLE_TOTAL_A_DEPOSITAR') or 0), 2)
+    depositado = round(float(settlement.get('SETTLE_DEPOSITADO') or 0) + monto, 2)
+    diferencia = round(esperado - depositado, 2)
+    completo = depositado + 0.005 >= esperado
+    estatus = 'COMPLETADO' if completo else 'PARCIAL'
+    notas_prev = settlement.get('SETTLE_NOTAS') or ''
+    notas = (notas_prev + ' | ' if notas_prev else '') + f'Deposito {monto:.2f} ref {referencia}'
     execute(
         "UPDATE DRIVER_SETTLEMENTS SET SETTLE_DEPOSITADO=?, SETTLE_FECHA_DEPOSITO=NOW(), "
-        "SETTLE_ESTATUS='COMPLETADO', SETTLE_NOTAS=? WHERE SETTLE_ID=?",
-        [float(monto), referencia, settle_id]
+        "SETTLE_ESTATUS=?, SETTLE_DIFERENCIA=?, SETTLE_NOTAS=? WHERE SETTLE_ID=? AND EMP_ID=?",
+        [depositado, estatus, diferencia, notas[:2000], settle_id, emp_id]
     )
+    if completo:
+        execute(
+            "UPDATE DRIVER_CASH_HOLDINGS SET CASH_ESTADO='DEPOSITED', CASH_FECHA_DEPOSITO=NOW(), "
+            "CASH_DEPOSITO_REF=? WHERE CASH_SETTLE_ID=? AND EMP_ID=? AND CASH_ESTADO='HOLDING'",
+            [referencia, settle_id, emp_id]
+        )
+        execute("UPDATE SETTLEMENT_LINE_ITEMS SET SLI_ESTADO='DEPOSITADO' WHERE SETTLE_ID=?", [settle_id])
+    log_audit('deposito_liquidacion', f'settle_id={settle_id} monto={monto} total={depositado} esperado={esperado}',
+              tabla='DRIVER_SETTLEMENTS', registro_id=settle_id)
 
-    # Update cash holdings to DEPOSITED
-    execute(
-        "UPDATE DRIVER_CASH_HOLDINGS SET CASH_ESTADO='DEPOSITED', CASH_FECHA_DEPOSITO=NOW(), "
-        "CASH_DEPOSITO_REF=? WHERE CASH_ESTADO='HOLDING' AND CHO_ID=? AND EMP_ID=?",
-        [referencia, settlement['CHO_ID'], emp_id]
-    )
-
-    return jsonify({'success': True, 'message': 'Deposito registrado exitosamente'})
+    return jsonify({'success': True,
+                    'message': 'Deposito registrado' + ('' if completo else f'; faltan ${diferencia:,.2f}'),
+                    'estatus': estatus, 'depositado': depositado, 'esperado': esperado,
+                    'diferencia': diferencia})
 
 
 @app.route('/api/settlements', methods=['GET'])
@@ -3715,22 +3752,21 @@ def update_entrega(ent_id):
                 app.logger.warning(f'Evidencia upload error: {str(e)}')
         execute(f"UPDATE ENTREGAS SET ENT_ESTADO='ENTREGADO', ENT_FECHA_LLEGADA={_now_sql}, ENT_EVIDENCIA=? WHERE ENT_ID=?",
                 [evidencia, ent_id])
+        # Firma digital del destinatario (PNG base64), mismo storage privado.
+        firma_b64 = data.get('firmaBase64')
+        if firma_b64:
+            try:
+                from storage_service import upload_evidencia
+                firma_ref = upload_evidencia(firma_b64, data.get('firmaTipo', 'image/png'), emp_id, ent_id, tipo='firma')
+                if firma_ref:
+                    execute("UPDATE ENTREGAS SET ENT_FIRMA=? WHERE ENT_ID=?", [firma_ref, ent_id])
+            except Exception as e:
+                app.logger.warning(f'Firma upload error: {str(e)}')
         if ped_id:
             execute("UPDATE PEDIDOS SET PED_ESTADO='ENTREGADO' WHERE PED_ID=? AND EMP_ID=?", [ped_id, emp_id])
             execute("INSERT INTO PEDIDO_HISTORIAL (PED_ID, HIS_ESTADO, HIS_USUARIO) VALUES (?, 'ENTREGADO', ?)",
                     [ped_id, g.usuario or 'CHOFER'])
-            try:
-                if notification_service:
-                    ped = query("SELECT CLI_ID, PED_DESTINO_DIR FROM PEDIDOS WHERE PED_ID=?", [ped_id])
-                    notification_service.send('pedido_entregado', ped_id, emp_id,
-                                              cli_id=ped[0].get('CLI_ID') if ped else None,
-                                              extra={'fecha_entrega': datetime.now().strftime('%d/%m/%Y %H:%M'),
-                                                     'destino': ped[0].get('PED_DESTINO_DIR', '') if ped else ''})
-            except Exception as e:
-                app.logger.warning(f'Notification error: {str(e)}')
-            ped = query("SELECT PED_NUMERO FROM PEDIDOS WHERE PED_ID=?", [ped_id]) if ped_id else None
-            numero = ped[0].get('PED_NUMERO', f'#{ped_id}') if ped else f'#{ped_id}'
-            _notify_clientes_push(emp_id, ped_id, 'Pedido entregado', f'{numero} fue entregado')
+            pedido_eventos.notificar_cambio_estado(emp_id, ped_id, 'ENTREGADO')
         return jsonify({'success': True, 'message': 'Entrega registrada'})
 
     # NO_ENTREGADO
@@ -3834,8 +3870,22 @@ def post_tracking():
     cho_id = t.get('choId')
     lat = t.get('latitud')
     lng = t.get('longitud')
+    if g.rol == 'chofer':
+        # El chofer solo reporta SU posicion: el choId sale de su perfil ligado
+        # (antes se aceptaba cualquier choId del body y movia a otro chofer).
+        own = query("SELECT CHO_ID FROM CHOFERES WHERE CHO_USU_ID=? AND EMP_ID=?", [g.usu_id, emp_id])
+        if not own:
+            return jsonify({'error': 'Tu usuario no esta ligado a un perfil de chofer; pide a tu admin que te asigne'}), 409
+        if cho_id and str(cho_id) != str(own[0]['CHO_ID']):
+            return jsonify({'error': 'No autorizado: choId no corresponde a tu perfil'}), 403
+        cho_id = own[0]['CHO_ID']
     if not cho_id or lat is None or lng is None:
         return jsonify({'error': 'choId, latitud, longitud required'}), 400
+    if g.rol != 'chofer':
+        cho_row = query("SELECT CHO_ID FROM CHOFERES WHERE CHO_ID=? AND EMP_ID=?", [cho_id, emp_id])
+        if not cho_row:
+            return jsonify({'error': 'Chofer no encontrado'}), 404
+        cho_id = cho_row[0]['CHO_ID']
     # Validate lat/lng are numeric and within bounds
     try:
         lat = float(lat)
@@ -3844,9 +3894,18 @@ def post_tracking():
         return jsonify({'error': 'latitud/longitud must be numeric'}), 400
     if not (-90 <= lat <= 90) or not (-180 <= lng <= 180):
         return jsonify({'error': 'latitud (-90..90) or longitud (-180..180) out of bounds'}), 400
-    velocidad = max(0, min(300, float(t.get('velocidad', 0) or 0)))
-    rumbo = float(t.get('rumbo', 0) or 0) % 360
-    bateria = max(0, min(100, float(t.get('bateria', 100) or 100)))
+    # Solo lo que manda el dispositivo: sin velocidad/bateria se guarda NULL
+    # (antes se inventaba bateria 100 y velocidad 0).
+
+    def _opt_num(v, lo, hi):
+        try:
+            return None if v is None or v == '' else max(lo, min(hi, float(v)))
+        except (TypeError, ValueError):
+            return None
+    velocidad = _opt_num(t.get('velocidad'), 0, 300)
+    rumbo = _opt_num(t.get('rumbo'), 0, 1e9)
+    rumbo = rumbo % 360 if rumbo is not None else None
+    bateria = _opt_num(t.get('bateria'), 0, 100)
     execute(
         '''INSERT INTO TRACKING (EMP_ID, CHO_ID, VEH_ID, TRK_LATITUD, TRK_LONGITUD, TRK_VELOCIDAD, TRK_RUMBO, TRK_BATERIA)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?)''',
@@ -5346,6 +5405,22 @@ def send_whatsapp():
     return jsonify(result), 200 if result.get('success') else 500
 
 
+def _twilio_firma_valida(req):
+    """Valida X-Twilio-Signature con TWILIO_AUTH_TOKEN."""
+    token = os.environ.get('TWILIO_AUTH_TOKEN', '')
+    firma = req.headers.get('X-Twilio-Signature', '')
+    if not token or not firma:
+        return False
+    try:
+        from twilio.request_validator import RequestValidator
+        url = req.url
+        if req.headers.get('X-Forwarded-Proto') == 'https' and url.startswith('http://'):
+            url = 'https://' + url[len('http://'):]
+        return RequestValidator(token).validate(url, req.form.to_dict(), firma)
+    except Exception:
+        return False
+
+
 @app.route('/api/whatsapp/webhook', methods=['GET', 'POST'])
 def whatsapp_webhook():
     """Twilio WhatsApp webhook for delivery receipts and incoming messages."""
@@ -5361,6 +5436,14 @@ def whatsapp_webhook():
         from_number = data.get('From', '')
 
         print(f'[WHATSAPP WEBHOOK] SID={message_sid} Status={message_status} From={from_number} To={to_number}')
+
+        # Mensaje ENTRANTE (trae Body y no es un acuse de estado): abre la
+        # ventana de 24 h en la que WhatsApp permite texto libre. Solo si la
+        # firma de Twilio es valida, para que nadie abra ventanas ajenas.
+        if from_number and data.get('Body') is not None and not message_status:
+            if _twilio_firma_valida(request):
+                from whatsapp_service import registrar_mensaje_entrante
+                registrar_mensaje_entrante(from_number)
 
         # Update SMS_ENVIADOS table if message was tracked
         if message_sid:
