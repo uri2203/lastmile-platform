@@ -378,6 +378,10 @@ function editarCliente(id){
   inputs[3].value=c.CLI_EMAIL||'';
   inputs[4].value=c.CLI_TELEFONO||'';
   inputs[5].value=c.CLI_TIPO_CLIENTE||'GENERAL';
+  const set=(id,v)=>{const el=document.getElementById(id);if(el)el.value=v||'';};
+  set('cliCp',c.CLI_CP);
+  set('cliRegimen',c.CLI_REGIMEN_FISCAL);
+  set('cliUsoCfdi',c.CLI_USO_CFDI);
   modal.setAttribute('data-editing',id);
   const hdr=modal.querySelector('.modal-header h3');
   if(hdr)hdr.textContent='Editar Cliente';
@@ -396,7 +400,14 @@ function saveCliente(){
   const email=inputs[3].value.trim();
   const telefono=inputs[4].value.trim();
   if(!razon){showToast('Razon social requerida','error');return;}
-  const data={razon_social:razon,rfc:rfc,contacto:contacto,email:email,telefono:telefono};
+  const val=id=>{const el=document.getElementById(id);return el?el.value.trim():'';};
+  const cp=val('cliCp');
+  if(cp&&!/^[0-9]{5}$/.test(cp)){showToast('El codigo postal son 5 digitos','error');return;}
+  // Con RFC pero sin regimen ni CP, el SAT rechaza su factura al timbrarla.
+  if(rfc&&rfc.toUpperCase()!=='XAXX010101010'&&(!val('cliRegimen')||!cp)){
+    showToast('Para facturarle necesitas su regimen fiscal y su codigo postal','error');return;}
+  const data={razon_social:razon,rfc:rfc,contacto:contacto,email:email,telefono:telefono,
+    cp:cp,regimen_fiscal:val('cliRegimen'),uso_cfdi:val('cliUsoCfdi')};
   const editingId=modal.getAttribute('data-editing');
   const isEdit=editingId&&editingId!=='';
   const promise=isEdit?apiPut('/api/clientes/'+editingId,data):apiPost('/api/clientes',data);
@@ -423,10 +434,12 @@ function renderCFDI(){
     const tbody=document.getElementById('cfdiTableBody');
     const el=id=>document.getElementById(id);
 
-    const timbradas=DB_FACTURAS.filter(f=>(f.CFDI_ESTADO||f.estado||'')==='timbrada').length;
-    const pendientes=DB_FACTURAS.filter(f=>(f.CFDI_ESTADO||f.estado||'')==='pendiente').length;
-    const canceladas=DB_FACTURAS.filter(f=>(f.CFDI_ESTADO||f.estado||'')==='cancelada').length;
-    const totalFac=DB_FACTURAS.filter(f=>(f.CFDI_ESTADO||f.estado||'')==='timbrada').reduce((a,f)=>a+parseFloat(f.CFDI_IMPORTE||f.importe||0),0);
+    const estadoDe=f=>String(f.FAC_ESTATUS||f.CFDI_ESTADO||f.estado||'pendiente').toLowerCase();
+    const importeDe=f=>parseFloat(f.FAC_TOTAL||f.CFDI_IMPORTE||f.importe||0)||0;
+    const timbradas=DB_FACTURAS.filter(f=>estadoDe(f)==='timbrada').length;
+    const pendientes=DB_FACTURAS.filter(f=>estadoDe(f)==='pendiente').length;
+    const canceladas=DB_FACTURAS.filter(f=>estadoDe(f)==='cancelada').length;
+    const totalFac=DB_FACTURAS.filter(f=>estadoDe(f)==='timbrada').reduce((a,f)=>a+importeDe(f),0);
 
     if(el('cfdi-timbradas'))el('cfdi-timbradas').textContent=timbradas;
     if(el('cfdi-pendientes'))el('cfdi-pendientes').textContent=pendientes;
@@ -435,14 +448,15 @@ function renderCFDI(){
 
     if(!tbody)return;
     tbody.innerHTML=DB_FACTURAS.slice(0,30).map(f=>{
-      const id=f.CFDI_ID||f.id;
-      const folio=f.CFDI_FOLIO||f.folio||'FAC-'+id;
-      const uuid=(f.CFDI_UUID||f.uuid||'').substring(0,8);
-      const cliente=f.CFDI_CLIENTE||f.cliente||'-';
-      const rfc=f.CFDI_RFC||f.rfc||'-';
-      const importe=f.CFDI_IMPORTE||f.importe||0;
-      const fecha=f.CFDI_FECHA||f.fecha||'-';
-      const estado=(f.CFDI_ESTADO||f.estado||'pendiente');
+      const id=f.FAC_ID||f.CFDI_ID||f.id;
+      const serie=f.FAC_SERIE?f.FAC_SERIE+'-':'';
+      const folio=escHtml(f.FAC_FOLIO?serie+f.FAC_FOLIO:(f.CFDI_FOLIO||f.folio||'FAC-'+id));
+      const uuid=escHtml(String(f.FAC_UUID||f.CFDI_UUID||f.uuid||'').substring(0,8));
+      const cliente=escHtml(f.FAC_RECEPTOR_RAZON||f.CFDI_CLIENTE||f.cliente||'-');
+      const rfc=escHtml(f.FAC_RECEPTOR_RFC||f.CFDI_RFC||f.rfc||'-');
+      const importe=importeDe(f);
+      const fecha=escHtml(String(f.FAC_FECHA_EMISION||f.CFDI_FECHA||f.fecha||'-').substring(0,10));
+      const estado=estadoDe(f);
       return '<tr>'+
         '<td style="font-weight:500;color:var(--accent);">'+folio+'</td>'+
         '<td style="font-size:11px;font-family:monospace;">'+(uuid||'Sin timbrar')+'</td>'+
@@ -457,6 +471,59 @@ function renderCFDI(){
         '</div></td></tr>';
     }).join('');
   }).catch(()=>showToast('Error cargando facturas','error'));
+}
+
+/* Catalogos del SAT: se piden al servidor para no copiar las claves a mano. */
+var CATALOGOS_SAT=null;
+function cargarCatalogosSAT(){
+  if(CATALOGOS_SAT)return Promise.resolve(CATALOGOS_SAT);
+  return apiGet('/api/cfdi/catalogos-sat').then(res=>{
+    CATALOGOS_SAT=res.data||null;
+    return CATALOGOS_SAT;
+  }).catch(()=>null);
+}
+
+function llenarSelectSAT(id,claves,vacio){
+  const sel=document.getElementById(id);
+  if(!sel||!claves)return;
+  const actual=sel.value;
+  sel.innerHTML=(vacio?'<option value="">'+vacio+'</option>':'')+
+    Object.keys(claves).map(k=>'<option value="'+escHtml(k)+'">'+escHtml(k+' - '+claves[k])+'</option>').join('');
+  if(actual)sel.value=actual;
+}
+
+function renderEmpresaFiscal(){
+  cargarCatalogosSAT().then(cat=>{
+    if(cat){
+      llenarSelectSAT('fiscRegimen',cat.regimenes,'Selecciona...');
+      llenarSelectSAT('cliRegimen',cat.regimenes,'Sin datos fiscales');
+      llenarSelectSAT('cliUsoCfdi',cat.usos_cfdi,'G03 por defecto');
+    }
+    return apiGet('/api/cfdi/empresa-fiscal');
+  }).then(res=>{
+    const d=(res&&res.data)||{};
+    const set=(id,v)=>{const el=document.getElementById(id);if(el)el.value=v||'';};
+    set('fiscRfc',d.FISC_RFC);
+    set('fiscRazon',d.FISC_RAZON_SOCIAL);
+    set('fiscRegimen',d.FISC_REGIMEN_FISCAL);
+    set('fiscCp',d.FISC_CODIGO_POSTAL);
+    set('fiscEmail',d.FISC_EMAIL);
+  }).catch(()=>{});
+}
+
+function saveEmpresaFiscal(){
+  const val=id=>{const el=document.getElementById(id);return el?el.value.trim():'';};
+  const rfc=val('fiscRfc').toUpperCase(), razon=val('fiscRazon');
+  const regimen=val('fiscRegimen'), cp=val('fiscCp');
+  if(!rfc||!razon){showToast('RFC y razon social son obligatorios','error');return;}
+  if(!regimen){showToast('Elige tu regimen fiscal, tal como aparece en tu constancia','error');return;}
+  if(!/^[0-9]{5}$/.test(cp)){showToast('El codigo postal son 5 digitos','error');return;}
+  apiPut('/api/cfdi/empresa-fiscal',{rfc:rfc,razonSocial:razon,regimenFiscal:regimen,
+    codigoPostal:cp,email:val('fiscEmail'),
+    tipoPersona:rfc.length===12?'M':'F'}).then(res=>{
+    if(res.success)showToast('Datos fiscales guardados; ya puedes timbrar','success');
+    else showToast(res.error||'Error al guardar','error');
+  });
 }
 
 function timbrarCFDI(id){
@@ -1223,7 +1290,7 @@ function refreshData(){
   showToast('Actualizando datos...','info');
   setTimeout(()=>{
     loadDashboard();renderPedidos();renderChoferes();renderVehiculos();
-    renderClientes();renderCFDI();renderPagos();loadBilling();renderUsuarios();renderAudit();
+    renderClientes();renderCFDI();renderEmpresaFiscal();renderPagos();loadBilling();renderUsuarios();renderAudit();
     renderReferidos();loadNotifications();
     showToast('Datos actualizados','success');
   },800);
@@ -1262,7 +1329,7 @@ function copyRefLink(){navigator.clipboard.writeText(document.getElementById('re
    ========================================== */
 window.addEventListener('load',()=>{
   loadDashboard();renderPedidos();renderChoferes();renderVehiculos();
-  renderClientes();renderCFDI();renderPagos();loadBilling();renderUsuarios();renderAudit();
+  renderClientes();renderCFDI();renderEmpresaFiscal();renderPagos();loadBilling();renderUsuarios();renderAudit();
   renderReferidos();
   initCharts();initCancelChart();initActivityFeed();loadNotifications();
   setTimeout(()=>{initDashboardMap();initDashboardMapFromChofres();},500);
