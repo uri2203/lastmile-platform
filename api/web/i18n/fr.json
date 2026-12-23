@@ -1413,5 +1413,29 @@
     "monitor": "surveillance active",
     "ontime": "livraisons à l'heure",
     "savings": "d'économie de carburant"
+  },
+  "cp": {
+    "titulo": "Lettre de voiture (transferts)",
+    "nueva": "Nouvelle lettre de voiture",
+    "titulo_modal": "Lettre de voiture du transfert",
+    "pedido": "Commande a transferer *",
+    "vehiculo": "Vehicule *",
+    "chofer": "Chauffeur *",
+    "distancia": "Distance parcourue (km) *",
+    "revisar": "Verifier les donnees",
+    "guardar": "Enregistrer sans timbrer",
+    "timbrar": "Emettre et timbrer",
+    "vehiculo_titulo": "Donnees pour la lettre de voiture (SAT)",
+    "vehiculo_hint": "Seulement si vous transportez sur routes federales.",
+    "config": "Configuration du vehicule",
+    "permiso": "Permis SCT",
+    "num_permiso": "Numero de permis",
+    "peso_bruto": "Poids brut du vehicule (t)",
+    "aseguradora": "Assureur (resp. civile)",
+    "poliza": "Numero de police",
+    "cuando": "Requise quand la marchandise circule sur routes federales.",
+    "chofer_rfc": "RFC (lettre de voiture)",
+    "estado": "Etat",
+    "clave_prod": "Cle du produit transporte (lettre de voiture)"
   }
 }

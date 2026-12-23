@@ -1413,5 +1413,29 @@
     "monitor": "monitoraggio attivo",
     "ontime": "consegne puntuali",
     "savings": "di risparmio sul carburante"
+  },
+  "cp": {
+    "titulo": "Lettera di vettura (trasferimenti)",
+    "nueva": "Nuova lettera di vettura",
+    "titulo_modal": "Lettera di vettura del trasferimento",
+    "pedido": "Ordine da trasferire *",
+    "vehiculo": "Veicolo *",
+    "chofer": "Autista *",
+    "distancia": "Distanza percorsa (km) *",
+    "revisar": "Controlla i dati",
+    "guardar": "Salva senza timbrare",
+    "timbrar": "Emetti e timbra",
+    "vehiculo_titulo": "Dati per la lettera di vettura (SAT)",
+    "vehiculo_hint": "Solo se trasporti merce su strade federali.",
+    "config": "Configurazione del veicolo",
+    "permiso": "Permesso SCT",
+    "num_permiso": "Numero di permesso",
+    "peso_bruto": "Peso lordo del veicolo (t)",
+    "aseguradora": "Assicuratore (resp. civile)",
+    "poliza": "Numero di polizza",
+    "cuando": "Serve quando la merce viaggia su strade federali.",
+    "chofer_rfc": "RFC (lettera di vettura)",
+    "estado": "Stato",
+    "clave_prod": "Codice del prodotto trasportato (lettera di vettura)"
   }
 }

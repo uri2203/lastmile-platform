@@ -38,6 +38,28 @@ COLUMNAS = [
     ('PAGOS_TRANSACCIONES', 'TRP_FECHA_PAGO', 'TEXT', 'TEXT'),
     ('PAGOS_TRANSACCIONES', 'TRP_MOVIMIENTO_ID', 'INTEGER', 'INTEGER'),
     ('PAGOS_TRANSACCIONES', 'TRP_CONCILIADO_POR', 'TEXT', 'TEXT'),
+    # Carta Porte 3.1: datos del SAT que no pedia el alta normal.
+    # Del vehiculo: configuracion, permiso SCT y seguro de responsabilidad civil.
+    ('VEHICULOS', 'VEH_CONFIG_SAT', 'TEXT', 'TEXT'),
+    ('VEHICULOS', 'VEH_PERMISO_SCT', 'TEXT', 'TEXT'),
+    ('VEHICULOS', 'VEH_NUM_PERMISO_SCT', 'TEXT', 'TEXT'),
+    ('VEHICULOS', 'VEH_ASEGURADORA', 'TEXT', 'TEXT'),
+    ('VEHICULOS', 'VEH_POLIZA', 'TEXT', 'TEXT'),
+    ('VEHICULOS', 'VEH_PESO_BRUTO_T', 'REAL', 'REAL'),
+    # Del pedido: de donde sale, cuanto se recorre y que se transporta.
+    ('PEDIDOS', 'PED_CP_ORIGEN', 'TEXT', 'TEXT'),
+    ('PEDIDOS', 'PED_ORIGEN_ESTADO', 'TEXT', 'TEXT'),
+    ('PEDIDOS', 'PED_DISTANCIA_KM', 'REAL', 'REAL'),
+    ('PEDIDOS', 'PED_CLAVE_PROD_SAT', 'TEXT', 'TEXT'),
+    ('PEDIDOS', 'PED_CLAVE_UNIDAD', 'TEXT', 'TEXT'),
+    ('PEDIDOS', 'PED_DESTINATARIO_RFC', 'TEXT', 'TEXT'),
+    # De la factura: si lleva complemento y el folio del complemento.
+    ('CFDI_FACTURAS', 'FAC_CARTA_PORTE', "TEXT DEFAULT 'N'", "TEXT DEFAULT 'N'"),
+    ('CFDI_FACTURAS', 'FAC_IDCCP', 'TEXT', 'TEXT'),
+    ('CFDI_FACTURAS', 'FAC_COMPLEMENTO', 'TEXT', 'TEXT'),
+    ('CFDI_FACTURAS', 'FAC_TIPO', "TEXT DEFAULT 'I'", "TEXT DEFAULT 'I'"),
+    # Clave por defecto del producto transportado (catalogo de Carta Porte).
+    ('CFDI_EMPRESA_FISCAL', 'FISC_CLAVE_PROD_CP', 'TEXT', 'TEXT'),
     # PEDIDOS: estado del cobro (en PG tambien lo agrega ensure_cod_columns).
     ('PEDIDOS', 'PED_PAGO_ESTATUS', "TEXT DEFAULT 'PENDIENTE'", "TEXT DEFAULT 'PENDIENTE'"),
     ('PEDIDOS', 'PED_PAGO_FECHA', 'TIMESTAMP', 'TEXT'),

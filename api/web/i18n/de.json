@@ -1413,5 +1413,29 @@
     "monitor": "aktive Überwachung",
     "ontime": "pünktliche Zustellungen",
     "savings": "Kraftstoffersparnis"
+  },
+  "cp": {
+    "titulo": "Frachtbrief (Transporte)",
+    "nueva": "Neuer Frachtbrief",
+    "titulo_modal": "Frachtbrief des Transports",
+    "pedido": "Zu transportierender Auftrag *",
+    "vehiculo": "Fahrzeug *",
+    "chofer": "Fahrer *",
+    "distancia": "Zuruckgelegte Strecke (km) *",
+    "revisar": "Daten prufen",
+    "guardar": "Ohne Stempel speichern",
+    "timbrar": "Ausstellen und stempeln",
+    "vehiculo_titulo": "Frachtbrief-Daten (SAT)",
+    "vehiculo_hint": "Nur bei Transport auf Bundesstrassen.",
+    "config": "Fahrzeugkonfiguration",
+    "permiso": "SCT-Genehmigung",
+    "num_permiso": "Genehmigungsnummer",
+    "peso_bruto": "Zulassiges Gesamtgewicht (t)",
+    "aseguradora": "Versicherer (Haftpflicht)",
+    "poliza": "Policennummer",
+    "cuando": "Notig, wenn die Ware auf Bundesstrassen fahrt.",
+    "chofer_rfc": "Steuer-ID (Frachtbrief)",
+    "estado": "Bundesstaat",
+    "clave_prod": "Warenschlussel (Frachtbrief)"
   }
 }

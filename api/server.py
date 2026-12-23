@@ -3512,7 +3512,10 @@ def create_pedido():
         # captura el modal "Nuevo pedido" del panel admin.
         extras = {'PED_FECHA_ENTREGA_EST': p.get('fechaEntregaEst'), 'PED_INSTRUCCIONES': p.get('instrucciones'),
                   'PED_ORIGEN_DIR': p.get('origenDir'), 'PED_CLIENTE_EMAIL': p.get('clienteEmail'),
-                  'PED_DESTINO_CP': p.get('destinoCp'), 'PED_REFERENCIA': p.get('referencia')}
+                  'PED_DESTINO_CP': p.get('destinoCp'), 'PED_REFERENCIA': p.get('referencia'),
+                  # Carta Porte: el estado va con la clave del SAT (JAL, CMX...).
+                  'PED_DESTINO_ESTADO': p.get('destinoEstado'), 'PED_CP_ORIGEN': p.get('origenCp'),
+                  'PED_DISTANCIA_KM': p.get('distanciaKm')}
         extras = {k: str(v)[:500] for k, v in extras.items() if v not in (None, '')}
         if new_id and extras:
             execute("UPDATE PEDIDOS SET " + ', '.join(f'{k}=?' for k in extras) + " WHERE PED_ID=? AND EMP_ID=?",
@@ -4321,6 +4324,45 @@ def delete_vehiculo(veh_id):
         return safe_error(e, 'delete_vehiculo')
 
 
+def _guardar_carta_porte_vehiculo(veh_id, emp_id, v):
+    """Datos del SAT del autotransporte. Se validan contra el catalogo aqui para
+    no descubrir el error hasta que el PAC rechace la Carta Porte."""
+    import carta_porte as cp
+    campos = {'VEH_CONFIG_SAT': ('configSat', 'VEH_CONFIG_SAT'),
+              'VEH_PERMISO_SCT': ('permisoSct', 'VEH_PERMISO_SCT'),
+              'VEH_NUM_PERMISO_SCT': ('numPermisoSct', 'VEH_NUM_PERMISO_SCT'),
+              'VEH_ASEGURADORA': ('aseguradora', 'VEH_ASEGURADORA'),
+              'VEH_POLIZA': ('poliza', 'VEH_POLIZA'),
+              'VEH_PESO_BRUTO_T': ('pesoBrutoT', 'VEH_PESO_BRUTO_T')}
+    datos = {}
+    for col, llaves in campos.items():
+        for k in llaves:
+            if k in v:
+                datos[col] = v.get(k)
+                break
+    if not datos:
+        return None
+    config = str(datos.get('VEH_CONFIG_SAT') or '').strip().upper()
+    if config and config not in cp.CONFIG_AUTOTRANSPORTE:
+        return 'La configuracion vehicular "%s" no esta en el catalogo del SAT' % config
+    permiso = str(datos.get('VEH_PERMISO_SCT') or '').strip().upper()
+    if permiso and permiso not in cp.TIPO_PERMISO_SCT:
+        return 'El permiso SCT "%s" no esta en el catalogo del SAT' % permiso
+    if 'VEH_CONFIG_SAT' in datos:
+        datos['VEH_CONFIG_SAT'] = config or None
+    if 'VEH_PERMISO_SCT' in datos:
+        datos['VEH_PERMISO_SCT'] = permiso or None
+    if 'VEH_PESO_BRUTO_T' in datos:
+        try:
+            datos['VEH_PESO_BRUTO_T'] = float(datos['VEH_PESO_BRUTO_T'] or 0) or None
+        except (TypeError, ValueError):
+            return 'El peso bruto vehicular tiene que ser un numero (en toneladas)'
+    sets = ', '.join('%s=?' % c for c in datos)
+    execute('UPDATE VEHICULOS SET %s WHERE VEH_ID=? AND EMP_ID=?' % sets,
+            list(datos.values()) + [veh_id, emp_id])
+    return None
+
+
 @app.route('/api/vehiculos', methods=['POST'])
 @requiere_rol('admin', 'operacion', 'superadmin')
 def create_vehiculo():
@@ -4340,6 +4382,11 @@ def create_vehiculo():
              v.get('color', v.get('VEH_COLOR', '')), v.get('estatus', v.get('VEH_ESTATUS', 'DISPONIBLE')),
              v.get('capacidad_kg', v.get('VEH_CAPACIDAD_KG', 0))]
         )
+        nuevo = query("SELECT VEH_ID FROM VEHICULOS WHERE EMP_ID=? ORDER BY VEH_ID DESC LIMIT 1", [emp_id])
+        if nuevo:
+            err = _guardar_carta_porte_vehiculo(nuevo[0]['VEH_ID'], emp_id, v)
+            if err:
+                return jsonify({'success': False, 'error': err}), 400
         return jsonify({'success': True, 'message': 'Vehiculo creado'})
     except Exception as e:
         return safe_error(e, 'create_vehiculo')
@@ -4361,6 +4408,9 @@ def update_vehiculo(veh_id):
              v.get('color', v.get('VEH_COLOR', '')), v.get('estatus', v.get('VEH_ESTATUS', 'DISPONIBLE')),
              v.get('capacidad_kg', v.get('VEH_CAPACIDAD_KG', 0)), veh_id, emp_id]
         )
+        err = _guardar_carta_porte_vehiculo(veh_id, emp_id, v)
+        if err:
+            return jsonify({'success': False, 'error': err}), 400
         return jsonify({'success': True, 'message': 'Vehiculo actualizado'})
     except Exception as e:
         return safe_error(e, 'update_vehiculo')

@@ -1413,5 +1413,29 @@
     "monitor": "常時モニタリング",
     "ontime": "時間どおりの配達",
     "savings": "燃料の削減"
+  },
+  "cp": {
+    "titulo": "貨物運送状（移送）",
+    "nueva": "新しい貨物運送状",
+    "titulo_modal": "移送の貨物運送状",
+    "pedido": "移送する注文 *",
+    "vehiculo": "車両 *",
+    "chofer": "ドライバー *",
+    "distancia": "走行距離（km）*",
+    "revisar": "データを確認",
+    "guardar": "発行せずに保存",
+    "timbrar": "発行して抄録",
+    "vehiculo_titulo": "貨物運送状のデータ (SAT)",
+    "vehiculo_hint": "連邦道路を通る場合のみ。",
+    "config": "車両構成",
+    "permiso": "SCT 許可",
+    "num_permiso": "許可番号",
+    "peso_bruto": "車両総重量（t）",
+    "aseguradora": "保険会社（賠償責任）",
+    "poliza": "証券番号",
+    "cuando": "貨物が連邦道路を通るときに必要です。",
+    "chofer_rfc": "税番号（貨物運送状）",
+    "estado": "州",
+    "clave_prod": "輸送品目コード（貨物運送状）"
   }
 }

@@ -1413,5 +1413,29 @@
     "monitor": "持续监控",
     "ontime": "准时送达率",
     "savings": "燃油节省"
+  },
+  "cp": {
+    "titulo": "货运单（调拨）",
+    "nueva": "新建货运单",
+    "titulo_modal": "调拨货运单",
+    "pedido": "要调拨的订单 *",
+    "vehiculo": "车辆 *",
+    "chofer": "司机 *",
+    "distancia": "行驶距离（公里）*",
+    "revisar": "检查数据",
+    "guardar": "保存不开票",
+    "timbrar": "开具并盖章",
+    "vehiculo_titulo": "货运单数据 (SAT)",
+    "vehiculo_hint": "仅当货物走联邦公路时。",
+    "config": "车辆配置",
+    "permiso": "SCT 许可",
+    "num_permiso": "许可编号",
+    "peso_bruto": "车辆总重（吨）",
+    "aseguradora": "保险公司（责任险）",
+    "poliza": "保单号",
+    "cuando": "货物通过联邦公路时需要。",
+    "chofer_rfc": "税号（货运单）",
+    "estado": "州",
+    "clave_prod": "运输商品代码（货运单）"
   }
 }
