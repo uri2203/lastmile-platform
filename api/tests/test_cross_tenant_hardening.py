@@ -134,7 +134,7 @@ def test_el_alta_publica_tiene_freno(client):
             r = client.post('/api/mobile/client/register', json={
                 'nombre': f'Alta Prueba {i}',
                 'email': f'alta.prueba.{i}@ejemplo.test',
-                'password': 'contrasena-larga-123',
+                'password': 'Contrasena-Larga-123',
                 'rfc': f'APR{i:06d}XX1',
             })
             if r.status_code == 200:
