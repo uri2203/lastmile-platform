@@ -10,6 +10,7 @@ import {
   Animated,
   Dimensions,
   Alert,
+  Linking,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
@@ -17,6 +18,7 @@ import useAuth from '../hooks/useAuth';
 import Input from '../shared/components/Input';
 import Button from '../shared/components/Button';
 import { post } from '../shared/api';
+import { API_BASE_URL } from '../shared/constants';
 import { formatRFC } from '../shared/formatters';
 import { validateEmail, validatePassword, validateRequired, validateRFC } from '../shared/validators';
 import { colors, typography, spacing, borderRadius, shadows } from '../shared/theme';
@@ -392,6 +394,12 @@ export default function LoginScreen() {
                   Conexión segura con Last Mile Platform
                 </Text>
               </View>
+              <TouchableOpacity
+                onPress={() => Linking.openURL(`${API_BASE_URL}/legal/aviso-privacidad.html`)}
+                style={styles.privacyLink}
+              >
+                <Text style={styles.privacyText}>Aviso de Privacidad</Text>
+              </TouchableOpacity>
             </Animated.View>
           </ScrollView>
         </KeyboardAvoidingView>
@@ -401,6 +409,16 @@ export default function LoginScreen() {
 }
 
 const styles = StyleSheet.create({
+  privacyLink: {
+    alignSelf: 'center',
+    marginTop: spacing[4],
+    padding: spacing[2],
+  },
+  privacyText: {
+    fontSize: typography.fontSize.sm,
+    color: 'rgba(255,255,255,0.85)',
+    textDecorationLine: 'underline',
+  },
   container: {
     flex: 1,
   },
