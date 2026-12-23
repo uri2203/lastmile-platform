@@ -538,6 +538,67 @@ for tk, langs in TEMPLATES_I18N.items():
 
 
 # ========================================
+# MARCA DEL TENANT Y LINK DE SEGUIMIENTO
+# ========================================
+def _tenant_brand(emp_id):
+    """Marca del tenant (whitelabel) para los correos; None si no tiene."""
+    if not emp_id:
+        return None
+    try:
+        from paneles import branding_for
+        return branding_for(emp_id=emp_id)
+    except Exception:
+        return None
+
+
+def _apply_brand(html, brand):
+    """Aplica nombre comercial, logo, color y pie del tenant al correo."""
+    if not brand:
+        return html
+    from html import escape as _esc
+    nombre = _esc(brand.get('nombre') or 'Last Mile Delivery')
+    cabecera = nombre
+    if brand.get('logo_url', '').startswith('https://'):
+        cabecera = (f'<img src="{_esc(brand["logo_url"])}" alt="{nombre}" '
+                    f'style="max-height:40px;vertical-align:middle;margin-right:8px;">{nombre}')
+    html = html.replace('>Last Mile Delivery</h1>', f'>{cabecera}</h1>')
+    color = brand.get('color_primary') or '#6366f1'
+    for c in ('#6366f1', '#059669', '#2563eb'):
+        html = html.replace(f'background:{c};color:white', f'background:{color};color:white')
+    pie = _esc(brand.get('footer_text') or f'{brand.get("nombre") or "Last Mile Delivery"}')
+    html = html.replace('Last Mile Delivery Platform &copy; 2026', pie)
+    return html
+
+
+def _tracking_url(pedido_id, emp_id, base_url):
+    """Link publico de seguimiento del pedido: usa (o crea) el token de
+    CLIENTE_FINAL. Antes el correo mandaba /tracking?pedido=<PED_ID> y la
+    pagina busca por numero de pedido con link generado -> 404."""
+    if not pedido_id:
+        return f'{base_url}/tracking'
+    try:
+        from db import query, execute
+        rows = query("SELECT CLIF_TOKEN_TRACKING FROM CLIENTE_FINAL WHERE PED_ID=? "
+                     + ("AND EMP_ID=? " if emp_id else "") + "ORDER BY CLIF_ID DESC LIMIT 1",
+                     [pedido_id, emp_id] if emp_id else [pedido_id])
+        if rows and rows[0].get('CLIF_TOKEN_TRACKING'):
+            return f"{base_url}/tracking?token={rows[0]['CLIF_TOKEN_TRACKING']}"
+        ped = query("SELECT EMP_ID, PED_CLIENTE_NOMBRE, PED_CLIENTE_TELEFONO, PED_CLIENTE_EMAIL FROM PEDIDOS "
+                    "WHERE PED_ID=?", [pedido_id])
+        if ped and (not emp_id or ped[0].get('EMP_ID') == emp_id):
+            import secrets
+            token = secrets.token_hex(32)
+            execute("INSERT INTO CLIENTE_FINAL (EMP_ID, PED_ID, CLIF_NOMBRE, CLIF_TELEFONO, CLIF_EMAIL, "
+                    "CLIF_TOKEN_TRACKING) VALUES (?, ?, ?, ?, ?, ?)",
+                    [ped[0].get('EMP_ID'), pedido_id, ped[0].get('PED_CLIENTE_NOMBRE'),
+                     ped[0].get('PED_CLIENTE_TELEFONO'), ped[0].get('PED_CLIENTE_EMAIL'), token])
+            return f'{base_url}/tracking?token={token}'
+    except Exception:
+        pass
+    return f'{base_url}/tracking'
+
+
+# ========================================
 # NOTIFICATION SERVICE
 # ========================================
 
@@ -651,8 +712,9 @@ class NotificationService:
             'metodo': extra.get('metodo', 'N/A'),
             'referencia': extra.get('referencia', 'N/A'),
             'fecha': extra.get('fecha', 'N/A'),
-            'tracking_url': f"{base_url}/tracking?pedido={pedido_id}",
+            'tracking_url': _tracking_url(pedido_id, emp_id, base_url),
         }
+        brand = _tenant_brand(emp_id)
 
         results = {'email': None, 'sms': None, 'whatsapp': None}
 
@@ -661,7 +723,7 @@ class NotificationService:
             contacts = self.get_cliente_contacts(cli_id)
             if contacts.get('email'):
                 subject = template['email_subject'].format(**vars)
-                html = template['email_html'].format(**vars)
+                html = _apply_brand(template['email_html'].format(**vars), brand)
                 results['email'] = self.email.send(contacts['email'], subject, html)
             if contacts.get('phone'):
                 sms_text = template['sms'].format(**vars)
@@ -673,7 +735,7 @@ class NotificationService:
             contacts = self.get_chofer_contacts(chofer_id)
             if contacts.get('email'):
                 subject = template['email_subject'].format(**vars)
-                html = template['email_html'].format(**vars)
+                html = _apply_brand(template['email_html'].format(**vars), brand)
                 results['email'] = self.email.send(contacts['email'], subject, html)
             if contacts.get('phone'):
                 sms_text = template['sms'].format(**vars)
@@ -685,7 +747,7 @@ class NotificationService:
             contacts = self.get_empresa_contacts(emp_id)
             if contacts['emails']:
                 subject = template['email_subject'].format(**vars)
-                html = template['email_html'].format(**vars)
+                html = _apply_brand(template['email_html'].format(**vars), brand)
                 for email in contacts['emails'][:3]:
                     results['email'] = self.email.send(email, subject, html)
 
