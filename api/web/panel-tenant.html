@@ -206,23 +206,19 @@
         <div class="kpi-grid">
           <div class="kpi-card">
             <div class="kpi-label" data-i18n="tenant.kpi_envios_hoy">Envios Hoy</div>
-            <div class="kpi-value" style="color:var(--accent-primary);">24</div>
-            <div class="kpi-change up"><i class="fas fa-arrow-up"></i> <span data-i18n="tenant.kpi_vs_ayer">12% vs ayer</span></div>
+            <div class="kpi-value" id="kpiTotal" style="color:var(--accent-primary);">--</div>
           </div>
           <div class="kpi-card">
             <div class="kpi-label" data-i18n="tenant.kpi_en_transito">En Transito</div>
-            <div class="kpi-value" style="color:var(--color-warning);">8</div>
-            <div class="kpi-change down"><i class="fas fa-arrow-down"></i> <span data-i18n="tenant.kpi_3_menos">3 menos</span></div>
+            <div class="kpi-value" id="kpiEnRuta" style="color:var(--color-warning);">--</div>
           </div>
           <div class="kpi-card">
             <div class="kpi-label" data-i18n="tenant.kpi_entregados">Entregados</div>
-            <div class="kpi-value" style="color:var(--color-success);">14</div>
-            <div class="kpi-change up"><i class="fas fa-arrow-up"></i> <span data-i18n="tenant.kpi_5_mas">5 mas</span></div>
+            <div class="kpi-value" id="kpiEntregados" style="color:var(--color-success);">--</div>
           </div>
           <div class="kpi-card">
             <div class="kpi-label" data-i18n="tenant.kpi_pendientes">Pendientes</div>
-            <div class="kpi-value" style="color:var(--color-danger);">2</div>
-            <div class="kpi-change up"><i class="fas fa-arrow-down"></i> <span data-i18n="tenant.kpi_1_menos">1 menos</span></div>
+            <div class="kpi-value" id="kpiPendientes" style="color:var(--color-danger);">--</div>
           </div>
         </div>
         <div class="chart-grid">
@@ -306,10 +302,14 @@
               <div class="form-group">
                 <label data-i18n="tenant.lbl_prioridad">Prioridad</label>
                 <select class="select" id="envPrioridad">
-                  <option value="Normal" data-i18n="tenant.prioridad_normal">Normal</option>
-                  <option value="Urgente" data-i18n="tenant.prioridad_urgente">Urgente (+$50)</option>
-                  <option value="Express" data-i18n="tenant.prioridad_express">Express (+$120)</option>
+                  <option value="ECONOMICO" data-i18n="tenant.servicio_economico">Economico</option>
+                  <option value="ESTANDAR" selected data-i18n="tenant.servicio_estandar">Estandar</option>
+                  <option value="EXPRESS" data-i18n="tenant.servicio_express">Express</option>
                 </select>
+              </div>
+              <div class="form-group">
+                <label data-i18n="tenant.lbl_zona">Zona de entrega</label>
+                <select class="select" id="envZona"></select>
               </div>
             </div>
             <div class="form-group full"><label data-i18n="tenant.lbl_notas">Notas / Instrucciones</label><textarea class="textarea" id="envNotas"></textarea></div>
@@ -344,7 +344,7 @@
           <div class="table-wrapper">
             <table>
               <thead>
-                <tr><th data-i18n="tenant.th_unidad">Unidad</th><th data-i18n="tenant.th_placas">Placas</th><th data-i18n="tenant.th_marca_modelo">Marca/Modelo</th><th data-i18n="tenant.th_chofer">Chofer</th><th data-i18n="tenant.th_km">KM</th><th data-i18n="tenant.th_prox_mant">Prox. Mant.</th><th data-i18n="tenant.th_estado">Estado</th><th data-i18n="tenant.th_acciones">Acciones</th></tr>
+                <tr><th data-i18n="tenant.th_unidad">Unidad</th><th data-i18n="tenant.th_placas">Placas</th><th data-i18n="tenant.th_marca_modelo">Marca/Modelo</th><th data-i18n="tenant.th_tipo">Tipo</th><th data-i18n="tenant.th_capacidad">Capacidad</th><th data-i18n="tenant.th_estado">Estado</th><th data-i18n="tenant.th_acciones">Acciones</th></tr>
               </thead>
               <tbody id="vehiculosTableBody"></tbody>
             </table>
@@ -494,11 +494,11 @@
           <h3><i class="fas fa-map"></i> <span data-i18n="tenant.zonas_entrega">Zonas de Entrega</span></h3>
           <div class="table-wrapper">
             <table>
-              <thead><tr><th data-i18n="tenant.th_zona">Zona</th><th data-i18n="tenant.th_tarifa">Tarifa</th><th data-i18n="tenant.th_tiempo_est">Tiempo Est.</th><th data-i18n="tenant.th_acciones">Acciones</th></tr></thead>
+              <thead><tr><th data-i18n="tenant.th_zona">Zona</th><th data-i18n="tenant.th_tarifa">Tarifa base</th><th data-i18n="tenant.th_cobertura">Cobertura</th><th data-i18n="tenant.th_acciones">Acciones</th></tr></thead>
               <tbody id="zonasTableBody"></tbody>
             </table>
           </div>
-          <button class="btn btn-secondary" style="margin-top:12px;" onclick="showToast('Zona agregada')"><i class="fas fa-plus"></i> <span data-i18n="tenant.btn_agregar_zona">Agregar Zona</span></button>
+          <button class="btn btn-secondary" style="margin-top:12px;" onclick="showToast(window.i18n.t('tenant.zona_desde_config'))"><i class="fas fa-plus"></i> <span data-i18n="tenant.btn_agregar_zona">Agregar Zona</span></button>
         </div>
       </div>
 
@@ -644,84 +644,228 @@
     window.i18n.init().then(() => {
       const sel = document.getElementById('lang-select');
       if (sel) sel.value = window.i18n.lang;
-      renderRecentOrders();
-      renderEnvios();
-      renderChoferes();
-      renderVehiculos();
-      renderFacturas();
-      renderEquipo();
-      renderZonas();
-      initCharts();
+      cargarTodo();
       setTimeout(initDashboardMap, 300);
     });
 
-    // ========== DEMO DATA ==========
-    const enviosData = [
-      { id: 'ENV-001', destinatario: 'Maria Lopez', direccion: 'Calle Reforma 45, Col. Centro', chofer: 'Miguel Hernandez', estado: 'Entregado', fecha: '09/07/2026', costo: 85.00 },
-      { id: 'ENV-002', destinatario: 'Pedro Sanchez', direccion: 'Av. Insurgentes 1234, Del. Coyoacan', chofer: 'Juan Perez', estado: 'En Transito', fecha: '09/07/2026', costo: 120.00 },
-      { id: 'ENV-003', destinatario: 'Ana Garcia', direccion: 'Blvd. Lopez Mateos 678, Guadalajara', chofer: 'Roberto Sanchez', estado: 'En Transito', fecha: '09/07/2026', costo: 95.50 },
-      { id: 'ENV-004', destinatario: 'Carlos Ruiz', direccion: 'Calle Juarez 234, Col. Roma Norte', chofer: 'Miguel Hernandez', estado: 'Pendiente', fecha: '09/07/2026', costo: 72.00 },
-      { id: 'ENV-005', destinatario: 'Laura Diaz', direccion: 'Av. Universidad 567, Del. Tlalpan', chofer: '', estado: 'Pendiente', fecha: '09/07/2026', costo: 65.00 },
-      { id: 'ENV-006', destinatario: 'Fernando Torres', direccion: 'Calle Gante 89, Centro Historico', chofer: 'Juan Perez', estado: 'Entregado', fecha: '09/07/2026', costo: 110.00 },
-      { id: 'ENV-007', destinatario: 'Sofia Martinez', direccion: 'Polanco IV Seccion, Miguel Hidalgo', chofer: 'Roberto Sanchez', estado: 'No Entregado', fecha: '08/07/2026', costo: 88.00 },
-      { id: 'ENV-008', destinatario: 'Roberto Flores', direccion: 'Santa Fe, Cuajimalpa', chofer: 'Miguel Hernandez', estado: 'Entregado', fecha: '08/07/2026', costo: 145.00 },
-      { id: 'ENV-009', destinatario: 'Isabel Morales', direccion: 'Condesa, Hipodromo', chofer: 'Juan Perez', estado: 'Cancelado', fecha: '08/07/2026', costo: 78.00 },
-      { id: 'ENV-010', destinatario: 'Diego Ramirez', direccion: 'San Angel Inn, Álvaro Obregon', chofer: 'Roberto Sanchez', estado: 'Devuelto', fecha: '07/07/2026', costo: 92.00 },
-      { id: 'ENV-011', destinatario: 'Carmen Vargas', direccion: 'Zona Rosa, Juarez', chofer: 'Miguel Hernandez', estado: 'Entregado', fecha: '07/07/2026', costo: 68.50 },
-      { id: 'ENV-012', destinatario: 'Jorge Mendoza', direccion: 'Xochimilco Centro', chofer: 'Juan Perez', estado: 'Asignado', fecha: '09/07/2026', costo: 105.00 }
-    ];
+    // ========== DATOS (del API, nunca inventados) ==========
+    // Este panel mostraba arrays de demo escritos a mano: pedidos, choferes,
+    // vehiculos, facturas, equipo y zonas ficticios. Ahora todo sale de la API
+    // del tenant autenticado (js/auth.js le pone el Bearer a cada /api/...).
+    let enviosData = [];
+    let choferesData = [];
+    let vehiculosData = [];
+    let facturasData = [];
+    let equipoData = [];
+    let zonasData = [];
+    let zonasCrudas = [];
+    let recentOrders = [];
+    // Declaradas aqui a proposito: cargarTodo() corre antes que los bloques de
+    // graficas, mapa y formulario, y con `let` mas abajo daba ReferenceError.
+    let chartEnvios, chartEstados;
+    let dashboardMap, markers = [];
+    let costoCotizado = null;
 
-    const choferesData = [
-      { id: 1, nombre: 'Miguel Hernandez', telefono: '(55) 1234-5678', vehiculo: 'ABC-123 Nissan NP300', estado: 'Activo', entregasHoy: 6, rating: 4.8 },
-      { id: 2, nombre: 'Juan Perez', telefono: '(55) 2345-6789', vehiculo: 'DEF-456 Toyota Hilux', estado: 'Activo', entregasHoy: 4, rating: 4.5 },
-      { id: 3, nombre: 'Roberto Sanchez', telefono: '(55) 3456-7890', vehiculo: 'GHI-789 VW Saveiro', estado: 'Activo', entregasHoy: 3, rating: 4.2 },
-      { id: 4, nombre: 'Francisco Lopez', telefono: '(55) 4567-8901', vehiculo: 'JKL-012 Chevrolet Tornado', estado: 'Inactivo', entregasHoy: 0, rating: 3.9 }
-    ];
+    const SIN_DATO = '--';
 
-    const vehiculosData = [
-      { unidad: 'ABC-123', placas: 'ABC-123', marca: 'Nissan NP300', chofer: 'Miguel Hernandez', km: 45230, proxMant: '15/07/2026', estado: 'Operativo' },
-      { unidad: 'DEF-456', placas: 'DEF-456', marca: 'Toyota Hilux', chofer: 'Juan Perez', km: 32100, proxMant: '20/07/2026', estado: 'Operativo' },
-      { unidad: 'GHI-789', placas: 'GHI-789', marca: 'VW Saveiro', chofer: 'Roberto Sanchez', km: 67800, proxMant: '10/07/2026', estado: 'Mantenimiento' },
-      { unidad: 'JKL-012', placas: 'JKL-012', marca: 'Chevrolet Tornado', chofer: 'Sin asignar', km: 28900, proxMant: '01/08/2026', estado: 'Operativo' }
-    ];
+    function empId() {
+      return localStorage.getItem('empId') || localStorage.getItem('lm-emp-id') || '1';
+    }
 
-    const facturasData = [
-      { uuid: 'a1b2c3d4-1234-5678-9012-abcdef123456', serie: 'A', folio: 1024, fecha: '08/07/2026', subtotal: 8500.00, iva: 1360.00, total: 9860.00, estado: 'Pagada' },
-      { uuid: 'e5f6g7h8-5678-9012-3456-abcdef789012', serie: 'A', folio: 1023, fecha: '05/07/2026', subtotal: 12300.00, iva: 1968.00, total: 14268.00, estado: 'Pagada' },
-      { uuid: 'i9j0k1l2-9012-3456-7890-abcdef345678', serie: 'A', folio: 1022, fecha: '01/07/2026', subtotal: 6750.00, iva: 1080.00, total: 7830.00, estado: 'Pendiente' },
-      { uuid: 'm3n4o5p6-2345-6789-0123-abcdef901234', serie: 'A', folio: 1021, fecha: '28/06/2026', subtotal: 9200.00, iva: 1472.00, total: 10672.00, estado: 'Pagada' }
-    ];
+    async function api(path) {
+      const resp = await fetch(window.location.origin + path, {
+        headers: { 'Content-Type': 'application/json' }
+      });
+      if (!resp.ok) throw new Error(path + ' => ' + resp.status);
+      const payload = await resp.json();
+      if (payload && payload.success === false) throw new Error(payload.error || path);
+      return (payload && 'data' in payload) ? payload.data : payload;
+    }
 
-    const equipoData = [
-      { nombre: 'Carlos Rodriguez', email: 'carlos@tenantdemo.com', rol: 'Administrador', estado: 'Activo' },
-      { nombre: 'Maria Santos', email: 'maria@tenantdemo.com', rol: 'Operador', estado: 'Activo' },
-      { nombre: 'Miguel Hernandez', email: 'miguel@tenantdemo.com', rol: 'Chofer', estado: 'Activo' },
-      { nombre: 'Juan Perez', email: 'juan@tenantdemo.com', rol: 'Chofer', estado: 'Activo' },
-      { nombre: 'Roberto Sanchez', email: 'roberto@tenantdemo.com', rol: 'Chofer', estado: 'Activo' },
-      { nombre: 'Laura Torres', email: 'laura@tenantdemo.com', rol: 'Visualizador', estado: 'Activo' }
-    ];
+    /** Codigos del backend -> etiquetas que ya conocen tEstado() y getBadgeClass(). */
+    function normEstado(code) {
+      const map = {
+        PENDIENTE: 'Pendiente', ASIGNADO: 'Asignado', EN_RUTA: 'En Transito',
+        ENTREGADO: 'Entregado', NO_ENTREGADO: 'No Entregado', FALLIDO: 'No Entregado',
+        CANCELADO: 'Cancelado', DEVUELTO: 'Devuelto', PAGADA: 'Pagada',
+        ELIMINADO: 'Eliminado',
+        ACTIVO: 'Activo', ACTIVA: 'Activo', INACTIVO: 'Inactivo', INACTIVA: 'Inactivo',
+        DISPONIBLE: 'Operativo', OPERATIVO: 'Operativo', EN_MANTENIMIENTO: 'Mantenimiento',
+        MANTENIMIENTO: 'Mantenimiento', TIMBRADA: 'Pagada',
+        admin: 'Administrador', operacion: 'Operador', chofer: 'Chofer',
+        cliente: 'Visualizador', superadmin: 'Administrador'
+      };
+      if (code === null || code === undefined || code === '') return SIN_DATO;
+      return map[String(code)] || map[String(code).toUpperCase()] || String(code);
+    }
 
-    const zonasData = [
-      { zona: 'Centro', tarifa: '$45.00', tiempoEst: '30-45 min' },
-      { zona: 'Norte', tarifa: '$55.00', tiempoEst: '45-60 min' },
-      { zona: 'Sur', tarifa: '$60.00', tiempoEst: '50-70 min' },
-      { zona: 'Este', tarifa: '$50.00', tiempoEst: '40-55 min' },
-      { zona: 'Oeste', tarifa: '$52.00', tiempoEst: '40-55 min' },
-      { zona: 'Zona Industrial', tarifa: '$40.00', tiempoEst: '25-40 min' }
-    ];
+    function fechaCorta(valor) {
+      if (!valor) return SIN_DATO;
+      const d = new Date(valor);
+      if (isNaN(d)) return String(valor).slice(0, 10);
+      return window.i18n.formatDate ? window.i18n.formatDate(d) : d.toLocaleDateString();
+    }
 
-    const recentOrders = [
-      { id: 'ENV-002', destinatario: 'Pedro Sanchez', direccion: 'Av. Insurgentes 1234', estado: 'En Transito', fecha: '09/07/2026' },
-      { id: 'ENV-003', destinatario: 'Ana Garcia', direccion: 'Blvd. Lopez Mateos 678', estado: 'En Transito', fecha: '09/07/2026' },
-      { id: 'ENV-004', destinatario: 'Carlos Ruiz', direccion: 'Calle Juarez 234', estado: 'Pendiente', fecha: '09/07/2026' },
-      { id: 'ENV-005', destinatario: 'Laura Diaz', direccion: 'Av. Universidad 567', estado: 'Pendiente', fecha: '09/07/2026' },
-      { id: 'ENV-001', destinatario: 'Maria Lopez', direccion: 'Calle Reforma 45', estado: 'Entregado', fecha: '09/07/2026' },
-      { id: 'ENV-006', destinatario: 'Fernando Torres', direccion: 'Calle Gante 89', estado: 'Entregado', fecha: '09/07/2026' },
-      { id: 'ENV-007', destinatario: 'Sofia Martinez', direccion: 'Polanco IV Seccion', estado: 'No Entregado', fecha: '08/07/2026' },
-      { id: 'ENV-008', destinatario: 'Roberto Flores', direccion: 'Santa Fe, Cuajimalpa', estado: 'Entregado', fecha: '08/07/2026' },
-      { id: 'ENV-009', destinatario: 'Isabel Morales', direccion: 'Condesa, Hipodromo', estado: 'Cancelado', fecha: '08/07/2026' },
-      { id: 'ENV-012', destinatario: 'Jorge Mendoza', direccion: 'Xochimilco Centro', estado: 'Asignado', fecha: '09/07/2026' }
-    ];
+    function dinero(valor) {
+      const n = Number(valor);
+      return '$' + (isNaN(n) ? 0 : n).toFixed(2);
+    }
+
+    function esc(v) {
+      return window.escHtml ? window.escHtml(v) : String(v == null ? '' : v);
+    }
+
+    function direccionDe(p) {
+      return [p.PED_DESTINO_DIR, p.PED_DESTINO_COL, p.PED_DESTINO_CIUDAD]
+        .filter(Boolean).join(', ') || SIN_DATO;
+    }
+
+    function mapPedido(p) {
+      return {
+        pedId: p.PED_ID,
+        id: p.PED_NUMERO || ('#' + p.PED_ID),
+        destinatario: p.PED_CLIENTE_NOMBRE || SIN_DATO,
+        telefono: p.PED_CLIENTE_TELEFONO || SIN_DATO,
+        direccion: direccionDe(p),
+        chofer: p.CHOFER_ASIGNADO || '',
+        estado: normEstado(p.PED_ESTADO),
+        fecha: fechaCorta(p.PED_FECHA_PEDIDO),
+        costo: Number(p.PED_COSTO_TOTAL) || 0
+      };
+    }
+
+    async function cargarTodo() {
+      await Promise.all([
+        cargarDashboard(),
+        cargarEnvios(),
+        cargarChoferes(),
+        cargarVehiculos(),
+        cargarFacturas(),
+        cargarEquipo(),
+        cargarZonas()
+      ]);
+    }
+
+    function fallo(zonaDeLaPagina, e) {
+      console.error('[panel-tenant] ' + zonaDeLaPagina, e);
+      if (window.i18n) showToast(window.i18n.t('common.error') || 'Error');
+    }
+
+    async function cargarDashboard() {
+      try {
+        const stats = await api('/api/pedidos/estadisticas');
+        document.getElementById('kpiTotal').textContent = stats.total || 0;
+        document.getElementById('kpiEnRuta').textContent = stats.en_ruta || 0;
+        document.getElementById('kpiEntregados').textContent = stats.entregados || 0;
+        document.getElementById('kpiPendientes').textContent = stats.pendientes || 0;
+      } catch (e) { fallo('estadisticas', e); }
+      try {
+        const charts = await api('/api/dashboard/' + empId() + '/charts');
+        initCharts(charts);
+      } catch (e) {
+        fallo('charts', e);
+        initCharts(null);
+      }
+    }
+
+    async function cargarEnvios() {
+      try {
+        const filas = await api('/api/pedidos?limite=500');
+        enviosData = (filas || [])
+          .filter(p => String(p.PED_ESTADO).toUpperCase() !== 'ELIMINADO')
+          .map(mapPedido);
+        recentOrders = enviosData.slice(0, 10);
+        renderEnvios();
+        renderRecentOrders();
+      } catch (e) { fallo('pedidos', e); }
+    }
+
+    async function cargarChoferes() {
+      try {
+        const [filas, rend] = await Promise.all([
+          api('/api/choferes'),
+          api('/api/choferes/rendimiento').catch(() => [])
+        ]);
+        const porId = {};
+        (rend || []).forEach(r => { porId[r.CHO_ID] = r; });
+        choferesData = (filas || []).map(c => {
+          const r = porId[c.CHO_ID] || {};
+          return {
+            id: c.CHO_ID,
+            nombre: [c.CHO_NOMBRE, c.CHO_APELLIDO].filter(Boolean).join(' ') || SIN_DATO,
+            telefono: c.CHO_TELEFONO || SIN_DATO,
+            vehiculo: c.CHO_LICENCIA ? (window.i18n.t('tenant.licencia') + ' ' + c.CHO_LICENCIA) : SIN_DATO,
+            estado: normEstado(c.CHO_ESTATUS),
+            entregas: r.ENTREGAS_REALIZADAS != null ? r.ENTREGAS_REALIZADAS : 0,
+            exito: r.TASA_EXITO != null ? r.TASA_EXITO : null
+          };
+        });
+        renderChoferes();
+      } catch (e) { fallo('choferes', e); }
+    }
+
+    async function cargarVehiculos() {
+      try {
+        const filas = await api('/api/vehiculos');
+        vehiculosData = (filas || []).map(v => ({
+          unidad: v.VEH_UNIDAD || SIN_DATO,
+          placas: v.VEH_PLACAS || SIN_DATO,
+          marca: [v.VEH_MARCA, v.VEH_MODELO, v.VEH_ANIO].filter(Boolean).join(' ') || SIN_DATO,
+          tipo: v.VEH_TIPO || SIN_DATO,
+          capacidad: v.VEH_CAPACIDAD_KG ? (v.VEH_CAPACIDAD_KG + ' kg') : SIN_DATO,
+          estado: normEstado(v.VEH_ESTATUS)
+        }));
+        renderVehiculos();
+      } catch (e) { fallo('vehiculos', e); }
+    }
+
+    async function cargarFacturas() {
+      try {
+        const filas = await api('/api/cfdi/facturas');
+        facturasData = (filas || []).map(f => ({
+          uuid: f.FAC_UUID || SIN_DATO,
+          serie: f.FAC_SERIE || '',
+          folio: f.FAC_FOLIO || '',
+          fecha: fechaCorta(f.FAC_FECHA_EMISION || f.FAC_FECHA),
+          subtotal: Number(f.FAC_SUBTOTAL) || 0,
+          iva: Number(f.FAC_IVA) || 0,
+          total: Number(f.FAC_TOTAL) || 0,
+          estado: normEstado(f.FAC_ESTATUS)
+        }));
+        renderFacturas();
+      } catch (e) { fallo('facturas', e); }
+    }
+
+    async function cargarEquipo() {
+      try {
+        const filas = await api('/api/usuarios');
+        equipoData = (filas || []).map(u => ({
+          nombre: u.USU_NOMBRE || u.USU_USUARIO || SIN_DATO,
+          email: u.USU_EMAIL || SIN_DATO,
+          rol: normEstado(u.USU_ROL),
+          estado: u.USU_ACTIVO === 'S' ? 'Activo' : 'Inactivo'
+        }));
+        renderEquipo();
+      } catch (e) { fallo('equipo', e); }
+    }
+
+    async function cargarZonas() {
+      try {
+        const filas = await api('/api/zonas');
+        zonasCrudas = filas || [];
+        zonasData = (filas || []).map(z => {
+          const tarifas = z.tarifas || [];
+          const base = tarifas.length ? Math.min.apply(null, tarifas.map(t => Number(t.ZTA_MONTO_BASE) || 0)) : null;
+          return {
+            zona: z.ZON_NOMBRE || SIN_DATO,
+            tarifa: base != null ? dinero(base) : SIN_DATO,
+            cobertura: z.ZON_RADIO_KM ? (z.ZON_RADIO_KM + ' km') : SIN_DATO
+          };
+        });
+        renderZonas();
+        llenarZonas();
+      } catch (e) { fallo('zonas', e); }
+    }
 
     // ========== NAVIGATION ==========
     function showSection(name) {
@@ -781,7 +925,8 @@
       const map = {
         'Entregado': 'badge-success', 'En Transito': 'badge-info', 'Pendiente': 'badge-warning',
         'Asignado': 'badge-info', 'No Entregado': 'badge-danger', 'Cancelado': 'badge-danger',
-        'Devuelto': 'badge-danger', 'Activo': 'badge-success', 'Inactivo': 'badge-neutral',
+        'Devuelto': 'badge-danger', 'Eliminado': 'badge-neutral',
+        'Activo': 'badge-success', 'Inactivo': 'badge-neutral',
         'Operativo': 'badge-success', 'Mantenimiento': 'badge-warning', 'Pagada': 'badge-success',
         'Pendiente': 'badge-warning', 'Administrador': 'badge-danger', 'Operador': 'badge-info',
         'Chofer': 'badge-success', 'Visualizador': 'badge-neutral'
@@ -794,7 +939,8 @@
         'Entregado': 'tenant.filtro_entregado', 'En Transito': 'tenant.filtro_en_transito',
         'Pendiente': 'tenant.filtro_pendiente', 'Asignado': 'tenant.filtro_asignado',
         'No Entregado': 'tenant.filtro_no_entregado', 'Cancelado': 'tenant.filtro_cancelado',
-        'Devuelto': 'tenant.filtro_devuelto', 'Activo': 'tenant.status_activo',
+        'Devuelto': 'tenant.filtro_devuelto', 'Eliminado': 'tenant.status_eliminado',
+        'Activo': 'tenant.status_activo',
         'Inactivo': 'tenant.status_inactivo', 'Operativo': 'tenant.status_operativo',
         'Mantenimiento': 'tenant.status_mantenimiento', 'Pagada': 'tenant.status_pagada',
         'Administrador': 'tenant.rol_administrador', 'Operador': 'tenant.rol_operador',
@@ -826,19 +972,23 @@
     // ========== RENDER FUNCTIONS ==========
     function renderRecentOrders() {
       const tbody = document.getElementById('recentOrdersBody');
-      tbody.innerHTML = recentOrders.map(o => `<tr><td style="font-weight:600;">${o.id}</td><td>${o.destinatario}</td><td style="max-width:200px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${o.direccion}</td><td><span class="badge ${getBadgeClass(o.estado)}">${tEstado(o.estado)}</span></td><td>${o.fecha}</td></tr>`).join('');
+      if (!recentOrders.length) {
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--text-tertiary); padding:18px;">${esc(window.i18n.t('tenant.sin_envios'))}</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = recentOrders.map(o => `<tr><td style="font-weight:600;">${esc(o.id)}</td><td>${esc(o.destinatario)}</td><td style="max-width:200px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(o.direccion)}</td><td><span class="badge ${getBadgeClass(o.estado)}">${esc(tEstado(o.estado))}</span></td><td>${esc(o.fecha)}</td></tr>`).join('');
     }
 
     function renderEnvios() {
       const tbody = document.getElementById('enviosTableBody');
-      tbody.innerHTML = enviosData.map(e => `<tr>
-        <td style="font-weight:600;">${e.id}</td><td>${e.destinatario}</td>
-        <td style="max-width:180px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${e.direccion}</td>
-        <td>${e.chofer || '<span style="color:var(--text-tertiary);">' + window.i18n.t('tenant.sin_asignar') + '</span>'}</td>
-        <td><span class="badge ${getBadgeClass(e.estado)}">${tEstado(e.estado)}</span></td>
-        <td>${e.fecha}</td><td>$${e.costo.toFixed(2)}</td>
-        <td><button class="btn btn-sm btn-secondary" onclick="showEnvioDetalle('${e.id}')"><i class="fas fa-eye"></i></button></td>
-      </tr>`).join('');
+      tbody.innerHTML = enviosData.length ? enviosData.map(e => `<tr>
+        <td style="font-weight:600;">${esc(e.id)}</td><td>${esc(e.destinatario)}</td>
+        <td style="max-width:180px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(e.direccion)}</td>
+        <td>${e.chofer ? esc(e.chofer) : '<span style="color:var(--text-tertiary);">' + esc(window.i18n.t('tenant.sin_asignar')) + '</span>'}</td>
+        <td><span class="badge ${getBadgeClass(e.estado)}">${esc(tEstado(e.estado))}</span></td>
+        <td>${esc(e.fecha)}</td><td>${esc(dinero(e.costo))}</td>
+        <td><button class="btn btn-sm btn-secondary" onclick="showEnvioDetalle('${esc(e.id)}')"><i class="fas fa-eye"></i></button></td>
+      </tr>`).join('') : `<tr><td colspan="8" style="text-align:center; color:var(--text-tertiary); padding:18px;">${esc(window.i18n.t('tenant.sin_envios'))}</td></tr>`;
 
       const statusCounts = {};
       enviosData.forEach(e => { statusCounts[e.estado] = (statusCounts[e.estado] || 0) + 1; });
@@ -853,39 +1003,60 @@
       if (!envio) return;
       document.getElementById('envioDetalleBody').innerHTML = `
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:16px;">
-          <div><div style="font-size:11px; color:var(--text-secondary);">ID</div><div style="font-weight:600;">${envio.id}</div></div>
+          <div><div style="font-size:11px; color:var(--text-secondary);">ID</div><div style="font-weight:600;">${esc(envio.id)}</div></div>
           <div><div style="font-size:11px; color:var(--text-secondary);">Estado</div><div><span class="badge ${getBadgeClass(envio.estado)}">${tEstado(envio.estado)}</span></div></div>
-          <div><div style="font-size:11px; color:var(--text-secondary);">Destinatario</div><div style="font-weight:500;">${envio.destinatario}</div></div>
-          <div><div style="font-size:11px; color:var(--text-secondary);">Telefono</div><div>(55) 9876-5432</div></div>
-          <div style="grid-column:1/-1;"><div style="font-size:11px; color:var(--text-secondary);">Direccion</div><div>${envio.direccion}</div></div>
-          <div><div style="font-size:11px; color:var(--text-secondary);">Chofer</div><div>${envio.chofer || window.i18n.t('tenant.sin_asignar')}</div></div>
-          <div><div style="font-size:11px; color:var(--text-secondary);">Costo</div><div style="font-weight:600;">$${envio.costo.toFixed(2)}</div></div>
+          <div><div style="font-size:11px; color:var(--text-secondary);">Destinatario</div><div style="font-weight:500;">${esc(envio.destinatario)}</div></div>
+          <div><div style="font-size:11px; color:var(--text-secondary);">Telefono</div><div>${esc(envio.telefono)}</div></div>
+          <div style="grid-column:1/-1;"><div style="font-size:11px; color:var(--text-secondary);">Direccion</div><div>${esc(envio.direccion)}</div></div>
+          <div><div style="font-size:11px; color:var(--text-secondary);">Chofer</div><div>${esc(envio.chofer || window.i18n.t('tenant.sin_asignar'))}</div></div>
+          <div><div style="font-size:11px; color:var(--text-secondary);">Costo</div><div style="font-weight:600;">${esc(dinero(envio.costo))}</div></div>
         </div>
-        <h4 style="font-size:13px; font-weight:600; margin-bottom:12px;">Historial</h4>
-        <div class="timeline">
-          <div class="timeline-item"><div class="time">${envio.fecha} 09:15</div><div class="desc" data-i18n="tenant.timeline_creado">Envio creado</div></div>
-          ${envio.estado !== 'Pendiente' ? `<div class="timeline-item"><div class="time">${envio.fecha} 09:30</div><div class="desc">${window.i18n.t('tenant.timeline_asignado_a')} ${envio.chofer || 'chofer'}</div></div>` : ''}
-          ${envio.estado === 'En Transito' || envio.estado === 'Entregado' ? `<div class="timeline-item"><div class="time">${envio.fecha} 10:00</div><div class="desc" data-i18n="tenant.timeline_recogido">Recogido - En camino</div></div>` : ''}
-          ${envio.estado === 'Entregado' ? `<div class="timeline-item"><div class="time">${envio.fecha} 11:30</div><div class="desc" data-i18n="tenant.timeline_entregado">Entregado exitosamente</div></div>` : ''}
-          ${envio.estado === 'No Entregado' ? `<div class="timeline-item"><div class="time">${envio.fecha} 11:00</div><div class="desc" data-i18n="tenant.timeline_fallido">Intento fallido - No se encontro destinatario</div></div>` : ''}
-          ${envio.estado === 'Cancelado' ? `<div class="timeline-item"><div class="time">${envio.fecha} 09:45</div><div class="desc" data-i18n="tenant.timeline_cancelado">Envio cancelado por el cliente</div></div>` : ''}
-        </div>
+        <div id="envioHistorial"></div>
       `;
+      cargarHistorial(envio.pedId);
       openModal('modalEnvioDetalle');
     }
 
+    /** Historial del pedido a partir de sus fechas reales; sin horas inventadas. */
+    async function cargarHistorial(pedId) {
+      const caja = document.getElementById('envioHistorial');
+      if (!caja) return;
+      caja.innerHTML = '';
+      if (!pedId) return;
+      try {
+        const p = await api('/api/pedidos/' + pedId);
+        if (!p) return;
+        const hitos = [
+          ['tenant.timeline_creado', p.PED_FECHA_PEDIDO],
+          ['tenant.timeline_recogido', p.PED_FECHA_RECOLECTA],
+          ['tenant.timeline_entregado', p.PED_FECHA_ENTREGA_REAL],
+          ['tenant.timeline_pagado', p.PED_PAGO_FECHA]
+        ].filter(h => h[1]);
+        if (!hitos.length) return;
+        caja.innerHTML = `
+          <h4 style="font-size:13px; font-weight:600; margin-bottom:12px;">${esc(window.i18n.t('tenant.historial'))}</h4>
+          <div class="timeline">${hitos.map(h => `
+            <div class="timeline-item"><div class="time">${esc(fechaCorta(h[1]))}</div>
+            <div class="desc">${esc(window.i18n.t(h[0]))}</div></div>`).join('')}</div>`;
+      } catch (e) { fallo('historial', e); }
+    }
+
     function renderChoferes() {
+      if (!choferesData.length) {
+        document.getElementById('choferesList').innerHTML = `<div style="color:var(--text-tertiary); padding:18px;">${esc(window.i18n.t('tenant.sin_choferes'))}</div>`;
+        return;
+      }
       document.getElementById('choferesList').innerHTML = choferesData.map(c => `
         <div class="driver-card">
-          <div class="driver-avatar">${c.nombre.split(' ').map(n => n[0]).join('')}</div>
+          <div class="driver-avatar">${esc(c.nombre.split(' ').map(n => n[0]).join('').slice(0, 3))}</div>
           <div class="driver-info">
-            <div class="driver-name">${c.nombre}</div>
-            <div class="driver-detail"><i class="fas fa-phone" style="width:14px;"></i> ${c.telefono}</div>
-            <div class="driver-detail"><i class="fas fa-truck" style="width:14px;"></i> ${c.vehiculo}</div>
+            <div class="driver-name">${esc(c.nombre)}</div>
+            <div class="driver-detail"><i class="fas fa-phone" style="width:14px;"></i> ${esc(c.telefono)}</div>
+            <div class="driver-detail"><i class="fas fa-id-card" style="width:14px;"></i> ${esc(c.vehiculo)}</div>
           </div>
           <div class="driver-stats">
-            <div class="driver-stat"><div class="val">${c.entregasHoy}</div><div class="lbl" data-i18n="tenant.kpi_envios_hoy">Entregas Hoy</div></div>
-            <div class="driver-stat"><div class="val" style="color:var(--color-warning);">${c.rating}</div><div class="lbl" data-i18n="tenant.rating">Rating</div></div>
+            <div class="driver-stat"><div class="val">${c.entregas}</div><div class="lbl" data-i18n="tenant.kpi_entregados">Entregados</div></div>
+            <div class="driver-stat"><div class="val" style="color:var(--color-warning);">${c.exito != null ? c.exito + '%' : SIN_DATO}</div><div class="lbl" data-i18n="tenant.tasa_exito">Tasa de exito</div></div>
           </div>
           <div style="display:flex; gap:6px; flex-direction:column;">
             <span class="badge ${getBadgeClass(c.estado)}">${tEstado(c.estado)}</span>
@@ -896,44 +1067,43 @@
     }
 
     function renderVehiculos() {
-      document.getElementById('vehiculosTableBody').innerHTML = vehiculosData.map(v => `<tr>
-        <td style="font-weight:600;">${v.unidad}</td><td>${v.placas}</td><td>${v.marca}</td>
-        <td>${v.chofer}</td><td>${v.km.toLocaleString()} km</td><td>${v.proxMant}</td>
-        <td><span class="badge ${getBadgeClass(v.estado)}">${tEstado(v.estado)}</span></td>
+      document.getElementById('vehiculosTableBody').innerHTML = vehiculosData.length ? vehiculosData.map(v => `<tr>
+        <td style="font-weight:600;">${esc(v.unidad)}</td><td>${esc(v.placas)}</td><td>${esc(v.marca)}</td>
+        <td>${esc(v.tipo)}</td><td>${esc(v.capacidad)}</td>
+        <td><span class="badge ${getBadgeClass(v.estado)}">${esc(tEstado(v.estado))}</span></td>
         <td><button class="btn btn-sm btn-secondary"><i class="fas fa-edit"></i></button></td>
-      </tr>`).join('');
+      </tr>`).join('') : `<tr><td colspan="7" style="text-align:center; color:var(--text-tertiary); padding:18px;">${esc(window.i18n.t('tenant.sin_vehiculos'))}</td></tr>`;
     }
 
     function renderFacturas() {
-      document.getElementById('facturasTableBody').innerHTML = facturasData.map(f => `<tr>
-        <td style="font-size:11px; font-family:monospace; max-width:180px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${f.uuid}</td>
-        <td>${f.serie}-${f.folio}</td><td>${f.fecha}</td>
-        <td>$${f.subtotal.toLocaleString('en', {minimumFractionDigits:2})}</td>
-        <td>$${f.iva.toLocaleString('en', {minimumFractionDigits:2})}</td>
-        <td style="font-weight:600;">$${f.total.toLocaleString('en', {minimumFractionDigits:2})}</td>
-        <td><span class="badge ${getBadgeClass(f.estado)}">${tEstado(f.estado)}</span></td>
+      document.getElementById('facturasTableBody').innerHTML = facturasData.length ? facturasData.map(f => `<tr>
+        <td style="font-size:11px; font-family:monospace; max-width:180px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(f.uuid)}</td>
+        <td>${esc([f.serie, f.folio].filter(Boolean).join('-') || SIN_DATO)}</td><td>${esc(f.fecha)}</td>
+        <td>${esc(dinero(f.subtotal))}</td>
+        <td>${esc(dinero(f.iva))}</td>
+        <td style="font-weight:600;">${esc(dinero(f.total))}</td>
+        <td><span class="badge ${getBadgeClass(f.estado)}">${esc(tEstado(f.estado))}</span></td>
         <td><button class="btn btn-sm btn-secondary" onclick="showToast(window.i18n.t('tenant.toast_descargando_pdf'))"><i class="fas fa-file-pdf"></i></button></td>
-      </tr>`).join('');
+      </tr>`).join('') : `<tr><td colspan="8" style="text-align:center; color:var(--text-tertiary); padding:18px;">${esc(window.i18n.t('tenant.sin_facturas'))}</td></tr>`;
     }
 
     function renderEquipo() {
       document.getElementById('equipoTableBody').innerHTML = equipoData.map(u => `<tr>
-        <td style="font-weight:500;">${u.nombre}</td><td>${u.email}</td>
-        <td><span class="badge ${getBadgeClass(u.rol)}">${tEstado(u.rol)}</span></td>
-        <td><span class="badge ${getBadgeClass(u.estado)}">${tEstado(u.estado)}</span></td>
+        <td style="font-weight:500;">${esc(u.nombre)}</td><td>${esc(u.email)}</td>
+        <td><span class="badge ${getBadgeClass(u.rol)}">${esc(tEstado(u.rol))}</span></td>
+        <td><span class="badge ${getBadgeClass(u.estado)}">${esc(tEstado(u.estado))}</span></td>
         <td><button class="btn btn-sm btn-secondary"><i class="fas fa-edit"></i></button></td>
       </tr>`).join('');
     }
 
     function renderZonas() {
-      document.getElementById('zonasTableBody').innerHTML = zonasData.map(z => `<tr>
-        <td style="font-weight:500;">${z.zona}</td><td>${z.tarifa}</td><td>${z.tiempoEst}</td>
+      document.getElementById('zonasTableBody').innerHTML = zonasData.length ? zonasData.map(z => `<tr>
+        <td style="font-weight:500;">${esc(z.zona)}</td><td>${esc(z.tarifa)}</td><td>${esc(z.cobertura)}</td>
         <td><button class="btn btn-sm btn-secondary"><i class="fas fa-edit"></i></button></td>
-      </tr>`).join('');
+      </tr>`).join('') : `<tr><td colspan="4" style="text-align:center; color:var(--text-tertiary); padding:18px;">${esc(window.i18n.t('tenant.sin_zonas'))}</td></tr>`;
     }
 
     // ========== CHARTS ==========
-    let chartEnvios, chartEstados;
 
     function getChartColors() {
       const style = getComputedStyle(document.documentElement);
@@ -946,16 +1116,24 @@
       };
     }
 
-    function initCharts() {
+    function initCharts(datos) {
       const c = getChartColors();
+      // Serie real de la semana; si el tenant todavia no tiene movimientos,
+      // la grafica sale en cero en vez de con numeros de adorno.
+      const semana = (datos && Array.isArray(datos.pedidos_semana)) ? datos.pedidos_semana : [];
+      const etiquetas = semana.length ? semana.map(d => fechaCorta(d.dia || d.DIA)) : [SIN_DATO];
+      const valores = semana.length ? semana.map(d => Number(d.total || d.TOTAL) || 0) : [0];
+      const pie = (datos && datos.estados_pie) ? datos.estados_pie : {};
+      if (chartEnvios) { chartEnvios.destroy(); chartEnvios = null; }
+      if (chartEstados) { chartEstados.destroy(); chartEstados = null; }
       const ctxEnvios = document.getElementById('chartEnvios').getContext('2d');
       chartEnvios = new Chart(ctxEnvios, {
         type: 'line',
         data: {
-          labels: ['Lun', 'Mar', 'Mie', 'Jue', 'Vie', 'Sab', 'Dom'],
+          labels: etiquetas,
           datasets: [{
             label: window.i18n.t('tenant.nav_envios'),
-            data: [18, 22, 15, 28, 24, 12, 20],
+            data: valores,
             borderColor: c.accent,
             backgroundColor: c.accent + '20',
             fill: true, tension: 0.4, pointRadius: 4, pointBackgroundColor: c.accent
@@ -975,14 +1153,18 @@
         type: 'doughnut',
         data: {
           labels: [window.i18n.t('tenant.filtro_entregado'), window.i18n.t('tenant.filtro_en_transito'), window.i18n.t('tenant.filtro_pendiente'), window.i18n.t('tenant.filtro_no_entregado'), window.i18n.t('tenant.filtro_cancelado')],
-          datasets: [{ data: [14, 8, 2, 1, 1], backgroundColor: [c.success, c.info, c.warning, c.danger, c.text] }]
+          datasets: [{
+            data: [pie.ENTREGADO || 0, pie.EN_RUTA || 0, pie.PENDIENTE || 0,
+                   pie.NO_ENTREGADO || 0, pie.CANCELADO || 0],
+            backgroundColor: [c.success, c.info, c.warning, c.danger, c.text]
+          }]
         },
         options: { responsive: true, plugins: { legend: { position: 'bottom', labels: { color: c.text, padding: 12 } } } }
       });
     }
 
     function updateChartsTheme() {
-      if (!chartEnvios) return;
+      if (!chartEnvios || !chartEstados) return;
       const c = getChartColors();
       chartEnvios.data.datasets[0].borderColor = c.accent;
       chartEnvios.data.datasets[0].backgroundColor = c.accent + '20';
@@ -998,7 +1180,6 @@
     }
 
     // ========== MAP ==========
-    let dashboardMap, markers = [];
 
     function initDashboardMap() {
       if (dashboardMap) { dashboardMap.invalidateSize(); return; }
@@ -1006,44 +1187,130 @@
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '&copy; OpenStreetMap'
       }).addTo(dashboardMap);
-      const locations = [
-        { lat: 19.4326, lng: -99.1332, name: 'Pedro Sanchez', status: 'En Transito' },
-        { lat: 19.4195, lng: -99.1620, name: 'Ana Garcia', status: 'En Transito' },
-        { lat: 19.4516, lng: -99.1524, name: 'Maria Lopez', status: 'Entregado' },
-        { lat: 19.3890, lng: -99.1760, name: 'Carlos Ruiz', status: 'Pendiente' },
-        { lat: 19.4026, lng: -99.1890, name: 'Fernando Torres', status: 'Entregado' },
-        { lat: 19.3620, lng: -99.1520, name: 'Jorge Mendoza', status: 'Asignado' }
-      ];
-      locations.forEach(loc => {
-        const color = loc.status === 'Entregado' ? '#10B981' : loc.status === 'En Transito' ? '#3B82F6' : loc.status === 'Pendiente' ? '#F59E0B' : '#8B5CF6';
-        const icon = L.divIcon({ html: `<div style="width:14px;height:14px;border-radius:50%;background:${color};border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.3);"></div>`, className: '', iconSize: [14, 14] });
-        L.marker([loc.lat, loc.lng], { icon }).addTo(dashboardMap).bindPopup(`<b>${loc.name}</b><br><span style="color:${color};">${tEstado(loc.status)}</span>`);
-      });
+      pintarChoferesEnMapa();
     }
 
-    // ========== COST CALCULATION ==========
-    function updateCostDisplay() {
-      const peso = parseFloat(document.getElementById('envPeso').value) || 0;
-      const prioridad = document.getElementById('envPrioridad').value;
-      let costo = 45 + (peso * 2);
-      if (prioridad === 'Urgente') costo += 50;
-      if (prioridad === 'Express') costo += 120;
-      document.getElementById('envCostDisplay').textContent = '$' + costo.toFixed(2);
+    /** Ultima posicion real de cada chofer (GPS de la app). */
+    async function pintarChoferesEnMapa() {
+      if (!dashboardMap) return;
+      try {
+        const filas = await api('/api/tracking/live');
+        markers.forEach(m => dashboardMap.removeLayer(m));
+        markers = [];
+        (filas || []).forEach(t => {
+          const lat = Number(t.TRK_LATITUD), lng = Number(t.TRK_LONGITUD);
+          if (!lat || !lng) return;
+          const nombre = [t.CHO_NOMBRE, t.CHO_APELLIDO].filter(Boolean).join(' ');
+          const color = '#3B82F6';
+          const icon = L.divIcon({ html: `<div style="width:14px;height:14px;border-radius:50%;background:${color};border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.3);"></div>`, className: '', iconSize: [14, 14] });
+          const marker = L.marker([lat, lng], { icon }).addTo(dashboardMap)
+            .bindPopup(`<b>${esc(nombre)}</b><br>${esc(fechaCorta(t.TRK_FECHA))}`);
+          markers.push(marker);
+        });
+        if (markers.length) {
+          dashboardMap.fitBounds(L.featureGroup(markers).getBounds().pad(0.2));
+        }
+      } catch (e) { fallo('tracking', e); }
     }
 
-    ['envPeso', 'envPrioridad'].forEach(id => {
+    // ========== COTIZACION (tarifas reales del tenant) ==========
+    // Antes el costo salia de una formula inventada en el navegador
+    // (45 + peso*2, +50 urgente, +120 express). Ahora lo cotiza el backend con
+    // las tarifas de la zona (POST /api/zonas/cotizar).
+    function dimensionesDelFormulario() {
+      const txt = (document.getElementById('envDimensiones').value || '').toLowerCase();
+      const m = txt.match(/(\d+(?:[.,]\d+)?)\s*[x*]\s*(\d+(?:[.,]\d+)?)\s*[x*]\s*(\d+(?:[.,]\d+)?)/);
+      if (!m) return {};
+      const num = v => parseFloat(v.replace(',', '.')) || 0;
+      return { largo_cm: num(m[1]), ancho_cm: num(m[2]), alto_cm: num(m[3]) };
+    }
+
+    async function updateCostDisplay() {
+      const destino = document.getElementById('envCostDisplay');
+      const zona = document.getElementById('envZona');
+      const zonaId = zona && zona.value;
+      if (!zonaId) { costoCotizado = null; destino.textContent = SIN_DATO; return; }
+      const cuerpo = Object.assign({
+        zona_id: Number(zonaId),
+        servicio: document.getElementById('envPrioridad').value,
+        peso_kg: parseFloat(document.getElementById('envPeso').value) || 1,
+        valor_declarado: parseFloat(document.getElementById('envValor').value) || 0
+      }, dimensionesDelFormulario());
+      try {
+        const resp = await fetch(window.location.origin + '/api/zonas/cotizar', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(cuerpo)
+        });
+        const payload = await resp.json();
+        if (!payload.success) {
+          costoCotizado = null;
+          destino.textContent = SIN_DATO;
+          destino.title = payload.error || '';
+          return;
+        }
+        costoCotizado = Number(payload.data.total) || 0;
+        destino.textContent = dinero(costoCotizado);
+        destino.title = '';
+      } catch (e) {
+        costoCotizado = null;
+        destino.textContent = SIN_DATO;
+        fallo('cotizar', e);
+      }
+    }
+
+    function llenarZonas() {
+      const sel = document.getElementById('envZona');
+      if (!sel) return;
+      sel.innerHTML = zonasCrudas.map(z => `<option value="${z.ZON_ID}">${esc(z.ZON_NOMBRE)}</option>`).join('');
+      updateCostDisplay();
+    }
+
+    ['envPeso', 'envPrioridad', 'envZona', 'envDimensiones', 'envValor'].forEach(id => {
       const el = document.getElementById(id);
       if (el) el.addEventListener('change', updateCostDisplay);
       if (el) el.addEventListener('input', updateCostDisplay);
     });
 
     // ========== FORM SUBMIT ==========
-    function submitNewEnvio(e) {
+    async function submitNewEnvio(e) {
       e.preventDefault();
-      showToast(window.i18n.t('tenant.toast_envio_creado'));
-      e.target.reset();
-      document.getElementById('envCostDisplay').textContent = '$0.00';
-      showSection('envios');
+      // Antes esto solo enseñaba un aviso: el envio nunca se creaba.
+      const cuerpo = {
+        clienteNombre: document.getElementById('envDestinatario').value,
+        clienteTelefono: document.getElementById('envTelefono').value,
+        destinoDir: document.getElementById('envDireccion').value,
+        destinoCol: document.getElementById('envColonia').value,
+        destinoCiudad: document.getElementById('envCiudad').value,
+        descripcion: document.getElementById('envDescripcion').value,
+        pesoKg: parseFloat(document.getElementById('envPeso').value) || 0,
+        costoTotal: costoCotizado != null ? costoCotizado : 0,
+        tipoEnvio: document.getElementById('envPrioridad').value,
+        notas: document.getElementById('envNotas').value,
+        pedNumero: 'ENV-' + Date.now()
+      };
+      if (!cuerpo.clienteNombre || !cuerpo.destinoDir) {
+        showToast(window.i18n.t('tenant.falta_destinatario'));
+        return;
+      }
+      try {
+        const resp = await fetch(window.location.origin + '/api/pedidos', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(cuerpo)
+        });
+        const payload = await resp.json();
+        if (!resp.ok || payload.success === false) throw new Error(payload.error || resp.status);
+        showToast(window.i18n.t('tenant.toast_envio_creado'));
+        e.target.reset();
+        document.getElementById('envCostDisplay').textContent = SIN_DATO;
+        costoCotizado = null;
+        await cargarEnvios();
+        await cargarDashboard();
+        showSection('envios');
+      } catch (err) {
+        fallo('crear envio', err);
+      }
     }
 
     function saveChofer() {
