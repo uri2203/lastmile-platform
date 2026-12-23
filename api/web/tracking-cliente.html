@@ -397,6 +397,14 @@
         </div>
       </div>
 
+      <!-- Calificacion (solo con el link de tracking y pedido terminado) -->
+      <div id="rateBox" style="display:none;margin:12px 0;padding:12px;border:1px solid var(--border-primary,#333);border-radius:10px;text-align:center">
+        <div style="font-size:var(--font-sm);margin-bottom:6px">Califica tu entrega</div>
+        <div id="rateStars" style="font-size:24px;cursor:pointer;letter-spacing:4px"></div>
+        <textarea id="rateComment" maxlength="1000" placeholder="Comentario (opcional)" style="width:100%;margin-top:8px;min-height:50px"></textarea>
+        <button class="share-btn" style="margin-top:8px" onclick="enviarCalificacion()">Enviar calificacion</button>
+      </div>
+
       <!-- Share -->
       <button class="share-btn" onclick="compartir()">
         <i class="fas fa-share-nodes"></i><span data-i18n="tracking.share_status">Compartir estado del envio</span>
@@ -549,6 +557,37 @@
 
       setTimelineStep(d.PED_ESTADO);
       initMap(d);
+      mostrarCalificacion(d);
+    }
+
+    let rateValue = 0;
+    function pintarEstrellas() {
+      const el = document.getElementById('rateStars');
+      el.innerHTML = '';
+      for (let i = 1; i <= 5; i++) {
+        const st = document.createElement('span');
+        st.textContent = i <= rateValue ? '\u2605' : '\u2606';
+        st.onclick = () => { rateValue = i; pintarEstrellas(); };
+        el.appendChild(st);
+      }
+    }
+    function mostrarCalificacion(d) {
+      const box = document.getElementById('rateBox');
+      const terminado = ['ENTREGADO', 'NO_ENTREGADO', 'FALLIDO', 'DEVUELTO'].includes(d.PED_ESTADO);
+      box.style.display = (trackingToken && terminado) ? 'block' : 'none';
+      if (box.style.display === 'block') pintarEstrellas();
+    }
+    async function enviarCalificacion() {
+      if (!trackingToken || !rateValue) { Utils.toast('Elige de 1 a 5 estrellas', 'warning'); return; }
+      try {
+        const r = await fetch(`${API}/api/cliente/rate`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token: trackingToken, rating: rateValue, comment: document.getElementById('rateComment').value })
+        });
+        const d = await r.json();
+        Utils.toast(d.success ? (d.message || 'Gracias') : (d.error || 'No se pudo guardar'), d.success ? 'success' : 'error');
+        if (d.success) document.getElementById('rateBox').style.display = 'none';
+      } catch (e) { Utils.toast(window.i18n.t('tracking.connection_error'), 'error'); }
     }
 
     function setEstadoBadge(estado) {

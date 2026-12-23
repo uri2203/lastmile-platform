@@ -228,3 +228,87 @@ def test_legal_my_acceptance_solo_del_usuario_y_accept_guarda(client, toks):
     rows = client.get('/api/legal/my-acceptance', headers=h).get_json()['data']
     assert rows[0]['LA_DOCUMENTO'] == 'politica-cookies' and rows[0]['LA_ACCEPTED_ALL'] == 'S'
     assert client.post('/api/legal/accept', headers=h, json={'document_id': 'inventado', 'accepted': True}).status_code == 400
+
+
+# ---------------- 8. cliente final / tracking publico ----------------
+def test_crear_link_tracking_solo_staff_y_pedido_del_tenant(client, toks):
+    ajeno = _ped(1)
+    assert client.post('/api/cliente-final', headers=_h(toks['cliente1']), json={'pedId': ajeno}).status_code == 403
+    assert client.post('/api/cliente-final', headers=_h(toks['chofer1']), json={'pedId': ajeno}).status_code == 403
+    assert client.post('/api/cliente-final', headers=_h(toks['admin2']), json={'pedId': ajeno, 'nombre': 'x'}).status_code == 404
+    r = client.post('/api/cliente-final', headers=_h(toks['admin']), json={'pedId': ajeno})
+    assert r.status_code == 200 and '/tracking?token=' in r.get_json()['tracking_url']
+
+
+def test_timeline_publico_por_ped_y_emp_del_registro(client, toks):
+    import secrets
+    ped1 = _ped(1)
+    tok = secrets.token_hex(16)
+    # registro "plantado" con EMP_ID 2 apuntando a un pedido del tenant 1
+    execute("INSERT INTO CLIENTE_FINAL (EMP_ID, PED_ID, CLIF_TOKEN_TRACKING) VALUES (2, ?, ?)", [ped1, tok])
+    assert client.get(f'/api/cliente-final/{tok}/timeline').status_code == 404
+    assert client.get(f'/api/cliente-final/{tok}').status_code == 404
+    good = client.post('/api/cliente-final', headers=_h(toks['admin']), json={'pedId': ped1}).get_json()['token']
+    r = client.get(f'/api/cliente-final/{good}/timeline')
+    assert r.status_code == 200
+    assert all('usuario' not in t for t in r.get_json()['data'])
+
+
+def test_cliente_tracking_y_rate_publicos_con_token(client, toks):
+    ped = _ped(1)
+    tok = client.post('/api/cliente-final', headers=_h(toks['admin']), json={'pedId': ped}).get_json()['token']
+    r = client.get(f'/api/cliente/tracking/{tok}')  # sin JWT
+    assert r.status_code == 200 and r.get_json()['data']['pedido']['PED_ID'] == ped
+    assert client.get('/api/cliente/tracking/' + 'f' * 40).status_code == 404
+    execute("UPDATE PEDIDOS SET PED_ESTADO='EN_RUTA' WHERE PED_ID=?", [ped])
+    assert client.post('/api/cliente/rate', json={'token': tok, 'rating': 5}).status_code == 409
+    execute("UPDATE PEDIDOS SET PED_ESTADO='ENTREGADO' WHERE PED_ID=?", [ped])
+    assert client.post('/api/cliente/rate', json={'token': tok, 'rating': 9}).status_code == 400
+    r = client.post('/api/cliente/rate', json={'token': tok, 'rating': 4, 'comment': 'Muy bien'})
+    assert r.status_code == 200
+    row = query("SELECT PED_CALIFICACION, PED_COMENTARIO FROM PEDIDOS WHERE PED_ID=?", [ped])[0]
+    assert row['PED_CALIFICACION'] == 4 and row['PED_COMENTARIO'] == 'Muy bien'
+
+
+# ---------------- 9. webhook e-commerce ----------------
+def _firmar(secret, body):
+    import hashlib
+    import hmac
+    return 'sha256=' + hmac.new(secret.encode(), body, hashlib.sha256).hexdigest()
+
+
+def test_webhook_ecommerce_hmac_idempotente(client, toks):
+    import json
+    import random
+    r = client.post('/api/ecommerce/webhook/secret', headers=_h(toks['admin2']))
+    assert r.status_code == 200
+    secret = r.get_json()['secret']
+    assert 'tenant=2' in r.get_json()['webhook_url']
+    assert client.post('/api/ecommerce/webhook/secret', headers=_h(toks['cliente1'])).status_code == 403
+    ext = f'SHOP-{random.randint(1, 10**9)}'
+    body = json.dumps({'order': {'id': ext, 'customer_name': 'Ana', 'address': 'Calle 1 #2', 'packages': 2, 'total': 150}}).encode()
+    # sin firma / firma mala / tenant equivocado
+    assert client.post('/api/ecommerce/webhook?tenant=2', data=body, content_type='application/json').status_code == 401
+    assert client.post('/api/ecommerce/webhook?tenant=2', data=body, content_type='application/json',
+                       headers={'X-Webhook-Signature': _firmar('otro', body)}).status_code == 401
+    assert client.post('/api/ecommerce/webhook?tenant=1', data=body, content_type='application/json',
+                       headers={'X-Webhook-Signature': _firmar(secret, body)}).status_code == 401
+    # JWT de un rol bajo ya no sirve
+    assert client.post('/api/ecommerce/webhook', headers=_h(toks['cliente1']),
+                       json={'order': {'customer_name': 'x', 'address': 'y', 'total': 1}}).status_code == 401
+    ok = client.post('/api/ecommerce/webhook?tenant=2', data=body, content_type='application/json',
+                     headers={'X-Webhook-Signature': _firmar(secret, body), 'X-Platform': 'shopify'})
+    assert ok.status_code == 201
+    numero = ok.get_json()['numero']
+    assert query("SELECT EMP_ID FROM PEDIDOS WHERE PED_NUMERO=?", [numero])[0]['EMP_ID'] == 2
+    dup = client.post('/api/ecommerce/webhook?tenant=2', data=body, content_type='application/json',
+                      headers={'X-Webhook-Signature': _firmar(secret, body), 'X-Platform': 'shopify'})
+    assert dup.status_code == 200 and dup.get_json()['duplicate'] is True and dup.get_json()['numero'] == numero
+    assert query("SELECT COUNT(*) AS N FROM PEDIDOS WHERE PED_REFERENCIA=?", [f'shopify:{ext}'])[0]['N'] == 1
+    malo = json.dumps({'order': {'customer_name': 'Sin id', 'address': 'x'}}).encode()
+    assert client.post('/api/ecommerce/webhook?tenant=2', data=malo, content_type='application/json',
+                       headers={'X-Webhook-Signature': _firmar(secret, malo)}).status_code == 400
+    # rotar invalida el secreto anterior
+    client.post('/api/ecommerce/webhook/secret', headers=_h(toks['admin2']))
+    assert client.post('/api/ecommerce/webhook?tenant=2', data=body, content_type='application/json',
+                       headers={'X-Webhook-Signature': _firmar(secret, body)}).status_code == 401

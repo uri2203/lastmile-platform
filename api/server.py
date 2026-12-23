@@ -846,9 +846,11 @@ PUBLIC_API_PATHS = {
     '/api/legal/consent',
     '/api/legal/accept',
     '/api/legal/age-verify',
+    '/api/cliente/rate',          # publico: autenticado por token de tracking
+    '/api/ecommerce/webhook',     # publico: autenticado por firma HMAC del tenant
 }
 # Prefijos publicos: tracking del cliente final por token opaco en la URL.
-PUBLIC_API_PREFIXES = ('/api/cliente-final/', '/api/saas/planes', '/api/webhooks/')
+PUBLIC_API_PREFIXES = ('/api/cliente-final/', '/api/cliente/tracking/', '/api/saas/planes', '/api/webhooks/')
 # Endpoint(s) servicio-a-servicio: autenticados por CRON_API_KEY, no por JWT.
 CRON_API_PATHS = {'/api/billing/auto-charge', '/api/cron/backup', '/api/cron/backup/download'}
 # Prefijos de gestion GLOBAL de la plataforma: solo 'superadmin'.
@@ -5459,10 +5461,11 @@ def _cliente_final_tracking_data(cliente_final_row):
 
 @app.route('/api/cliente-final/<token>', methods=['GET'])
 def get_cliente_tracking(token):
-    cf = query('SELECT * FROM CLIENTE_FINAL WHERE CLIF_TOKEN_TRACKING = ?', [token])
-    if not cf:
+    from tracking_tokens import order_for_token
+    found = order_for_token(token)
+    if not found:
         return jsonify({'success': False, 'error': 'Token no encontrado'}), 404
-    data = _cliente_final_tracking_data(cf[0])
+    data = _cliente_final_tracking_data(found[2])
     if not data:
         return jsonify({'success': False, 'error': 'Pedido no encontrado'}), 404
     return jsonify({'success': True, 'data': data})
@@ -5489,31 +5492,52 @@ def get_cliente_tracking_por_pedido():
 
 @app.route('/api/cliente-final/<token>/timeline', methods=['GET'])
 def get_cliente_timeline(token):
-    pedido = query('SELECT PED_ID FROM CLIENTE_FINAL WHERE CLIF_TOKEN_TRACKING = ?', [token])
-    if not pedido:
+    """Linea de tiempo publica del pedido del token: por PED_ID **y** EMP_ID
+    del registro (antes leia el pedido solo por PED_ID)."""
+    from tracking_tokens import order_for_token
+    found = order_for_token(token)
+    if not found:
         return jsonify({'success': False, 'error': 'Token invalido'}), 404
-    ped_id = pedido[0]['PED_ID']
+    ped_id, emp_id, _ = found
 
     timeline = []
-    p = query('SELECT * FROM PEDIDOS WHERE PED_ID = ?', [ped_id])
+    p = query('SELECT PED_FECHA_PEDIDO FROM PEDIDOS WHERE PED_ID = ? AND EMP_ID = ?', [ped_id, emp_id])
     if p:
         timeline.append({'estado': 'Creado', 'fecha': str(p[0].get('PED_FECHA_PEDIDO', '')), 'icono': 'package'})
-    hist = query('SELECT * FROM PEDIDO_HISTORIAL WHERE PED_ID = ? ORDER BY HIS_FECHA DESC', [ped_id])
+    hist = query('SELECT H.HIS_ESTADO, H.HIS_FECHA FROM PEDIDO_HISTORIAL H JOIN PEDIDOS P ON P.PED_ID = H.PED_ID '
+                 'WHERE H.PED_ID = ? AND P.EMP_ID = ? ORDER BY H.HIS_FECHA DESC', [ped_id, emp_id])
     for h in hist:
-        timeline.append({'estado': h.get('HIS_ESTADO', ''), 'fecha': str(h.get('HIS_FECHA', '')), 'usuario': h.get('HIS_USUARIO', '')})
+        # Sin HIS_USUARIO: es el usuario interno del staff, no un dato para el publico.
+        timeline.append({'estado': h.get('HIS_ESTADO', ''), 'fecha': str(h.get('HIS_FECHA', ''))})
 
     return jsonify({'success': True, 'data': timeline})
 
 
 @app.route('/api/cliente-final', methods=['POST'])
+@requiere_rol('admin', 'operacion', 'superadmin')
 def create_cliente_final():
-    emp_id = get_emp_id()
+    """Genera el link de tracking de un pedido DEL TENANT (antes cualquier rol,
+    con cualquier pedId, incluso de otra empresa)."""
+    from tracking_tokens import ensure_tracking_token
     import secrets
-    c = request.json
-    token = secrets.token_hex(32)
-    execute("INSERT INTO CLIENTE_FINAL (EMP_ID, PED_ID, CLIF_NOMBRE, CLIF_TELEFONO, CLIF_EMAIL, CLIF_TOKEN_TRACKING) VALUES (?, ?, ?, ?, ?, ?)",
-            [emp_id, c.get('pedId'), c.get('nombre'), c.get('telefono'), c.get('email'), token])
-    return jsonify({'success': True, 'token': token, 'message': 'Tracking link generado'})
+    emp_id = get_emp_id()
+    c = request.get_json(silent=True) or {}
+    try:
+        ped_id = int(c.get('pedId'))
+    except (TypeError, ValueError):
+        return jsonify({'success': False, 'error': 'pedId requerido'}), 400
+    if not query('SELECT 1 AS X FROM PEDIDOS WHERE PED_ID = ? AND EMP_ID = ?', [ped_id, emp_id]):
+        return jsonify({'success': False, 'error': 'Pedido no encontrado'}), 404
+    if c.get('nombre') or c.get('telefono') or c.get('email'):
+        token = secrets.token_hex(32)
+        execute("INSERT INTO CLIENTE_FINAL (EMP_ID, PED_ID, CLIF_NOMBRE, CLIF_TELEFONO, CLIF_EMAIL, CLIF_TOKEN_TRACKING) VALUES (?, ?, ?, ?, ?, ?)",
+                [emp_id, ped_id, c.get('nombre'), c.get('telefono'), c.get('email'), token])
+    else:
+        token = ensure_tracking_token(emp_id, ped_id)
+    log_audit('tracking_link_created', f'ped_id={ped_id}', 'CLIENTE_FINAL', ped_id)
+    base_url = os.environ.get('BASE_URL', request.host_url.rstrip('/'))
+    return jsonify({'success': True, 'token': token, 'tracking_url': f'{base_url}/tracking?token={token}',
+                    'message': 'Tracking link generado'})
 
 
 # ========================================
@@ -6771,42 +6795,214 @@ def ecommerce_sync():
     return jsonify({'success': True, 'message': f'Pedido {numero} creado desde {platform}', 'numero': numero})
 
 
-@app.route('/api/ecommerce/webhook', methods=['POST'])
-def ecommerce_webhook():
-    """Webhook genérico para recibir pedidos de cualquier plataforma."""
+def ensure_ecommerce_webhook_tables():
+    """Secreto HMAC por tenant y registro de pedidos externos (idempotencia)."""
+    if USE_POSTGRES:
+        from db import run_setup_sql
+        run_setup_sql([
+            """CREATE TABLE IF NOT EXISTS ECOMMERCE_WEBHOOK_SECRETS (
+                EMP_ID INTEGER PRIMARY KEY, EWS_SECRET TEXT NOT NULL,
+                EWS_CREATED TIMESTAMP DEFAULT NOW(), EWS_ROTATED TIMESTAMP DEFAULT NOW())""",
+            """CREATE TABLE IF NOT EXISTS ECOMMERCE_ORDERS_IN (
+                EOI_ID SERIAL PRIMARY KEY, EMP_ID INTEGER NOT NULL, EOI_PLATFORM TEXT NOT NULL,
+                EOI_EXTERNAL_ID TEXT NOT NULL, PED_ID INTEGER, PED_NUMERO TEXT,
+                EOI_CREATED TIMESTAMP DEFAULT NOW(), UNIQUE (EMP_ID, EOI_PLATFORM, EOI_EXTERNAL_ID))""",
+        ])
+        return
+    execute("""CREATE TABLE IF NOT EXISTS ECOMMERCE_WEBHOOK_SECRETS (
+        EMP_ID INTEGER PRIMARY KEY, EWS_SECRET TEXT NOT NULL,
+        EWS_CREATED TIMESTAMP DEFAULT CURRENT_TIMESTAMP, EWS_ROTATED TIMESTAMP DEFAULT CURRENT_TIMESTAMP)""")
+    execute("""CREATE TABLE IF NOT EXISTS ECOMMERCE_ORDERS_IN (
+        EOI_ID INTEGER PRIMARY KEY AUTOINCREMENT, EMP_ID INTEGER NOT NULL, EOI_PLATFORM TEXT NOT NULL,
+        EOI_EXTERNAL_ID TEXT NOT NULL, PED_ID INTEGER, PED_NUMERO TEXT,
+        EOI_CREATED TIMESTAMP DEFAULT CURRENT_TIMESTAMP, UNIQUE (EMP_ID, EOI_PLATFORM, EOI_EXTERNAL_ID))""")
+
+
+try:
+    ensure_ecommerce_webhook_tables()
+except Exception as _ew_err:
+    print(f'[DB] ecommerce webhook tables check skipped: {_ew_err}')
+
+
+def _ecommerce_webhook_url(emp_id):
+    base_url = os.environ.get('BASE_URL', request.host_url.rstrip('/'))
+    return f'{base_url}/api/ecommerce/webhook?tenant={emp_id}'
+
+
+@app.route('/api/ecommerce/webhook/secret', methods=['POST'])
+@requiere_rol('admin', 'superadmin')
+def ecommerce_webhook_rotate_secret():
+    """Genera (o rota) el secreto HMAC del webhook de pedidos del tenant. El
+    secreto se muestra UNA sola vez; se guarda cifrado."""
+    import secrets as _sec
+    from field_crypto import encrypt
     emp_id = get_emp_id()
-    data = request.json or {}
-    platform = request.headers.get('X-Platform', 'webhook')
+    secret = 'whsec_' + _sec.token_hex(32)
+    existing = query("SELECT EMP_ID FROM ECOMMERCE_WEBHOOK_SECRETS WHERE EMP_ID=?", [emp_id])
+    if existing:
+        execute("UPDATE ECOMMERCE_WEBHOOK_SECRETS SET EWS_SECRET=?, EWS_ROTATED=CURRENT_TIMESTAMP WHERE EMP_ID=?",
+                [encrypt(secret), emp_id])
+    else:
+        execute("INSERT INTO ECOMMERCE_WEBHOOK_SECRETS (EMP_ID, EWS_SECRET) VALUES (?, ?)", [emp_id, encrypt(secret)])
+    log_audit('ecommerce_webhook_secret_rotated', None, 'ECOMMERCE_WEBHOOK_SECRETS', emp_id)
+    return jsonify({
+        'success': True,
+        'secret': secret,
+        'webhook_url': _ecommerce_webhook_url(emp_id),
+        'instructions': ('Firma cada POST con HMAC-SHA256 del cuerpo crudo usando este secreto y mandalo en el '
+                         'header X-Webhook-Signature: sha256=<hex> (tambien se acepta X-Shopify-Hmac-Sha256 en '
+                         'base64). Incluye un id unico del pedido (order.id) para evitar duplicados. '
+                         'Guarda el secreto: no se vuelve a mostrar.'),
+    })
 
+
+@app.route('/api/ecommerce/webhook/config', methods=['GET'])
+@requiere_rol('admin', 'superadmin')
+def ecommerce_webhook_config():
+    emp_id = get_emp_id()
+    row = query("SELECT EWS_CREATED, EWS_ROTATED FROM ECOMMERCE_WEBHOOK_SECRETS WHERE EMP_ID=?", [emp_id])
+    return jsonify({'success': True, 'configured': bool(row), 'webhook_url': _ecommerce_webhook_url(emp_id),
+                    'rotated_at': str(row[0].get('EWS_ROTATED')) if row else None})
+
+
+def _ecommerce_signature_ok(secret, raw_body):
+    import base64
+    import hashlib
+    mac = _hmac.new(secret.encode(), raw_body, hashlib.sha256)
+    sig = (request.headers.get('X-Webhook-Signature') or '').strip()
+    if sig:
+        sig = sig.split('=', 1)[1] if sig.lower().startswith('sha256=') else sig
+        return _hmac.compare_digest(sig.lower(), mac.hexdigest())
+    shop = (request.headers.get('X-Shopify-Hmac-Sha256') or '').strip()
+    if shop:
+        return _hmac.compare_digest(shop, base64.b64encode(mac.digest()).decode())
+    return False
+
+
+def _clean_str(v, n):
+    return str(v).strip()[:n] if v is not None else ''
+
+
+@app.route('/api/ecommerce/webhook', methods=['POST'])
+@limiter.limit('120 per minute')
+def ecommerce_webhook():
+    """Webhook generico para recibir pedidos de cualquier plataforma.
+
+    Publico (sin JWT) y autenticado por firma HMAC-SHA256 del cuerpo con el
+    secreto del tenant (?tenant=<emp_id> o header X-Emp-Id). Antes exigia el
+    JWT de un usuario (ninguna plataforma lo tiene) y dejaba que choferes o
+    clientes crearan pedidos. Idempotente por id externo del pedido."""
+    from field_crypto import decrypt
+    try:
+        emp_id = int(request.args.get('tenant') or request.headers.get('X-Emp-Id') or 0)
+    except (TypeError, ValueError):
+        emp_id = 0
+    row = query("SELECT EWS_SECRET FROM ECOMMERCE_WEBHOOK_SECRETS WHERE EMP_ID=?", [emp_id]) if emp_id else []
+    secret = decrypt(row[0]['EWS_SECRET']) if row else None
+    raw = request.get_data(cache=True) or b''
+    if not secret or not _ecommerce_signature_ok(secret, raw):
+        return jsonify({'success': False, 'error': 'Firma invalida'}), 401
+    try:
+        data = json.loads(raw.decode('utf-8') or '{}')
+    except (ValueError, UnicodeDecodeError):
+        return jsonify({'success': False, 'error': 'JSON invalido'}), 400
+    if not isinstance(data, dict):
+        return jsonify({'success': False, 'error': 'JSON invalido'}), 400
     order = data.get('order', data.get('data', data))
-    numero = f"WH-{platform[:5].upper()}-{int(__import__('time').time()) % 100000}"
+    if not isinstance(order, dict):
+        return jsonify({'success': False, 'error': 'order debe ser un objeto'}), 400
+    platform = re.sub(r'[^a-z0-9_-]', '', (request.headers.get('X-Platform') or data.get('platform') or 'webhook').lower())[:20] or 'webhook'
+    external_id = _clean_str(order.get('id') or order.get('external_id') or order.get('order_id') or order.get('order_number'), 100)
+    nombre = _strip_html_tags(_clean_str(order.get('customer_name', order.get('name')), 200))
+    direccion = order.get('address', order.get('shipping_address', ''))
+    if isinstance(direccion, dict):
+        direccion = ', '.join(str(direccion.get(k)) for k in ('address1', 'address2', 'city', 'zip') if direccion.get(k))
+    direccion = _strip_html_tags(_clean_str(direccion, 500))
+    telefono = _clean_str(order.get('phone', order.get('phone_number')), 30)
+    errores = []
+    if not external_id:
+        errores.append('order.id (id unico del pedido en tu plataforma) requerido')
+    if not nombre:
+        errores.append('customer_name requerido')
+    if not direccion:
+        errores.append('address requerido')
+    try:
+        bultos = int(order.get('packages', order.get('quantity', 1)) or 1)
+        total = float(order.get('total', order.get('amount', 0)) or 0)
+        if not (1 <= bultos <= 1000) or not (0 <= total <= 10_000_000):
+            raise ValueError
+    except (TypeError, ValueError):
+        errores.append('packages (1-1000) y total (>= 0) deben ser numericos')
+        bultos, total = 1, 0
+    if errores:
+        return jsonify({'success': False, 'error': '; '.join(errores)}), 400
 
+    prev = query("SELECT PED_ID, PED_NUMERO FROM ECOMMERCE_ORDERS_IN WHERE EMP_ID=? AND EOI_PLATFORM=? AND EOI_EXTERNAL_ID=?",
+                 [emp_id, platform, external_id])
+    if prev:
+        return jsonify({'success': True, 'duplicate': True, 'numero': prev[0].get('PED_NUMERO'), 'ped_id': prev[0].get('PED_ID')})
+
+    import secrets as _sec
+    numero = f"WH-{platform[:5].upper()}-{_sec.token_hex(4).upper()}"
+    try:
+        execute("INSERT INTO ECOMMERCE_ORDERS_IN (EMP_ID, EOI_PLATFORM, EOI_EXTERNAL_ID, PED_NUMERO) VALUES (?, ?, ?, ?)",
+                [emp_id, platform, external_id, numero])
+    except Exception:
+        # Otro envio simultaneo del mismo pedido gano la carrera.
+        prev = query("SELECT PED_ID, PED_NUMERO FROM ECOMMERCE_ORDERS_IN WHERE EMP_ID=? AND EOI_PLATFORM=? AND EOI_EXTERNAL_ID=?",
+                     [emp_id, platform, external_id])
+        return jsonify({'success': True, 'duplicate': True, 'numero': prev[0].get('PED_NUMERO') if prev else None})
     execute(
-        '''INSERT INTO PEDIDOS (EMP_ID, PED_NUMERO, PED_CLIENTE_NOMBRE, PED_CLIENTE_TELEFONO,
-           PED_DESTINO_DIR, PED_BULTOS, PED_COSTO_TOTAL, PED_ESTADO, PED_TIPO_ENVIO)
-           VALUES (?, ?, ?, ?, ?, ?, ?, 'PENDIENTE', 'ECOMMERCE')''',
-        [emp_id, numero,
-         order.get('customer_name', order.get('name', '')),
-         order.get('phone', order.get('phone_number', '')),
-         order.get('address', order.get('shipping_address', '')),
-         order.get('packages', order.get('quantity', 1)),
-         order.get('total', order.get('amount', 0))]
+        '''INSERT INTO PEDIDOS (EMP_ID, PED_NUMERO, PED_CLIENTE_NOMBRE, PED_CLIENTE_TELEFONO, PED_CLIENTE_EMAIL,
+           PED_DESTINO_DIR, PED_DESTINO_COL, PED_DESTINO_CIUDAD, PED_DESTINO_CP, PED_REFERENCIA,
+           PED_BULTOS, PED_COSTO_TOTAL, PED_ESTADO, PED_TIPO_ENVIO, PED_FECHA_PEDIDO)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDIENTE', 'ECOMMERCE', ?)''',
+        [emp_id, numero, nombre, telefono, _clean_str(order.get('email'), 200) or None, direccion,
+         _clean_str(order.get('neighborhood'), 200) or None, _clean_str(order.get('city'), 100) or None,
+         _clean_str(order.get('zip', order.get('cp')), 10) or None, f'{platform}:{external_id}'[:100],
+         bultos, total, datetime.now().strftime('%Y-%m-%dT%H:%M:%S')]
     )
-    return jsonify({'success': True, 'numero': numero})
+    ped = query("SELECT PED_ID FROM PEDIDOS WHERE EMP_ID=? AND PED_NUMERO=?", [emp_id, numero])
+    if ped:
+        execute("UPDATE ECOMMERCE_ORDERS_IN SET PED_ID=? WHERE EMP_ID=? AND EOI_PLATFORM=? AND EOI_EXTERNAL_ID=?",
+                [ped[0]['PED_ID'], emp_id, platform, external_id])
+    return jsonify({'success': True, 'numero': numero, 'ped_id': ped[0]['PED_ID'] if ped else None}), 201
 
 
 # ========================================
 # FEATURE 7: APP CLIENTE FINAL
 # ========================================
+def _pedido_por_token_publico(token):
+    """(PED_ID, EMP_ID) para un token de tracking: CLIENTE_FINAL.CLIF_TOKEN_TRACKING
+    (el que mandan las notificaciones) o el PED_TOKEN heredado."""
+    from tracking_tokens import order_for_token
+    found = order_for_token(token)
+    if found:
+        return found[0], found[1]
+    if not token or len(str(token)) < 16 or len(str(token)) > 128:
+        return None
+    try:
+        rows = query("SELECT PED_ID, EMP_ID FROM PEDIDOS WHERE PED_TOKEN=?", [token])
+    except Exception:
+        rows = []
+    return (int(rows[0]['PED_ID']), int(rows[0]['EMP_ID'])) if rows else None
+
+
 @app.route('/api/cliente/tracking/<token>', methods=['GET'])
+@limiter.limit('60 per minute')
 def cliente_tracking(token):
-    """Tracking público para el cliente final por token opaco."""
+    """Tracking publico para el cliente final por token (sin JWT: antes la
+    ruta decia ser publica pero el gate exigia token de sesion)."""
+    found = _pedido_por_token_publico(token)
+    if not found:
+        return jsonify({'success': False, 'error': 'Pedido no encontrado'}), 404
+    ped_id, emp_id = found
     pedidos = query(
         "SELECT PED_ID, PED_NUMERO, PED_ESTADO, PED_DESTINO_DIR, PED_DESTINO_CIUDAD, "
         "PED_FECHA_PEDIDO, PED_FECHA_ENTREGA_REAL, "
         "PED_COSTO_TOTAL "
-        "FROM PEDIDOS WHERE PED_TOKEN=?",
-        [token]
+        "FROM PEDIDOS WHERE PED_ID=? AND EMP_ID=?",
+        [ped_id, emp_id]
     )
     if not pedidos:
         return jsonify({'success': False, 'error': 'Pedido no encontrado'}), 404
@@ -6816,8 +7012,8 @@ def cliente_tracking(token):
     if p.get('PED_ESTADO') in ('EN_RUTA', 'ASIGNADO'):
         ch = query(
             "SELECT c.CHO_NOMBRE, c.CHO_APELLIDO, c.CHO_TELEFONO "
-            "FROM PEDIDOS p JOIN CHOFERES c ON p.CHO_ID = c.CHO_ID WHERE p.PED_ID=?",
-            [p['PED_ID']]
+            "FROM PEDIDOS p JOIN CHOFERES c ON p.CHO_ID = c.CHO_ID AND c.EMP_ID = p.EMP_ID WHERE p.PED_ID=? AND p.EMP_ID=?",
+            [ped_id, emp_id]
         )
         if ch:
             chofer = ch[0]
@@ -6827,7 +7023,7 @@ def cliente_tracking(token):
         tracking_history = query(
             "SELECT HIS_ESTADO, HIS_FECHA, HIS_OBSERVACIONES "
             "FROM PEDIDO_HISTORIAL WHERE PED_ID=? ORDER BY HIS_FECHA DESC LIMIT 20",
-            [p['PED_ID']]
+            [ped_id]
         )
     except Exception:
         pass
@@ -6849,37 +7045,52 @@ def cliente_tracking(token):
     })
 
 
+def ensure_pedido_rating_columns():
+    """PED_CALIFICACION / PED_COMENTARIO en SQLite y Postgres (idempotente)."""
+    if USE_POSTGRES:
+        from db import run_setup_sql
+        run_setup_sql(["ALTER TABLE PEDIDOS ADD COLUMN IF NOT EXISTS PED_CALIFICACION INTEGER",
+                       "ALTER TABLE PEDIDOS ADD COLUMN IF NOT EXISTS PED_COMENTARIO TEXT"])
+        return
+    cols = {r['name'].upper() for r in query("PRAGMA table_info(PEDIDOS)")}
+    if 'PED_CALIFICACION' not in cols:
+        execute("ALTER TABLE PEDIDOS ADD COLUMN PED_CALIFICACION INTEGER")
+    if 'PED_COMENTARIO' not in cols:
+        execute("ALTER TABLE PEDIDOS ADD COLUMN PED_COMENTARIO TEXT")
+
+
+try:
+    ensure_pedido_rating_columns()
+except Exception as _rc_err:
+    print(f'[DB] rating columns check skipped: {_rc_err}')
+
+_RATEABLE_STATES = ('ENTREGADO', 'NO_ENTREGADO', 'FALLIDO', 'DEVUELTO')
+
+
 @app.route('/api/cliente/rate', methods=['POST'])
+@limiter.limit('20 per minute')
 def cliente_rate():
-    """El cliente final califica su entrega."""
-    data = request.json or {}
+    """El cliente final califica su entrega con su token de tracking (publico)."""
+    data = request.get_json(silent=True) or {}
     token = data.get('token')
-    rating = data.get('rating', 0)
-    comment = data.get('comment', '')
-
-    if not token or not rating:
-        return jsonify({'success': False, 'error': 'token and rating required'}), 400
-
-    pedidos = query("SELECT PED_ID, EMP_ID FROM PEDIDOS WHERE PED_TOKEN=?", [token])
-    if not pedidos:
-        return jsonify({'success': False, 'error': 'Pedido no encontrado'}), 404
-
-    ped_id = pedidos[0]['PED_ID']
-
+    comment = str(data.get('comment') or '')[:1000]
     try:
-        execute(
-            "ALTER TABLE PEDIDOS ADD COLUMN IF NOT EXISTS PED_CALIFICACION INTEGER",
-            []
-        )
-        execute(
-            "ALTER TABLE PEDIDOS ADD COLUMN IF NOT EXISTS PED_COMENTARIO TEXT",
-            []
-        )
-    except Exception:
-        pass
+        rating = int(data.get('rating') or 0)
+    except (TypeError, ValueError):
+        rating = 0
+    if not token or not (1 <= rating <= 5):
+        return jsonify({'success': False, 'error': 'token y rating (1 a 5) requeridos'}), 400
 
-    execute("UPDATE PEDIDOS SET PED_CALIFICACION=?, PED_COMENTARIO=? WHERE PED_ID=?",
-            [int(rating), comment, ped_id])
+    found = _pedido_por_token_publico(token)
+    if not found:
+        return jsonify({'success': False, 'error': 'Pedido no encontrado'}), 404
+    ped_id, emp_id = found
+    est = query("SELECT PED_ESTADO FROM PEDIDOS WHERE PED_ID=? AND EMP_ID=?", [ped_id, emp_id])
+    if not est or (est[0].get('PED_ESTADO') or '') not in _RATEABLE_STATES:
+        return jsonify({'success': False, 'error': 'Podras calificar cuando el pedido termine'}), 409
+
+    execute("UPDATE PEDIDOS SET PED_CALIFICACION=?, PED_COMENTARIO=? WHERE PED_ID=? AND EMP_ID=?",
+            [rating, comment, ped_id, emp_id])
     return jsonify({'success': True, 'message': 'Gracias por tu calificación'})
 
 
