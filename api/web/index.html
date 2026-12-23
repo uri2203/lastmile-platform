@@ -160,6 +160,7 @@
     }
   </style>
 <script src="js/esc.js"></script>
+<script src="js/branding.js"></script>
 </head>
 <body>
   <div class="login-wrapper">
@@ -183,8 +184,8 @@
 
     <div class="login-card">
       <div class="login-brand">
-        <img src="img/logo-ta.jpg" alt="Logo" style="width:56px;height:56px;border-radius:var(--radius-lg);object-fit:contain;background:#fff;padding:4px;box-shadow:0 2px 12px rgba(0,0,0,0.2);margin-bottom:16px;">
-        <h1>Last Mile Delivery</h1>
+        <img src="img/logo-ta.jpg" alt="Logo" data-brand-logo style="width:56px;height:56px;border-radius:var(--radius-lg);object-fit:contain;background:#fff;padding:4px;box-shadow:0 2px 12px rgba(0,0,0,0.2);margin-bottom:16px;">
+        <h1 data-brand-name>Last Mile Delivery</h1>
         <p data-i18n="login.subtitle">Sistema de Gestión de Entregas</p>
       </div>
 
@@ -322,6 +323,7 @@
 
     document.addEventListener('DOMContentLoaded', () => ThemeManager.init());
   </script>
+  <script>if (window.LMBrand) LMBrand.loadForHost();</script>
   <script src="js/cookie-consent.js"></script>
 </body>
 </html>
