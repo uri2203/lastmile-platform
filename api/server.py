@@ -1276,7 +1276,7 @@ def onboarding_register():
             "INSERT INTO LEGAL_ACCEPTANCE (EMP_ID, USR_ID, LA_IP, LA_USER_AGENT, "
             "LA_TERMINOS, LA_PRIVACIDAD, LA_PAGOS, LA_DESLINDE, LA_SLA, LA_COOKIES, LA_MAYOR_EDAD, "
             "LA_FECHA, LA_ACCEPTED_ALL) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), 'S')",
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, 'S')",
             [emp_id, usr_id, client_ip, user_agent,
              'S' if legal_data.get('terminos') else 'N',
              'S' if legal_data.get('privacidad') else 'N',
@@ -1575,7 +1575,7 @@ def admin_legal_acceptance():
             rows = query(
                 "SELECT la.*, u.USU_NOMBRE, u.USU_EMAIL, e.EMP_NOMBRE "
                 "FROM LEGAL_ACCEPTANCE la "
-                "LEFT JOIN USUARIOS u ON la.USR_ID = u.USR_ID "
+                "LEFT JOIN USUARIOS u ON la.USR_ID = u.USU_ID "
                 "LEFT JOIN EMPRESAS e ON la.EMP_ID = e.EMP_ID "
                 "WHERE la.EMP_ID=? ORDER BY la.LA_FECHA DESC", [emp_id]
             )
@@ -1583,7 +1583,7 @@ def admin_legal_acceptance():
             rows = query(
                 "SELECT la.*, u.USU_NOMBRE, u.USU_EMAIL, e.EMP_NOMBRE "
                 "FROM LEGAL_ACCEPTANCE la "
-                "LEFT JOIN USUARIOS u ON la.USR_ID = u.USR_ID "
+                "LEFT JOIN USUARIOS u ON la.USR_ID = u.USU_ID "
                 "LEFT JOIN EMPRESAS e ON la.EMP_ID = e.EMP_ID "
                 "ORDER BY la.LA_FECHA DESC LIMIT 500"
             )
@@ -1592,24 +1592,68 @@ def admin_legal_acceptance():
         return safe_error(e, 'admin_legal_acceptance')
 
 
+def ensure_legal_acceptance_table():
+    """LEGAL_ACCEPTANCE en SQLite y Postgres (idempotente), con las columnas
+    LA_DOCUMENTO/LA_VERSION para registrar cada aceptacion individual."""
+    if USE_POSTGRES:
+        from db import run_setup_sql
+        run_setup_sql([
+            """CREATE TABLE IF NOT EXISTS LEGAL_ACCEPTANCE (
+                ID SERIAL PRIMARY KEY, EMP_ID INTEGER NOT NULL REFERENCES EMPRESAS(EMP_ID), USR_ID INTEGER,
+                LA_IP TEXT, LA_USER_AGENT TEXT, LA_TERMINOS TEXT DEFAULT 'N', LA_PRIVACIDAD TEXT DEFAULT 'N',
+                LA_PAGOS TEXT DEFAULT 'N', LA_DESLINDE TEXT DEFAULT 'N', LA_SLA TEXT DEFAULT 'N',
+                LA_COOKIES TEXT DEFAULT 'N', LA_MAYOR_EDAD TEXT DEFAULT 'N', LA_FECHA TIMESTAMP DEFAULT NOW(),
+                LA_ACCEPTED_ALL TEXT DEFAULT 'N')""",
+            "ALTER TABLE LEGAL_ACCEPTANCE ADD COLUMN IF NOT EXISTS LA_DOCUMENTO TEXT",
+            "ALTER TABLE LEGAL_ACCEPTANCE ADD COLUMN IF NOT EXISTS LA_VERSION TEXT",
+            "CREATE INDEX IF NOT EXISTS IDX_LEGAL_EMP ON LEGAL_ACCEPTANCE(EMP_ID)",
+            "CREATE INDEX IF NOT EXISTS IDX_LEGAL_USR ON LEGAL_ACCEPTANCE(USR_ID)",
+        ])
+        return
+    execute("""CREATE TABLE IF NOT EXISTS LEGAL_ACCEPTANCE (
+        ID INTEGER PRIMARY KEY AUTOINCREMENT, EMP_ID INTEGER NOT NULL, USR_ID INTEGER,
+        LA_IP TEXT, LA_USER_AGENT TEXT, LA_TERMINOS TEXT DEFAULT 'N', LA_PRIVACIDAD TEXT DEFAULT 'N',
+        LA_PAGOS TEXT DEFAULT 'N', LA_DESLINDE TEXT DEFAULT 'N', LA_SLA TEXT DEFAULT 'N',
+        LA_COOKIES TEXT DEFAULT 'N', LA_MAYOR_EDAD TEXT DEFAULT 'N', LA_FECHA TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        LA_ACCEPTED_ALL TEXT DEFAULT 'N', LA_DOCUMENTO TEXT, LA_VERSION TEXT)""")
+    cols = {r['name'].upper() for r in query("PRAGMA table_info(LEGAL_ACCEPTANCE)")}
+    for col in ('LA_DOCUMENTO', 'LA_VERSION'):
+        if col not in cols:
+            execute(f"ALTER TABLE LEGAL_ACCEPTANCE ADD COLUMN {col} TEXT")
+    execute("CREATE INDEX IF NOT EXISTS IDX_LEGAL_EMP ON LEGAL_ACCEPTANCE(EMP_ID)")
+    execute("CREATE INDEX IF NOT EXISTS IDX_LEGAL_USR ON LEGAL_ACCEPTANCE(USR_ID)")
+
+
+try:
+    ensure_legal_acceptance_table()
+except Exception as _la_err:
+    print(f'[DB] LEGAL_ACCEPTANCE check skipped: {_la_err}')
+
+# document_id de /api/legal/documents -> columna de LEGAL_ACCEPTANCE
+_LEGAL_DOC_COLUMNS = {
+    'terminos-condiciones': 'LA_TERMINOS', 'terminos': 'LA_TERMINOS',
+    'aviso-privacidad': 'LA_PRIVACIDAD', 'privacidad': 'LA_PRIVACIDAD',
+    'politica-cobros': 'LA_PAGOS', 'pagos': 'LA_PAGOS',
+    'deslinde': 'LA_DESLINDE',
+    'sla': 'LA_SLA',
+    'politica-cookies': 'LA_COOKIES', 'cookies': 'LA_COOKIES',
+    'mayor-edad': 'LA_MAYOR_EDAD',
+    'politica-ia': None,
+}
+_LEGAL_ALL_COLS = ('LA_TERMINOS', 'LA_PRIVACIDAD', 'LA_PAGOS', 'LA_DESLINDE', 'LA_SLA', 'LA_COOKIES')
+
+
 @app.route('/api/legal/my-acceptance', methods=['GET'])
+@requiere_auth
 def my_legal_acceptance():
-    """Get current user's legal acceptance records."""
+    """Aceptaciones legales del usuario AUTENTICADO (antes tomaba usr_id del
+    query y, sin el, devolvia las de todo el tenant con sus IP)."""
     emp_id = get_emp_id()
-    usr_id = request.args.get('usr_id')
     if not emp_id:
         return jsonify({'success': False, 'error': 'Emp ID required'}), 400
     try:
-        if usr_id:
-            rows = query(
-                "SELECT * FROM LEGAL_ACCEPTANCE WHERE EMP_ID=? AND USR_ID=? ORDER BY LA_FECHA DESC",
-                [emp_id, usr_id]
-            )
-        else:
-            rows = query(
-                "SELECT * FROM LEGAL_ACCEPTANCE WHERE EMP_ID=? ORDER BY LA_FECHA DESC",
-                [emp_id]
-            )
+        rows = query("SELECT * FROM LEGAL_ACCEPTANCE WHERE EMP_ID=? AND USR_ID=? ORDER BY LA_FECHA DESC, ID DESC",
+                     [emp_id, g.usu_id])
         return jsonify({'success': True, 'data': rows})
     except Exception as e:
         return safe_error(e, 'get_my_legal_acceptance')
@@ -1663,17 +1707,42 @@ def legal_documents():
 @app.route('/api/legal/accept', methods=['POST'])
 @requiere_auth
 def accept_legal():
-    """Record user acceptance of legal terms."""
-    data = request.get_json() or {}
-    doc_id = data.get('document_id')
-    accepted = data.get('accepted', False)
+    """Registra la aceptacion de un documento legal en LEGAL_ACCEPTANCE (antes
+    solo escribia el log y no guardaba nada). Cada aceptacion es una fila nueva
+    (historial con IP, user agent, documento y version) que arrastra las
+    aceptaciones previas del usuario, asi /api/legal/verify sigue funcionando."""
+    data = request.get_json(silent=True) or {}
+    doc_id = str(data.get('document_id') or '').strip()
+    accepted = bool(data.get('accepted', False))
     if not doc_id:
         return jsonify({'error': 'document_id required'}), 400
+    if doc_id not in _LEGAL_DOC_COLUMNS:
+        return jsonify({'success': False, 'error': 'document_id desconocido'}), 400
+    emp_id = get_emp_id()
+    if not accepted:
+        log_audit('LEGAL_ACCEPT', f'Document: {doc_id}, Accepted: False')
+        return jsonify({'success': True, 'document_id': doc_id, 'accepted': False, 'recorded': False})
     try:
-        log_audit('LEGAL_ACCEPT', f'Document: {doc_id}, Accepted: {accepted}')
-    except Exception:
-        pass
-    return jsonify({'success': True, 'document_id': doc_id, 'accepted': accepted})
+        prev = query("SELECT * FROM LEGAL_ACCEPTANCE WHERE EMP_ID=? AND USR_ID=? ORDER BY LA_FECHA DESC, ID DESC LIMIT 1",
+                     [emp_id, g.usu_id])
+        flags = {c: (prev[0].get(c) if prev else 'N') or 'N' for c in _LEGAL_ALL_COLS + ('LA_MAYOR_EDAD',)}
+        col = _LEGAL_DOC_COLUMNS[doc_id]
+        if col:
+            flags[col] = 'S'
+        all_ok = 'S' if all(flags[c] == 'S' for c in _LEGAL_ALL_COLS) else 'N'
+        version = str(data.get('version') or '1.0')[:20]
+        client_ip = request.headers.get('X-Forwarded-For', request.remote_addr or 'unknown')
+        execute(
+            "INSERT INTO LEGAL_ACCEPTANCE (EMP_ID, USR_ID, LA_IP, LA_USER_AGENT, LA_TERMINOS, LA_PRIVACIDAD, LA_PAGOS, "
+            "LA_DESLINDE, LA_SLA, LA_COOKIES, LA_MAYOR_EDAD, LA_FECHA, LA_ACCEPTED_ALL, LA_DOCUMENTO, LA_VERSION) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, ?, ?, ?)",
+            [emp_id, g.usu_id, client_ip[:200], request.headers.get('User-Agent', 'unknown')[:500],
+             flags['LA_TERMINOS'], flags['LA_PRIVACIDAD'], flags['LA_PAGOS'], flags['LA_DESLINDE'],
+             flags['LA_SLA'], flags['LA_COOKIES'], flags['LA_MAYOR_EDAD'], all_ok, doc_id, version])
+    except Exception as e:
+        return safe_error(e, 'accept_legal')
+    log_audit('LEGAL_ACCEPT', f'Document: {doc_id}, Accepted: True', 'LEGAL_ACCEPTANCE', g.usu_id)
+    return jsonify({'success': True, 'document_id': doc_id, 'accepted': True, 'recorded': True, 'accepted_all': all_ok == 'S'})
 
 
 @app.route('/api/legal/consent', methods=['POST'])
@@ -2865,6 +2934,19 @@ def _cliente_email_scope(emp_id):
     return (rows[0].get('USU_EMAIL') or '').strip().lower() if rows else ''
 
 
+_STAFF_ROLES = ('admin', 'operacion', 'superadmin')
+
+
+def _own_cho_id(emp_id):
+    """CHO_ID del chofer autenticado (perfil ligado por CHO_USU_ID) o None."""
+    rows = query("SELECT CHO_ID FROM CHOFERES WHERE CHO_USU_ID=? AND EMP_ID=?", [getattr(g, 'usu_id', None), emp_id])
+    return rows[0]['CHO_ID'] if rows else None
+
+
+def _forbidden():
+    return jsonify({'success': False, 'error': 'No autorizado'}), 403
+
+
 @app.route('/api/pedidos', methods=['GET'])
 def get_pedidos():
     emp_id = get_emp_id()
@@ -2883,6 +2965,15 @@ def get_pedidos():
             return jsonify({'success': True, 'data': [], 'total': 0})
         sql += " AND LOWER(COALESCE(PED_CLIENTE_EMAIL,'')) = ?"
         params.append(cliente_email)
+    elif g.rol == 'chofer':
+        # Un chofer solo ve los pedidos que tiene asignados.
+        own = _own_cho_id(emp_id)
+        if not own:
+            return jsonify({'success': True, 'data': [], 'total': 0})
+        sql += ' AND CHO_ID = ?'
+        params.append(own)
+    elif g.rol not in _STAFF_ROLES:
+        return _forbidden()
     if estado:
         sql += ' AND PED_ESTADO = ?'
         params.append(estado)
@@ -2903,6 +2994,14 @@ def get_pedido(ped_id):
             return jsonify({'success': True, 'data': None})
         sql += " AND LOWER(COALESCE(PED_CLIENTE_EMAIL,'')) = ?"
         params.append(cliente_email)
+    elif g.rol == 'chofer':
+        own = _own_cho_id(emp_id)
+        if not own:
+            return jsonify({'success': True, 'data': None})
+        sql += ' AND CHO_ID = ?'
+        params.append(own)
+    elif g.rol not in _STAFF_ROLES:
+        return _forbidden()
     data = query(sql, params)
     return jsonify({'success': True, 'data': data[0] if data else None})
 
@@ -3204,13 +3303,23 @@ def update_pedido(ped_id):
 @app.route('/api/pedidos/estadisticas', methods=['GET'])
 def get_pedidos_estadisticas():
     emp_id = get_emp_id()
+    where, params = 'EMP_ID = ?', [emp_id]
+    cliente_email = _cliente_email_scope(emp_id)
+    if cliente_email is not None:
+        where += " AND LOWER(COALESCE(PED_CLIENTE_EMAIL,'')) = ?"
+        params.append(cliente_email or '__sin_email__')
+    elif g.rol == 'chofer':
+        where += ' AND CHO_ID = ?'
+        params.append(_own_cho_id(emp_id) or -1)
+    elif g.rol not in _STAFF_ROLES:
+        return _forbidden()
     data = query(
         "SELECT COUNT(*) as total, SUM(CASE WHEN PED_ESTADO = 'PENDIENTE' THEN 1 ELSE 0 END) as pendientes, "
         "SUM(CASE WHEN PED_ESTADO = 'EN_RUTA' THEN 1 ELSE 0 END) as en_ruta, "
         "SUM(CASE WHEN PED_ESTADO = 'ENTREGADO' THEN 1 ELSE 0 END) as entregados, "
         "SUM(CASE WHEN PED_ESTADO = 'CANCELADO' THEN 1 ELSE 0 END) as cancelados, "
         "COALESCE(SUM(PED_COSTO_TOTAL), 0) as ingresos_totales "
-        "FROM PEDIDOS WHERE EMP_ID = ?", [emp_id])
+        "FROM PEDIDOS WHERE " + where, params)
     row = data[0] if data else {}
     stats = {str(k).lower(): v for k, v in row.items()}
     return jsonify({'success': True, 'data': stats})
@@ -3469,8 +3578,14 @@ def get_tarifas():
 # ========================================
 @app.route('/api/choferes', methods=['GET'])
 def get_choferes():
+    """Staff: toda la flota. Chofer: solo su propio perfil. Cliente: no
+    (antes leia RFC, licencia y telefono de todos los choferes)."""
     emp_id = get_emp_id()
-    return jsonify({'success': True, 'data': query('SELECT * FROM CHOFERES WHERE EMP_ID = ? ORDER BY CHO_NOMBRE', [emp_id])})
+    if g.rol in _STAFF_ROLES:
+        return jsonify({'success': True, 'data': query('SELECT * FROM CHOFERES WHERE EMP_ID = ? ORDER BY CHO_NOMBRE', [emp_id])})
+    if g.rol == 'chofer':
+        return jsonify({'success': True, 'data': query('SELECT * FROM CHOFERES WHERE EMP_ID = ? AND CHO_USU_ID = ?', [emp_id, g.usu_id])})
+    return _forbidden()
 
 
 @app.route('/api/choferes/rendimiento', methods=['GET'])
@@ -3633,16 +3748,34 @@ def reportar_percance(cho_id):
 # ========================================
 # MODULO: VEHICULOS
 # ========================================
+_VEH_DEL_CHOFER = ('(SELECT VEH_ID FROM PEDIDOS WHERE EMP_ID = ? AND CHO_ID = ? AND VEH_ID IS NOT NULL '
+                   'UNION SELECT VEH_ID FROM ENTREGAS WHERE EMP_ID = ? AND CHO_ID = ? AND VEH_ID IS NOT NULL)')
+
+
+def get_vehiculos_scoped(source):
+    emp_id = get_emp_id()
+    order = ' ORDER BY VEH_UNIDAD' if source == 'VEHICULOS' else ''
+    if g.rol in _STAFF_ROLES:
+        return jsonify({'success': True, 'data': query(f'SELECT * FROM {source} WHERE EMP_ID = ?{order}', [emp_id])})
+    if g.rol == 'chofer':
+        own = _own_cho_id(emp_id)
+        if not own:
+            return jsonify({'success': True, 'data': []})
+        return jsonify({'success': True, 'data': query(
+            f'SELECT * FROM {source} WHERE EMP_ID = ? AND VEH_ID IN {_VEH_DEL_CHOFER}{order}',
+            [emp_id, emp_id, own, emp_id, own])})
+    return _forbidden()
+
+
 @app.route('/api/vehiculos', methods=['GET'])
 def get_vehiculos():
-    emp_id = get_emp_id()
-    return jsonify({'success': True, 'data': query('SELECT * FROM VEHICULOS WHERE EMP_ID = ? ORDER BY VEH_UNIDAD', [emp_id])})
+    """Staff: toda la flota. Chofer: los vehiculos de sus pedidos/entregas."""
+    return get_vehiculos_scoped('VEHICULOS')
 
 
 @app.route('/api/vehiculos/flota', methods=['GET'])
 def get_flota():
-    emp_id = get_emp_id()
-    return jsonify({'success': True, 'data': query('SELECT * FROM V_ESTADO_FLOTA WHERE EMP_ID = ?', [emp_id])})
+    return get_vehiculos_scoped('V_ESTADO_FLOTA')
 
 
 @app.route('/api/vehiculos/<int:veh_id>', methods=['DELETE'])
@@ -3707,11 +3840,22 @@ def update_vehiculo(veh_id):
 # ========================================
 @app.route('/api/clientes', methods=['GET'])
 def get_clientes():
+    """Staff: todos los clientes. Cliente: solo su propia ficha (por correo).
+    Chofer: no."""
     emp_id = get_emp_id()
-    return jsonify({'success': True, 'data': query('SELECT * FROM CLIENTES_LM WHERE EMP_ID = ? ORDER BY CLI_RAZON_SOCIAL', [emp_id])})
+    if g.rol in _STAFF_ROLES:
+        return jsonify({'success': True, 'data': query('SELECT * FROM CLIENTES_LM WHERE EMP_ID = ? ORDER BY CLI_RAZON_SOCIAL', [emp_id])})
+    if g.rol == 'cliente':
+        email = _cliente_email_scope(emp_id)
+        if not email:
+            return jsonify({'success': True, 'data': []})
+        return jsonify({'success': True, 'data': query(
+            "SELECT * FROM CLIENTES_LM WHERE EMP_ID = ? AND LOWER(COALESCE(CLI_EMAIL,'')) = ?", [emp_id, email])})
+    return _forbidden()
 
 
 @app.route('/api/clientes/top', methods=['GET'])
+@requiere_rol(*_STAFF_ROLES)
 def get_top_clientes():
     emp_id = get_emp_id()
     return jsonify({'success': True, 'data': query('SELECT * FROM V_TOP_CLIENTES WHERE EMP_ID = ? ORDER BY TOTAL_GASTADO DESC LIMIT 10', [emp_id])})
@@ -3780,6 +3924,7 @@ def update_cliente(cli_id):
 # MODULO: RUTAS / ENTREGAS
 # ========================================
 @app.route('/api/rutas', methods=['GET'])
+@requiere_rol(*_STAFF_ROLES)
 def get_rutas():
     emp_id = get_emp_id()
     return jsonify({'success': True, 'data': query('SELECT * FROM V_COSTOS_RUTA WHERE EMP_ID = ? ORDER BY PED_FECHA_PEDIDO DESC', [emp_id])})
@@ -3787,12 +3932,26 @@ def get_rutas():
 
 @app.route('/api/entregas', methods=['GET'])
 def get_entregas():
+    """Staff: todas. Chofer: las suyas. Cliente: las de sus pedidos."""
     emp_id = get_emp_id()
-    limit = min(int(request.args.get('limit', 50)), 200)
-    offset = max(int(request.args.get('offset', 0)), 0)
-    total = query('SELECT COUNT(*) as cnt FROM ENTREGAS WHERE EMP_ID = ?', [emp_id])
-    total_count = total[0].get('cnt', 0) if total else 0
-    data = query('SELECT * FROM ENTREGAS WHERE EMP_ID = ? ORDER BY ENT_FECHA_LLEGADA DESC LIMIT ? OFFSET ?', [emp_id, limit, offset])
+    try:
+        limit = min(int(request.args.get('limit', 50)), 200)
+        offset = max(int(request.args.get('offset', 0)), 0)
+    except (TypeError, ValueError):
+        return jsonify({'success': False, 'error': 'limit/offset invalidos'}), 400
+    where, params = 'EMP_ID = ?', [emp_id]
+    if g.rol == 'chofer':
+        where += ' AND CHO_ID = ?'
+        params.append(_own_cho_id(emp_id) or -1)
+    elif g.rol == 'cliente':
+        where += (" AND PED_ID IN (SELECT PED_ID FROM PEDIDOS WHERE EMP_ID = ? "
+                  "AND LOWER(COALESCE(PED_CLIENTE_EMAIL,'')) = ?)")
+        params += [emp_id, _cliente_email_scope(emp_id) or '__sin_email__']
+    elif g.rol not in _STAFF_ROLES:
+        return _forbidden()
+    total = query(f'SELECT COUNT(*) AS CNT FROM ENTREGAS WHERE {where}', params)
+    total_count = (total[0].get('CNT') or total[0].get('cnt') or 0) if total else 0
+    data = query(f'SELECT * FROM ENTREGAS WHERE {where} ORDER BY ENT_FECHA_LLEGADA DESC LIMIT ? OFFSET ?', params + [limit, offset])
     resp = jsonify({'success': True, 'data': data, 'total': total_count})
     resp.headers['X-Total-Count'] = str(total_count)
     resp.headers['Link'] = f'</api/entregas?limit={limit}&offset={offset}>; rel="self"'
@@ -3917,11 +4076,18 @@ def get_kpis_diario():
 # ========================================
 @app.route('/api/incidencias', methods=['GET'])
 def get_incidencias():
+    """Staff: todas. Chofer: las suyas."""
     emp_id = get_emp_id()
-    return jsonify({'success': True, 'data': query('SELECT * FROM INCIDENCIAS WHERE EMP_ID = ? ORDER BY INC_FECHA DESC', [emp_id])})
+    if g.rol in _STAFF_ROLES:
+        return jsonify({'success': True, 'data': query('SELECT * FROM INCIDENCIAS WHERE EMP_ID = ? ORDER BY INC_FECHA DESC', [emp_id])})
+    if g.rol == 'chofer':
+        return jsonify({'success': True, 'data': query('SELECT * FROM INCIDENCIAS WHERE EMP_ID = ? AND CHO_ID = ? ORDER BY INC_FECHA DESC',
+                                                       [emp_id, _own_cho_id(emp_id) or -1])})
+    return _forbidden()
 
 
 @app.route('/api/incidencias/resumen', methods=['GET'])
+@requiere_rol(*_STAFF_ROLES)
 def get_incidencias_resumen():
     emp_id = get_emp_id()
     return jsonify({'success': True, 'data': query('SELECT * FROM V_INCIDENCIAS_RESUMEN WHERE EMP_ID = ?', [emp_id])})

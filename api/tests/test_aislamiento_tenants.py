@@ -169,3 +169,62 @@ def test_rendimiento_choferes_cuenta_solo_su_tenant(client, toks):
     row = query("SELECT TOTAL_ASIGNACIONES FROM V_RENDIMIENTO_CHOFERES WHERE CHO_ID=?", [cho])[0]
     propios = query("SELECT COUNT(*) AS N FROM PEDIDOS WHERE CHO_ID=? AND EMP_ID=1", [cho])[0]['N']
     assert row['TOTAL_ASIGNACIONES'] == propios
+
+
+# ---------------- 7. lecturas por rol dentro del tenant ----------------
+def test_cliente_no_lee_choferes_vehiculos_ni_otros_clientes(client, toks):
+    h = _h(toks['cliente1'])
+    assert client.get('/api/choferes', headers=h).status_code == 403
+    assert client.get('/api/vehiculos', headers=h).status_code == 403
+    assert client.get('/api/vehiculos/flota', headers=h).status_code == 403
+    assert client.get('/api/clientes/top', headers=h).status_code == 403
+    assert client.get('/api/rutas', headers=h).status_code == 403
+    data = client.get('/api/clientes', headers=h).get_json()['data']
+    assert all((c.get('CLI_EMAIL') or '').lower() == 'juan@perez.mx' for c in data)
+
+
+def test_chofer_solo_lo_suyo(client, toks):
+    h = _h(toks['chofer1'])
+    cho = query("SELECT CHO_ID FROM CHOFERES WHERE CHO_USU_ID=3")[0]['CHO_ID']
+    data = client.get('/api/choferes', headers=h).get_json()['data']
+    assert [c['CHO_ID'] for c in data] == [cho]
+    assert client.get('/api/clientes', headers=h).status_code == 403
+    peds = client.get('/api/pedidos?limite=500', headers=h).get_json()['data']
+    total_tenant = query("SELECT COUNT(*) AS N FROM PEDIDOS WHERE EMP_ID=1")[0]['N']
+    assert len(peds) < total_tenant
+    assert all(p['CHO_ID'] == cho for p in peds)
+    ajeno = query("SELECT PED_ID FROM PEDIDOS WHERE EMP_ID=1 AND (CHO_ID IS NULL OR CHO_ID<>?) LIMIT 1", [cho])[0]['PED_ID']
+    assert client.get(f'/api/pedidos/{ajeno}', headers=h).get_json()['data'] is None
+    ents = client.get('/api/entregas', headers=h).get_json()['data']
+    assert all(e['CHO_ID'] == cho for e in ents)
+    stats = client.get('/api/pedidos/estadisticas', headers=h).get_json()['data']
+    assert stats['total'] == len(client.get('/api/pedidos?limite=500', headers=h).get_json()['data'])
+
+
+def test_chofer_sin_perfil_no_ve_pedidos(client, toks):
+    peds = client.get('/api/pedidos', headers=_h(toks['chofer2'])).get_json()['data']
+    assert peds == []
+
+
+def test_staff_sigue_viendo_todo(client, toks):
+    for u in ('admin', 'operador'):
+        h = _h(toks[u])
+        assert len(client.get('/api/choferes', headers=h).get_json()['data']) >= 2
+        assert client.get('/api/vehiculos', headers=h).status_code == 200
+        assert client.get('/api/clientes', headers=h).status_code == 200
+        assert client.get('/api/entregas', headers=h).status_code == 200
+
+
+def test_legal_my_acceptance_solo_del_usuario_y_accept_guarda(client, toks):
+    execute("INSERT INTO LEGAL_ACCEPTANCE (EMP_ID, USR_ID, LA_IP, LA_TERMINOS) VALUES (1, 1, '10.0.0.1', 'S')")
+    h = _h(toks['chofer1'])
+    r = client.get('/api/legal/my-acceptance?usr_id=1', headers=h)
+    assert r.status_code == 200
+    assert all(int(x['USR_ID']) == 3 for x in r.get_json()['data'])
+    for doc in ('terminos-condiciones', 'aviso-privacidad', 'politica-cobros', 'deslinde', 'sla', 'politica-cookies'):
+        r = client.post('/api/legal/accept', headers=h, json={'document_id': doc, 'accepted': True})
+        assert r.status_code == 200 and r.get_json()['recorded'] is True
+    assert r.get_json()['accepted_all'] is True
+    rows = client.get('/api/legal/my-acceptance', headers=h).get_json()['data']
+    assert rows[0]['LA_DOCUMENTO'] == 'politica-cookies' and rows[0]['LA_ACCEPTED_ALL'] == 'S'
+    assert client.post('/api/legal/accept', headers=h, json={'document_id': 'inventado', 'accepted': True}).status_code == 400
