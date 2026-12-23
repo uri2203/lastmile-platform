@@ -155,6 +155,35 @@ socketio = SocketIO(app, cors_allowed_origins=ALLOWED_ORIGINS, async_mode='event
                     ping_timeout=30, ping_interval=25)
 
 # ========================================
+# PROXY: IP real del cliente detras del balanceador (Render/Fly/nginx)
+# ========================================
+# Sin esto request.remote_addr es la IP del proxy: el rate limit, el freno de
+# login, el freno de altas y la IP legal del onboarding contaban a TODA la
+# plataforma como un solo cliente. TRUSTED_PROXIES = cuantos proxies de
+# confianza hay delante (Render: 1). Default 1 si corre en Render/Fly, 0 local.
+
+
+def _trusted_proxies():
+    raw = os.environ.get('TRUSTED_PROXIES', '').strip()
+    if raw:
+        try:
+            return max(0, int(raw))
+        except ValueError:
+            print(f'[PROXY] TRUSTED_PROXIES invalido ({raw!r}); se usa 0')
+            return 0
+    return 1 if (os.environ.get('RENDER') or os.environ.get('FLY_APP_NAME')) else 0
+
+
+def _wrap_proxy_fix(wsgi_app, n):
+    if n <= 0:
+        return wsgi_app
+    from werkzeug.middleware.proxy_fix import ProxyFix
+    return ProxyFix(wsgi_app, x_for=n, x_proto=n)
+
+
+app.wsgi_app = _wrap_proxy_fix(app.wsgi_app, _trusted_proxies())
+
+# ========================================
 # VAPID: Push notifications keys (fallback)
 # ========================================
 VAPID_PUBLIC_KEY = os.environ.get('VAPID_PUBLIC_KEY', '')
@@ -417,10 +446,25 @@ else:
     print('[RATELIMIT] Using in-memory (single-worker only). Set REDIS_URL for multi-worker.')
 
 
+def _jwt_tenant():
+    """Tenant de un access token bien firmado en el header (sin ir a la BD).
+
+    El limiter corre ANTES del gate de auth, asi que g.emp_id aun no existe:
+    por eso antes el cupo por tenant nunca aplicaba."""
+    header = request.headers.get('Authorization', '')
+    if not header.startswith('Bearer '):
+        return None
+    from auth import decode_token
+    payload = decode_token(header[7:].strip())
+    if payload and payload.get('type') == 'access' and payload.get('emp_id'):
+        return payload['emp_id']
+    return None
+
+
 def _rate_limit_key():
-    """Per-tenant rate limit key when authenticated, falls back to IP."""
+    """Cupo por tenant si viene un access token valido; si no, por IP real (ProxyFix)."""
     try:
-        emp = getattr(g, 'emp_id', None)
+        emp = _jwt_tenant()
         if emp:
             return f'tenant:{emp}'
     except Exception:
@@ -428,10 +472,20 @@ def _rate_limit_key():
     return get_remote_address()
 
 
+def _default_rate_limit():
+    """Un tenant reparte su cupo entre todos sus usuarios/choferes: mas holgado."""
+    try:
+        if _jwt_tenant():
+            return os.environ.get('RATELIMIT_TENANT_DEFAULT', '1200 per minute')
+    except Exception:
+        pass
+    return os.environ.get('RATELIMIT_IP_DEFAULT', '300 per minute')
+
+
 limiter = Limiter(
     _rate_limit_key,
     app=app,
-    default_limits=["300 per minute"],
+    default_limits=[_default_rate_limit],
     storage_uri=storage_uri,
 )
 
@@ -1150,6 +1204,8 @@ def ayuda_cliente():
 
 
 @app.route('/api/onboarding/register', methods=['POST'])
+@limiter.limit(lambda: os.environ.get('RATELIMIT_ONBOARDING', '5 per hour;20 per day'),
+               key_func=get_remote_address)
 def onboarding_register():
     """Register a new tenant with admin user."""
     data = request.get_json() or {}
@@ -1270,7 +1326,8 @@ def onboarding_register():
 
     # Record legal acceptance for legal protection
     legal_data = data.get('legal', {})
-    client_ip = request.headers.get('X-Forwarded-For', request.remote_addr or 'unknown')
+    # IP real ya corregida por ProxyFix (el header crudo lo escribe el cliente).
+    client_ip = request.remote_addr or 'unknown'
     user_agent = request.headers.get('User-Agent', 'unknown')
     try:
         execute(
