@@ -496,3 +496,97 @@ def test_no_se_puede_reiniciar_el_consecutivo_sobre_folios_ya_usados(cliente_htt
     r = cliente_http.post('/api/cfdi/folios', headers=_hdr(t),
                           json={'serie': serie, 'inicio': 41, 'final': 900})
     assert r.status_code == 200
+
+
+# ---------- descargar la factura ----------
+
+def _factura_timbrada(cliente_http):
+    """Crea y timbra una factura, y devuelve su id."""
+    from db import query, execute
+    t = _token(cliente_http)
+    emp_id = query('SELECT EMP_ID FROM EMPRESAS ORDER BY EMP_ID LIMIT 1')[0]['EMP_ID']
+    if not query('SELECT FISC_ID FROM CFDI_EMPRESA_FISCAL WHERE EMP_ID=?', [emp_id]):
+        execute('INSERT INTO CFDI_EMPRESA_FISCAL (EMP_ID, FISC_RFC, FISC_RAZON_SOCIAL, '
+                'FISC_REGIMEN_FISCAL, FISC_CODIGO_POSTAL) VALUES (?,?,?,?,?)',
+                [emp_id, 'LMD210101AB1', 'LAST MILE SA DE CV', '601', '44100'])
+    numero = _num_unico('PED-DESCARGA')
+    execute('INSERT INTO PEDIDOS (EMP_ID, PED_NUMERO, PED_CLIENTE_NOMBRE, PED_COSTO_TOTAL, '
+            'PED_FORMA_PAGO, PED_PAGO_ESTATUS, PED_ESTADO) VALUES (?,?,?,?,?,?,?)',
+            [emp_id, numero, 'Mostrador', 116.0, 'EFECTIVO', 'PAGADO', 'ENTREGADO'])
+    ped_id = query('SELECT PED_ID FROM PEDIDOS WHERE EMP_ID=? AND PED_NUMERO=? '
+                   'ORDER BY PED_ID DESC LIMIT 1', [emp_id, numero])[0]['PED_ID']
+    r = cliente_http.post('/api/cfdi/facturas/desde-pedido', headers=_hdr(t),
+                          json={'ped_id': ped_id, 'timbrar': True})
+    assert r.status_code == 200, r.get_json()
+    return r.get_json()['fac_id'], emp_id
+
+
+def test_la_representacion_impresa_trae_los_datos_fiscales(cliente_http):
+    """Sirve siempre, tambien cuando el PAC no da PDF."""
+    fac_id, _ = _factura_timbrada(cliente_http)
+    t = _token(cliente_http)
+    r = cliente_http.get('/api/cfdi/facturas/%s/representacion' % fac_id, headers=_hdr(t))
+    assert r.status_code == 200
+    assert 'text/html' in r.headers['Content-Type']
+    cuerpo = r.get_data(as_text=True)
+    assert 'LAST MILE SA DE CV' in cuerpo           # emisor
+    assert 'XAXX010101010' in cuerpo                # receptor publico en general
+    assert '616 - Sin obligaciones fiscales' in cuerpo
+    assert '01 - Efectivo' in cuerpo                # la forma real, no un codigo pelado
+    assert '$116.00' in cuerpo
+
+
+def test_la_representacion_escapa_lo_que_capturo_el_usuario(cliente_http):
+    from db import query, execute
+    fac_id, emp_id = _factura_timbrada(cliente_http)
+    execute("UPDATE CFDI_FACTURAS SET FAC_RECEPTOR_RAZON=? WHERE FAC_ID=? AND EMP_ID=?",
+            ['<script>alert(1)</script>', fac_id, emp_id])
+    t = _token(cliente_http)
+    cuerpo = cliente_http.get('/api/cfdi/facturas/%s/representacion' % fac_id,
+                              headers=_hdr(t)).get_data(as_text=True)
+    assert '<script>alert(1)</script>' not in cuerpo
+    assert '&lt;script&gt;' in cuerpo
+    assert query('SELECT FAC_ID FROM CFDI_FACTURAS WHERE FAC_ID=?', [fac_id])
+
+
+def test_el_xml_se_descarga_como_archivo(cliente_http):
+    from db import execute
+    fac_id, emp_id = _factura_timbrada(cliente_http)
+    execute("UPDATE CFDI_FACTURAS SET FAC_XML_TIMBRADO=? WHERE FAC_ID=? AND EMP_ID=?",
+            ['<cfdi:Comprobante Version="4.0"/>', fac_id, emp_id])
+    t = _token(cliente_http)
+    r = cliente_http.get('/api/cfdi/facturas/%s/xml' % fac_id, headers=_hdr(t))
+    assert r.status_code == 200
+    assert r.headers['Content-Type'].startswith('application/xml')
+    assert 'attachment' in r.headers['Content-Disposition']
+    assert '.xml' in r.headers['Content-Disposition']
+    assert 'Version="4.0"' in r.get_data(as_text=True)
+
+
+def test_sin_pac_el_pdf_dice_por_que_y_ofrece_la_representacion(cliente_http):
+    """En modo simulado no hay PDF del SAT: se dice, no se finge."""
+    fac_id, _ = _factura_timbrada(cliente_http)
+    t = _token(cliente_http)
+    r = cliente_http.get('/api/cfdi/facturas/%s/pdf' % fac_id, headers=_hdr(t))
+    assert r.status_code == 404
+    d = r.get_json()
+    assert 'simulado' in d['error'] or 'identificador del PAC' in d['error']
+    assert d['representacion'].endswith('/representacion')
+
+
+def test_una_factura_de_otra_empresa_no_se_descarga(cliente_http):
+    from db import query, execute
+    t = _token(cliente_http)
+    otra = query("SELECT EMP_ID FROM EMPRESAS WHERE EMP_ID <> ? ORDER BY EMP_ID LIMIT 1",
+                 [query('SELECT EMP_ID FROM EMPRESAS ORDER BY EMP_ID LIMIT 1')[0]['EMP_ID']])
+    if not otra:
+        execute("INSERT INTO EMPRESAS (EMP_NOMBRE, EMP_RFC) VALUES ('OTRA SA', 'OTR010101AB1')")
+        otra = query("SELECT EMP_ID FROM EMPRESAS ORDER BY EMP_ID DESC LIMIT 1")
+    emp_otra = otra[0]['EMP_ID']
+    execute("INSERT INTO CFDI_FACTURAS (EMP_ID, FAC_SERIE, FAC_FOLIO, FAC_TOTAL, FAC_ESTATUS, "
+            "FAC_XML_TIMBRADO) VALUES (?, 'X', '1', 50, 'TIMBRADA', '<xml/>')", [emp_otra])
+    ajena = query("SELECT FAC_ID FROM CFDI_FACTURAS WHERE EMP_ID=? ORDER BY FAC_ID DESC LIMIT 1",
+                  [emp_otra])[0]['FAC_ID']
+    for ruta in ('xml', 'pdf', 'representacion'):
+        r = cliente_http.get('/api/cfdi/facturas/%s/%s' % (ajena, ruta), headers=_hdr(t))
+        assert r.status_code == 404, ruta

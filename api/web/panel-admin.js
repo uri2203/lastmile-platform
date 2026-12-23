@@ -467,6 +467,9 @@ function renderCFDI(){
         '<td>'+statusBadge(estado)+'</td>'+
         '<td><div style="display:flex;gap:4px;">'+
           (estado==='pendiente'?'<button class="btn btn-success btn-sm" onclick="timbrarCFDI('+id+')" title="Timbrar"><i class="fas fa-stamp" style="font-size:10px;"></i></button>':'')+
+          '<button class="btn btn-ghost btn-sm" onclick="verFactura('+id+')" title="Ver o imprimir"><i class="fas fa-eye" style="font-size:10px;"></i></button>'+
+          (estado==='timbrada'?'<button class="btn btn-ghost btn-sm" onclick="descargarXML('+id+')" title="Descargar XML"><i class="fas fa-file-code" style="font-size:10px;"></i></button>':'')+
+          (estado==='timbrada'?'<button class="btn btn-ghost btn-sm" onclick="descargarPDF('+id+')" title="Descargar PDF"><i class="fas fa-file-pdf" style="font-size:10px;"></i></button>':'')+
           (estado==='timbrada'?'<button class="btn btn-danger btn-sm" onclick="cancelarCFDI('+id+')" title="Cancelar"><i class="fas fa-ban" style="font-size:10px;"></i></button>':'')+
         '</div></td></tr>';
     }).join('');
@@ -524,6 +527,42 @@ function saveEmpresaFiscal(){
     if(res.success)showToast('Datos fiscales guardados; ya puedes timbrar','success');
     else showToast(res.error||'Error al guardar','error');
   });
+}
+
+/* ----- Descargar la factura ----------------------------------------------
+   fetch ya lleva el token (lo inyecta js/auth.js), asi que no hace falta
+   meterlo en la URL. */
+function verFactura(id){
+  fetch(API_BASE+'/api/cfdi/facturas/'+id+'/representacion').then(r=>{
+    if(!r.ok)throw new Error('no disponible');
+    return r.text();
+  }).then(html=>{
+    const w=window.open('','_blank');
+    if(!w){showToast('El navegador bloqueo la ventana; permite las ventanas emergentes','error');return;}
+    w.document.write(html);w.document.close();
+  }).catch(()=>showToast('No se pudo abrir la factura','error'));
+}
+
+function descargarXML(id){descargarCFDI(id,'xml');}
+function descargarPDF(id){descargarCFDI(id,'pdf');}
+
+function descargarCFDI(id,formato){
+  fetch(API_BASE+'/api/cfdi/facturas/'+id+'/'+formato).then(async r=>{
+    const tipo=r.headers.get('content-type')||'';
+    if(!r.ok||tipo.indexOf('application/json')>=0){
+      const d=await r.json().catch(()=>({}));
+      showToast(d.error||'No se pudo descargar el '+formato.toUpperCase(),'error');
+      if(d.representacion)verFactura(id);
+      return;
+    }
+    const blob=await r.blob();
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');
+    a.href=url;a.download='CFDI-'+id+'.'+formato;
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),2000);
+    showToast(formato.toUpperCase()+' descargado','success');
+  }).catch(()=>showToast('No se pudo descargar el '+formato.toUpperCase(),'error'));
 }
 
 /* ----- Facturar un pedido -------------------------------------------------

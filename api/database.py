@@ -307,7 +307,7 @@ def init_db():
         FAC_PED_ID INTEGER,
         FAC_RUT_ID INTEGER,
         FAC_XML_TIMBRADO TEXT,
-        FAC_PDF_URL TEXT,
+        FAC_PDF_URL TEXT, FAC_PROVIDER_ID TEXT,
         FAC_ESTATUS TEXT DEFAULT 'PENDIENTE',
         FAC_MOTIVO_CANCELACION TEXT,
         FAC_UUID_SUSTITUCION TEXT,
@@ -747,6 +747,8 @@ def init_db():
         # coincidir con su constancia; sin estas columnas se mandaba '601' fijo.
         ('CLIENTES_LM', 'CLI_REGIMEN_FISCAL', 'TEXT'),
         ('CLIENTES_LM', 'CLI_USO_CFDI', 'TEXT'),
+        # id de la factura en el PAC: sin el no se puede volver a bajar el PDF
+        ('CFDI_FACTURAS', 'FAC_PROVIDER_ID', 'TEXT'),
     ]:
         try:
             _add_col(t, col, decl)

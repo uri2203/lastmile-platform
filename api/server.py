@@ -701,6 +701,7 @@ def ensure_cliente_fiscal_columns():
     run_setup_sql([
         "ALTER TABLE CLIENTES_LM ADD COLUMN IF NOT EXISTS CLI_REGIMEN_FISCAL TEXT",
         "ALTER TABLE CLIENTES_LM ADD COLUMN IF NOT EXISTS CLI_USO_CFDI TEXT",
+        "ALTER TABLE CFDI_FACTURAS ADD COLUMN IF NOT EXISTS FAC_PROVIDER_ID TEXT",
         "ALTER TABLE CFDI_FACTURAS ALTER COLUMN FAC_RECEPTOR_REGIMEN DROP DEFAULT",
         "ALTER TABLE CFDI_FACTURAS ALTER COLUMN FAC_RECEPTOR_CP DROP DEFAULT",
     ])
@@ -4064,6 +4065,143 @@ def timbrar_factura(fac_id):
         return jsonify({'success': True, 'uuid': result.get('uuid'), 'message': 'Factura timbrada correctamente'})
     else:
         return jsonify({'success': False, 'error': result.get('error', 'Error al timbrar')}), 400
+
+
+def _factura_del_tenant(fac_id):
+    filas = query('SELECT * FROM CFDI_FACTURAS WHERE FAC_ID = ? AND EMP_ID = ?',
+                  [fac_id, get_emp_id()])
+    return filas[0] if filas else None
+
+
+@app.route('/api/cfdi/facturas/<int:fac_id>/xml', methods=['GET'])
+@requiere_rol('admin', 'operacion', 'superadmin')
+def descargar_xml_factura(fac_id):
+    """XML timbrado. Si no se guardo al timbrar, se pide al PAC y se guarda."""
+    f = _factura_del_tenant(fac_id)
+    if not f:
+        return jsonify({'success': False, 'error': 'Factura no encontrada'}), 404
+    xml = f.get('FAC_XML_TIMBRADO') or ''
+    if not xml:
+        from cfdi_service import cfdi_service
+        contenido, err = cfdi_service.descargar(f.get('FAC_PROVIDER_ID'), 'xml')
+        if err:
+            return jsonify({'success': False, 'error': err, 'representacion':
+                            '/api/cfdi/facturas/%s/representacion' % fac_id}), 404
+        xml = contenido.decode('utf-8', 'replace')
+        execute('UPDATE CFDI_FACTURAS SET FAC_XML_TIMBRADO=? WHERE FAC_ID=? AND EMP_ID=?',
+                [xml, fac_id, get_emp_id()])
+    nombre = 'CFDI-%s%s.xml' % (f.get('FAC_SERIE') or '', f.get('FAC_FOLIO') or fac_id)
+    return Response(xml, mimetype='application/xml',
+                    headers={'Content-Disposition': 'attachment; filename="%s"' % nombre})
+
+
+@app.route('/api/cfdi/facturas/<int:fac_id>/pdf', methods=['GET'])
+@requiere_rol('admin', 'operacion', 'superadmin')
+def descargar_pdf_factura(fac_id):
+    """PDF del PAC. En modo simulado no existe: se dice, y queda la
+    representacion impresa como alternativa."""
+    f = _factura_del_tenant(fac_id)
+    if not f:
+        return jsonify({'success': False, 'error': 'Factura no encontrada'}), 404
+    from cfdi_service import cfdi_service
+    contenido, err = cfdi_service.descargar(f.get('FAC_PROVIDER_ID'), 'pdf')
+    if err:
+        return jsonify({'success': False, 'error': err, 'representacion':
+                        '/api/cfdi/facturas/%s/representacion' % fac_id}), 404
+    nombre = 'CFDI-%s%s.pdf' % (f.get('FAC_SERIE') or '', f.get('FAC_FOLIO') or fac_id)
+    return Response(contenido, mimetype='application/pdf',
+                    headers={'Content-Disposition': 'attachment; filename="%s"' % nombre})
+
+
+@app.route('/api/cfdi/facturas/<int:fac_id>/representacion', methods=['GET'])
+@requiere_rol('admin', 'operacion', 'superadmin')
+def representacion_impresa_factura(fac_id):
+    """Representacion impresa de la factura, para ver o guardar como PDF.
+
+    Sirve siempre, tambien cuando el PAC no da PDF, y es lo que se le manda al
+    cliente mientras tanto. Todo va escapado: son datos capturados por el
+    usuario.
+    """
+    import html as _html
+    f = _factura_del_tenant(fac_id)
+    if not f:
+        return jsonify({'success': False, 'error': 'Factura no encontrada'}), 404
+    emp_id = get_emp_id()
+    fis = query('SELECT * FROM CFDI_EMPRESA_FISCAL WHERE EMP_ID = ?', [emp_id])
+    fis = fis[0] if fis else {}
+    emp = query('SELECT EMP_NOMBRE FROM EMPRESAS WHERE EMP_ID = ?', [emp_id])
+    emp = emp[0] if emp else {}
+
+    from sat_catalogos import REGIMENES_FISCALES, FORMAS_PAGO, USOS_CFDI, METODOS_PAGO
+
+    def e(v):
+        return _html.escape(str(v if v not in (None, '') else '-'))
+
+    def clave(cat, k):
+        k = str(k or '').strip()
+        return e('%s - %s' % (k, cat[k])) if k in cat else e(k)
+
+    def dinero(v):
+        try:
+            return '$%s' % format(float(v or 0), ',.2f')
+        except (TypeError, ValueError):
+            return '$0.00'
+
+    filas = [
+        ('Folio fiscal (UUID)', e(f.get('FAC_UUID'))),
+        ('Serie y folio', e('%s-%s' % (f.get('FAC_SERIE') or '', f.get('FAC_FOLIO') or ''))),
+        ('Fecha', e(str(f.get('FAC_FECHA_EMISION') or '')[:19])),
+        ('Estatus', e(f.get('FAC_ESTATUS'))),
+        ('Forma de pago', clave(FORMAS_PAGO, f.get('FAC_FORMA_PAGO'))),
+        ('Metodo de pago', clave(METODOS_PAGO, f.get('FAC_METODO_PAGO'))),
+        ('Uso de CFDI', clave(USOS_CFDI, f.get('FAC_RECEPTOR_USO_CFDI'))),
+        ('Moneda', e(f.get('FAC_MONEDA') or 'MXN')),
+    ]
+    detalle = ''.join('<tr><th>%s</th><td>%s</td></tr>' % (k, v) for k, v in filas)
+
+    cuerpo = """<!DOCTYPE html><html lang="es"><head><meta charset="utf-8">
+<title>Factura %(folio)s</title>
+<style>
+ body{font-family:Arial,Helvetica,sans-serif;color:#111;margin:32px;font-size:13px}
+ h1{font-size:18px;margin:0 0 4px} h2{font-size:13px;margin:22px 0 8px;color:#444;
+    text-transform:uppercase;letter-spacing:.5px}
+ table{border-collapse:collapse;width:100%%} th,td{text-align:left;padding:6px 8px;
+    border-bottom:1px solid #e5e5e5;vertical-align:top}
+ th{width:38%%;font-weight:600;color:#444}
+ .tot{font-size:15px;font-weight:700} .pie{margin-top:28px;color:#777;font-size:11px}
+ @media print{body{margin:0}}
+</style></head><body>
+<h1>%(emisor)s</h1>
+<div>RFC %(emisor_rfc)s &middot; Regimen %(emisor_reg)s &middot; Lugar de expedicion %(emisor_cp)s</div>
+<h2>Receptor</h2>
+<table><tr><th>Razon social</th><td>%(rec_razon)s</td></tr>
+<tr><th>RFC</th><td>%(rec_rfc)s</td></tr>
+<tr><th>Regimen fiscal</th><td>%(rec_reg)s</td></tr>
+<tr><th>Codigo postal</th><td>%(rec_cp)s</td></tr></table>
+<h2>Comprobante</h2>
+<table>%(detalle)s</table>
+<h2>Importes</h2>
+<table><tr><th>Subtotal</th><td>%(subtotal)s</td></tr>
+<tr><th>IVA</th><td>%(iva)s</td></tr>
+<tr><th class="tot">Total</th><td class="tot">%(total)s</td></tr></table>
+<div class="pie">Representacion impresa de un CFDI 4.0. Generada por el sistema; el comprobante
+fiscal valido es el XML timbrado.</div>
+</body></html>""" % {
+        'folio': e('%s-%s' % (f.get('FAC_SERIE') or '', f.get('FAC_FOLIO') or '')),
+        'emisor': e(fis.get('FISC_RAZON_SOCIAL') or emp.get('EMP_NOMBRE')),
+        'emisor_rfc': e(fis.get('FISC_RFC')),
+        'emisor_reg': clave(REGIMENES_FISCALES, fis.get('FISC_REGIMEN_FISCAL')),
+        'emisor_cp': e(fis.get('FISC_CODIGO_POSTAL')),
+        'rec_razon': e(f.get('FAC_RECEPTOR_RAZON')),
+        'rec_rfc': e(f.get('FAC_RECEPTOR_RFC')),
+        'rec_reg': clave(REGIMENES_FISCALES, f.get('FAC_RECEPTOR_REGIMEN')),
+        'rec_cp': e(f.get('FAC_RECEPTOR_CP')),
+        'detalle': detalle,
+        'subtotal': dinero(f.get('FAC_SUBTOTAL')),
+        'iva': dinero(f.get('FAC_TOTAL_IVA')),
+        'total': dinero(f.get('FAC_TOTAL')),
+    }
+    return Response(cuerpo, mimetype='text/html')
 
 
 @app.route('/api/cfdi/facturas/<int:fac_id>/cancelar', methods=['POST'])

@@ -230,6 +230,7 @@ class CFDIService:
                     'serie': data.get('serie'),
                     'xml': data.get('xml'),
                     'pdf_url': data.get('pdf_url'),
+                    'provider_id': data.get('id'),
                     'tipo': 'TIMBRADA'
                 }
             else:
@@ -370,6 +371,35 @@ class CFDIService:
         except Exception:
             return {'success': False, 'error': 'Error de facturacion'}
 
+    def descargar(self, provider_id, formato):
+        """Baja el PDF o el XML timbrado del PAC.
+
+        Devuelve (contenido_bytes, error). El id del PAC se guarda desde el
+        timbrado (FAC_PROVIDER_ID): el UUID del SAT no sirve para pedirselo.
+        """
+        if formato not in ('pdf', 'xml'):
+            return None, 'Formato no soportado'
+        if not self.enabled:
+            return None, ('El timbrado esta en modo simulado (sin FACTURAPI_API_KEY), '
+                          'asi que no hay archivo del PAC que descargar.')
+        if not provider_id:
+            return None, ('Esta factura no tiene identificador del PAC: se timbro antes de que se '
+                          'guardara, o no se timbro con el proveedor.')
+        try:
+            import requests
+            resp = requests.get(
+                f'{self.base_url}/invoices/{provider_id}/{formato}',
+                headers={'Authorization': f'Bearer {self.api_key}'},
+                timeout=30
+            )
+            if resp.status_code == 200:
+                return resp.content, None
+            logger.error('[CFDI] Descarga %s fallo: %s', formato, resp.status_code)
+            return None, 'El proveedor no entrego el archivo (codigo %s)' % resp.status_code
+        except Exception as e:
+            logger.error('[CFDI] Descarga %s error: %s', formato, e)
+            return None, 'No se pudo contactar al proveedor de timbrado'
+
     def _save_cfdi(self, pedido_id, emp_id, data, pedido, receptor=None, pago=None, fac_id=None):
         """Guarda el CFDI con el receptor y el pago que de verdad se timbraron."""
         from db import execute
@@ -380,10 +410,12 @@ class CFDIService:
             try:
                 execute(
                     "UPDATE CFDI_FACTURAS SET FAC_UUID=?, FAC_FECHA_TIMBRADO=?, FAC_ESTATUS='TIMBRADA', "
-                    "FAC_FORMA_PAGO=?, FAC_METODO_PAGO=?, FAC_XML_TIMBRADO=? WHERE FAC_ID=? AND EMP_ID=?",
+                    "FAC_FORMA_PAGO=?, FAC_METODO_PAGO=?, FAC_XML_TIMBRADO=?, FAC_PROVIDER_ID=?, "
+                    "FAC_PDF_URL=? WHERE FAC_ID=? AND EMP_ID=?",
                     [data.get('uuid'), data.get('fecha') or '',
                      pago.get('forma_pago'), pago.get('metodo_pago'),
-                     data.get('xml', ''), fac_id, emp_id]
+                     data.get('xml', ''), data.get('id'), data.get('pdf_url') or '',
+                     fac_id, emp_id]
                 )
             except Exception as e:
                 logger.error(f'[CFDI] Save error: {str(e)}')
@@ -392,8 +424,8 @@ class CFDIService:
             execute(
                 "INSERT INTO CFDI_FACTURAS (EMP_ID, FAC_PED_ID, FAC_UUID, FAC_FOLIO, FAC_SERIE, "
                 "FAC_RECEPTOR_RAZON, FAC_RECEPTOR_RFC, FAC_FORMA_PAGO, FAC_METODO_PAGO, "
-                "FAC_TOTAL, FAC_ESTATUS, FAC_FECHA_EMISION, FAC_XML_TIMBRADO) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'TIMBRADA', NOW(), ?)",
+                "FAC_TOTAL, FAC_ESTATUS, FAC_FECHA_EMISION, FAC_XML_TIMBRADO, FAC_PROVIDER_ID) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'TIMBRADA', NOW(), ?, ?)",
                 [emp_id, pedido_id,
                  data.get('uuid'),
                  data.get('folio'),
@@ -403,7 +435,8 @@ class CFDIService:
                  pago.get('forma_pago'),
                  pago.get('metodo_pago'),
                  float(pedido.get('PED_COSTO_TOTAL', 0) or 0),
-                 data.get('xml', '')]
+                 data.get('xml', ''),
+                 data.get('id')]
             )
         except Exception as e:
             logger.error(f'[CFDI] Save error: {str(e)}')
