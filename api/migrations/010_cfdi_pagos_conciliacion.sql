@@ -1,5 +1,5 @@
 -- ========================================
--- 008 - CFDI FacturAPI v2, cobros OXXO/SPEI (Stripe) y conciliacion bancaria
+-- 010 - CFDI FacturAPI v2, cobros OXXO/SPEI (Stripe) y conciliacion bancaria
 -- ========================================
 -- Idempotente. La app ya lo aplica sola al arrancar (finanzas_schema.ensure_finanzas_schema);
 -- este archivo queda como referencia y para correrlo a mano en Supabase si se prefiere.

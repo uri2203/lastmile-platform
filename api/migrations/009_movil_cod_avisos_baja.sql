@@ -1,4 +1,4 @@
--- Migration 008: apps moviles, contra entrega validada, avisos reales y baja de cuenta
+-- Migration 009: apps moviles, contra entrega validada, avisos reales y baja de cuenta
 -- Date: 2026-12-23
 -- Lo mismo corre solo al arrancar (migraciones_movil.ensure_esquema_movil); este
 -- archivo queda como referencia para aplicarlo a mano en Supabase si se prefiere.
