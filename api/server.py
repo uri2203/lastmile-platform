@@ -4031,12 +4031,7 @@ def create_cfdi_factura():
     if metodo_pago == 'PUE' and forma_pago == '99':
         return jsonify({'success': False, 'error': 'La forma de pago 99 solo se puede usar en facturas PPD'}), 400
 
-    folio_data = query("SELECT FOL_SERIE, FOL_SIGUIENTE FROM CFDI_FOLIOS WHERE EMP_ID = ? AND FOL_ESTATUS = 'ACTIVO' LIMIT 1", [emp_id])
-    if not folio_data:
-        return jsonify({'success': False, 'error': 'No hay folios disponibles'}), 400
-    serie = folio_data[0]['FOL_SERIE']
-    folio = folio_data[0]['FOL_SIGUIENTE']
-    execute('UPDATE CFDI_FOLIOS SET FOL_SIGUIENTE = FOL_SIGUIENTE + 1 WHERE EMP_ID = ? AND FOL_SERIE = ?', [emp_id, serie])
+    serie, folio = _folio_activo(emp_id)
 
     execute('''INSERT INTO CFDI_FACTURAS (EMP_ID, FAC_SERIE, FAC_FOLIO, FAC_FORMA_PAGO, FAC_METODO_PAGO,
         FAC_SUBTOTAL, FAC_TOTAL_IVA, FAC_TOTAL, FAC_RECEPTOR_RFC, FAC_RECEPTOR_RAZON,
@@ -4063,10 +4058,9 @@ def timbrar_factura(fac_id):
     pedido_id = fac_rows[0].get('FAC_PED_ID')
     if not pedido_id:
         return jsonify({'success': False, 'error': 'Factura sin pedido asociado'}), 400
-    result = cfdi_service.create_invoice(pedido_id, emp_id)
+    result = cfdi_service.create_invoice(pedido_id, emp_id, fac_id=fac_id)
     if result.get('success'):
-        execute("UPDATE CFDI_FACTURAS SET FAC_UUID=?, FAC_ESTATUS='TIMBRADA' WHERE FAC_ID=? AND EMP_ID=?",
-                [result.get('uuid'), fac_id, emp_id])
+        # create_invoice ya actualizo la fila (fac_id); aqui solo se responde.
         return jsonify({'success': True, 'uuid': result.get('uuid'), 'message': 'Factura timbrada correctamente'})
     else:
         return jsonify({'success': False, 'error': result.get('error', 'Error al timbrar')}), 400
@@ -4147,6 +4141,155 @@ def update_empresa_fiscal():
                  f.get('numeroExterior'), f.get('municipio'), f.get('estado'),
                  f.get('telefono'), f.get('email'), f.get('tipoPersona', 'M')])
     return jsonify({'success': True, 'message': 'Datos fiscales actualizados'})
+
+
+def _folio_activo(emp_id):
+    """Devuelve (serie, folio) y avanza el consecutivo.
+
+    Si la empresa no tiene serie se crea la 'A' desde 1: hasta ahora las series
+    solo salian del seed, asi que una empresa dada de alta por la aplicacion
+    recibia "No hay folios disponibles" para siempre.
+    """
+    filas = query("SELECT FOL_SERIE, FOL_SIGUIENTE FROM CFDI_FOLIOS "
+                  "WHERE EMP_ID = ? AND FOL_ESTATUS = 'ACTIVO' LIMIT 1", [emp_id])
+    if not filas:
+        execute("INSERT INTO CFDI_FOLIOS (EMP_ID, FOL_SERIE, FOL_SIGUIENTE, FOL_FINAL, FOL_ESTATUS) "
+                "VALUES (?, 'A', 1, 100000, 'ACTIVO')", [emp_id])
+        filas = query("SELECT FOL_SERIE, FOL_SIGUIENTE FROM CFDI_FOLIOS "
+                      "WHERE EMP_ID = ? AND FOL_ESTATUS = 'ACTIVO' LIMIT 1", [emp_id])
+    serie = filas[0]['FOL_SERIE']
+    folio = filas[0]['FOL_SIGUIENTE']
+    execute('UPDATE CFDI_FOLIOS SET FOL_SIGUIENTE = FOL_SIGUIENTE + 1 '
+            'WHERE EMP_ID = ? AND FOL_SERIE = ?', [emp_id, serie])
+    return serie, folio
+
+
+@app.route('/api/cfdi/facturas/desde-pedido', methods=['POST'])
+@requiere_rol('admin', 'operacion', 'superadmin')
+def crear_factura_desde_pedido():
+    """Crea la factura de un pedido con sus datos fiscales reales, y la timbra.
+
+    Era el hueco del flujo: la unica forma de crear una factura era mandar a
+    mano receptor, regimen, CP, uso, subtotal e IVA; desde el panel no habia
+    ninguna pantalla, asi que el boton "Timbrar Factura" no hacia nada.
+    """
+    emp_id = get_emp_id()
+    body = request.json or {}
+    ped_id = body.get('ped_id') or body.get('pedId')
+    if not ped_id:
+        return jsonify({'success': False, 'error': 'Falta el pedido'}), 400
+
+    pedidos = query('SELECT * FROM PEDIDOS WHERE PED_ID = ? AND EMP_ID = ?', [ped_id, emp_id])
+    if not pedidos:
+        return jsonify({'success': False, 'error': 'Pedido no encontrado'}), 404
+    p = pedidos[0]
+
+    ya = query("SELECT FAC_ID, FAC_ESTATUS FROM CFDI_FACTURAS WHERE EMP_ID = ? AND FAC_PED_ID = ? "
+               "AND FAC_ESTATUS <> 'CANCELADA'", [emp_id, ped_id])
+    if ya:
+        return jsonify({'success': False,
+                        'error': 'Ese pedido ya tiene factura (%s)' % ya[0]['FAC_ESTATUS']}), 400
+
+    from cfdi_service import cfdi_service
+    from sat_catalogos import DatoFiscalFaltante
+    cfdi_service.configure_empresa(emp_id)
+    try:
+        emisor, receptor, pago = cfdi_service._datos_fiscales(p, emp_id)
+    except DatoFiscalFaltante as e:
+        return jsonify({'success': False, 'error': str(e), 'dato_faltante': True}), 400
+
+    total = round(float(p.get('PED_COSTO_TOTAL') or 0), 2)
+    if total <= 0:
+        return jsonify({'success': False, 'error': 'El pedido no tiene importe que facturar'}), 400
+    subtotal = round(total / 1.16, 2)
+    iva = round(total - subtotal, 2)
+
+    serie, folio = _folio_activo(emp_id)
+    execute('''INSERT INTO CFDI_FACTURAS (EMP_ID, FAC_SERIE, FAC_FOLIO, FAC_FORMA_PAGO, FAC_METODO_PAGO,
+        FAC_SUBTOTAL, FAC_TOTAL_IVA, FAC_TOTAL, FAC_RECEPTOR_RFC, FAC_RECEPTOR_RAZON,
+        FAC_RECEPTOR_REGIMEN, FAC_RECEPTOR_CP, FAC_RECEPTOR_USO_CFDI, FAC_RECEPTOR_EMAIL,
+        FAC_PED_ID, FAC_ESTATUS) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'PENDIENTE')''',
+            [emp_id, serie, str(folio), pago['forma_pago'], pago['metodo_pago'],
+             subtotal, iva, total, receptor['rfc'], receptor['nombre'],
+             receptor['regimen_fiscal'], receptor['cp'], receptor['uso_cfdi'],
+             receptor['email'] or '', ped_id])
+    nuevas = query('SELECT FAC_ID FROM CFDI_FACTURAS WHERE EMP_ID = ? AND FAC_PED_ID = ? '
+                   'ORDER BY FAC_ID DESC LIMIT 1', [emp_id, ped_id])
+    fac_id = nuevas[0]['FAC_ID'] if nuevas else None
+
+    respuesta = {'success': True, 'fac_id': fac_id, 'serie': serie, 'folio': folio,
+                 'receptor': receptor, 'pago': pago, 'total': total,
+                 'message': 'Factura %s-%s creada' % (serie, folio)}
+
+    if body.get('timbrar'):
+        res = cfdi_service.create_invoice(ped_id, emp_id, fac_id=fac_id)
+        if not res.get('success'):
+            respuesta['timbrada'] = False
+            respuesta['error_timbrado'] = res.get('error', 'Error al timbrar')
+        else:
+            respuesta['timbrada'] = True
+            respuesta['uuid'] = res.get('uuid')
+            respuesta['message'] = 'Factura %s-%s timbrada' % (serie, folio)
+    return jsonify(respuesta)
+
+
+@app.route('/api/cfdi/pedidos-facturables', methods=['GET'])
+@requiere_rol('admin', 'operacion', 'superadmin')
+def get_pedidos_facturables():
+    """Pedidos entregados que todavia no tienen factura."""
+    emp_id = get_emp_id()
+    filas = query(
+        "SELECT p.PED_ID, p.PED_NUMERO, p.PED_CLIENTE_NOMBRE, p.PED_COSTO_TOTAL, "
+        "p.PED_FORMA_PAGO, p.PED_PAGO_ESTATUS, p.PED_FECHA_PEDIDO, c.CLI_RAZON_SOCIAL, c.CLI_RFC "
+        "FROM PEDIDOS p LEFT JOIN CLIENTES_LM c ON c.CLI_ID = p.CLI_ID "
+        "WHERE p.EMP_ID = ? AND UPPER(COALESCE(p.PED_ESTADO,'')) = 'ENTREGADO' "
+        "AND COALESCE(p.PED_COSTO_TOTAL,0) > 0 "
+        "AND p.PED_ID NOT IN (SELECT COALESCE(FAC_PED_ID,0) FROM CFDI_FACTURAS "
+        "WHERE EMP_ID = ? AND FAC_ESTATUS <> 'CANCELADA') "
+        "ORDER BY p.PED_ID DESC LIMIT 100", [emp_id, emp_id])
+    return jsonify({'success': True, 'data': filas})
+
+
+@app.route('/api/cfdi/folios', methods=['POST'])
+@requiere_rol('admin', 'superadmin')
+def create_folio():
+    """Da de alta o reactiva una serie de folios."""
+    f = request.json or {}
+    emp_id = get_emp_id()
+    serie = (f.get('serie') or '').strip().upper()
+    if not serie or len(serie) > 10 or not serie.isalnum():
+        return jsonify({'success': False, 'error': 'La serie es de 1 a 10 letras o numeros'}), 400
+    try:
+        inicio = int(f.get('inicio') or 1)
+        final = int(f.get('final') or 100000)
+    except (TypeError, ValueError):
+        return jsonify({'success': False, 'error': 'El folio inicial y el final son numeros'}), 400
+    if inicio < 1 or final <= inicio:
+        return jsonify({'success': False, 'error': 'El folio final tiene que ser mayor al inicial'}), 400
+    # Un folio no se puede repetir dentro de una serie: si se deja reiniciar el
+    # consecutivo por debajo de lo ya emitido, salen dos facturas con el mismo
+    # folio y el SAT las rechaza.
+    usados = []
+    for f in query('SELECT FAC_FOLIO FROM CFDI_FACTURAS WHERE EMP_ID = ? AND FAC_SERIE = ?',
+                   [emp_id, serie]):
+        try:
+            usados.append(int(str(f.get('FAC_FOLIO') or '').strip()))
+        except (TypeError, ValueError):
+            continue
+    if usados and inicio <= max(usados):
+        return jsonify({'success': False,
+                        'error': 'La serie %s ya uso el folio %s; empieza desde el %s'
+                                 % (serie, max(usados), max(usados) + 1)}), 400
+
+    existe = query('SELECT FOL_ID FROM CFDI_FOLIOS WHERE EMP_ID = ? AND FOL_SERIE = ?', [emp_id, serie])
+    execute("UPDATE CFDI_FOLIOS SET FOL_ESTATUS = 'INACTIVO' WHERE EMP_ID = ?", [emp_id])
+    if existe:
+        execute("UPDATE CFDI_FOLIOS SET FOL_SIGUIENTE=?, FOL_FINAL=?, FOL_ESTATUS='ACTIVO' "
+                "WHERE EMP_ID = ? AND FOL_SERIE = ?", [inicio, final, emp_id, serie])
+    else:
+        execute("INSERT INTO CFDI_FOLIOS (EMP_ID, FOL_SERIE, FOL_SIGUIENTE, FOL_FINAL, FOL_ESTATUS) "
+                "VALUES (?,?,?,?,'ACTIVO')", [emp_id, serie, inicio, final])
+    return jsonify({'success': True, 'message': 'Serie %s activa desde el folio %s' % (serie, inicio)})
 
 
 @app.route('/api/cfdi/folios', methods=['GET'])

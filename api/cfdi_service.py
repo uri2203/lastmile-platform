@@ -151,12 +151,18 @@ class CFDIService:
         except Exception:
             return {'success': False, 'error': 'Error de facturacion'}
 
-    def create_invoice(self, pedido_id, emp_id):
-        """Create and stamp a CFDI for a pedido."""
+    def create_invoice(self, pedido_id, emp_id, fac_id=None):
+        """Timbra el CFDI de un pedido.
+
+        fac_id: la factura que ya existe en CFDI_FACTURAS. Sin el se insertaba
+        SIEMPRE una fila nueva, asi que timbrar desde el panel dejaba la factura
+        duplicada (la original en PENDIENTE y otra TIMBRADA) y los totales de la
+        pantalla contaban doble.
+        """
         self.configure_empresa(emp_id)
 
         if not self.enabled:
-            return self._mock_invoice(pedido_id, emp_id)
+            return self._mock_invoice(pedido_id, emp_id, fac_id)
 
         from db import query
         try:
@@ -216,7 +222,7 @@ class CFDIService:
             if resp.status_code in (200, 201):
                 data = resp.json()
                 # Save to DB
-                self._save_cfdi(pedido_id, emp_id, data, p, receptor, pago)
+                self._save_cfdi(pedido_id, emp_id, data, p, receptor, pago, fac_id)
                 return {
                     'success': True,
                     'uuid': data.get('uuid'),
@@ -298,7 +304,7 @@ class CFDIService:
         except Exception as e:
             return {'configured': True, 'mode': 'error', 'message': str(e)}
 
-    def _mock_invoice(self, pedido_id, emp_id):
+    def _mock_invoice(self, pedido_id, emp_id, fac_id=None):
         """Factura simulada (sin FACTURAPI_API_KEY).
 
         Valida los mismos datos que el timbrado real: si aqui dejara pasar lo que
@@ -322,6 +328,20 @@ class CFDIService:
             import uuid as uuid_mod
             mock_uuid = str(uuid_mod.uuid4())
             mock_folio = f'FAC-{emp_id}-{pedido_id}'
+
+            if fac_id:
+                execute(
+                    "UPDATE CFDI_FACTURAS SET FAC_UUID=?, FAC_ESTATUS='TIMBRADA', "
+                    "FAC_RECEPTOR_RAZON=?, FAC_RECEPTOR_RFC=?, FAC_RECEPTOR_REGIMEN=?, "
+                    "FAC_RECEPTOR_CP=?, FAC_RECEPTOR_USO_CFDI=?, FAC_FORMA_PAGO=?, FAC_METODO_PAGO=? "
+                    "WHERE FAC_ID=? AND EMP_ID=?",
+                    [mock_uuid, receptor['nombre'], receptor['rfc'], receptor['regimen_fiscal'],
+                     receptor['cp'], receptor['uso_cfdi'], pago['forma_pago'], pago['metodo_pago'],
+                     fac_id, emp_id]
+                )
+                return {'success': True, 'uuid': mock_uuid, 'fac_id': fac_id, 'tipo': 'TIMBRADA',
+                        'mode': 'mock', 'receptor': receptor, 'pago': pago,
+                        'lugar_expedicion': emisor['lugar_expedicion']}
 
             execute(
                 "INSERT INTO CFDI_FACTURAS (EMP_ID, FAC_PED_ID, FAC_UUID, FAC_FOLIO, FAC_SERIE, "
@@ -350,12 +370,24 @@ class CFDIService:
         except Exception:
             return {'success': False, 'error': 'Error de facturacion'}
 
-    def _save_cfdi(self, pedido_id, emp_id, data, pedido, receptor=None, pago=None):
+    def _save_cfdi(self, pedido_id, emp_id, data, pedido, receptor=None, pago=None, fac_id=None):
         """Guarda el CFDI con el receptor y el pago que de verdad se timbraron."""
         from db import execute
         from sat_catalogos import RFC_PUBLICO_GENERAL, RAZON_PUBLICO_GENERAL
         receptor = receptor or {}
         pago = pago or {}
+        if fac_id:
+            try:
+                execute(
+                    "UPDATE CFDI_FACTURAS SET FAC_UUID=?, FAC_FECHA_TIMBRADO=?, FAC_ESTATUS='TIMBRADA', "
+                    "FAC_FORMA_PAGO=?, FAC_METODO_PAGO=?, FAC_XML_TIMBRADO=? WHERE FAC_ID=? AND EMP_ID=?",
+                    [data.get('uuid'), data.get('fecha') or '',
+                     pago.get('forma_pago'), pago.get('metodo_pago'),
+                     data.get('xml', ''), fac_id, emp_id]
+                )
+            except Exception as e:
+                logger.error(f'[CFDI] Save error: {str(e)}')
+            return
         try:
             execute(
                 "INSERT INTO CFDI_FACTURAS (EMP_ID, FAC_PED_ID, FAC_UUID, FAC_FOLIO, FAC_SERIE, "

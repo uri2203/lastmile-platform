@@ -526,6 +526,89 @@ function saveEmpresaFiscal(){
   });
 }
 
+/* ----- Facturar un pedido -------------------------------------------------
+   El boton "Timbrar Factura" de esta seccion no hacia nada y la unica forma de
+   crear una factura era mandar receptor, regimen, CP, uso, subtotal e IVA a
+   mano por la API. Ahora se elige el pedido y el servidor arma todo con los
+   datos fiscales reales del cliente. */
+var PEDIDOS_FACTURABLES=[];
+
+function abrirNuevaFactura(){
+  const sel=document.getElementById('facPedido');
+  const prev=document.getElementById('facPreview');
+  if(!sel)return;
+  sel.innerHTML='<option value="">Cargando...</option>';
+  if(prev)prev.textContent='';
+  openModal('modalNuevaFactura');
+  apiGet('/api/cfdi/pedidos-facturables').then(res=>{
+    PEDIDOS_FACTURABLES=(res&&res.data)||[];
+    if(!PEDIDOS_FACTURABLES.length){
+      sel.innerHTML='<option value="">No hay pedidos entregados sin facturar</option>';
+      if(prev)prev.textContent='Un pedido se puede facturar cuando esta ENTREGADO y tiene importe.';
+      return;
+    }
+    sel.innerHTML=PEDIDOS_FACTURABLES.map(p=>{
+      const etiqueta=(p.PED_NUMERO||('PED-'+p.PED_ID))+'  ·  '+
+        (p.CLI_RAZON_SOCIAL||p.PED_CLIENTE_NOMBRE||'Sin cliente')+'  ·  '+formatCurrency(p.PED_COSTO_TOTAL||0);
+      return '<option value="'+p.PED_ID+'">'+escHtml(etiqueta)+'</option>';
+    }).join('');
+    previewFactura();
+  }).catch(()=>{sel.innerHTML='<option value="">Error cargando pedidos</option>';});
+}
+
+function previewFactura(){
+  const sel=document.getElementById('facPedido');
+  const prev=document.getElementById('facPreview');
+  if(!sel||!prev)return;
+  const p=PEDIDOS_FACTURABLES.find(x=>String(x.PED_ID)===String(sel.value));
+  if(!p){prev.textContent='';return;}
+  const pagado=String(p.PED_PAGO_ESTATUS||'').toUpperCase()==='PAGADO';
+  const receptor=p.CLI_RFC
+    ? escHtml(p.CLI_RAZON_SOCIAL||'')+' ('+escHtml(p.CLI_RFC)+')'
+    : 'Publico en general (XAXX010101010)';
+  prev.innerHTML='<b>Se factura a:</b> '+receptor+'<br>'+
+    '<b>Importe:</b> '+formatCurrency(p.PED_COSTO_TOTAL||0)+' (IVA 16% incluido)<br>'+
+    '<b>Pago:</b> '+escHtml(p.PED_FORMA_PAGO||'-')+(pagado?' · PUE (pagado)':' · PPD (pendiente de pago)')+
+    (p.CLI_RFC?'':'<br><span style="color:var(--warning,#f59e0b);">Este pedido no tiene cliente con RFC: saldra como publico en general.</span>');
+}
+
+function crearFacturaDesdePedido(){
+  const sel=document.getElementById('facPedido');
+  if(!sel||!sel.value){showToast('Elige un pedido','error');return;}
+  const timbrar=document.getElementById('facTimbrar');
+  apiPost('/api/cfdi/facturas/desde-pedido',{ped_id:parseInt(sel.value,10),
+    timbrar:timbrar?timbrar.checked:false}).then(res=>{
+    if(!res.success){showToast(res.error||'No se pudo facturar','error');return;}
+    if(res.timbrada===false){
+      showToast('Factura creada, pero no se timbro: '+(res.error_timbrado||''),'error');
+    }else{
+      showToast(res.message||'Factura creada','success');
+    }
+    closeModal('modalNuevaFactura');
+    renderCFDI();
+    renderFolios();   // el consecutivo avanzo
+  }).catch(()=>showToast('No se pudo facturar','error'));
+}
+
+function renderFolios(){
+  apiGet('/api/cfdi/folios').then(res=>{
+    const act=((res&&res.data)||[]).filter(f=>String(f.FOL_ESTATUS||'').toUpperCase()==='ACTIVO')[0];
+    const set=(id,v)=>{const el=document.getElementById(id);if(el&&v!==undefined&&v!==null)el.value=v;};
+    if(act){set('folSerie',act.FOL_SERIE);set('folSiguiente',act.FOL_SIGUIENTE);}
+  }).catch(()=>{});
+}
+
+function saveFolios(){
+  const val=id=>{const el=document.getElementById(id);return el?el.value.trim():'';};
+  const serie=val('folSerie').toUpperCase();
+  const inicio=parseInt(val('folSiguiente')||'1',10);
+  if(!serie){showToast('Escribe la serie (por ejemplo A)','error');return;}
+  apiPost('/api/cfdi/folios',{serie:serie,inicio:inicio}).then(res=>{
+    if(res.success){showToast(res.message||'Serie guardada','success');renderFolios();}
+    else showToast(res.error||'Error al guardar la serie','error');
+  });
+}
+
 function timbrarCFDI(id){
   apiPost('/api/cfdi/facturas/'+id+'/timbrar',{}).then(res=>{
     if(res.success){showToast('Factura timbrada','success');renderCFDI();}
@@ -1290,7 +1373,7 @@ function refreshData(){
   showToast('Actualizando datos...','info');
   setTimeout(()=>{
     loadDashboard();renderPedidos();renderChoferes();renderVehiculos();
-    renderClientes();renderCFDI();renderEmpresaFiscal();renderPagos();loadBilling();renderUsuarios();renderAudit();
+    renderClientes();renderCFDI();renderEmpresaFiscal();renderFolios();renderPagos();loadBilling();renderUsuarios();renderAudit();
     renderReferidos();loadNotifications();
     showToast('Datos actualizados','success');
   },800);
@@ -1329,7 +1412,7 @@ function copyRefLink(){navigator.clipboard.writeText(document.getElementById('re
    ========================================== */
 window.addEventListener('load',()=>{
   loadDashboard();renderPedidos();renderChoferes();renderVehiculos();
-  renderClientes();renderCFDI();renderEmpresaFiscal();renderPagos();loadBilling();renderUsuarios();renderAudit();
+  renderClientes();renderCFDI();renderEmpresaFiscal();renderFolios();renderPagos();loadBilling();renderUsuarios();renderAudit();
   renderReferidos();
   initCharts();initCancelChart();initActivityFeed();loadNotifications();
   setTimeout(()=>{initDashboardMap();initDashboardMapFromChofres();},500);

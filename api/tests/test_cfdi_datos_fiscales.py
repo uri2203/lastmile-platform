@@ -20,6 +20,11 @@ from sat_catalogos import (  # noqa: E402
     RFC_PUBLICO_GENERAL, REGIMEN_PUBLICO_GENERAL, USO_PUBLICO_GENERAL,
 )
 
+def _num_unico(prefijo):
+    import uuid as _u
+    return '%s-%s' % (prefijo, _u.uuid4().hex[:8].upper())
+
+
 FISCAL_OK = {'FISC_RFC': 'LMD210101AB1', 'FISC_REGIMEN_FISCAL': '601',
              'FISC_CODIGO_POSTAL': '44100', 'FISC_RAZON_SOCIAL': 'LAST MILE SA DE CV'}
 
@@ -197,12 +202,14 @@ def entorno():
     cli_id = query('SELECT CLI_ID FROM CLIENTES_LM WHERE EMP_ID=? ORDER BY CLI_ID DESC LIMIT 1',
                    [emp_id])[0]['CLI_ID']
 
+    numero = _num_unico('PED-CFDI-TEST')
+    numero = _num_unico('PED-TEST')
     execute(
         'INSERT INTO PEDIDOS (EMP_ID, CLI_ID, PED_NUMERO, PED_CLIENTE_NOMBRE, PED_COSTO_TOTAL, '
         'PED_FORMA_PAGO, PED_PAGO_ESTATUS, PED_ESTADO) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-        [emp_id, cli_id, 'PED-CFDI-TEST', 'EDGAR GOMEZ', 250.0, 'TARJETA', 'PAGADO', 'ENTREGADO'])
-    ped_id = query('SELECT PED_ID FROM PEDIDOS WHERE EMP_ID=? AND PED_NUMERO=?',
-                   [emp_id, 'PED-CFDI-TEST'])[0]['PED_ID']
+        [emp_id, cli_id, numero, 'EDGAR GOMEZ', 250.0, 'TARJETA', 'PAGADO', 'ENTREGADO'])
+    ped_id = query('SELECT PED_ID FROM PEDIDOS WHERE EMP_ID=? AND PED_NUMERO=? '
+                   'ORDER BY PED_ID DESC LIMIT 1', [emp_id, numero])[0]['PED_ID']
     return {'emp_id': emp_id, 'cli_id': cli_id, 'ped_id': ped_id}
 
 
@@ -254,11 +261,12 @@ def test_sin_datos_fiscales_de_la_empresa_no_se_timbra(entorno):
 def test_pedido_sin_cliente_ligado_sale_como_publico_en_general(entorno):
     from cfdi_service import CFDIService
     from db import execute, query
+    numero = _num_unico('PED-TEST')
     execute('INSERT INTO PEDIDOS (EMP_ID, PED_NUMERO, PED_CLIENTE_NOMBRE, PED_COSTO_TOTAL, '
             'PED_FORMA_PAGO, PED_PAGO_ESTATUS, PED_ESTADO) VALUES (?, ?, ?, ?, ?, ?, ?)',
-            [entorno['emp_id'], 'PED-CFDI-PG', 'Mostrador', 120.0, 'EFECTIVO', 'PAGADO', 'ENTREGADO'])
-    ped_id = query('SELECT PED_ID FROM PEDIDOS WHERE EMP_ID=? AND PED_NUMERO=?',
-                   [entorno['emp_id'], 'PED-CFDI-PG'])[0]['PED_ID']
+            [entorno['emp_id'], numero, 'Mostrador', 120.0, 'EFECTIVO', 'PAGADO', 'ENTREGADO'])
+    ped_id = query('SELECT PED_ID FROM PEDIDOS WHERE EMP_ID=? AND PED_NUMERO=? '
+                   'ORDER BY PED_ID DESC LIMIT 1', [entorno['emp_id'], numero])[0]['PED_ID']
     r = CFDIService().create_invoice(ped_id, entorno['emp_id'])
     assert r.get('success'), r
     assert r['receptor']['rfc'] == RFC_PUBLICO_GENERAL
@@ -286,9 +294,16 @@ def cliente_http():
         yield c
 
 
+_TOKEN = {}
+
+
 def _token(c):
-    r = c.post('/api/auth/login', json={'user': 'admin', 'pass': 'admin123'})
-    return r.get_json().get('token', '')
+    """Un solo login por modulo: con uno por prueba, al correr toda la suite el
+    limitador de peticiones devolvia 429 y el token salia vacio."""
+    if not _TOKEN.get('v'):
+        r = c.post('/api/auth/login', json={'user': 'admin', 'pass': 'admin123'})
+        _TOKEN['v'] = (r.get_json() or {}).get('token', '')
+    return _TOKEN['v']
 
 
 def _hdr(t):
@@ -344,3 +359,140 @@ def test_la_factura_manual_ya_no_se_guarda_con_cp_00000(cliente_http):
         'total': 100})
     assert r.status_code == 400
     assert 'regimen fiscal' in r.get_json()['error'].lower()
+
+
+# ---------- facturar un pedido desde el panel ----------
+
+def test_se_puede_facturar_un_pedido_entregado(cliente_http):
+    """El hueco del flujo: no habia forma de crear la factura desde el panel."""
+    from db import query, execute
+    t = _token(cliente_http)
+    emp_id = query('SELECT EMP_ID FROM EMPRESAS ORDER BY EMP_ID LIMIT 1')[0]['EMP_ID']
+    execute('DELETE FROM CFDI_EMPRESA_FISCAL WHERE EMP_ID=?', [emp_id])
+    execute('INSERT INTO CFDI_EMPRESA_FISCAL (EMP_ID, FISC_RFC, FISC_RAZON_SOCIAL, '
+            'FISC_REGIMEN_FISCAL, FISC_CODIGO_POSTAL) VALUES (?,?,?,?,?)',
+            [emp_id, 'LMD210101AB1', 'LAST MILE SA DE CV', '601', '44100'])
+    execute('INSERT INTO CLIENTES_LM (EMP_ID, CLI_RAZON_SOCIAL, CLI_RFC, CLI_CP, '
+            'CLI_REGIMEN_FISCAL, CLI_USO_CFDI) VALUES (?,?,?,?,?,?)',
+            [emp_id, 'FACTURABLE SA DE CV', 'FAC010101AB1', '45040', '601', 'G03'])
+    cli_id = query('SELECT CLI_ID FROM CLIENTES_LM WHERE EMP_ID=? ORDER BY CLI_ID DESC LIMIT 1',
+                   [emp_id])[0]['CLI_ID']
+    numero = _num_unico('PED-TEST')
+    execute('INSERT INTO PEDIDOS (EMP_ID, CLI_ID, PED_NUMERO, PED_CLIENTE_NOMBRE, PED_COSTO_TOTAL, '
+            'PED_FORMA_PAGO, PED_PAGO_ESTATUS, PED_ESTADO) VALUES (?,?,?,?,?,?,?,?)',
+            [emp_id, cli_id, numero, 'FACTURABLE SA DE CV', 232.0,
+             'TRANSFERENCIA', 'PAGADO', 'ENTREGADO'])
+    ped_id = query('SELECT PED_ID FROM PEDIDOS WHERE EMP_ID=? AND PED_NUMERO=? '
+                   'ORDER BY PED_ID DESC LIMIT 1', [emp_id, numero])[0]['PED_ID']
+
+    r = cliente_http.get('/api/cfdi/pedidos-facturables', headers=_hdr(t))
+    assert r.status_code == 200
+    assert any(p['PED_ID'] == ped_id for p in r.get_json()['data'])
+
+    r = cliente_http.post('/api/cfdi/facturas/desde-pedido', headers=_hdr(t),
+                          json={'ped_id': ped_id, 'timbrar': True})
+    assert r.status_code == 200, r.get_json()
+    d = r.get_json()
+    assert d['success'] and d['timbrada'] is True and d['uuid']
+    assert d['receptor']['rfc'] == 'FAC010101AB1'
+    assert d['pago']['forma_pago'] == '03'   # transferencia, no efectivo
+
+    filas = query('SELECT * FROM CFDI_FACTURAS WHERE EMP_ID=? AND FAC_PED_ID=?', [emp_id, ped_id])
+    assert len(filas) == 1, 'el timbrado dejaba la factura duplicada'
+    f = filas[0]
+    assert f['FAC_ESTATUS'] == 'TIMBRADA'
+    assert round(float(f['FAC_SUBTOTAL']) + float(f['FAC_TOTAL_IVA']), 2) == 232.0
+
+    # ya facturado: no se factura dos veces
+    r = cliente_http.post('/api/cfdi/facturas/desde-pedido', headers=_hdr(t),
+                          json={'ped_id': ped_id})
+    assert r.status_code == 400 and 'ya tiene factura' in r.get_json()['error']
+    # y deja de aparecer en la lista de facturables
+    r = cliente_http.get('/api/cfdi/pedidos-facturables', headers=_hdr(t))
+    assert not any(p['PED_ID'] == ped_id for p in r.get_json()['data'])
+
+
+def test_facturar_sin_datos_fiscales_de_la_empresa_avisa(cliente_http):
+    from db import query, execute
+    t = _token(cliente_http)
+    emp_id = query('SELECT EMP_ID FROM EMPRESAS ORDER BY EMP_ID LIMIT 1')[0]['EMP_ID']
+    guardado = query('SELECT * FROM CFDI_EMPRESA_FISCAL WHERE EMP_ID=?', [emp_id])[0]
+    numero = _num_unico('PED-TEST')
+    execute('INSERT INTO PEDIDOS (EMP_ID, PED_NUMERO, PED_CLIENTE_NOMBRE, PED_COSTO_TOTAL, '
+            'PED_FORMA_PAGO, PED_PAGO_ESTATUS, PED_ESTADO) VALUES (?,?,?,?,?,?,?)',
+            [emp_id, numero, 'Mostrador', 100.0, 'EFECTIVO', 'PAGADO', 'ENTREGADO'])
+    ped_id = query('SELECT PED_ID FROM PEDIDOS WHERE EMP_ID=? AND PED_NUMERO=? '
+                   'ORDER BY PED_ID DESC LIMIT 1', [emp_id, numero])[0]['PED_ID']
+    execute('DELETE FROM CFDI_EMPRESA_FISCAL WHERE EMP_ID=?', [emp_id])
+    try:
+        r = cliente_http.post('/api/cfdi/facturas/desde-pedido', headers=_hdr(t),
+                              json={'ped_id': ped_id, 'timbrar': True})
+        assert r.status_code == 400
+        assert r.get_json()['dato_faltante'] is True
+        assert not query('SELECT FAC_ID FROM CFDI_FACTURAS WHERE EMP_ID=? AND FAC_PED_ID=?',
+                         [emp_id, ped_id]), 'no debe dejar factura a medias'
+    finally:
+        execute('INSERT INTO CFDI_EMPRESA_FISCAL (EMP_ID, FISC_RFC, FISC_RAZON_SOCIAL, '
+                'FISC_REGIMEN_FISCAL, FISC_CODIGO_POSTAL) VALUES (?,?,?,?,?)',
+                [emp_id, guardado['FISC_RFC'], guardado['FISC_RAZON_SOCIAL'],
+                 guardado['FISC_REGIMEN_FISCAL'], guardado['FISC_CODIGO_POSTAL']])
+
+
+def test_una_empresa_nueva_recibe_serie_de_folios(cliente_http):
+    """Antes las series solo salian del seed: una empresa dada de alta por la
+    aplicacion recibia 'No hay folios disponibles' para siempre."""
+    from db import query, execute
+    t = _token(cliente_http)
+    emp_id = query('SELECT EMP_ID FROM EMPRESAS ORDER BY EMP_ID LIMIT 1')[0]['EMP_ID']
+    previas = query('SELECT * FROM CFDI_FOLIOS WHERE EMP_ID=?', [emp_id])
+    execute('DELETE FROM CFDI_FOLIOS WHERE EMP_ID=?', [emp_id])
+    try:
+        numero = _num_unico('PED-TEST')
+        execute('INSERT INTO PEDIDOS (EMP_ID, PED_NUMERO, PED_CLIENTE_NOMBRE, PED_COSTO_TOTAL, '
+                'PED_FORMA_PAGO, PED_PAGO_ESTATUS, PED_ESTADO) VALUES (?,?,?,?,?,?,?)',
+                [emp_id, numero, 'Mostrador', 58.0, 'EFECTIVO', 'PAGADO', 'ENTREGADO'])
+        ped_id = query('SELECT PED_ID FROM PEDIDOS WHERE EMP_ID=? AND PED_NUMERO=? '
+                   'ORDER BY PED_ID DESC LIMIT 1', [emp_id, numero])[0]['PED_ID']
+        r = cliente_http.post('/api/cfdi/facturas/desde-pedido', headers=_hdr(t),
+                              json={'ped_id': ped_id})
+        assert r.status_code == 200, r.get_json()
+        assert r.get_json()['serie'] == 'A'
+    finally:
+        execute('DELETE FROM CFDI_FOLIOS WHERE EMP_ID=?', [emp_id])
+        for f in previas:
+            execute('INSERT INTO CFDI_FOLIOS (EMP_ID, FOL_SERIE, FOL_SIGUIENTE, FOL_FINAL, FOL_ESTATUS) '
+                    'VALUES (?,?,?,?,?)', [emp_id, f['FOL_SERIE'], f['FOL_SIGUIENTE'],
+                                           f['FOL_FINAL'], f['FOL_ESTATUS']])
+
+
+def test_la_serie_de_folios_se_puede_configurar(cliente_http):
+    import uuid as _u
+    # serie nueva en cada corrida: la base de pruebas sobrevive y una serie ya
+    # usada la rechaza (a proposito) la guardia de folios repetidos
+    serie = 'S' + _u.uuid4().hex[:4].upper()
+    t = _token(cliente_http)
+    r = cliente_http.post('/api/cfdi/folios', headers=_hdr(t),
+                          json={'serie': serie, 'inicio': 500, 'final': 9000})
+    assert r.status_code == 200 and serie in r.get_json()['message']
+    r = cliente_http.get('/api/cfdi/folios', headers=_hdr(t))
+    activas = [f for f in r.get_json()['data'] if f['FOL_ESTATUS'] == 'ACTIVO']
+    assert len(activas) == 1 and activas[0]['FOL_SERIE'] == serie
+    r = cliente_http.post('/api/cfdi/folios', headers=_hdr(t), json={'serie': 'C', 'inicio': 9, 'final': 5})
+    assert r.status_code == 400
+
+
+def test_no_se_puede_reiniciar_el_consecutivo_sobre_folios_ya_usados(cliente_http):
+    """Dos facturas con el mismo folio en la misma serie: el SAT las rechaza."""
+    import uuid as _u
+    from db import query, execute
+    t = _token(cliente_http)
+    serie = 'Z' + _u.uuid4().hex[:4].upper()   # serie limpia: la base sobrevive entre corridas
+    emp_id = query('SELECT EMP_ID FROM EMPRESAS ORDER BY EMP_ID LIMIT 1')[0]['EMP_ID']
+    execute("INSERT INTO CFDI_FACTURAS (EMP_ID, FAC_SERIE, FAC_FOLIO, FAC_TOTAL, FAC_ESTATUS) "
+            "VALUES (?, ?, '40', 100, 'TIMBRADA')", [emp_id, serie])
+    r = cliente_http.post('/api/cfdi/folios', headers=_hdr(t),
+                          json={'serie': serie, 'inicio': 40, 'final': 900})
+    assert r.status_code == 400 and 'ya uso el folio 40' in r.get_json()['error']
+    r = cliente_http.post('/api/cfdi/folios', headers=_hdr(t),
+                          json={'serie': serie, 'inicio': 41, 'final': 900})
+    assert r.status_code == 200
