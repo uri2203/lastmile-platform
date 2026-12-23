@@ -418,12 +418,19 @@
     let driverMarker = null;
     let wsTracking = null;
 
-    function connectTrackingWS(pedidoId) {
+    let trackingToken = null;
+
+    function connectTrackingWS(pedidoId, token) {
+      // El servidor solo une al socket a la sala del pedido si presentamos el
+      // token de tracking (el que llego por correo/SMS). Sin token (busqueda por
+      // numero de pedido) seguimos en vivo con el refresco de 10 s.
+      if (!token || typeof io === 'undefined') return;
       try {
+        if (wsTracking) { try { wsTracking.disconnect(); } catch (e) {} }
         const API_BASE = window.location.hostname === 'localhost' ? 'http://localhost:5000' : window.location.origin;
         wsTracking = io(API_BASE, { transports: ['websocket', 'polling'], reconnection: true, query: { client: '1' } });
         wsTracking.on('connect', () => {
-          wsTracking.emit('client_subscribe_order', { pedido_id: pedidoId });
+          wsTracking.emit('client_subscribe_order', { token: token, pedido_id: pedidoId });
         });
         wsTracking.on('driver_location', (data) => {
           if (driverMarker && map) {
@@ -439,7 +446,9 @@
       setInterval(async () => {
         if (!trackingData) return;
         try {
-          const res = await fetch(`/api/cliente-final/buscar?pedido=${trackingData.PED_NUMERO || pedidoId}`);
+          const res = trackingToken
+            ? await fetch(`/api/cliente-final/${encodeURIComponent(trackingToken)}`)
+            : await fetch(`/api/cliente-final/buscar?pedido=${encodeURIComponent(trackingData.PED_NUMERO || pedidoId)}`);
           const d = await res.json();
           if (d.success && d.data && d.data.UBICACION_ACTUAL && driverMarker && map) {
             const coords = d.data.UBICACION_ACTUAL.split(',');
@@ -463,9 +472,10 @@
       const token = document.getElementById('tokenInput').value.trim();
       if (!token) { Utils.toast(window.i18n.t('tracking.enter_token'), 'warning'); return; }
       try {
-        const r = await fetch(`${API}/api/cliente-final/${token}`);
+        const r = await fetch(`${API}/api/cliente-final/${encodeURIComponent(token)}`);
         const d = await r.json();
         if (d.success && d.data) {
+          trackingToken = token;
           trackingData = d.data;
           mostrarTracking(d.data);
         } else {
@@ -475,7 +485,16 @@
     }
 
     document.addEventListener('DOMContentLoaded', () => {
-      const q = new URLSearchParams(window.location.search).get('pedido');
+      const params = new URLSearchParams(window.location.search);
+      // Link de las notificaciones: /tracking?token=<token de tracking>
+      const tk = params.get('token') || params.get('t');
+      if (tk) {
+        const tInput = document.getElementById('tokenInput');
+        if (tInput) tInput.value = tk;
+        buscarPedido();
+        return;
+      }
+      const q = params.get('pedido');
       if (q) { const input = document.getElementById('pedidoInput'); if (input) { input.value = q; buscarPorPedido(); } }
     });
 
@@ -488,6 +507,7 @@
         const r = await fetch(`${API}/api/cliente-final/buscar?pedido=${encodeURIComponent(ped)}`);
         const d = await r.json();
         if (d.success && d.data) {
+          trackingToken = null;
           trackingData = d.data;
           mostrarTracking(d.data);
         } else {
@@ -502,7 +522,7 @@
       document.getElementById('mapHero').style.display = 'block';
       document.getElementById('bottomSheet').style.display = 'block';
       if (d.PED_ID) {
-        connectTrackingWS(d.PED_ID);
+        connectTrackingWS(d.PED_ID, trackingToken);
         startAutoRefresh(d.PED_ID);
       }
 

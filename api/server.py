@@ -239,53 +239,103 @@ def cron_backup_download():
         return jsonify({'error': 'Backup failed'}), 500
 
 
+# Estado por conexion Socket.IO. Flask-SocketIO crea un objeto `request`
+# NUEVO para cada evento, asi que lo que se guardaba en `request.emp_id_ws`
+# durante `connect` ya no existia en `subscribe`/`gps_update`: el chequeo de
+# tenant nunca corria. Se guarda aqui, por sid, la identidad verificada.
+_ws_sessions = {}
+_WS_FLEET_ROLES = ('admin', 'operacion', 'chofer', 'superadmin')
+
+
+def _ws_identity():
+    return _ws_sessions.get(request.sid) or {}
+
+
+def _ws_tracking_order(tracking_token):
+    """Valida un token de tracking de cliente final (CLIF_TOKEN_TRACKING) y
+    devuelve (ped_id, emp_id) del pedido, o None. El pedido debe existir en el
+    mismo tenant que registro el token."""
+    if not tracking_token or not isinstance(tracking_token, str) or len(tracking_token) > 128:
+        return None
+    try:
+        rows = query('''SELECT CF.PED_ID, CF.EMP_ID FROM CLIENTE_FINAL CF
+                        JOIN PEDIDOS P ON P.PED_ID = CF.PED_ID AND P.EMP_ID = CF.EMP_ID
+                        WHERE CF.CLIF_TOKEN_TRACKING = ?''', [tracking_token])
+    except Exception:
+        return None
+    if not rows:
+        return None
+    return int(rows[0]['PED_ID']), int(rows[0]['EMP_ID'])
+
+
 @socketio.on('connect')
-def handle_connect():
+def handle_connect(auth=None):
     from auth import decode_token, is_token_blacklisted
     token = None
     # Prefer auth dict (Socket.IO 5.x+), fallback to query param for backward compat
-    auth_data = getattr(request, 'auth', None)
-    if isinstance(auth_data, dict):
-        token = auth_data.get('token', '')
+    if isinstance(auth, dict):
+        token = auth.get('token') or ''
+    if not token:
+        auth_data = getattr(request, 'auth', None)
+        if isinstance(auth_data, dict):
+            token = auth_data.get('token', '')
     if not token:
         token = request.args.get('token', '')
-    # Allow unauthenticated connections for public client tracking
+    # Conexion anonima SOLO para el tracking del cliente final: no puede
+    # entrar a ninguna sala hasta presentar un token de tracking valido.
     is_client_tracking = request.args.get('client', '') == '1'
-    if (not token or is_token_blacklisted(token)) and not is_client_tracking:
-        print(f'[WS] Client rejected (no valid token): {request.sid}')
-        return False
+    ident = None
     if token and not is_token_blacklisted(token):
         ident = decode_token(token)
-        if ident:
-            request.user_id = ident.get('usu_id')
-            request.emp_id_ws = ident.get('emp_id')
-            request.rol_ws = ident.get('rol')
-    print(f'[WS] Client connected: {request.sid} user={getattr(request, "user_id", "anonymous")} emp={getattr(request, "emp_id_ws", "N/A")}')
+        if ident and ident.get('type', 'access') != 'access':
+            ident = None
+    if not ident and not is_client_tracking:
+        print(f'[WS] Client rejected (no valid token): {request.sid}')
+        return False
+    _ws_sessions[request.sid] = {
+        'usu_id': ident.get('usu_id') if ident else None,
+        'emp_id': ident.get('emp_id') if ident else None,
+        'rol': ident.get('rol') if ident else None,
+        'orders': set(),
+    }
+    print(f'[WS] Client connected: {request.sid} user={_ws_sessions[request.sid]["usu_id"] or "anonymous"}')
 
 
 @socketio.on('disconnect')
-def handle_disconnect():
+def handle_disconnect(*args):
+    _ws_sessions.pop(request.sid, None)
     print(f'[WS] Client disconnected: {request.sid}')
 
 
 @socketio.on('subscribe')
 def handle_subscribe(data):
-    emp_id = data.get('emp_id')
-    if not emp_id:
+    """Une al socket a la sala de su flota (emp_<id>). Solo con un JWT
+    verificado de un rol de flota y del MISMO tenant (superadmin: cualquiera).
+    Un anonimo o un token de otro tenant no entra (antes recibia nombre y GPS
+    de los choferes de cualquier empresa)."""
+    ident = _ws_identity()
+    rol = ident.get('rol')
+    if not ident.get('emp_id') or rol not in _WS_FLEET_ROLES:
+        emit('subscribe_error', {'error': 'No autorizado'})
         return
-    # Verify client can only subscribe to their own tenant
-    client_emp = getattr(request, 'emp_id_ws', None)
-    if client_emp and int(client_emp) != int(emp_id):
+    try:
+        emp_id = int((data or {}).get('emp_id') or ident['emp_id'])
+    except (TypeError, ValueError):
+        emit('subscribe_error', {'error': 'emp_id invalido'})
+        return
+    if rol != 'superadmin' and emp_id != int(ident['emp_id']):
         print(f'[WS] Unauthorized subscribe: {request.sid} tried emp_{emp_id}')
+        emit('subscribe_error', {'error': 'No autorizado'})
         return
     room = f'emp_{emp_id}'
     join_room(room)
+    emit('subscribed', {'room': room})
     print(f'[WS] Client {request.sid} subscribed to room {room}')
 
 
 @socketio.on('unsubscribe')
 def handle_unsubscribe(data):
-    emp_id = data.get('emp_id')
+    emp_id = (data or {}).get('emp_id')
     if emp_id:
         room = f'emp_{emp_id}'
         leave_room(room)
@@ -293,18 +343,28 @@ def handle_unsubscribe(data):
 
 @socketio.on('gps_update')
 def handle_gps_update(data):
-    emp_id = data.get('emp_id')
+    ident = _ws_identity()
+    data = data or {}
     cho_id = data.get('choId')
-    if not emp_id or not cho_id:
+    client_rol = ident.get('rol')
+    if not ident.get('emp_id') or client_rol not in ('admin', 'chofer', 'operacion', 'superadmin') or not cho_id:
         return
-    # Verify driver belongs to client's tenant
-    client_emp = getattr(request, 'emp_id_ws', None)
-    if client_emp and int(client_emp) != int(emp_id):
-        print(f'[WS] Unauthorized GPS update: {request.sid} tried emp_{emp_id}')
+    emp_id = int(ident['emp_id'])
+    if client_rol == 'superadmin' and data.get('emp_id'):
+        emp_id = int(data.get('emp_id'))
+    elif data.get('emp_id') and int(data.get('emp_id')) != emp_id:
+        print(f'[WS] Unauthorized GPS update: {request.sid} tried emp_{data.get("emp_id")}')
         return
-    # Only drivers and admins can send GPS updates
-    client_rol = getattr(request, 'rol_ws', '')
-    if client_rol not in ('admin', 'chofer', 'operacion', 'superadmin'):
+    try:
+        cho = query('SELECT CHO_ID, CHO_NOMBRE, CHO_APELLIDO, CHO_USU_ID FROM CHOFERES WHERE CHO_ID = ? AND EMP_ID = ?',
+                    [cho_id, emp_id])
+    except Exception:
+        cho = query('SELECT CHO_ID, CHO_NOMBRE, CHO_APELLIDO FROM CHOFERES WHERE CHO_ID = ? AND EMP_ID = ?',
+                    [cho_id, emp_id])
+    if not cho:
+        return
+    # Un chofer solo reporta su propia posicion (si su usuario esta ligado).
+    if client_rol == 'chofer' and cho[0].get('CHO_USU_ID') and int(cho[0]['CHO_USU_ID']) != int(ident.get('usu_id') or 0):
         return
     try:
         execute(
@@ -317,8 +377,8 @@ def handle_gps_update(data):
         room = f'emp_{emp_id}'
         emit('driver_location', {
             'choId': cho_id,
-            'nombre': data.get('nombre', ''),
-            'apellido': data.get('apellido', ''),
+            'nombre': cho[0].get('CHO_NOMBRE') or '',
+            'apellido': cho[0].get('CHO_APELLIDO') or '',
             'lat': data.get('latitud'),
             'lng': data.get('longitud'),
             'speed': data.get('velocidad', 0),
@@ -332,16 +392,40 @@ def handle_gps_update(data):
 
 @socketio.on('client_subscribe_order')
 def handle_client_subscribe(data):
-    pedido_id = data.get('pedido_id')
-    if pedido_id:
-        room = f'order_{pedido_id}'
-        join_room(room)
-        print(f'[WS] Client subscribed to order {room}')
+    """El cliente final se une a order_<PED_ID> SOLO presentando su token de
+    tracking (el que recibio por correo/SMS). Los PED_ID son secuenciales:
+    aceptar un pedido_id suelto dejaba a cualquiera seguir cualquier pedido.
+    Un usuario de flota autenticado puede seguir pedidos de su propio tenant."""
+    data = data or {}
+    tracking = _ws_tracking_order(data.get('token') or data.get('tracking_token'))
+    ped_id = None
+    if tracking:
+        ped_id = tracking[0]
+    else:
+        ident = _ws_identity()
+        if ident.get('emp_id') and ident.get('rol') in _WS_FLEET_ROLES and data.get('pedido_id'):
+            try:
+                rows = query('SELECT PED_ID FROM PEDIDOS WHERE PED_ID = ? AND EMP_ID = ?',
+                             [int(data.get('pedido_id')), int(ident['emp_id'])])
+            except (TypeError, ValueError):
+                rows = []
+            if rows:
+                ped_id = int(rows[0]['PED_ID'])
+    if not ped_id:
+        emit('subscribe_error', {'error': 'Token de tracking invalido'})
+        return
+    room = f'order_{ped_id}'
+    join_room(room)
+    sess = _ws_sessions.get(request.sid)
+    if sess is not None:
+        sess['orders'].add(ped_id)
+    emit('subscribed', {'room': room})
+    print(f'[WS] Client subscribed to order {room}')
 
 
 @socketio.on('client_unsubscribe_order')
 def handle_client_unsubscribe(data):
-    pedido_id = data.get('pedido_id')
+    pedido_id = (data or {}).get('pedido_id')
     if pedido_id:
         room = f'order_{pedido_id}'
         leave_room(room)
