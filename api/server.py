@@ -726,17 +726,17 @@ def ensure_views():
             LEFT JOIN EMPRESAS e ON p.EMP_ID = e.EMP_ID"""),
         ("V_RENDIMIENTO_CHOFERES", """CREATE OR REPLACE VIEW V_RENDIMIENTO_CHOFERES AS
             SELECT c.CHO_ID, c.EMP_ID, c.CHO_NOMBRE, c.CHO_APELLIDO,
-                (SELECT COUNT(*) FROM PEDIDOS p WHERE p.CHO_ID = c.CHO_ID AND p.PED_ESTADO = 'ENTREGADO') as ENTREGAS_REALIZADAS,
-                (SELECT COUNT(*) FROM PEDIDOS p WHERE p.CHO_ID = c.CHO_ID) as TOTAL_ASIGNACIONES,
-                CASE WHEN (SELECT COUNT(*) FROM PEDIDOS p WHERE p.CHO_ID = c.CHO_ID) > 0
-                    THEN ROUND(CAST((SELECT COUNT(*) FROM PEDIDOS p WHERE p.CHO_ID = c.CHO_ID AND p.PED_ESTADO = 'ENTREGADO') AS NUMERIC) * 100.0 / (SELECT COUNT(*) FROM PEDIDOS p WHERE p.CHO_ID = c.CHO_ID), 1)
+                (SELECT COUNT(*) FROM PEDIDOS p WHERE p.CHO_ID = c.CHO_ID AND p.EMP_ID = c.EMP_ID AND p.PED_ESTADO = 'ENTREGADO') as ENTREGAS_REALIZADAS,
+                (SELECT COUNT(*) FROM PEDIDOS p WHERE p.CHO_ID = c.CHO_ID AND p.EMP_ID = c.EMP_ID) as TOTAL_ASIGNACIONES,
+                CASE WHEN (SELECT COUNT(*) FROM PEDIDOS p WHERE p.CHO_ID = c.CHO_ID AND p.EMP_ID = c.EMP_ID) > 0
+                    THEN ROUND(CAST((SELECT COUNT(*) FROM PEDIDOS p WHERE p.CHO_ID = c.CHO_ID AND p.EMP_ID = c.EMP_ID AND p.PED_ESTADO = 'ENTREGADO') AS NUMERIC) * 100.0 / (SELECT COUNT(*) FROM PEDIDOS p WHERE p.CHO_ID = c.CHO_ID AND p.EMP_ID = c.EMP_ID), 1)
                     ELSE 0 END as TASA_EXITO,
                 (SELECT AVG(CASE WHEN p.PED_FECHA_ENTREGA_REAL IS NOT NULL AND p.PED_FECHA_RECOLECTA IS NOT NULL
                     THEN EXTRACT(EPOCH FROM (p.PED_FECHA_ENTREGA_REAL::timestamp - p.PED_FECHA_RECOLECTA::timestamp)) / 3600
                     ELSE NULL END)
-                    FROM PEDIDOS p WHERE p.CHO_ID = c.CHO_ID AND p.PED_ESTADO = 'ENTREGADO') as PROMEDIO_HORAS,
+                    FROM PEDIDOS p WHERE p.CHO_ID = c.CHO_ID AND p.EMP_ID = c.EMP_ID AND p.PED_ESTADO = 'ENTREGADO') as PROMEDIO_HORAS,
                 (SELECT COALESCE(SUM(t.TRK_VELOCIDAD), 0) / CASE WHEN COUNT(t.TRK_ID) > 0 THEN COUNT(t.TRK_ID) ELSE 1 END
-                    FROM TRACKING t WHERE t.CHO_ID = c.CHO_ID) as VELOCIDAD_PROMEDIO
+                    FROM TRACKING t WHERE t.CHO_ID = c.CHO_ID AND t.EMP_ID = c.EMP_ID) as VELOCIDAD_PROMEDIO
             FROM CHOFERES c"""),
         ("V_DASHBOARD_RESUMEN", """CREATE OR REPLACE VIEW V_DASHBOARD_RESUMEN AS
             SELECT e.EMP_ID, e.EMP_NOMBRE,
@@ -799,6 +799,13 @@ def _run_deferred_postgres_migrations():
 
 
 _run_deferred_postgres_migrations()
+
+if not USE_POSTGRES:
+    try:
+        from database import ensure_tenant_views
+        ensure_tenant_views()
+    except Exception as _tv_err:
+        print(f'[DB] tenant views check skipped: {_tv_err}')
 
 
 def get_emp_id():
@@ -2976,27 +2983,43 @@ def create_pedido():
 @app.route('/api/pedidos/<int:ped_id>/asignar', methods=['POST'])
 @requiere_rol('admin', 'operacion', 'superadmin')
 def asignar_pedido(ped_id):
+    """Asigna chofer (y vehiculo) a un pedido. 404 si el pedido, el chofer o el
+    vehiculo no son del tenant, ANTES de cualquier efecto (antes respondia 200 e
+    insertaba historial sobre pedidos ajenos)."""
     emp_id = get_emp_id()
-    data = request.json or {}
+    data = request.get_json(silent=True) or {}
     cho_id = data.get('cho_id')
     veh_id = data.get('veh_id')
     notas = data.get('notas', '')
+    ped = query("SELECT PED_ID, PED_ESTADO FROM PEDIDOS WHERE PED_ID=? AND EMP_ID=?", [ped_id, emp_id])
+    if not ped:
+        return jsonify({'success': False, 'error': 'Pedido no encontrado'}), 404
+    ch = []
+    try:
+        if cho_id:
+            ch = query("SELECT CHO_NOMBRE, CHO_APELLIDO FROM CHOFERES WHERE CHO_ID=? AND EMP_ID=?", [int(cho_id), emp_id])
+            if not ch:
+                return jsonify({'success': False, 'error': 'Chofer no encontrado'}), 404
+        if veh_id and not query("SELECT 1 AS X FROM VEHICULOS WHERE VEH_ID=? AND EMP_ID=?", [int(veh_id), emp_id]):
+            return jsonify({'success': False, 'error': 'Vehiculo no encontrado'}), 404
+    except (TypeError, ValueError):
+        return jsonify({'success': False, 'error': 'IDs invalidos'}), 400
     try:
         updates = ["CHO_ID=?"]
         params = [cho_id]
         if veh_id:
             updates.append("VEH_ID=?")
             params.append(veh_id)
-        if cho_id:
-            ch = query("SELECT CHO_NOMBRE, CHO_APELLIDO FROM CHOFERES WHERE CHO_ID=? AND EMP_ID=?", [cho_id, emp_id])
-            if ch:
-                nombre = (ch[0].get('CHO_NOMBRE', '') or '') + ' ' + (ch[0].get('CHO_APELLIDO', '') or '')
-                updates.append("CHOFER_ASIGNADO=?")
-                params.append(nombre.strip())
+        if ch:
+            nombre = (ch[0].get('CHO_NOMBRE', '') or '') + ' ' + (ch[0].get('CHO_APELLIDO', '') or '')
+            updates.append("CHOFER_ASIGNADO=?")
+            params.append(nombre.strip())
+        if cho_id and ped[0].get('PED_ESTADO') == 'PENDIENTE':
+            updates.append("PED_ESTADO='ASIGNADO'")
         params.extend([ped_id, emp_id])
         execute(f"UPDATE PEDIDOS SET {', '.join(updates)} WHERE PED_ID=? AND EMP_ID=?", params)
         execute("INSERT INTO PEDIDO_HISTORIAL (PED_ID, HIS_ESTADO, HIS_USUARIO, HIS_OBSERVACIONES) VALUES (?, 'ASIGNADO', ?, ?)",
-                [ped_id, data.get('usuario', 'SYSTEM'), notas])
+                [ped_id, getattr(g, 'usuario', None) or 'SYSTEM', notas])
         if cho_id:
             _ensure_entrega_row(ped_id, emp_id, cho_id, veh_id)
         return jsonify({'success': True, 'message': 'Chofer asignado al pedido'})
@@ -3040,24 +3063,64 @@ def _notify_clientes_push(emp_id, ped_id, title, body):
         app.logger.warning(f'send_push_to_clientes error: {str(e)}')
 
 
+# Estados validos de un pedido y transiciones permitidas.
+PEDIDO_TRANSICIONES = {
+    'PENDIENTE': {'ASIGNADO', 'RECOLECTADO', 'EN_RUTA', 'CANCELADO'},
+    'ASIGNADO': {'PENDIENTE', 'RECOLECTADO', 'EN_RUTA', 'NO_ENTREGADO', 'CANCELADO'},
+    'RECOLECTADO': {'EN_RUTA', 'ENTREGADO', 'NO_ENTREGADO', 'FALLIDO', 'CANCELADO'},
+    'EN_RUTA': {'ENTREGADO', 'NO_ENTREGADO', 'FALLIDO', 'DEVUELTO', 'ASIGNADO', 'CANCELADO'},
+    'NO_ENTREGADO': {'PENDIENTE', 'ASIGNADO', 'EN_RUTA', 'DEVUELTO', 'CANCELADO'},
+    'FALLIDO': {'PENDIENTE', 'ASIGNADO', 'EN_RUTA', 'DEVUELTO', 'CANCELADO'},
+    'DEVUELTO': {'PENDIENTE'},
+    'ENTREGADO': set(),
+    'CANCELADO': {'PENDIENTE'},
+}
+# Lo que un chofer puede marcar desde su app sobre SUS pedidos.
+PEDIDO_TRANSICIONES_CHOFER = {'RECOLECTADO', 'EN_RUTA', 'ENTREGADO', 'NO_ENTREGADO', 'FALLIDO'}
+
+
 @app.route('/api/pedidos/<int:ped_id>/estado', methods=['PUT', 'POST'])
 @requiere_rol('admin', 'operacion', 'chofer', 'superadmin')
 def update_estado_pedido(ped_id):
     emp_id = get_emp_id()
-    data = request.json or {}
-    estado = data.get('estado')
-    usuario = data.get('usuario', 'SYSTEM')
+    data = request.get_json(silent=True) or {}
+    estado = str(data.get('estado') or '').strip().upper()
+    usuario = getattr(g, 'usuario', None) or 'SYSTEM'  # del token, nunca del body
+
+    # 404 si el pedido no es del tenant, ANTES de cualquier efecto (antes
+    # respondia 200, insertaba historial y mandaba correo con datos ajenos).
+    actual = query("SELECT PED_ESTADO, CHO_ID FROM PEDIDOS WHERE PED_ID=? AND EMP_ID=?", [ped_id, emp_id])
+    if not actual:
+        return jsonify({'success': False, 'error': 'Pedido no encontrado'}), 404
+    if estado not in PEDIDO_TRANSICIONES:
+        return jsonify({'success': False, 'error': f'Estado invalido: {estado or "(vacio)"}',
+                        'estados_validos': sorted(PEDIDO_TRANSICIONES)}), 400
+    estado_actual = (actual[0].get('PED_ESTADO') or 'PENDIENTE').upper()
 
     if g.rol == 'chofer':
         # Un chofer solo puede cambiar el estado de pedidos que tiene asignados.
         own = query("SELECT CHO_ID FROM CHOFERES WHERE CHO_USU_ID=? AND EMP_ID=?", [g.usu_id, emp_id])
         own_cho_id = own[0]['CHO_ID'] if own else None
-        pedido_check = query("SELECT CHO_ID FROM PEDIDOS WHERE PED_ID=? AND EMP_ID=?", [ped_id, emp_id])
-        if not pedido_check or not own_cho_id or pedido_check[0].get('CHO_ID') != own_cho_id:
+        if not own_cho_id or actual[0].get('CHO_ID') != own_cho_id:
             return jsonify({'success': False, 'error': 'No autorizado: este pedido no esta asignado a tu perfil de chofer'}), 403
+        if estado not in PEDIDO_TRANSICIONES_CHOFER:
+            return jsonify({'success': False, 'error': f'Un chofer no puede marcar un pedido como {estado}'}), 403
+
+    if estado == estado_actual:
+        return jsonify({'success': True, 'message': f'El pedido ya estaba en {estado}'})
+    if estado not in PEDIDO_TRANSICIONES.get(estado_actual, set()):
+        return jsonify({'success': False, 'error': f'Transicion no permitida: {estado_actual} -> {estado}',
+                        'permitidas': sorted(PEDIDO_TRANSICIONES.get(estado_actual, set()))}), 409
 
     execute('UPDATE PEDIDOS SET PED_ESTADO = ? WHERE PED_ID = ? AND EMP_ID = ?', [estado, ped_id, emp_id])
-    execute('INSERT INTO PEDIDO_HISTORIAL (PED_ID, HIS_ESTADO, HIS_USUARIO) VALUES (?, ?, ?)', [ped_id, estado, usuario])
+    if estado == 'ENTREGADO':
+        try:
+            execute("UPDATE PEDIDOS SET PED_FECHA_ENTREGA_REAL = ? WHERE PED_ID = ? AND EMP_ID = ? AND PED_FECHA_ENTREGA_REAL IS NULL",
+                    [datetime.now().strftime('%Y-%m-%dT%H:%M:%S'), ped_id, emp_id])
+        except Exception:
+            pass
+    execute('INSERT INTO PEDIDO_HISTORIAL (PED_ID, HIS_ESTADO, HIS_USUARIO, HIS_OBSERVACIONES) VALUES (?, ?, ?, ?)',
+            [ped_id, estado, usuario, str(data.get('razon') or data.get('notas') or '')[:500] or None])
 
     # Send notification based on status change
     try:
@@ -3098,7 +3161,7 @@ def update_estado_pedido(ped_id):
             if notification_service:
                 notification_service.send('pedido_cancelado', ped_id, emp_id,
                                           cli_id=cli_id,
-                                          extra={'razon': request.json.get('razon', 'Sin especificar')})
+                                          extra={'razon': data.get('razon', 'Sin especificar')})
             _notify_clientes_push(emp_id, ped_id, 'Pedido cancelado', f'{numero} fue cancelado')
     except Exception as e:
         app.logger.warning(f'Notification error: {str(e)}')
@@ -5330,23 +5393,110 @@ except Exception as _ai_err:
     print(f'[WARN] AI endpoints disabled: {_ai_err}')
 
 
+# Envios MANUALES de notificaciones (no los automaticos de cambio de estado):
+# destinatarios acotados a contactos del tenant, auditoria y cupo diario.
+_NOTIF_MANUAL_ACTIONS = ('notif_send', 'notif_custom', 'notif_test', 'whatsapp_send')
+
+
+def _notif_daily_limit():
+    try:
+        return max(1, int(os.environ.get('NOTIF_DAILY_LIMIT_PER_TENANT', '500')))
+    except ValueError:
+        return 500
+
+
+def _notif_sent_today(emp_id):
+    hoy = datetime.utcnow().strftime('%Y-%m-%d')
+    rows = query("SELECT COUNT(*) AS N FROM AUDIT_LOG WHERE EMP_ID = ? AND AUD_FECHA >= ? AND AUD_ACCION IN ("
+                 + ','.join('?' * len(_NOTIF_MANUAL_ACTIONS)) + ")", [emp_id, hoy] + list(_NOTIF_MANUAL_ACTIONS))
+    return int(rows[0].get('N') or 0) if rows else 0
+
+
+def _notif_quota_error(emp_id):
+    limit = _notif_daily_limit()
+    if _notif_sent_today(emp_id) >= limit:
+        return jsonify({'success': False, 'error': f'Cupo diario de envios manuales alcanzado ({limit}). Intenta manana.'}), 429
+    return None
+
+
+def _phone_key(p):
+    d = re.sub(r'\D', '', str(p or ''))
+    return d[-10:] if len(d) >= 10 else None
+
+
+def _tenant_contact_ok(emp_id, email=None, phone=None):
+    """True si el correo/telefono pertenece a un contacto del tenant: usuarios,
+    choferes, clientes, destinatarios de tracking o clientes de sus pedidos."""
+    if email:
+        e = str(email).strip().lower()
+        sources = [
+            ("SELECT 1 AS X FROM USUARIOS WHERE USU_EMP_ID = ? AND LOWER(USU_EMAIL) = ? LIMIT 1"),
+            ("SELECT 1 AS X FROM CHOFERES WHERE EMP_ID = ? AND LOWER(CHO_EMAIL) = ? LIMIT 1"),
+            ("SELECT 1 AS X FROM CLIENTES_LM WHERE EMP_ID = ? AND LOWER(CLI_EMAIL) = ? LIMIT 1"),
+            ("SELECT 1 AS X FROM CLIENTE_FINAL WHERE EMP_ID = ? AND LOWER(CLIF_EMAIL) = ? LIMIT 1"),
+            ("SELECT 1 AS X FROM PEDIDOS WHERE EMP_ID = ? AND LOWER(PED_CLIENTE_EMAIL) = ? LIMIT 1"),
+        ]
+        if not any(query(sql, [emp_id, e]) for sql in sources):
+            return False
+    if phone:
+        k = _phone_key(phone)
+        if not k:
+            return False
+        found = False
+        for sql in ("SELECT USU_TELEFONO AS T FROM USUARIOS WHERE USU_EMP_ID = ?",
+                    "SELECT CHO_TELEFONO AS T FROM CHOFERES WHERE EMP_ID = ?",
+                    "SELECT CLI_TELEFONO AS T FROM CLIENTES_LM WHERE EMP_ID = ?",
+                    "SELECT CLIF_TELEFONO AS T FROM CLIENTE_FINAL WHERE EMP_ID = ?",
+                    "SELECT DISTINCT PED_CLIENTE_TELEFONO AS T FROM PEDIDOS WHERE EMP_ID = ?"):
+            if any(_phone_key(r.get('T')) == k for r in query(sql, [emp_id])):
+                found = True
+                break
+        if not found:
+            return False
+    return True
+
+
+def _mask_contact(v):
+    v = str(v or '')
+    if '@' in v:
+        user, _, dom = v.partition('@')
+        return (user[:2] + '***@' + dom) if user else v
+    return ('***' + v[-4:]) if len(v) > 4 else '***'
+
+
 @app.route('/api/notifications/send', methods=['POST'])
 @requiere_rol('admin', 'superadmin')
 def send_notification():
     if not notification_service:
         return jsonify({'success': False, 'error': 'Notification service not configured'}), 503
-    data = request.get_json() or {}
+    data = request.get_json(silent=True) or {}
     template = data.get('template')
     pedido_id = data.get('pedido_id')
     emp_id = get_emp_id()
     chofer_id = data.get('chofer_id')
     cli_id = data.get('cli_id')
-    extra = data.get('extra', {})
+    extra = data.get('extra') or {}
+    if not isinstance(extra, dict):
+        extra = {}
 
     if not template:
         return jsonify({'success': False, 'error': 'Template requerido'}), 400
+    # Los tres IDs deben ser del tenant del token (antes se buscaban sin EMP_ID).
+    try:
+        if pedido_id is not None and not query("SELECT 1 AS X FROM PEDIDOS WHERE PED_ID=? AND EMP_ID=?", [int(pedido_id), emp_id]):
+            return jsonify({'success': False, 'error': 'Pedido no encontrado'}), 404
+        if cli_id is not None and not query("SELECT 1 AS X FROM CLIENTES_LM WHERE CLI_ID=? AND EMP_ID=?", [int(cli_id), emp_id]):
+            return jsonify({'success': False, 'error': 'Cliente no encontrado'}), 404
+        if chofer_id is not None and not query("SELECT 1 AS X FROM CHOFERES WHERE CHO_ID=? AND EMP_ID=?", [int(chofer_id), emp_id]):
+            return jsonify({'success': False, 'error': 'Chofer no encontrado'}), 404
+    except (TypeError, ValueError):
+        return jsonify({'success': False, 'error': 'IDs invalidos'}), 400
+    quota = _notif_quota_error(emp_id)
+    if quota:
+        return quota
 
     result = notification_service.send(template, pedido_id, emp_id, chofer_id, cli_id, extra)
+    log_audit('notif_send', f'template={template} pedido={pedido_id} cli={cli_id} chofer={chofer_id}', 'NOTIFICACIONES', pedido_id)
     return jsonify({'success': True, 'data': result})
 
 
@@ -5355,14 +5505,24 @@ def send_notification():
 def send_custom_notification():
     if not notification_service:
         return jsonify({'success': False, 'error': 'Notification service not configured'}), 503
-    data = request.get_json() or {}
+    emp_id = get_emp_id()
+    data = request.get_json(silent=True) or {}
+    to_email, to_phone = data.get('to_email'), data.get('to_phone')
+    if not to_email and not to_phone:
+        return jsonify({'success': False, 'error': 'to_email o to_phone requerido'}), 400
+    if not _tenant_contact_ok(emp_id, to_email, to_phone):
+        return jsonify({'success': False, 'error': 'El destinatario no es un contacto de tu empresa'}), 403
+    quota = _notif_quota_error(emp_id)
+    if quota:
+        return quota
     result = notification_service.send_custom(
-        to_email=data.get('to_email'),
-        to_phone=data.get('to_phone'),
+        to_email=to_email,
+        to_phone=to_phone,
         subject=data.get('subject'),
         html=data.get('html'),
         sms_text=data.get('sms_text')
     )
+    log_audit('notif_custom', f'email={_mask_contact(to_email)} phone={_mask_contact(to_phone)}', 'NOTIFICACIONES')
     return jsonify({'success': True, 'data': result})
 
 
@@ -5371,17 +5531,30 @@ def send_custom_notification():
 def test_notification():
     if not notification_service:
         return jsonify({'success': False, 'error': 'Notification service not configured'}), 503
-    data = request.get_json() or {}
+    emp_id = get_emp_id()
+    data = request.get_json(silent=True) or {}
     test_type = data.get('type', 'email')
     to = data.get('to')
+    if test_type not in ('email', 'sms'):
+        return jsonify({'success': False, 'error': 'Tipo invalido'}), 400
+    if not to:
+        me = query("SELECT USU_EMAIL, USU_TELEFONO FROM USUARIOS WHERE USU_ID=? AND USU_EMP_ID=?", [g.usu_id, emp_id])
+        if me:
+            to = me[0].get('USU_EMAIL') if test_type == 'email' else me[0].get('USU_TELEFONO')
+    if not to:
+        return jsonify({'success': False, 'error': 'Destinatario requerido'}), 400
+    ok = _tenant_contact_ok(emp_id, email=to) if test_type == 'email' else _tenant_contact_ok(emp_id, phone=to)
+    if not ok:
+        return jsonify({'success': False, 'error': 'El destinatario no es un contacto de tu empresa'}), 403
+    quota = _notif_quota_error(emp_id)
+    if quota:
+        return quota
 
     if test_type == 'email':
         result = notification_service.email.send(to, 'Test - Last Mile', '<h1>Funciona!</h1><p>El sistema de email esta configurado correctamente.</p>')
-    elif test_type == 'sms':
-        result = notification_service.sms.send(to, 'Last Mile: SMS configurado correctamente.')
     else:
-        return jsonify({'success': False, 'error': 'Tipo invalido'}), 400
-
+        result = notification_service.sms.send(to, 'Last Mile: SMS configurado correctamente.')
+    log_audit('notif_test', f'type={test_type} to={_mask_contact(to)}', 'NOTIFICACIONES')
     return jsonify({'success': True, 'data': result})
 
 
@@ -5408,9 +5581,9 @@ def get_notification_config():
 @requiere_rol('admin', 'superadmin')
 def send_whatsapp():
     """Send a WhatsApp message. Requires auth."""
-    data = request.get_json() or {}
-    to = data.get('to', '').strip()
-    message = data.get('message', '').strip()
+    data = request.get_json(silent=True) or {}
+    to = str(data.get('to') or '').strip()
+    message = str(data.get('message') or '').strip()
     template_sid = data.get('template_sid')
     template_vars = data.get('template_vars')
 
@@ -5421,6 +5594,13 @@ def send_whatsapp():
 
     if not notification_service or not notification_service.whatsapp:
         return jsonify({'success': False, 'error': 'WhatsApp service not available'}), 503
+    emp_id = get_emp_id()
+    if not _tenant_contact_ok(emp_id, phone=to):
+        return jsonify({'success': False, 'error': 'El destinatario no es un contacto de tu empresa'}), 403
+    quota = _notif_quota_error(emp_id)
+    if quota:
+        return quota
+    log_audit('whatsapp_send', f'to={_mask_contact(to)} template={template_sid or "-"}', 'NOTIFICACIONES')
 
     if template_sid:
         result = notification_service.whatsapp.send_template(to, template_sid, variables=template_vars)

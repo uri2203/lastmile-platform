@@ -571,7 +571,10 @@ class NotificationService:
         contacts = {'emails': [], 'phones': []}
         try:
             # Admin users
-            users = query("SELECT USU_EMAIL, USU_TELEFONO, USU_ROL FROM USUARIOS WHERE USU_EMP_ID=? AND USU_ACTIVO='S'", [emp_id])
+            # Solo el staff del tenant (no clientes ni choferes: un cliente recibia
+            # los avisos de TODOS los pedidos de la empresa).
+            users = query("SELECT USU_EMAIL, USU_TELEFONO, USU_ROL FROM USUARIOS WHERE USU_EMP_ID=? AND USU_ACTIVO='S' "
+                          "AND USU_ROL IN ('admin','operacion')", [emp_id])
             for u in (users or []):
                 if u.get('USU_EMAIL') and '@' in str(u['USU_EMAIL']):
                     contacts['emails'].append(u['USU_EMAIL'])
@@ -581,11 +584,13 @@ class NotificationService:
             pass
         return contacts
 
-    def get_chofer_contacts(self, chofer_id):
-        """Get chofer email and phone."""
+    def get_chofer_contacts(self, chofer_id, emp_id=None):
+        """Get chofer email and phone (solo del tenant indicado)."""
         from db import query
+        if emp_id is None:
+            return {'email': None, 'phone': None}
         try:
-            ch = query("SELECT CHO_EMAIL, CHO_TELEFONO FROM CHOFERES WHERE CHO_ID=?", [chofer_id])
+            ch = query("SELECT CHO_EMAIL, CHO_TELEFONO FROM CHOFERES WHERE CHO_ID=? AND EMP_ID=?", [chofer_id, emp_id])
             if ch:
                 return {
                     'email': ch[0].get('CHO_EMAIL'),
@@ -595,11 +600,13 @@ class NotificationService:
             pass
         return {'email': None, 'phone': None}
 
-    def get_cliente_contacts(self, cli_id):
-        """Get client email and phone."""
+    def get_cliente_contacts(self, cli_id, emp_id=None):
+        """Get client email and phone (solo del tenant indicado)."""
         from db import query
+        if emp_id is None:
+            return {'email': None, 'phone': None, 'name': None}
         try:
-            cl = query("SELECT CLI_EMAIL, CLI_TELEFONO, CLI_CONTACTO FROM CLIENTES_LM WHERE CLI_ID=?", [cli_id])
+            cl = query("SELECT CLI_EMAIL, CLI_TELEFONO, CLI_CONTACTO FROM CLIENTES_LM WHERE CLI_ID=? AND EMP_ID=?", [cli_id, emp_id])
             if cl:
                 return {
                     'email': cl[0].get('CLI_EMAIL'),
@@ -625,19 +632,34 @@ class NotificationService:
         base_url = os.environ.get('BASE_URL', 'https://lastmile-platform.onrender.com')
 
         # Get pedido data for template variables
+        # Todo se busca DENTRO del tenant: sin emp_id no se toca ningun pedido,
+        # cliente ni chofer (antes un admin podia mandar correos/SMS a clientes
+        # de otro tenant con datos de pedidos ajenos).
         pedido_data = {}
-        if pedido_id:
+        if pedido_id and emp_id is not None:
             from db import query
             try:
-                p = query("SELECT * FROM PEDIDOS WHERE PED_ID=?", [pedido_id])
+                p = query("SELECT * FROM PEDIDOS WHERE PED_ID=? AND EMP_ID=?", [pedido_id, emp_id])
                 if p:
                     pedido_data = p[0]
             except Exception:
                 pass
+        if pedido_id and not pedido_data:
+            return {'success': False, 'error': 'Pedido no encontrado'}
+        tracking_url = f"{base_url}/tracking"
+        if pedido_data:
+            try:
+                from tracking_tokens import ensure_tracking_token
+                tok = ensure_tracking_token(emp_id, pedido_id)
+                if tok:
+                    tracking_url = f"{base_url}/tracking?token={tok}"
+            except Exception as e:
+                print(f'[NOTIF] tracking token error: {e}')
 
         # Build template vars
         vars = {
-            'pedido_id': pedido_id,
+            # Al destinatario se le muestra el numero de pedido (PED_NUMERO), no el id interno.
+            'pedido_id': pedido_data.get('PED_NUMERO') or pedido_id,
             'destino': pedido_data.get('PED_DESTINO_DIR', extra.get('destino', 'N/A')),
             'origen': pedido_data.get('PED_ORIGEN_DIR', extra.get('origen', 'N/A')),
             'costo': f"${float(pedido_data.get('PED_COSTO_TOTAL', 0) or 0):,.2f}",
@@ -651,14 +673,14 @@ class NotificationService:
             'metodo': extra.get('metodo', 'N/A'),
             'referencia': extra.get('referencia', 'N/A'),
             'fecha': extra.get('fecha', 'N/A'),
-            'tracking_url': f"{base_url}/tracking?pedido={pedido_id}",
+            'tracking_url': tracking_url,
         }
 
         results = {'email': None, 'sms': None, 'whatsapp': None}
 
         # Get contacts
         if cli_id:
-            contacts = self.get_cliente_contacts(cli_id)
+            contacts = self.get_cliente_contacts(cli_id, emp_id)
             if contacts.get('email'):
                 subject = template['email_subject'].format(**vars)
                 html = template['email_html'].format(**vars)
@@ -670,7 +692,7 @@ class NotificationService:
                     results['whatsapp'] = self.whatsapp.send(contacts['phone'], sms_text)
 
         if chofer_id and template_key == 'pedido_asignado_chofer':
-            contacts = self.get_chofer_contacts(chofer_id)
+            contacts = self.get_chofer_contacts(chofer_id, emp_id)
             if contacts.get('email'):
                 subject = template['email_subject'].format(**vars)
                 html = template['email_html'].format(**vars)
@@ -701,7 +723,7 @@ class NotificationService:
             has_any = results.get('email') or results.get('sms') or results.get('whatsapp')
             execute(
                 "INSERT INTO NOTIFICACIONES (EMP_ID, NOT_TIPO, NOT_MENSAJE, NOT_ESTADO, PED_ID, NOT_CREATED) "
-                "VALUES (?, ?, ?, ?, ?, NOW())",
+                "VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP)",
                 [emp_id, template_key,
                  json.dumps({'template': template_key, 'pedido_id': pedido_id, 'results': str(results)}),
                  'ENVIADO' if has_any else 'LOG',
