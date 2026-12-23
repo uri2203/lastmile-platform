@@ -60,6 +60,8 @@ load_dotenv(os.path.join(os.path.dirname(__file__), '.env'))
 # Servir archivos estaticos desde /web
 app = Flask(__name__, static_folder='web', static_url_path='')
 app.register_blueprint(webhook_bp)
+from finanzas_bp import finanzas_bp  # noqa: E402
+app.register_blueprint(finanzas_bp)
 app.register_blueprint(mobile_bp)
 
 # ========================================
@@ -715,6 +717,13 @@ def _run_deferred_postgres_migrations():
 
 
 _run_deferred_postgres_migrations()
+
+try:
+    # Facturacion/cobros/conciliacion: idempotente, corre en PostgreSQL y SQLite.
+    from finanzas_schema import ensure_finanzas_schema
+    ensure_finanzas_schema()
+except Exception as _e:
+    print(f'[DB] Finanzas schema check skipped: {_e}')
 
 
 def get_emp_id():
@@ -3939,131 +3948,7 @@ def get_audit():
 # ========================================
 # MODULO: CFDI 4.0 (Facturacion)
 # ========================================
-@app.route('/api/cfdi/facturas', methods=['GET'])
-@requiere_rol('admin', 'superadmin')
-def get_cfdi_facturas():
-    emp_id = get_emp_id()
-    return jsonify({'success': True, 'data': query('SELECT * FROM CFDI_FACTURAS WHERE EMP_ID = ? ORDER BY FAC_FECHA_EMISION DESC LIMIT 50', [emp_id])})
-
-
-@app.route('/api/cfdi/facturas', methods=['POST'])
-@requiere_rol('admin', 'superadmin')
-def create_cfdi_factura():
-    emp_id = get_emp_id()
-    f = request.json
-    folio_data = query("SELECT FOL_SERIE, FOL_SIGUIENTE FROM CFDI_FOLIOS WHERE EMP_ID = ? AND FOL_ESTATUS = 'ACTIVO' LIMIT 1", [emp_id])
-    if not folio_data:
-        return jsonify({'success': False, 'error': 'No hay folios disponibles'}), 400
-    serie = folio_data[0]['FOL_SERIE']
-    folio = folio_data[0]['FOL_SIGUIENTE']
-    execute('UPDATE CFDI_FOLIOS SET FOL_SIGUIENTE = FOL_SIGUIENTE + 1 WHERE EMP_ID = ? AND FOL_SERIE = ?', [emp_id, serie])
-
-    execute('''INSERT INTO CFDI_FACTURAS (EMP_ID, FAC_SERIE, FAC_FOLIO, FAC_FORMA_PAGO, FAC_METODO_PAGO,
-        FAC_SUBTOTAL, FAC_TOTAL_IVA, FAC_TOTAL, FAC_RECEPTOR_RFC, FAC_RECEPTOR_RAZON,
-        FAC_RECEPTOR_REGIMEN, FAC_RECEPTOR_CP, FAC_RECEPTOR_USO_CFDI, FAC_RECEPTOR_EMAIL, FAC_PED_ID, FAC_ESTATUS)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDIENTE')''',
-            [emp_id, serie, str(folio), f.get('formaPago', '01'), f.get('metodoPago', 'PUE'),
-             f.get('subtotal', 0), f.get('iva', 0), f.get('total', 0),
-             f.get('receptorRfc', ''), f.get('receptorRazon', ''),
-             f.get('receptorRegimen', '601'), f.get('receptorCp', '00000'),
-             f.get('receptorUsoCfdi', 'G03'), f.get('receptorEmail', ''),
-             f.get('pedId')])
-
-    return jsonify({'success': True, 'message': f'Factura {serie}-{folio} creada', 'serie': serie, 'folio': folio})
-
-
-@app.route('/api/cfdi/facturas/<int:fac_id>/timbrar', methods=['POST'])
-@requiere_rol('admin', 'superadmin')
-def timbrar_factura(fac_id):
-    emp_id = get_emp_id()
-    from cfdi_service import cfdi_service
-    fac_rows = query("SELECT FAC_PED_ID FROM CFDI_FACTURAS WHERE FAC_ID=? AND EMP_ID=?", [fac_id, emp_id])
-    if not fac_rows:
-        return jsonify({'success': False, 'error': 'Factura no encontrada'}), 404
-    pedido_id = fac_rows[0].get('FAC_PED_ID')
-    if not pedido_id:
-        return jsonify({'success': False, 'error': 'Factura sin pedido asociado'}), 400
-    result = cfdi_service.create_invoice(pedido_id, emp_id)
-    if result.get('success'):
-        execute("UPDATE CFDI_FACTURAS SET FAC_UUID=?, FAC_ESTATUS='TIMBRADA' WHERE FAC_ID=? AND EMP_ID=?",
-                [result.get('uuid'), fac_id, emp_id])
-        return jsonify({'success': True, 'uuid': result.get('uuid'), 'message': 'Factura timbrada correctamente'})
-    else:
-        return jsonify({'success': False, 'error': result.get('error', 'Error al timbrar')}), 400
-
-
-@app.route('/api/cfdi/facturas/<int:fac_id>/cancelar', methods=['POST'])
-@requiere_rol('admin', 'superadmin')
-def cancelar_factura(fac_id):
-    emp_id = get_emp_id()
-    motivo = request.json.get('motivo', 'Error en factura')
-    from cfdi_service import cfdi_service
-    result = cfdi_service.cancel_invoice(fac_id, emp_id, motivo)
-    if result.get('success'):
-        log_audit('factura_cancelled', f'fac_id={fac_id} motivo={motivo[:50]}')
-        return jsonify({'success': True, 'message': 'Factura cancelada'})
-    else:
-        return jsonify({'success': False, 'error': result.get('error', 'Error al cancelar')}), 400
-
-
-@app.route('/api/cfdi/status', methods=['GET'])
-def cfdi_status():
-    from cfdi_service import cfdi_service
-    return jsonify({'success': True, 'data': cfdi_service.get_status()})
-
-
-@app.route('/api/cfdi/catalogo', methods=['GET'])
-def get_cfdi_catalogo():
-    return jsonify({'success': True, 'data': query("SELECT * FROM CFDI_CONCEPTOS_CATALOGO WHERE EMP_ID = ? AND COC_ESTATUS = 'ACTIVO'", [get_emp_id()])})
-
-
-@app.route('/api/cfdi/empresa-fiscal', methods=['GET'])
-@requiere_rol('admin', 'superadmin')
-def get_empresa_fiscal():
-    data = query('SELECT * FROM CFDI_EMPRESA_FISCAL WHERE EMP_ID = ?', [get_emp_id()])
-    return jsonify({'success': True, 'data': data[0] if data else None})
-
-
-@app.route('/api/cfdi/empresa-fiscal', methods=['PUT'])
-@requiere_rol('admin', 'superadmin')
-def update_empresa_fiscal():
-    emp_id = get_emp_id()
-    f = request.json
-    if not f:
-        return jsonify({'success': False, 'error': 'Datos requeridos'}), 400
-    existing = query('SELECT FISC_ID FROM CFDI_EMPRESA_FISCAL WHERE EMP_ID = ?', [emp_id])
-    if existing:
-        execute('''UPDATE CFDI_EMPRESA_FISCAL SET FISC_RFC=?, FISC_RAZON_SOCIAL=?, FISC_REGIMEN_FISCAL=?,
-            FISC_CODIGO_POSTAL=?, FISC_COLONIA=?, FISC_CALLE=?, FISC_NUMERO_EXTERIOR=?,
-            FISC_MUNICIPIO=?, FISC_ESTADO=?, FISC_TELEFONO=?, FISC_EMAIL=? WHERE EMP_ID = ?''',
-                [f.get('rfc'), f.get('razonSocial'), f.get('regimenFiscal'),
-                 f.get('codigoPostal'), f.get('colonia'), f.get('calle'),
-                 f.get('numeroExterior'), f.get('municipio'), f.get('estado'),
-                 f.get('telefono'), f.get('email'), emp_id])
-    else:
-        execute('''INSERT INTO CFDI_EMPRESA_FISCAL (EMP_ID, FISC_RFC, FISC_RAZON_SOCIAL,
-            FISC_REGIMEN_FISCAL, FISC_CODIGO_POSTAL, FISC_COLONIA, FISC_CALLE,
-            FISC_NUMERO_EXTERIOR, FISC_MUNICIPIO, FISC_ESTADO, FISC_TELEFONO, FISC_EMAIL, FISC_TIPO_PERSONA)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)''',
-                [emp_id, f.get('rfc'), f.get('razonSocial'), f.get('regimenFiscal'),
-                 f.get('codigoPostal'), f.get('colonia'), f.get('calle'),
-                 f.get('numeroExterior'), f.get('municipio'), f.get('estado'),
-                 f.get('telefono'), f.get('email'), f.get('tipoPersona', 'M')])
-    return jsonify({'success': True, 'message': 'Datos fiscales actualizados'})
-
-
-@app.route('/api/cfdi/folios', methods=['GET'])
-@requiere_rol('admin', 'superadmin')
-def get_folios():
-    return jsonify({'success': True, 'data': query('SELECT * FROM CFDI_FOLIOS WHERE EMP_ID = ?', [get_emp_id()])})
-
-
-@app.route('/api/cfdi/timbrado-log', methods=['GET'])
-@requiere_rol('admin', 'superadmin')
-def get_timbrado_log():
-    return jsonify({'success': True, 'data': query(
-        "SELECT T.*, F.FAC_SERIE, F.FAC_FOLIO FROM CFDI_TIMBRADO_LOG T JOIN CFDI_FACTURAS F ON T.FAC_ID = F.FAC_ID WHERE F.EMP_ID = ? ORDER BY T.TIM_FECHA DESC LIMIT 20",
-        [get_emp_id()])})
+# Rutas /api/cfdi/* en finanzas_bp.py (timbrado FacturAPI v2, cancelacion, XML/PDF).
 
 
 # ========================================
@@ -4116,16 +4001,8 @@ def delete_pago(pag_id):
         return safe_error(e, 'delete_pago')
 
 
-@app.route('/api/pagos/oxxo', methods=['POST'])
-@requiere_rol('admin', 'superadmin')
-def create_oxxo():
-    import random
-    import string
-    p = request.json
-    ref = 'OXXO' + ''.join(random.choices(string.digits, k=12))
-    execute("INSERT INTO PAGOS_TRANSACCIONES (EMP_ID, PED_ID, TRP_NUM_REFERENCIA, TRP_MONTO, TRP_METODO, TRP_ESTATUS) VALUES (?, ?, ?, ?, 'OXXO', 'PENDIENTE')",
-            [get_emp_id(), p.get('pedId'), ref, p.get('monto')])
-    return jsonify({'success': True, 'referencia': ref, 'message': f'Referencia OXXO: {ref}'})
+# /api/pagos/oxxo, /api/pagos/spei, /api/pedidos/<id>/pago/<metodo> y la conciliacion
+# bancaria (/api/pagos/conciliacion/*) viven en finanzas_bp.py (Stripe PaymentIntents).
 
 
 @app.route('/api/pagos/mercado-pago/webhook', methods=['POST'])
@@ -5559,6 +5436,10 @@ def stripe_webhook():
             rows = query("SELECT EMP_ID FROM SAAS_SUSCRIPCIONES WHERE SUS_EXTERNAL_ID=? AND SUS_ESTADO='ACTIVA'", [sub_id])
         if rows:
             cancel_suscripcion(rows[0]['EMP_ID'])
+    elif event['type'].startswith('payment_intent.'):
+        # Cobros de pedidos (OXXO/SPEI/tarjeta): se confirman y concilian aqui, ya con firma verificada.
+        from payment_service import procesar_evento_stripe_pedido
+        procesar_evento_stripe_pedido(event)
 
     return jsonify({'received': True})
 
@@ -5615,12 +5496,31 @@ def get_fiscal_countries():
     return jsonify({'success': True, 'data': service.get_available_countries()})
 
 
+def _enmascarar_llave(valor):
+    valor = valor or ''
+    if not valor:
+        return ''
+    return ('*' * 8) + valor[-4:] if len(valor) > 8 else '*' * 8
+
+
+def _es_llave_enmascarada(valor):
+    return isinstance(valor, str) and valor.startswith('********')
+
+
 @app.route('/api/fiscal/config', methods=['GET'])
+@requiere_rol('admin', 'superadmin')
 def get_fiscal_config():
+    # La llave del PAC/proveedor fiscal es un secreto del tenant: solo admin y enmascarada.
     emp_id = g.emp_id
     config = query("SELECT * FROM TENANT_FISCAL_CONFIG WHERE EMP_ID=?", [emp_id])
     fiscal_data = query("SELECT * FROM TENANT_FISCAL_DATA WHERE EMP_ID=?", [emp_id])
-    return jsonify({'success': True, 'config': config[0] if config else None, 'fiscal_data': fiscal_data[0] if fiscal_data else None})
+    cfg = dict(config[0]) if config else None
+    if cfg:
+        for k in ('TFC_API_KEY', 'TFC_API_SECRET'):
+            if k in cfg:
+                cfg[k + '_CONFIGURADA'] = bool(cfg.get(k))
+                cfg[k] = _enmascarar_llave(cfg.get(k))
+    return jsonify({'success': True, 'config': cfg, 'fiscal_data': fiscal_data[0] if fiscal_data else None})
 
 
 @app.route('/api/fiscal/config', methods=['PUT'])
@@ -5634,6 +5534,9 @@ def update_fiscal_config():
     base_url = data.get('base_url', '')
     test_mode = data.get('test_mode', 'S')
     existing = query("SELECT * FROM TENANT_FISCAL_CONFIG WHERE EMP_ID=?", [emp_id])
+    if existing and ('api_key' not in data or _es_llave_enmascarada(api_key)):
+        # El panel recibe la llave enmascarada: si la reenvia tal cual, se conserva la guardada.
+        api_key = existing[0].get('TFC_API_KEY') or ''
     if existing:
         execute("UPDATE TENANT_FISCAL_CONFIG SET TFC_COUNTRY_CODE=?, TFC_PROVIDER=?, TFC_API_KEY=?, TFC_BASE_URL=?, TFC_TEST_MODE=?, TFC_FECHA_ACTUALIZACION=NOW() WHERE EMP_ID=?", [cc, provider, api_key, base_url, test_mode, emp_id])
     else:
@@ -5655,15 +5558,22 @@ def test_fiscal_connection():
     data = request.get_json() or {}
     country_code = data.get('country_code')
     from fiscal_providers import FiscalProviderRegistry
+    config = query("SELECT * FROM TENANT_FISCAL_CONFIG WHERE EMP_ID=?", [emp_id])
+    cfg = config[0] if config else {}
     if country_code:
-        provider = FiscalProviderRegistry.get_provider(country_code, {'api_key': 'test', 'base_url': ''})
+        # Prueba REAL contra el proveedor: con la llave enviada o, si es el mismo pais, la guardada.
+        country_code = str(country_code).upper()
+        mismo_pais = (cfg.get('TFC_COUNTRY_CODE') or '').upper() == country_code
+        api_key = data.get('api_key')
+        if not api_key or _es_llave_enmascarada(api_key):
+            api_key = cfg.get('TFC_API_KEY', '') if mismo_pais else ''
+        base_url = data.get('base_url') or (cfg.get('TFC_BASE_URL', '') if mismo_pais else '')
+        provider = FiscalProviderRegistry.get_provider(country_code, {'api_key': api_key or '', 'base_url': base_url or ''})
         if provider:
             return jsonify(provider.test_connection())
         return jsonify({'success': False, 'error': f'Provider {country_code} not found'})
-    config = query("SELECT * FROM TENANT_FISCAL_CONFIG WHERE EMP_ID=?", [emp_id])
     if not config:
         return jsonify({'success': False, 'error': 'No config for this tenant'})
-    cfg = config[0]
     provider = FiscalProviderRegistry.get_provider(cfg['TFC_COUNTRY_CODE'], {'api_key': cfg.get('TFC_API_KEY', ''), 'base_url': cfg.get('TFC_BASE_URL', '')})
     if provider:
         return jsonify(provider.test_connection())
