@@ -24,6 +24,10 @@ services:
         sync: false
       - key: MP_ACCESS_TOKEN
         sync: false
+      - key: FACTURAPI_API_KEY
+        sync: false
+      - key: PLATFORM_FACTURAPI_API_KEY
+        sync: false
       - key: CRON_API_KEY
         sync: false
     disk:
