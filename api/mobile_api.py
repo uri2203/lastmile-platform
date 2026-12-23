@@ -8,6 +8,7 @@ from auth import requiere_auth, requiere_rol
 from security import hash_password
 from datetime import datetime, timedelta
 import math
+import time
 
 mobile_bp = Blueprint('mobile_api', __name__)
 
@@ -630,6 +631,9 @@ def mobile_client_register():
         return jsonify({'success': False, 'error': 'Ya existe una cuenta con ese email'}), 400
     if query("SELECT EMP_ID FROM EMPRESAS WHERE UPPER(EMP_RFC)=?", [rfc]):
         return jsonify({'success': False, 'error': 'Ya existe una empresa con ese RFC'}), 400
+    if not _registra_alta(request.remote_addr or '-'):
+        return jsonify({'success': False,
+                        'error': 'Demasiadas altas desde esta conexion. Intenta mas tarde.'}), 429
     try:
         execute(
             'INSERT INTO EMPRESAS (EMP_NOMBRE, EMP_RFC, EMP_EMAIL, EMP_ESTATUS, EMP_PLAN, '
@@ -654,6 +658,35 @@ def mobile_client_register():
 # ========================================
 # CLIENTE (shipments)
 # ========================================
+
+# ========================================
+# FRENO DEL ALTA PUBLICA DE TENANTS
+# ========================================
+# /api/mobile/client/register es publico y crea una EMPRESA entera. El limiter de
+# Flask vive en server.py y se construye DESPUES de importar este modulo, asi que
+# no se puede decorar la vista desde aqui (decorarla ya registrada no surte
+# efecto, probado): se lleva la cuenta en memoria, igual que el storage del
+# limiter, y con un solo worker de gunicorn es coherente.
+_ALTAS_POR_IP = {}
+_ALTAS_MAX_POR_IP = 3
+_ALTAS_VENTANA_SEG = 3600
+
+
+def _registra_alta(ip):
+    """False si esa IP ya agoto su cupo de altas en la ventana."""
+    ahora = time.time()
+    recientes = [t for t in _ALTAS_POR_IP.get(ip, []) if ahora - t < _ALTAS_VENTANA_SEG]
+    if len(recientes) >= _ALTAS_MAX_POR_IP:
+        _ALTAS_POR_IP[ip] = recientes
+        return False
+    recientes.append(ahora)
+    _ALTAS_POR_IP[ip] = recientes
+    if len(_ALTAS_POR_IP) > 5000:  # poda: que el dict no crezca sin limite
+        for k, v in list(_ALTAS_POR_IP.items()):
+            if not any(ahora - t < _ALTAS_VENTANA_SEG for t in v):
+                _ALTAS_POR_IP.pop(k, None)
+    return True
+
 
 def _cliente_email():
     """Identidad del cliente autenticado, siempre dentro de su tenant."""

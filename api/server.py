@@ -1527,7 +1527,15 @@ def my_legal_acceptance():
 @app.route('/api/legal/verify/<int:usr_id>', methods=['GET'])
 @requiere_rol('admin', 'superadmin')
 def verify_legal_acceptance(usr_id):
-    """Verify if a user has accepted all legal documents."""
+    """Verify if a user has accepted all legal documents.
+
+    Solo usuarios del propio tenant: antes un admin leia la aceptacion y la IP
+    de cualquier usuario de cualquier empresa.
+    """
+    if get_rol() != 'superadmin':
+        if not query("SELECT USU_ID FROM USUARIOS WHERE USU_ID=? AND USU_EMP_ID=?",
+                     [usr_id, get_emp_id()]):
+            return jsonify({'success': False, 'error': 'Usuario no encontrado'}), 404
     try:
         rows = query(
             "SELECT LA_TERMINOS, LA_PRIVACIDAD, LA_PAGOS, LA_DESLINDE, LA_SLA, LA_COOKIES, "
@@ -2680,15 +2688,35 @@ def cotizar_envio():
 # ========================================
 # MODULO: EMPRESAS
 # ========================================
+# Columnas de EMPRESAS que nunca salen por la API: el token de verificacion es
+# una credencial, no un dato de la empresa.
+_EMPRESA_CAMPOS_PRIVADOS = ('EMP_VERIFICATION_TOKEN', 'EMP_VERIFICATION_EXPIRES')
+
+
+def _empresa_publica(row):
+    """Copia de la fila sin las columnas sensibles."""
+    if not row:
+        return row
+    return {k: v for k, v in row.items() if k.upper() not in _EMPRESA_CAMPOS_PRIVADOS}
+
+
 @app.route('/api/empresas', methods=['GET'])
 def get_empresas():
-    return jsonify({'success': True, 'data': query('SELECT * FROM EMPRESAS ORDER BY EMP_ID')})
+    """Listado de empresas. Un tenant SOLO se ve a si mismo: el listado global
+    de la plataforma es del superadmin (antes devolvia todos los tenants con su
+    RFC, contacto y token de verificacion a cualquier usuario autenticado)."""
+    if get_rol() == 'superadmin':
+        rows = query('SELECT * FROM EMPRESAS ORDER BY EMP_ID')
+    else:
+        rows = query('SELECT * FROM EMPRESAS WHERE EMP_ID = ? ORDER BY EMP_ID', [get_emp_id()])
+    return jsonify({'success': True, 'data': [_empresa_publica(r) for r in rows]})
 
 
 @app.route('/api/empresas/<int:emp_id>', methods=['GET'])
 def get_empresa(emp_id):
+    # El middleware ya impide que un tenant pida el emp_id de otro.
     data = query('SELECT * FROM EMPRESAS WHERE EMP_ID = ?', [emp_id])
-    return jsonify({'success': True, 'data': data[0] if data else None})
+    return jsonify({'success': True, 'data': _empresa_publica(data[0]) if data else None})
 
 
 # ========================================
@@ -6052,8 +6080,12 @@ def marketplace_assign():
         return jsonify({'success': False, 'error': 'Pedido no encontrado'}), 404
 
     if cho_id:
-        # Direct assignment
-        execute("UPDATE PEDIDOS SET CHO_ID=?, PED_ESTADO='ASIGNADO' WHERE PED_ID=?", [cho_id, ped_id])
+        # Direct assignment: el chofer tiene que ser de esta empresa, si no se le
+        # colgaba una entrega (con direccion y telefono del cliente) al chofer de otro tenant.
+        if not query("SELECT CHO_ID FROM CHOFERES WHERE CHO_ID=? AND EMP_ID=?", [cho_id, emp_id]):
+            return jsonify({'success': False, 'error': 'Chofer no encontrado'}), 404
+        execute("UPDATE PEDIDOS SET CHO_ID=?, PED_ESTADO='ASIGNADO' WHERE PED_ID=? AND EMP_ID=?",
+                [cho_id, ped_id, emp_id])
         _ensure_entrega_row(ped_id, emp_id, cho_id)
         return jsonify({'success': True, 'message': f'Pedido {ped_id} asignado al chofer {cho_id}'})
 
