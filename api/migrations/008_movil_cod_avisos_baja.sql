@@ -1,0 +1,39 @@
+-- Migration 008: apps moviles, contra entrega validada, avisos reales y baja de cuenta
+-- Date: 2026-12-23
+-- Lo mismo corre solo al arrancar (migraciones_movil.ensure_esquema_movil); este
+-- archivo queda como referencia para aplicarlo a mano en Supabase si se prefiere.
+
+-- Cobro contra entrega: monto esperado del servidor, diferencia, quien cobro y
+-- a que liquidacion quedo amarrado.
+ALTER TABLE DRIVER_CASH_HOLDINGS ADD COLUMN IF NOT EXISTS CASH_MONTO_ESPERADO REAL;
+ALTER TABLE DRIVER_CASH_HOLDINGS ADD COLUMN IF NOT EXISTS CASH_DIFERENCIA REAL DEFAULT 0;
+ALTER TABLE DRIVER_CASH_HOLDINGS ADD COLUMN IF NOT EXISTS CASH_USUARIO TEXT;
+ALTER TABLE DRIVER_CASH_HOLDINGS ADD COLUMN IF NOT EXISTS CASH_SETTLE_ID INTEGER;
+ALTER TABLE DRIVER_SETTLEMENTS ADD COLUMN IF NOT EXISTS SETTLE_DIFERENCIA REAL DEFAULT 0;
+ALTER TABLE PEDIDOS ADD COLUMN IF NOT EXISTS PED_DISTANCIA_KM REAL;
+ALTER TABLE USUARIOS ADD COLUMN IF NOT EXISTS USU_FECHA_BAJA TEXT;
+
+-- Cobros repetidos sin depositar que dejo el bug: se marcan, no se borran.
+UPDATE DRIVER_CASH_HOLDINGS SET CASH_ESTADO='DUPLICADO'
+ WHERE COALESCE(CASH_ESTADO,'HOLDING')='HOLDING'
+   AND HOLDING_ID NOT IN (SELECT MIN(HOLDING_ID) FROM DRIVER_CASH_HOLDINGS GROUP BY PED_ID);
+-- Un cobro activo por pedido.
+CREATE UNIQUE INDEX IF NOT EXISTS ux_cash_holdings_ped ON DRIVER_CASH_HOLDINGS(PED_ID)
+ WHERE CASH_ESTADO <> 'DUPLICADO';
+
+-- Ventana de 24 h de WhatsApp (ultimo mensaje entrante por numero E.164).
+CREATE TABLE IF NOT EXISTS WHATSAPP_VENTANA (
+    WAV_TELEFONO TEXT PRIMARY KEY,
+    WAV_ULTIMO_ENTRANTE TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS MOBILE_PUSH_TOKENS (
+    id SERIAL PRIMARY KEY, emp_id INTEGER, usu_id INTEGER,
+    push_token TEXT, platform TEXT, role TEXT, created_at TIMESTAMP DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS PUSH_SUBSCRIPTIONS (
+    id SERIAL PRIMARY KEY, emp_id INTEGER, user_id TEXT,
+    endpoint TEXT, p256dh TEXT, auth TEXT, created_at TIMESTAMP DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS ix_push_subs_emp_user ON PUSH_SUBSCRIPTIONS(emp_id, user_id);
+CREATE INDEX IF NOT EXISTS ix_mobile_push_emp_usu ON MOBILE_PUSH_TOKENS(emp_id, usu_id);
