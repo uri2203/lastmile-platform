@@ -9,7 +9,7 @@ import os
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 
-from db import query, execute
+from db import execute
 from billing_service import (
     suspender_licencia, activar_licencia, invalidar_cache_licencia,
     evaluar_licencia, licencia_bloqueo,

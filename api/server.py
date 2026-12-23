@@ -625,6 +625,13 @@ if db_info['type'] == 'SQLite':
             seed()
         except Exception as e:
             print(f'[DB] Seed failed: {e}')
+    # Migraciones SQLite (columnas de lockout, verificacion, COD, etc.): la
+    # semilla demo crea sus propias tablas sin ellas. init_db es idempotente.
+    try:
+        from database import init_db
+        init_db()
+    except Exception as e:
+        print(f'[DB] SQLite migrations skipped: {e}')
 else:
     # PostgreSQL: initialize schema; datos demo solo con SEED_DEMO=true
     init_schema()
@@ -2197,6 +2204,7 @@ def change_password():
     log_audit('password_changed', f'usu_id={g.usu_id}', 'USUARIOS', g.usu_id)
 
     return jsonify({'success': True, 'message': 'Contraseña actualizada. Inicia sesion nuevamente.'})
+
 
 # ========================================
 # AUTH: Email Verification

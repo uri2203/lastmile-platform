@@ -37,7 +37,7 @@ if USE_POSTGRES:
     import psycopg2
     import psycopg2.extras
     import psycopg2.pool
-    print(f'[DB] Using PostgreSQL (Supabase)')
+    print('[DB] Using PostgreSQL (Supabase)')
 else:
     import sqlite3
     DATA_DIR = os.environ.get('DATA_DIR', os.path.dirname(os.path.abspath(__file__)))
@@ -50,6 +50,7 @@ else:
 # ========================================
 _pool = None
 _pool_lock = threading.Lock()
+
 
 def _get_pool():
     """Get or create the connection pool (thread-safe, lazy init)."""
@@ -78,6 +79,7 @@ def _get_pool():
 # THREAD-LOCAL CONNECTIONS
 # ========================================
 _thread_local = threading.local()
+
 
 def get_db():
     """Get database connection (PostgreSQL or SQLite).

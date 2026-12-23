@@ -3,11 +3,9 @@ LAST MILE DELIVERY - Automated Billing Service
 Handles recurring subscription charging, usage tracking, and limit enforcement.
 """
 
-import os
-import json
 import time as _time
 from datetime import datetime, timedelta
-from db import query, execute, USE_POSTGRES
+from db import query, execute
 
 
 # ========================================
