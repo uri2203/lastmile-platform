@@ -718,3 +718,89 @@ def evento_activo(emp_id, plantilla_o_evento):
     if ev in eventos:
         return bool(eventos[ev])
     return True
+
+
+# ========================================
+# RENDIMIENTO DE CHOFERES (operacion / chofer)
+# ========================================
+def _haversine_km(a, b):
+    import math
+    lat1, lon1, lat2, lon2 = map(math.radians, (a[0], a[1], b[0], b[1]))
+    d = math.sin((lat2 - lat1) / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin((lon2 - lon1) / 2) ** 2
+    return 6371.0 * 2 * math.asin(min(1.0, math.sqrt(d)))
+
+
+def enriquecer_rendimiento(rows, emp_id):
+    """Agrega a V_RENDIMIENTO_CHOFERES lo que pintan los paneles: entregas de
+    hoy, fallidas, tiempo promedio en minutos, km recorridos hoy (GPS real),
+    calificacion promedio de clientes y estatus del chofer."""
+    if not rows:
+        return rows
+    ids = [r.get('CHO_ID') for r in rows if r.get('CHO_ID') is not None]
+    if not ids:
+        return rows
+    marks = ','.join('?' for _ in ids)
+    hoy = _local_midnight_utc(0)
+    hoy_s = hoy.strftime(DB_FMT)
+    hoy_cnt, fallidas = {}, {}
+    try:
+        for e in query(f"SELECT CHO_ID, ENT_ESTADO, ENT_FECHA_LLEGADA FROM ENTREGAS WHERE EMP_ID = ? AND CHO_ID IN ({marks})",
+                       [emp_id] + ids):
+            cid = e.get('CHO_ID')
+            if e.get('ENT_ESTADO') == 'NO_ENTREGADO':
+                fallidas[cid] = fallidas.get(cid, 0) + 1
+            if e.get('ENT_ESTADO') == 'ENTREGADO':
+                f = to_dt(e.get('ENT_FECHA_LLEGADA'))
+                if f and f >= hoy:
+                    hoy_cnt[cid] = hoy_cnt.get(cid, 0) + 1
+    except Exception:
+        pass
+    km = {}
+    try:
+        pts = query(f"SELECT CHO_ID, TRK_LATITUD, TRK_LONGITUD, TRK_FECHA FROM TRACKING WHERE EMP_ID = ? "
+                    f"AND CHO_ID IN ({marks}) AND TRK_FECHA >= ? ORDER BY TRK_FECHA ASC", [emp_id] + ids + [hoy_s])
+        last = {}
+        for p in pts:
+            try:
+                cid = int(p.get('CHO_ID'))
+                cur = (float(p.get('TRK_LATITUD')), float(p.get('TRK_LONGITUD')))
+            except (TypeError, ValueError):
+                continue
+            if cid in last:
+                d = _haversine_km(last[cid], cur)
+                if d < 50:  # descarta saltos de GPS imposibles entre dos lecturas
+                    km[cid] = km.get(cid, 0.0) + d
+            last[cid] = cur
+    except Exception:
+        pass
+    calif = {}
+    try:
+        for c in query(f"SELECT CHO_ID, AVG(PED_CALIFICACION) as PROM, COUNT(PED_CALIFICACION) as N FROM PEDIDOS "
+                       f"WHERE EMP_ID = ? AND CHO_ID IN ({marks}) AND PED_CALIFICACION IS NOT NULL GROUP BY CHO_ID",
+                       [emp_id] + ids):
+            calif[c.get('CHO_ID')] = (c.get('PROM'), c.get('N'))
+    except Exception:
+        pass
+    est = {}
+    try:
+        for c in query(f"SELECT CHO_ID, CHO_ESTATUS, CHO_TELEFONO, CHO_LAT_ACTUAL, CHO_LNG_ACTUAL FROM CHOFERES "
+                       f"WHERE EMP_ID = ? AND CHO_ID IN ({marks})", [emp_id] + ids):
+            est[c.get('CHO_ID')] = c
+    except Exception:
+        pass
+    for r in rows:
+        cid = r.get('CHO_ID')
+        horas = r.get('PROMEDIO_HORAS')
+        r['ENTREGAS_HOY'] = hoy_cnt.get(cid, 0)
+        r['ENTREGAS_FALLIDAS'] = fallidas.get(cid, 0)
+        r['TIEMPO_PROM_MIN'] = round(float(horas) * 60) if horas not in (None, '') else None
+        r['KM_HOY'] = round(km.get(int(cid), 0.0), 1) if cid is not None else 0.0
+        prom, n = calif.get(cid, (None, 0))
+        r['CALIFICACION_PROMEDIO'] = round(float(prom), 1) if prom is not None else None
+        r['CALIFICACIONES'] = int(n or 0)
+        c = est.get(cid) or {}
+        r['CHO_ESTATUS'] = c.get('CHO_ESTATUS') or 'ACTIVO'
+        r['CHO_TELEFONO'] = c.get('CHO_TELEFONO')
+        r['CHO_LAT_ACTUAL'] = c.get('CHO_LAT_ACTUAL')
+        r['CHO_LNG_ACTUAL'] = c.get('CHO_LNG_ACTUAL')
+    return rows

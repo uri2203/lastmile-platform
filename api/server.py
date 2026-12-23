@@ -3407,6 +3407,10 @@ def get_rendimiento_choferes():
         total = query('SELECT COUNT(*) as cnt FROM V_RENDIMIENTO_CHOFERES WHERE EMP_ID = ?', [emp_id])
         total_count = total[0].get('cnt', 0) if total else 0
         data = query('SELECT * FROM V_RENDIMIENTO_CHOFERES WHERE EMP_ID = ? ORDER BY TASA_EXITO DESC LIMIT ? OFFSET ?', [emp_id, limit, offset])
+    # Entregas de hoy, fallidas, tiempo en minutos, km de hoy (GPS) y
+    # calificacion: lo que pintan panel-operacion y panel-chofer.
+    from paneles import enriquecer_rendimiento
+    enriquecer_rendimiento(data, emp_id)
     resp = jsonify({'success': True, 'data': data, 'total': total_count})
     resp.headers['X-Total-Count'] = str(total_count)
     resp.headers['Link'] = f'</api/choferes/rendimiento?limit={limit}&offset={offset}>; rel="self"'
@@ -5274,17 +5278,32 @@ def generar_reporte():
 @app.route('/api/reportes/entregas', methods=['GET'])
 @requiere_rol('admin', 'operacion', 'superadmin')
 def reporte_entregas():
-    return jsonify({'success': True, 'data': query('''SELECT P.PED_NUMERO, P.PED_CLIENTE_NOMBRE, P.PED_DESTINO_DIR, P.PED_DESTINO_COL,
+    # Rango de fechas del filtro de Reportes (antes se ignoraba y siempre
+    # traia los ultimos 50 pedidos).
+    where, params = ['P.EMP_ID = ?'], [get_emp_id()]
+    desde, hasta = request.args.get('desde', ''), request.args.get('hasta', '')
+    if re.match(r'^\d{4}-\d{2}-\d{2}$', desde):
+        where.append('P.PED_FECHA_PEDIDO >= ?')
+        params.append(desde + ' 00:00:00')
+    if re.match(r'^\d{4}-\d{2}-\d{2}$', hasta):
+        where.append('P.PED_FECHA_PEDIDO <= ?')
+        params.append(hasta + ' 23:59:59')
+    limite = 2000 if (desde or hasta) else 50
+    return jsonify({'success': True, 'data': query(f'''SELECT P.PED_NUMERO, P.PED_CLIENTE_NOMBRE, P.PED_DESTINO_DIR, P.PED_DESTINO_COL,
         P.PED_BULTOS, P.PED_COSTO_TOTAL, P.PED_ESTADO, P.PED_FECHA_PEDIDO,
         C.CHO_NOMBRE, C.CHO_APELLIDO, V.VEH_UNIDAD
-        FROM PEDIDOS P LEFT JOIN CHOFERES C ON P.CHO_ID = C.CHO_ID LEFT JOIN VEHICULOS V ON P.VEH_ID = V.VEH_ID
-        WHERE P.EMP_ID = ? ORDER BY P.PED_FECHA_PEDIDO DESC LIMIT 50''', [get_emp_id()])})
+        FROM PEDIDOS P LEFT JOIN CHOFERES C ON P.CHO_ID = C.CHO_ID AND C.EMP_ID = P.EMP_ID
+        LEFT JOIN VEHICULOS V ON P.VEH_ID = V.VEH_ID AND V.EMP_ID = P.EMP_ID
+        WHERE {' AND '.join(where)} ORDER BY P.PED_FECHA_PEDIDO DESC LIMIT {limite}''', params)})
 
 
 @app.route('/api/reportes/rendimiento-choferes', methods=['GET'])
 @requiere_rol('admin', 'operacion', 'superadmin')
 def reporte_rendimiento():
-    return jsonify({'success': True, 'data': query('SELECT * FROM V_RENDIMIENTO_CHOFERES WHERE EMP_ID = ? ORDER BY TASA_EXITO DESC', [get_emp_id()])})
+    from paneles import enriquecer_rendimiento
+    emp_id = get_emp_id()
+    data = query('SELECT * FROM V_RENDIMIENTO_CHOFERES WHERE EMP_ID = ? ORDER BY TASA_EXITO DESC', [emp_id])
+    return jsonify({'success': True, 'data': enriquecer_rendimiento(data, emp_id)})
 
 
 @app.route('/api/reportes/costos-rutas', methods=['GET'])
