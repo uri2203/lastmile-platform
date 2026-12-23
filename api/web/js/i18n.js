@@ -2,9 +2,12 @@
  * i18n.js - Internationalization client library for Last Mile Delivery
  * Supports: es, en, pt, fr, de, zh, ja, ko, ar, hi, it, nl (12 languages)
  */
+const I18N_LANGS = ['es', 'en', 'pt', 'fr', 'de', 'zh', 'ja', 'ko', 'ar', 'hi', 'it', 'nl'];
+
 class I18n {
     constructor(defaultLang = 'es') {
-        this.lang = localStorage.getItem('lastmile_lang') || defaultLang;
+        const guardado = localStorage.getItem('lastmile_lang');
+        this.lang = I18N_LANGS.includes(guardado) ? guardado : defaultLang;
         this.translations = {};
         this.listeners = [];
         this.rtlLanguages = ['ar'];
@@ -23,7 +26,9 @@ class I18n {
     }
 
     async init() {
-        const langs = ['es', 'en', 'pt', 'fr', 'de', 'zh', 'ja', 'ko', 'ar', 'hi', 'it', 'nl'];
+        // Solo el idioma activo y el espanol (el respaldo de t()): cargar los 12
+        // eran 12 descargas en cada carga de pagina. setLanguage pide el resto.
+        const langs = this.lang === 'es' ? ['es'] : [this.lang, 'es'];
         await Promise.all(langs.map(l => this.load(l)));
         this.applyTranslations();
         return this;
@@ -34,12 +39,20 @@ class I18n {
     }
 
     setLanguage(lang) {
-        if (this.translations[lang]) {
-            this.lang = lang;
-            localStorage.setItem('lastmile_lang', lang);
-            this.applyTranslations();
-            this.listeners.forEach(fn => fn(lang));
+        if (!I18N_LANGS.includes(lang)) return;
+        this.lang = lang;
+        // Se guarda ANTES de cualquier await: las pantallas hacen
+        // setLanguage(...) seguido de location.reload() y la eleccion se perderia.
+        localStorage.setItem('lastmile_lang', lang);
+        if (!this.translations[lang]) {
+            this.load(lang).then(() => {
+                this.applyTranslations();
+                this.listeners.forEach(fn => fn(lang));
+            });
+            return;
         }
+        this.applyTranslations();
+        this.listeners.forEach(fn => fn(lang));
     }
 
     t(key) {
