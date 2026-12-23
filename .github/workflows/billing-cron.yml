@@ -1,0 +1,57 @@
+name: Billing cron (cobros SaaS y barrido de morosas)
+
+# Corre una vez al dia: revisa cobros vencidos contra lo confirmado por los
+# webhooks, manda avisos de vencimiento y pausa las cuentas que agotaron la
+# gracia. El endpoint esta protegido con CRON_API_KEY (mismo valor que en Render).
+on:
+  schedule:
+    - cron: '23 13 * * *'   # 07:23 hora de la Ciudad de Mexico
+  workflow_dispatch:
+
+concurrency:
+  group: billing-cron
+  cancel-in-progress: false
+
+jobs:
+  auto-charge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Despertar el servicio (plan free de Render)
+        run: |
+          for i in 1 2 3 4 5; do
+            if curl -fsS --max-time 60 https://lastmile-platform.onrender.com/api/health > /dev/null; then
+              echo "Servicio arriba"; exit 0
+            fi
+            echo "Intento $i sin respuesta, reintentando en 20s"; sleep 20
+          done
+          echo "::warning::El health check no respondio; se intenta el cobro de todas formas"
+
+      - name: Ejecutar cobros y barrido
+        env:
+          CRON_API_KEY: ${{ secrets.CRON_API_KEY }}
+        run: |
+          if [ -z "$CRON_API_KEY" ]; then
+            echo "::error::Falta el secret CRON_API_KEY en GitHub (Settings > Secrets > Actions). Sin el, no se cobra ni se pausa a nadie."
+            exit 1
+          fi
+          status=$(curl -sS -o resp.json -w '%{http_code}' --retry 3 --retry-delay 20 --retry-all-errors \
+            --max-time 120 -X POST \
+            -H "X-Cron-Key: $CRON_API_KEY" -H 'Content-Type: application/json' \
+            https://lastmile-platform.onrender.com/api/billing/auto-charge)
+          echo "HTTP $status"
+          python3 - <<'PY'
+          import json
+          try:
+              d = json.load(open('resp.json')).get('data', {})
+          except Exception:
+              d = {}
+          print('Cobros revisados:', d.get('charges_processed'))
+          print('Avisos de vencimiento:', len(d.get('avisos_vencimiento') or []))
+          susp = [r for r in d.get('charge_results') or [] if (r.get('result') or {}).get('status') == 'suspended']
+          print('Cuentas pausadas:', len(susp))
+          PY
+          if [ "$status" != "200" ]; then
+            echo "::error::auto-charge respondio $status"
+            exit 1
+          fi

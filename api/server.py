@@ -743,6 +743,14 @@ except Exception as e:
     # da NameError. Se disparan en _run_deferred_postgres_migrations(), invocada
     # al final del archivo una vez que todas las funciones ya existen.
 
+# Cobro SaaS: columnas/tablas nuevas y SAAS_PLANES como fuente unica de planes
+# (idempotente; corre en Postgres y en SQLite).
+try:
+    from saas_billing import ensure_saas_billing_schema
+    ensure_saas_billing_schema()
+except Exception as e:
+    print(f'[DB] SaaS billing schema check skipped: {e}')
+
 
 def ensure_chofer_usu_id_column():
     """Add CHO_USU_ID (link to USUARIOS) to CHOFERES if it doesn't exist."""
@@ -1019,6 +1027,22 @@ def get_rol():
     return getattr(g, 'rol', None)
 
 
+def _limite_plan(recurso, incremento=1, emp_id=None):
+    """Respuesta 402 (con mensaje de upgrade y plan sugerido) si el alta excede
+    el plan del tenant; None si cabe. Fuente de limites: SAAS_PLANES."""
+    if get_rol() == 'superadmin' and emp_id is None:
+        return None
+    try:
+        from saas_billing import verificar_limite
+        err = verificar_limite(emp_id or get_emp_id(), recurso, incremento)
+    except Exception as e:
+        print(f'[BILLING] verificar_limite({recurso}): {e}')
+        return None
+    if err:
+        return jsonify(err), 402
+    return None
+
+
 # ========================================
 # CONTROL DE ACCESO
 # ========================================
@@ -1053,6 +1077,12 @@ PUBLIC_API_PATHS = {
 PUBLIC_API_PREFIXES = ('/api/cliente-final/', '/api/cliente/tracking/', '/api/saas/planes', '/api/webhooks/')
 # Endpoint(s) servicio-a-servicio: autenticados por CRON_API_KEY, no por JWT.
 CRON_API_PATHS = {'/api/billing/auto-charge', '/api/cron/backup', '/api/cron/backup/download'}
+# Con la licencia vencida o pausada por falta de pago, el admin del tenant
+# todavia puede ver su estado y pagar para reactivarse solo.
+BILLING_REACTIVATION_PATHS = {
+    '/api/billing/checkout', '/api/billing/estado', '/api/billing/planes',
+    '/api/billing/portal', '/api/billing/pagos',
+}
 # Prefijos de gestion GLOBAL de la plataforma: solo 'superadmin'.
 # El admin de un tenant cliente NO puede gestionar otros tenants ni la plataforma.
 SUPERADMIN_API_PREFIXES = ('/api/admin/', '/api/saas/')
@@ -1158,11 +1188,13 @@ def before_request():
         try:
             from billing_service import licencia_bloqueo
             bloqueo = licencia_bloqueo(g.emp_id)
-            if bloqueo:
+            if bloqueo and not (bloqueo.get('pagable') and g.rol == 'admin'
+                                and path in BILLING_REACTIVATION_PATHS):
                 return jsonify({
                     'success': False,
                     'error': bloqueo['mensaje'],
                     'code': bloqueo['code'],
+                    'pagable': bool(bloqueo.get('pagable')),
                 }), 403
         except Exception:
             pass  # no cortar la plataforma por un error transitorio de billing
@@ -1415,7 +1447,10 @@ def onboarding_register():
     # Create empresa
     import string
     import random
-    plan_config = {'STARTER': 10, 'PRO': 50, 'ENTERPRISE': 9999}
+    # Limites del plan desde SAAS_PLANES (fuente unica; None = ilimitado).
+    from saas_billing import get_plan as _get_plan
+    plan_cfg = _get_plan(plan) or _get_plan('STARTER')
+    plan = plan_cfg['codigo']
     # Generate unique referral code
     referral_code = ''.join(random.choices(string.ascii_uppercase + string.digits, k=8))
     try:
@@ -1451,7 +1486,7 @@ def onboarding_register():
             "VALUES (?, ?, ?, 'PENDIENTE_VERIFICACION', ?, ?, ?, ?, ?, ?, 'N', ?, ?) RETURNING EMP_ID",
             [emp_data['rfc'].upper(), emp_data['nombre'],
              usr_data.get('email', ''),
-             plan, 5, plan_config.get(plan, 10), 500,
+             plan, plan_cfg['max_usuarios'], plan_cfg['max_choferes'], plan_cfg['max_pedidos_mes'],
              referral_code, referred_by, verification_token, verification_expires]
         )
         if not emp_id:
@@ -1517,11 +1552,7 @@ def onboarding_register():
     except Exception as e:
         print(f'[ERROR] Legal acceptance: {e}')
     try:
-        plan_row = query("SELECT PLAN_ID FROM SAAS_PLANES WHERE PLAN_NOMBRE=? AND PLAN_ACTIVO='S'", [plan])
-        if plan_row:
-            pid = plan_row[0].get('PLAN_ID', plan_row[0].get('plan_id', 1))
-        else:
-            pid = 1
+        pid = plan_cfg.get('plan_id') or 1
         # Toda licencia nueva nace TRIAL con vencimiento real (anti-hack:
         # sin fecha de fin la licencia no puede vencer jamas).
         trial_days = 14
@@ -2262,11 +2293,23 @@ def auth_login():
             from billing_service import licencia_bloqueo
             bloqueo = licencia_bloqueo(matched['USU_EMP_ID'])
             if bloqueo:
-                return jsonify({
+                resp = {
                     'success': False,
                     'error': bloqueo['mensaje'],
                     'code': bloqueo['code'],
-                }), 403
+                }
+                # Vencida o pausada por falta de pago: el admin recibe un token que
+                # SOLO abre /api/billing/{estado,planes,checkout,portal,pagos} (el gate
+                # de licencia bloquea todo lo demas) para que pague y se reactive solo.
+                if bloqueo.get('pagable') and matched.get('USU_ROL') == 'admin':
+                    resp['pagable'] = True
+                    resp['billing_token'] = generate_token(
+                        matched['USU_ID'], matched['USU_EMP_ID'], matched['USU_ROL'], matched['USU_USUARIO'])
+                    resp['billing_url'] = '/panel-admin.html#billing'
+                    resp['data'] = {'emp_id': matched['USU_EMP_ID'], 'usuario': matched['USU_USUARIO'],
+                                    'nombre': matched['USU_NOMBRE'], 'rol': matched['USU_ROL'],
+                                    'empresa': matched.get('EMP_NOMBRE', '')}
+                return jsonify(resp), 403
         except Exception:
             pass
 
@@ -3393,6 +3436,9 @@ def create_pedido():
     p = request.json
     if not p:
         return jsonify({'success': False, 'error': 'Datos requeridos'}), 400
+    limite = _limite_plan('pedidos_mes')
+    if limite:
+        return limite
     destino_lat, destino_lon = p.get('destinoLat'), p.get('destinoLon')
     if destino_lat is None and destino_lon is None:
         destino_lat, destino_lon = _geocode_address(p.get('destinoDir'), p.get('destinoCol'), p.get('destinoCiudad'))
@@ -4033,6 +4079,10 @@ def create_chofer():
     nombre = (c.get('nombre') or c.get('CHO_NOMBRE') or '').strip()
     if not nombre:
         return jsonify({'success': False, 'error': 'Nombre del chofer requerido'}), 400
+    if (c.get('estatus') or c.get('CHO_ESTATUS') or 'ACTIVO').upper() != 'INACTIVO':
+        limite = _limite_plan('choferes')
+        if limite:
+            return limite
     try:
         execute(
             "INSERT INTO CHOFERES (EMP_ID, CHO_NOMBRE, CHO_APELLIDO, CHO_TELEFONO, CHO_LICENCIA, CHO_EMAIL, CHO_ESTATUS, CHO_RFC) VALUES (?,?,?,?,?,?,?,?)",
@@ -4937,24 +4987,11 @@ def create_oxxo():
 
 
 @app.route('/api/pagos/mercado-pago/webhook', methods=['POST'])
+@limiter.limit("100 per minute")
 def mp_webhook():
-    data = request.get_json() or {}
-    action = data.get('action', '')
-    payment_id = data.get('data', {}).get('id')
-
-    if action == 'payment.created' and payment_id:
-        payment = mp_service.get_payment(payment_id)
-        if payment.get('status') == 'approved':
-            ext_ref = payment.get('external_reference', '')
-            if ext_ref.startswith('emp_'):
-                parts = ext_ref.split('_')
-                emp_id = int(parts[1]) if len(parts) > 1 else 0
-                plan_name = parts[2] if len(parts) > 2 else 'STARTER'
-                if emp_id:
-                    create_suscripcion(emp_id, plan_name, 'mercadopago', str(payment_id))
-                    create_pago(emp_id, payment.get('transaction_amount', 0), 'MERCADOPAGO', str(payment_id))
-
-    return jsonify({'received': True})
+    """URL heredada del webhook de Mercado Pago: misma logica (firma +
+    idempotencia + extension) que /api/billing/webhook/mercadopago."""
+    return _mp_billing_webhook()
 
 
 # ========================================
@@ -5041,6 +5078,11 @@ def create_usuario():
     if not ok:
         log_audit('usuario_create_denied', f'usuario={usuario} rol={rol}', 'USUARIOS')
         return jsonify({'success': False, 'error': err}), status
+    # Usuarios del panel (admin/operacion activos) cuentan contra el plan.
+    if rol in ('admin', 'operacion') and _norm_activo(u.get('activo', u.get('USU_ACTIVO'))) == 'S':
+        limite = _limite_plan('usuarios')
+        if limite:
+            return limite
     pass_hash = hash_password(password)
     try:
         execute(
@@ -5501,6 +5543,25 @@ def get_saas_planes():
 def get_saas_plan(plan_id):
     data = query('SELECT * FROM SAAS_PLANES WHERE PLAN_ID = ?', [plan_id])
     return jsonify({'success': True, 'data': data[0] if data else None})
+
+
+@app.route('/api/saas/planes/<int:plan_id>', methods=['PUT'])
+@requiere_superadmin
+def update_saas_plan(plan_id):
+    """Edita precio y limites de un plan (fuente unica de limites).
+    max_choferes / max_pedidos_mes / max_usuarios = null -> ilimitado."""
+    from saas_billing import actualizar_plan, get_plan_por_id
+    antes = get_plan_por_id(plan_id)
+    if not antes:
+        return jsonify({'success': False, 'error': 'Plan no encontrado'}), 404
+    data = request.get_json(silent=True) or {}
+    try:
+        plan = actualizar_plan(plan_id, data)
+    except (ValueError, TypeError) as e:
+        return jsonify({'success': False, 'error': str(e)}), 400
+    log_audit('saas_plan_updated', f'plan_id={plan_id} antes={antes} cambios={data}',
+              tabla='SAAS_PLANES', registro_id=plan_id)
+    return jsonify({'success': True, 'data': plan})
 
 
 @app.route('/api/saas/suscripciones', methods=['GET'])
@@ -6156,11 +6217,7 @@ def delete_pedido(ped_id):
 # ========================================
 # MODULO: BILLING / SUSCRIPCIONES
 # ========================================
-from payment_service import (
-    stripe_service, mp_service, get_plan_config, PLANS,
-    create_suscripcion, create_pago,
-    cancel_suscripcion, get_suscripcion_activa, get_billing_stats
-)
+from payment_service import stripe_service, mp_service, get_billing_stats
 
 
 # ========================================
@@ -6504,18 +6561,22 @@ def whatsapp_webhook():
 
 @app.route('/api/billing/planes', methods=['GET'])
 def get_planes():
+    """Planes publicos desde SAAS_PLANES (fuente unica). max_* = None -> ilimitado."""
+    from saas_billing import get_planes as _planes, stripe_habilitado, mp_habilitado
     planes = []
-    for key, plan in PLANS.items():
+    for plan in _planes():
         planes.append({
-            'id': key,
-            'name': plan['name'],
-            'price_mxn': plan['price_mxn'],
+            'id': plan['codigo'],
+            'plan_id': plan['plan_id'],
+            'name': plan['nombre'],
+            'price_mxn': plan['precio'],
             'max_usuarios': plan['max_usuarios'],
             'max_choferes': plan['max_choferes'],
             'max_pedidos_mes': plan['max_pedidos_mes'],
+            'ilimitado': {k: plan[k] is None for k in ('max_usuarios', 'max_choferes', 'max_pedidos_mes')},
             'features': plan['features'],
-            'stripe_available': bool(plan['stripe_price_id']),
-            'mp_available': bool(plan['mp_plan_id']),
+            'stripe_available': stripe_habilitado(),
+            'mp_available': mp_habilitado(),
         })
     return jsonify({'success': True, 'data': planes})
 
@@ -6526,99 +6587,175 @@ def get_billing_estado():
     emp_id = get_emp_id()
     try:
         stats = get_billing_stats(emp_id)
-        stats['stripe_enabled'] = stripe_service.enabled
-        stats['mp_enabled'] = mp_service.enabled
-        return jsonify({'success': True, 'data': stats})
     except Exception as e:
-        error_logger.error(f'Billing estado error: {str(e)}', exc_info=True)
-        plan = get_plan_config('STARTER')
-        return jsonify({'success': True, 'data': {
-            'plan_actual': 'STARTER',
-            'plan_nombre': plan['name'],
-            'precio_mensual': plan['price_mxn'],
-            'suscripcion_activa': False,
-            'suscripcion_inicio': None,
-            'total_pagos': 0,
-            'monto_total': 0,
-            'monto_completado': 0,
-            'limite_usuarios': plan['max_usuarios'],
-            'limite_choferes': plan['max_choferes'],
-            'limite_pedidos_mes': plan['max_pedidos_mes'],
-            'stripe_enabled': stripe_service.enabled,
-            'mp_enabled': mp_service.enabled,
-        }})
+        return safe_error(e, 'billing_estado')
+    from billing_service import evaluar_licencia
+    lic = evaluar_licencia(emp_id)
+    stats['stripe_enabled'] = stripe_service.enabled
+    stats['mp_enabled'] = mp_service.enabled
+    stats['licencia'] = {'ok': lic['ok'], 'code': lic['code'], 'mensaje': lic['mensaje'],
+                         'pagable': lic.get('pagable', False), 'dias_restantes': lic.get('dias_restantes')}
+    return jsonify({'success': True, 'data': stats})
+
+
+def _billing_base_url():
+    return (os.environ.get('APP_URL') or request.host_url).rstrip('/')
 
 
 @app.route('/api/billing/checkout', methods=['POST'])
 @requiere_rol('admin', 'superadmin')
 def create_checkout():
+    """Inicia el pago real del plan. La suscripcion se activa SOLO cuando la
+    pasarela confirma el pago por webhook (nunca desde aqui).
+
+    provider: 'stripe' (metodo 'card' = suscripcion mensual con tarjeta,
+              'oxxo' = pago unico de un mes) | 'mercadopago' (recurrente=true ->
+              cobro mensual automatico; false -> pago unico de un mes).
+    """
+    from saas_billing import get_plan
     emp_id = get_emp_id()
     data = request.get_json() or {}
-    plan_name = data.get('plan', 'STARTER')
-    provider = data.get('provider', 'stripe')
-    country_code = data.get('country_code', 'MX').upper()
+    plan_name = (data.get('plan') or 'STARTER').upper()
+    provider = (data.get('provider') or 'stripe').lower()
+    metodo = (data.get('metodo') or 'card').lower()
+    plan = get_plan(plan_name)
+    if not plan or not plan['activo']:
+        return jsonify({'success': False, 'error': f'Plan no disponible: {plan_name}'}), 400
 
     empresa = query("SELECT * FROM EMPRESAS WHERE EMP_ID=?", [emp_id])
     if not empresa:
         return jsonify({'success': False, 'error': 'Empresa no encontrada'}), 404
     empresa = empresa[0]
+    email = (empresa.get('EMP_EMAIL') or '').strip()
+    if not email:
+        u = query("SELECT USU_EMAIL FROM USUARIOS WHERE USU_ID=?", [getattr(g, 'usu_id', None)])
+        email = (u[0].get('USU_EMAIL') or '').strip() if u else ''
 
-    base_url = request.host_url.rstrip('/')
-    success_url = f'{base_url}/panel-admin.html?billing=success'
-    cancel_url = f'{base_url}/panel-admin.html?billing=cancel'
+    base_url = _billing_base_url()
+    success_url = f'{base_url}/panel-admin.html?billing=success#billing'
+    cancel_url = f'{base_url}/panel-admin.html?billing=cancel#billing'
 
     if provider == 'stripe':
-        result = stripe_service.create_checkout_session(emp_id, plan_name, success_url, cancel_url, country_code)
+        if metodo not in ('card', 'oxxo'):
+            return jsonify({'success': False, 'error': 'Metodo no soportado (card u oxxo)'}), 400
+        result = stripe_service.create_checkout_session(emp_id, plan_name, success_url, cancel_url,
+                                                        data.get('country_code', 'MX'), metodo, email)
         if 'error' in result:
             return jsonify({'success': False, 'error': result['error']}), 400
-        return jsonify({'success': True, 'checkout_url': result.get('url'), 'session_id': result.get('id')})
-    elif provider == 'mercadopago':
-        result = mp_service.create_preference(
-            emp_id, plan_name,
-            success_url, cancel_url, success_url
-        )
+        log_audit('billing_checkout', f'emp_id={emp_id} plan={plan_name} stripe/{metodo} modo={result.get("modo")}')
+        return jsonify({'success': True, 'checkout_url': result.get('url'), 'session_id': result.get('id'),
+                        'modo': result.get('modo'), 'message': result.get('mensaje')})
+    if provider == 'mercadopago':
+        result = mp_service.create_preference(emp_id, plan_name, success_url, cancel_url, success_url,
+                                              payer_email=email, base_url=base_url,
+                                              recurrente=bool(data.get('recurrente')))
         if 'error' in result:
             return jsonify({'success': False, 'error': result['error']}), 400
-        return jsonify({'success': True, 'checkout_url': result.get('init_point'), 'preference_id': result.get('id')})
-    else:
-        return jsonify({'success': False, 'error': f'Proveedor no soportado: {provider}'}), 400
+        log_audit('billing_checkout', f'emp_id={emp_id} plan={plan_name} mercadopago modo={result.get("modo")}')
+        return jsonify({'success': True, 'checkout_url': result.get('init_point'),
+                        'preference_id': result.get('id'), 'modo': result.get('modo')})
+    return jsonify({'success': False, 'error': f'Proveedor no soportado: {provider}'}), 400
+
+
+@app.route('/api/billing/portal', methods=['POST', 'GET'])
+@requiere_rol('admin', 'superadmin')
+def billing_portal():
+    """Portal de cliente de Stripe: cambiar tarjeta, ver facturas, cancelar."""
+    if not stripe_service.enabled:
+        return jsonify({'success': False, 'error': 'Stripe no configurado'}), 400
+    from saas_billing import crear_portal_stripe
+    try:
+        url = crear_portal_stripe(get_emp_id(), f'{_billing_base_url()}/panel-admin.html#billing')
+    except LookupError as e:
+        return jsonify({'success': False, 'error': str(e)}), 400
+    except Exception as e:
+        return safe_error(e, 'billing_portal')
+    return jsonify({'success': True, 'portal_url': url})
 
 
 @app.route('/api/billing/suscripcion', methods=['POST'])
 @requiere_rol('admin', 'superadmin')
 def activate_suscripcion():
-    emp_id = get_emp_id()
+    """Activacion MANUAL de una suscripcion (cortesia, convenio, transferencia
+    verificada). Solo superadmin y con auditoria. El admin del tenant paga por
+    /api/billing/checkout y la suscripcion se activa con el webhook del pago."""
+    if get_rol() != 'superadmin':
+        return jsonify({'success': False, 'code': 'USA_CHECKOUT',
+                        'error': 'Para contratar o cambiar de plan usa el pago en linea (/api/billing/checkout).'}), 403
+    from saas_billing import get_plan, activar_periodo, sumar_meses, hoy as _hoy
     data = request.get_json() or {}
-    plan_name = data.get('plan', 'STARTER')
-    provider = data.get('provider', 'manual')
-    external_id = data.get('external_id', '')
-
-    create_suscripcion(emp_id, plan_name, provider, external_id)
-    return jsonify({'success': True, 'message': f'Suscripcion {plan_name} activada'})
+    emp_id = data.get('emp_id') or get_emp_id()
+    plan_name = (data.get('plan') or 'STARTER').upper()
+    motivo = (data.get('motivo') or '').strip()
+    try:
+        emp_id = int(emp_id)
+        meses = int(data.get('meses', 1))
+    except (TypeError, ValueError):
+        return jsonify({'success': False, 'error': 'emp_id/meses invalidos'}), 400
+    if not motivo:
+        return jsonify({'success': False, 'error': 'motivo requerido (queda en auditoria)'}), 400
+    if not get_plan(plan_name):
+        return jsonify({'success': False, 'error': f'Plan no disponible: {plan_name}'}), 400
+    if meses < 1 or meses > 24:
+        return jsonify({'success': False, 'error': 'meses debe estar entre 1 y 24'}), 400
+    if not query("SELECT EMP_ID FROM EMPRESAS WHERE EMP_ID=?", [emp_id]):
+        return jsonify({'success': False, 'error': 'Empresa no encontrada'}), 404
+    fin = sumar_meses(_hoy(), meses)
+    activar_periodo(emp_id, plan_name, 'MANUAL', fin, notas=f'manual superadmin: {motivo[:120]}')
+    log_audit('subscription_manual_activation',
+              f'emp_id={emp_id} plan={plan_name} meses={meses} fin={fin.isoformat()} motivo={motivo[:200]}',
+              tabla='SAAS_SUSCRIPCIONES', registro_id=emp_id)
+    return jsonify({'success': True, 'message': f'Suscripcion {plan_name} activada hasta {fin.isoformat()}',
+                    'fecha_fin': fin.isoformat()})
 
 
 @app.route('/api/billing/cancelar', methods=['POST'])
 @requiere_rol('admin', 'superadmin')
 def cancelar_suscripcion():
+    """Cancela la renovacion. Surte efecto al final del periodo pagado: el acceso
+    sigue hasta SUS_FECHA_FIN y la pasarela deja de cobrar (pagos.html)."""
+    from saas_billing import cancelar_en_pasarela, sus_actual
     emp_id = get_emp_id()
-    sus = get_suscripcion_activa(emp_id)
-    if not sus:
-        return jsonify({'success': False, 'error': 'No hay suscripcion activa'})
+    sus = sus_actual(emp_id)
+    if not sus or (sus.get('SUS_ESTADO') or '').upper() not in ('ACTIVA', 'TRIAL', 'EN_MORA'):
+        return jsonify({'success': False, 'error': 'No hay suscripcion activa'}), 400
+    try:
+        proveedor = cancelar_en_pasarela(emp_id, True)
+    except Exception as e:
+        return safe_error(e, 'billing_cancelar')
+    log_audit('subscription_cancelled', f'emp_id={emp_id} proveedor={proveedor} fin={sus.get("SUS_FECHA_FIN")}')
+    return jsonify({'success': True, 'proveedor': proveedor, 'acceso_hasta': sus.get('SUS_FECHA_FIN'),
+                    'message': f'Renovacion cancelada. Tu plan sigue activo hasta {sus.get("SUS_FECHA_FIN")}.'})
 
-    if sus.get('SUS_PROVEEDOR') == 'stripe' and sus.get('SUS_EXTERNAL_ID'):
-        stripe_service.cancel_subscription(sus['SUS_EXTERNAL_ID'])
 
-    cancel_suscripcion(emp_id)
-    log_audit('subscription_cancelled', f'emp_id={emp_id} plan={sus.get("SUS_PLAN", "")}')
-    return jsonify({'success': True, 'message': 'Suscripcion cancelada, plan revertido a Starter'})
+@app.route('/api/billing/reanudar', methods=['POST'])
+@requiere_rol('admin', 'superadmin')
+def reanudar_suscripcion():
+    """Deshace una cancelacion programada antes de que termine el periodo."""
+    from saas_billing import cancelar_en_pasarela, sus_actual
+    emp_id = get_emp_id()
+    sus = sus_actual(emp_id)
+    if not sus or (sus.get('SUS_CANCELAR_AL_FIN') or 'N') != 'S':
+        return jsonify({'success': False, 'error': 'No hay una cancelacion programada'}), 400
+    try:
+        proveedor = cancelar_en_pasarela(emp_id, False)
+    except ValueError as e:
+        return jsonify({'success': False, 'error': str(e)}), 400
+    except Exception as e:
+        return safe_error(e, 'billing_reanudar')
+    log_audit('subscription_resumed', f'emp_id={emp_id} proveedor={proveedor}')
+    return jsonify({'success': True, 'message': 'Renovacion automatica reactivada'})
 
 
 @app.route('/api/billing/pagos', methods=['GET'])
 @requiere_rol('admin', 'superadmin')
 def get_pagos():
+    """Historial de cobros del plan SaaS del tenant."""
     emp_id = get_emp_id()
     pagos = query(
-        "SELECT * FROM PAGOS_TRANSACCIONES WHERE EMP_ID = ? ORDER BY TRP_FECHA_REGISTRO DESC LIMIT 50",
+        "SELECT COB_ID, COB_MONTO, COB_MONEDA, COB_CONCEPTO, COB_ESTATUS, COB_METODO_PAGO, "
+        "COB_REFERENCIA_PAGO, COB_FECHA_COBRO, COB_FECHA_APLICADO FROM SAAS_COBROS "
+        "WHERE EMP_ID = ? ORDER BY COB_ID DESC LIMIT 50",
         [emp_id]
     )
     return jsonify({'success': True, 'data': pagos})
@@ -6627,91 +6764,94 @@ def get_pagos():
 @app.route('/api/billing/pago', methods=['POST'])
 @requiere_rol('admin', 'superadmin')
 def record_pago():
-    emp_id = get_emp_id()
+    """Registro manual de un pago recibido fuera de linea (transferencia, efectivo).
+    Solo superadmin y con auditoria; con extender=true suma un mes a la suscripcion."""
+    if get_rol() != 'superadmin':
+        return jsonify({'success': False, 'code': 'USA_CHECKOUT',
+                        'error': 'Los pagos se registran solos al pagar en linea. '
+                                 'Si pagaste por transferencia, envia el comprobante a soporte.'}), 403
+    from saas_billing import registrar_cobro, extender_un_mes, plan_de_empresa
     data = request.get_json() or {}
-    monto = float(data.get('monto', 0))
-    metodo = data.get('metodo', 'EFECTIVO')
-    referencia = data.get('referencia', '')
-    notas = data.get('notas', '')
-
+    try:
+        emp_id = int(data.get('emp_id') or get_emp_id())
+        monto = float(data.get('monto', 0))
+    except (TypeError, ValueError):
+        return jsonify({'success': False, 'error': 'emp_id/monto invalidos'}), 400
+    metodo = (data.get('metodo') or 'TRANSFERENCIA').upper()
+    referencia = (data.get('referencia') or '').strip()
+    notas = (data.get('notas') or '').strip()
     if monto <= 0:
         return jsonify({'success': False, 'error': 'Monto debe ser mayor a 0'}), 400
-
-    create_pago(emp_id, monto, metodo, referencia, notas)
-    return jsonify({'success': True, 'message': 'Pago registrado'})
+    if not referencia:
+        return jsonify({'success': False, 'error': 'referencia requerida (folio del comprobante)'}), 400
+    if not query("SELECT EMP_ID FROM EMPRESAS WHERE EMP_ID=?", [emp_id]):
+        return jsonify({'success': False, 'error': 'Empresa no encontrada'}), 404
+    fin = None
+    if data.get('extender'):
+        plan = (data.get('plan') or plan_de_empresa(emp_id)['codigo']).upper()
+        fin = extender_un_mes(emp_id, plan, metodo, monto, referencia,
+                              concepto=f'Pago manual registrado por superadmin. {notas}'[:200])
+    else:
+        registrar_cobro(emp_id, monto, metodo, referencia, 'PAGADO', notas or 'Pago manual (superadmin)')
+    log_audit('billing_manual_payment',
+              f'emp_id={emp_id} monto={monto} metodo={metodo} ref={referencia} extender={bool(fin)}',
+              tabla='SAAS_COBROS', registro_id=emp_id)
+    return jsonify({'success': True, 'message': 'Pago registrado',
+                    'fecha_fin': fin.isoformat() if fin else None})
 
 
 @app.route('/api/billing/webhook/stripe', methods=['POST'])
 @limiter.limit("100 per minute")
 def stripe_webhook():
-    payload = request.get_data(as_text=True)
+    """Webhook de Stripe Billing: firma verificada, idempotente por event.id."""
+    payload = request.get_data()
     sig_header = request.headers.get('Stripe-Signature', '')
-
+    if not stripe_service.webhook_secret:
+        print('[BILLING] STRIPE_WEBHOOK_SECRET no configurado: webhook rechazado')
+        return jsonify({'error': 'Webhook no configurado'}), 503
     event = stripe_service.verify_webhook(payload, sig_header)
     if not event:
         return jsonify({'error': 'Invalid webhook'}), 400
+    from saas_billing import procesar_evento_stripe, json_seguro
+    # Evento ya verificado (construct_event) convertido a dict plano.
+    try:
+        evento = json.loads(json.dumps(event))
+    except (TypeError, ValueError):
+        evento = json_seguro(payload)
+    body, status = procesar_evento_stripe(evento)
+    return jsonify(body), status
 
-    from billing_service import suspender_licencia, marcar_pago_exitoso
 
-    if event['type'] == 'checkout.session.completed':
-        session = event['data']['object']
-        emp_id = int(session.get('metadata', {}).get('emp_id', 0))
-        plan_name = session.get('metadata', {}).get('plan', 'STARTER')
-        if emp_id:
-            create_suscripcion(emp_id, plan_name, 'stripe', session.get('subscription'))
-            create_pago(emp_id, PLANS.get(plan_name, {}).get('price_mxn', 0), 'STRIPE', session.get('payment_intent'))
-            marcar_pago_exitoso(emp_id)
-    elif event['type'] == 'invoice.paid':
-        invoice = event['data']['object']
-        emp_id = int(invoice.get('metadata', {}).get('emp_id', 0))
-        if emp_id:
-            create_pago(emp_id, invoice.get('amount_paid', 0) / 100, 'STRIPE', invoice.get('payment_intent'), 'Renovacion automatica')
-            marcar_pago_exitoso(emp_id)
-    elif event['type'] == 'invoice.payment_failed':
-        invoice = event['data']['object']
-        emp_id = int(invoice.get('metadata', {}).get('emp_id', 0))
-        if emp_id:
-            create_pago(emp_id, invoice.get('amount_due', 0) / 100, 'STRIPE', invoice.get('payment_intent'), 'Pago fallido')
-            # Sin pago no hay licencia: suspender de inmediato (apps + panel caen).
-            suspender_licencia(emp_id, 'stripe_payment_failed')
-    elif event['type'] == 'customer.subscription.deleted':
-        sub = event['data']['object']
-        sub_id = sub.get('id')
-        rows = query("SELECT EMP_ID FROM SAAS_SUSCRIPCIONES WHERE SUS_STRIPE_SUBSCRIPTION_ID=? AND SUS_ESTADO='ACTIVA'", [sub_id])
-        if not rows:
-            rows = query("SELECT EMP_ID FROM SAAS_SUSCRIPCIONES WHERE SUS_EXTERNAL_ID=? AND SUS_ESTADO='ACTIVA'", [sub_id])
-        if rows:
-            cancel_suscripcion(rows[0]['EMP_ID'])
-
-    return jsonify({'received': True})
+def _mp_billing_webhook():
+    """Webhook de Mercado Pago para el cobro SaaS: valida x-signature con
+    MP_WEBHOOK_SECRET y deja la verdad en la API de MP (re-consulta el recurso).
+    Pagos, preapprovals y cobros recurrentes son idempotentes."""
+    from saas_billing import verificar_firma_mp, procesar_notificacion_mp
+    body = request.get_json(silent=True) or {}
+    data_id = request.args.get('data.id') or (body.get('data') or {}).get('id') or request.args.get('id')
+    body_id = (body.get('data') or {}).get('id')
+    if body_id is not None and data_id is not None and str(body_id) != str(data_id):
+        return jsonify({'error': 'data.id inconsistente'}), 400
+    secret = os.environ.get('MP_WEBHOOK_SECRET', '')
+    if not secret:
+        print('[BILLING] MP_WEBHOOK_SECRET no configurado: webhook de Mercado Pago rechazado')
+        return jsonify({'error': 'Webhook no configurado'}), 503
+    if not verificar_firma_mp(request.headers.get('x-signature', ''), request.headers.get('x-request-id', ''),
+                              data_id, secret):
+        return jsonify({'error': 'Firma invalida'}), 401
+    tipo = body.get('type') or request.args.get('type') or request.args.get('topic') or ''
+    try:
+        resultado = procesar_notificacion_mp(tipo, data_id)
+    except Exception as e:
+        print(f'[BILLING] MP webhook error ({tipo} {data_id}): {type(e).__name__}: {e}')
+        return jsonify({'error': 'Error procesando notificacion'}), 500
+    return jsonify({'received': True, **resultado})
 
 
 @app.route('/api/billing/webhook/mercadopago', methods=['POST'])
 @limiter.limit("100 per minute")
 def mercadopago_webhook():
-    from billing_service import suspender_licencia, marcar_pago_exitoso
-    data = request.get_json() or {}
-    if data.get('type') == 'payment':
-        payment_id = data.get('data', {}).get('id')
-        if payment_id:
-            payment = mp_service.get_payment(payment_id)
-            status = payment.get('status') or ''
-            ext_ref = payment.get('external_reference', '')
-            emp_id = 0
-            plan_name = 'STARTER'
-            if ext_ref.startswith('emp_'):
-                parts = ext_ref.split('_')
-                emp_id = int(parts[1]) if len(parts) > 1 else 0
-                plan_name = parts[2] if len(parts) > 2 else 'STARTER'
-            if status == 'approved' and emp_id:
-                create_suscripcion(emp_id, plan_name, 'mercadopago', str(payment_id))
-                create_pago(emp_id, payment.get('transaction_amount', 0), 'MERCADOPAGO', str(payment_id))
-                marcar_pago_exitoso(emp_id)
-            elif status in ('rejected', 'cancelled', 'charged_back') and emp_id:
-                # Pago de licencia rechazado -> suspender (no operar sin pago).
-                create_pago(emp_id, payment.get('transaction_amount', 0), 'MERCADOPAGO', str(payment_id), f'Pago {status}')
-                suspender_licencia(emp_id, f'mp_{status}')
-    return jsonify({'received': True})
+    return _mp_billing_webhook()
 
 
 @app.route('/api/billing/stats-all', methods=['GET'])
@@ -7451,6 +7591,9 @@ def ecommerce_sync():
 
     if not order_data:
         return jsonify({'success': False, 'error': 'order data required'}), 400
+    limite = _limite_plan('pedidos_mes')
+    if limite:
+        return limite
 
     # Create pedido from e-commerce data
     numero = f"EC-{platform.upper()[:3]}-{int(__import__('time').time()) % 100000}"
@@ -7614,6 +7757,11 @@ def ecommerce_webhook():
                  [emp_id, platform, external_id])
     if prev:
         return jsonify({'success': True, 'duplicate': True, 'numero': prev[0].get('PED_NUMERO'), 'ped_id': prev[0].get('PED_ID')})
+
+    # Un reenvio del mismo pedido (arriba) no cuenta; un pedido nuevo si cuenta contra el plan.
+    limite = _limite_plan('pedidos_mes', emp_id=emp_id)
+    if limite:
+        return limite
 
     import secrets as _sec
     numero = f"WH-{platform[:5].upper()}-{_sec.token_hex(4).upper()}"
@@ -7807,6 +7955,9 @@ def reverse_logistics_create():
     if not original:
         return jsonify({'success': False, 'error': 'Pedido original no encontrado'}), 404
 
+    limite = _limite_plan('pedidos_mes')
+    if limite:
+        return limite
     orig = original[0]
     numero = f"INV-{int(__import__('time').time()) % 100000}"
 

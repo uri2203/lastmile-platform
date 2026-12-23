@@ -1197,6 +1197,13 @@ def mobile_shipment_create():
     dest_dir = p.get('destination_address') or p.get('destinoDir') or p.get('destino') or ''
     if not dest_dir:
         return jsonify({'error': 'destination_address requerido'}), 400
+    try:
+        from saas_billing import verificar_limite
+        limite = verificar_limite(emp_id, 'pedidos_mes')
+    except Exception:
+        limite = None
+    if limite:
+        return jsonify(limite), 402
 
     destino_lat = _coord(p.get('dest_lat'))
     destino_lon = _coord(p.get('dest_lng'))

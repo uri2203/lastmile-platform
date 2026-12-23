@@ -59,9 +59,13 @@ def evaluar_licencia(emp_id):
       - SUS_ESTADO 'SUSPENDIDA'  -> bloqueado
       - SUS_ESTADO 'CANCELADA' con SUS_FECHA_FIN pasada -> bloqueado
       - SUS_ESTADO 'ACTIVA'/'TRIAL' con SUS_FECHA_FIN pasada -> bloqueado (VENCIDA)
-    Devuelve dict: ok, code, mensaje, estado_empresa, estado_sus, fecha_fin, dias_restantes.
+      - SUS_ESTADO 'EN_MORA' -> opera mientras la pasarela reintenta (GRACIA_MORA_DIAS
+        desde el primer fallo); despues -> bloqueado (PAGO_PENDIENTE)
+    `pagable` indica que el propio admin puede resolver el bloqueo pagando
+    (vencida, mora o suspendida por falta de pago; no una suspension manual).
+    Devuelve dict: ok, code, mensaje, pagable, estado_empresa, estado_sus, fecha_fin, dias_restantes.
     """
-    res = {'ok': True, 'code': None, 'mensaje': None, 'estado_empresa': None,
+    res = {'ok': True, 'code': None, 'mensaje': None, 'pagable': False, 'estado_empresa': None,
            'estado_sus': None, 'fecha_fin': None, 'dias_restantes': None}
     if not emp_id:
         res.update(ok=False, code='EMPRESA_INVALIDA', mensaje='Empresa no especificada')
@@ -78,21 +82,27 @@ def evaluar_licencia(emp_id):
         return cached[1]
 
     try:
-        emp = query("SELECT EMP_ESTATUS FROM EMPRESAS WHERE EMP_ID=?", [key])
+        from saas_billing import motivo_pagable, GRACIA_MORA_DIAS
+        try:
+            emp = query("SELECT EMP_ESTATUS, EMP_SUSPENSION_MOTIVO FROM EMPRESAS WHERE EMP_ID=?", [key])
+        except Exception:
+            emp = query("SELECT EMP_ESTATUS FROM EMPRESAS WHERE EMP_ID=?", [key])
         if not emp:
             res.update(ok=False, code='EMPRESA_NO_ENCONTRADA', mensaje='Empresa no encontrada')
         else:
             est = (emp[0].get('EMP_ESTATUS') or 'ACTIVA').upper()
             res['estado_empresa'] = est
             if est == 'SUSPENDIDA':
-                res.update(ok=False, code='LICENCIA_SUSPENDIDA',
-                           mensaje='Licencia suspendida. Contacta a soporte.')
+                pagable = motivo_pagable(emp[0].get('EMP_SUSPENSION_MOTIVO'))
+                res.update(ok=False, code='LICENCIA_SUSPENDIDA', pagable=pagable,
+                           mensaje=('Cuenta pausada por falta de pago. Paga tu plan para reactivarla.'
+                                    if pagable else 'Licencia suspendida. Contacta a soporte.'))
             elif est != 'ACTIVA':
                 res.update(ok=False, code='CUENTA_NO_ACTIVA',
                            mensaje='Cuenta no activa. Verifica tu email o contacta soporte.')
             else:
                 sus = query(
-                    "SELECT SUS_ESTADO, SUS_FECHA_FIN FROM SAAS_SUSCRIPCIONES "
+                    "SELECT * FROM SAAS_SUSCRIPCIONES "
                     "WHERE EMP_ID=? ORDER BY SUS_ID DESC LIMIT 1", [key])
                 if sus:
                     se = (sus[0].get('SUS_ESTADO') or '').upper()
@@ -103,15 +113,22 @@ def evaluar_licencia(emp_id):
                     if fin:
                         res['dias_restantes'] = (fin - hoy).days
                     if se == 'SUSPENDIDA':
-                        res.update(ok=False, code='LICENCIA_SUSPENDIDA',
-                                   mensaje='Licencia suspendida. Contacta a soporte.')
+                        res.update(ok=False, code='LICENCIA_SUSPENDIDA', pagable=True,
+                                   mensaje='Licencia suspendida por falta de pago. Paga tu plan para reactivarla.')
                     elif se == 'CANCELADA':
                         if fin and fin < hoy:
-                            res.update(ok=False, code='LICENCIA_VENCIDA',
+                            res.update(ok=False, code='LICENCIA_VENCIDA', pagable=True,
                                        mensaje='Suscripcion cancelada. Renueva para continuar.')
+                    elif se == 'EN_MORA':
+                        desde = _parse_fecha(sus[0].get('SUS_MORA_DESDE')) or fin or hoy
+                        limite = desde + timedelta(days=GRACIA_MORA_DIAS)
+                        if limite < hoy:
+                            res.update(ok=False, code='PAGO_PENDIENTE', pagable=True,
+                                       mensaje='No pudimos cobrar tu plan. Actualiza tu metodo de pago para '
+                                               'seguir operando.')
                     elif se in ('ACTIVA', 'TRIAL'):
                         if fin and fin < hoy:
-                            res.update(ok=False, code='LICENCIA_VENCIDA',
+                            res.update(ok=False, code='LICENCIA_VENCIDA', pagable=True,
                                        mensaje=f'Tu licencia vencio el {fin.isoformat()}. '
                                                'Renueva el plan para seguir operando.')
     except Exception as e:
@@ -128,21 +145,29 @@ def licencia_bloqueo(emp_id):
     ev = evaluar_licencia(emp_id)
     if ev['ok']:
         return None
-    return {'code': ev['code'], 'mensaje': ev['mensaje']}
+    return {'code': ev['code'], 'mensaje': ev['mensaje'], 'pagable': bool(ev.get('pagable'))}
 
 
 def suspender_licencia(emp_id, motivo='manual'):
-    """Suspende empresa + suscripcion ACTIVA/TRIAL y limpia cache."""
-    execute("UPDATE EMPRESAS SET EMP_ESTATUS='SUSPENDIDA' WHERE EMP_ID=?", [emp_id])
+    """Suspende empresa + suscripcion ACTIVA/TRIAL/EN_MORA y limpia cache.
+
+    El motivo queda en EMP_SUSPENSION_MOTIVO: si es por falta de pago
+    (vencida/mora/impago/...), el admin puede pagar y reactivarse solo.
+    """
+    try:
+        execute("UPDATE EMPRESAS SET EMP_ESTATUS='SUSPENDIDA', EMP_SUSPENSION_MOTIVO=? WHERE EMP_ID=?",
+                [motivo, emp_id])
+    except Exception:
+        execute("UPDATE EMPRESAS SET EMP_ESTATUS='SUSPENDIDA' WHERE EMP_ID=?", [emp_id])
     try:
         execute("UPDATE SAAS_SUSCRIPCIONES SET SUS_ESTADO='SUSPENDIDA', "
                 "SUS_NOTAS=COALESCE(SUS_NOTAS,'') || ' | susp (' || ? || ')' "
-                "WHERE EMP_ID=? AND SUS_ESTADO IN ('ACTIVA','TRIAL')",
+                "WHERE EMP_ID=? AND SUS_ESTADO IN ('ACTIVA','TRIAL','EN_MORA')",
                 [motivo, emp_id])
     except Exception:
         try:
             execute("UPDATE SAAS_SUSCRIPCIONES SET SUS_ESTADO='SUSPENDIDA' "
-                    "WHERE EMP_ID=? AND SUS_ESTADO IN ('ACTIVA','TRIAL')", [emp_id])
+                    "WHERE EMP_ID=? AND SUS_ESTADO IN ('ACTIVA','TRIAL','EN_MORA')", [emp_id])
         except Exception:
             pass
     invalidar_cache_licencia(emp_id)
@@ -160,7 +185,10 @@ def activar_licencia(emp_id, renovar_dias=None):
     Si la suscripcion ya vencio (o no tiene fecha), la renueva por 30 dias
     (o `renovar_dias` si se indico) para que el activar restaure el acceso real.
     """
-    execute("UPDATE EMPRESAS SET EMP_ESTATUS='ACTIVA' WHERE EMP_ID=?", [emp_id])
+    try:
+        execute("UPDATE EMPRESAS SET EMP_ESTATUS='ACTIVA', EMP_SUSPENSION_MOTIVO=NULL WHERE EMP_ID=?", [emp_id])
+    except Exception:
+        execute("UPDATE EMPRESAS SET EMP_ESTATUS='ACTIVA' WHERE EMP_ID=?", [emp_id])
     try:
         rows = query("SELECT SUS_ID, SUS_FECHA_FIN FROM SAAS_SUSCRIPCIONES "
                      "WHERE EMP_ID=? ORDER BY SUS_ID DESC LIMIT 1", [emp_id])
@@ -195,44 +223,110 @@ def marcar_pago_exitoso(emp_id):
         print(f'[WARN] marcar_pago_exitoso({emp_id}): {e}')
 
 
-def suspender_licencias_vencidas(grace_days=3):
-    """Barrido de morosas: suspende licencias vencidas o con cobro proximo atrasado.
+def _suscripciones_vigentes():
+    """Ultima suscripcion de cada tenant activo, con todas sus columnas."""
+    return query(
+        "SELECT s.*, e.EMP_NOMBRE, e.EMP_EMAIL FROM SAAS_SUSCRIPCIONES s "
+        "JOIN EMPRESAS e ON e.EMP_ID = s.EMP_ID "
+        "WHERE e.EMP_ESTATUS='ACTIVA' AND s.SUS_ID = ("
+        "  SELECT MAX(s2.SUS_ID) FROM SAAS_SUSCRIPCIONES s2 WHERE s2.EMP_ID = s.EMP_ID)")
 
-    Reglas:
-      1. ACTIVA/TRIAL con SUS_FECHA_FIN < hoy              -> VENCIDA
-      2. ACTIVA con SUS_FECHA_PROXIMO_COBRO < hoy-grace    -> MORA (sin pago)
-    Devuelve lista de {'emp_id', 'motivo'} suspendidas.
+
+def suspender_licencias_vencidas(grace_days=3, enviar_correos=True):
+    """Barrido de morosas: suspende licencias vencidas o en mora sin pago.
+
+    Reglas (sobre la suscripcion vigente de cada tenant ACTIVO):
+      1. ACTIVA/TRIAL con SUS_FECHA_FIN < hoy                 -> VENCIDA
+      2. EN_MORA con SUS_MORA_DESDE + GRACIA_MORA_DIAS < hoy   -> MORA (la pasarela agoto reintentos)
+      3. ACTIVA con SUS_FECHA_PROXIMO_COBRO < hoy - grace       -> MORA (cobro manual sin pagar)
+      4. CANCELADA con SUS_FECHA_FIN < hoy                     -> se bloquea sola en evaluar_licencia
+    Cada suspension manda el correo de cuenta pausada (estado real en el resultado).
+    Devuelve lista de {'emp_id', 'motivo', 'correo'} suspendidas.
     """
+    from saas_billing import GRACIA_MORA_DIAS, enviar_correo_cobro, plan_de_empresa
     suspendidas = []
     hoy = datetime.utcnow().date()
+    limite_cobro = hoy - timedelta(days=grace_days)
     try:
-        rows = query(
-            "SELECT DISTINCT s.EMP_ID FROM SAAS_SUSCRIPCIONES s "
-            "JOIN EMPRESAS e ON e.EMP_ID = s.EMP_ID "
-            "WHERE s.SUS_ESTADO IN ('ACTIVA','TRIAL') AND e.EMP_ESTATUS='ACTIVA' "
-            "AND s.SUS_FECHA_FIN IS NOT NULL")
-        for r in rows:
-            fin = _parse_fecha(r.get('SUS_FECHA_FIN'))
-            if fin and fin < hoy:
-                suspender_licencia(r['EMP_ID'], 'vencida_auto')
-                suspendidas.append({'emp_id': r['EMP_ID'], 'motivo': 'vencida'})
+        rows = _suscripciones_vigentes()
     except Exception as e:
-        print(f'[WARN] suspender_licencias_vencidas (fin): {e}')
-    try:
-        rows = query(
-            "SELECT DISTINCT s.EMP_ID FROM SAAS_SUSCRIPCIONES s "
-            "JOIN EMPRESAS e ON e.EMP_ID = s.EMP_ID "
-            "WHERE s.SUS_ESTADO='ACTIVA' AND e.EMP_ESTATUS='ACTIVA' "
-            "AND s.SUS_FECHA_PROXIMO_COBRO IS NOT NULL")
-        limite = hoy - timedelta(days=grace_days)
-        for r in rows:
-            prox = _parse_fecha(r.get('SUS_FECHA_PROXIMO_COBRO'))
-            if prox and prox < limite:
-                suspender_licencia(r['EMP_ID'], 'mora_auto')
-                suspendidas.append({'emp_id': r['EMP_ID'], 'motivo': 'mora'})
-    except Exception as e:
-        print(f'[WARN] suspender_licencias_vencidas (mora): {e}')
+        print(f'[WARN] suspender_licencias_vencidas: {e}')
+        return suspendidas
+    for r in rows:
+        estado = (r.get('SUS_ESTADO') or '').upper()
+        fin = _parse_fecha(r.get('SUS_FECHA_FIN'))
+        prox = _parse_fecha(r.get('SUS_FECHA_PROXIMO_COBRO'))
+        motivo = None
+        if estado in ('ACTIVA', 'TRIAL') and fin and fin < hoy:
+            motivo = 'vencida'
+        elif estado == 'EN_MORA':
+            desde = _parse_fecha(r.get('SUS_MORA_DESDE')) or fin or hoy
+            if desde + timedelta(days=GRACIA_MORA_DIAS) < hoy:
+                motivo = 'mora'
+        elif estado == 'ACTIVA' and prox and prox < limite_cobro:
+            motivo = 'mora'
+        if not motivo:
+            continue
+        try:
+            suspender_licencia(r['EMP_ID'], f'{motivo}_auto')
+        except Exception as e:
+            print(f'[WARN] suspender {r["EMP_ID"]}: {e}')
+            continue
+        correo = None
+        if enviar_correos:
+            try:
+                plan = plan_de_empresa(r['EMP_ID'])
+                correo = enviar_correo_cobro(r['EMP_ID'], 'cuenta_pausada',
+                                             plan=plan['nombre'] if plan else '')['estado']
+            except Exception as e:
+                correo = f'error: {e}'
+        suspendidas.append({'emp_id': r['EMP_ID'], 'motivo': motivo, 'correo': correo})
     return suspendidas
+
+
+def enviar_avisos_vencimiento(dias_antes=None):
+    """Correo de aviso AVISO_DIAS_ANTES antes de SUS_FECHA_FIN (una vez por periodo)."""
+    from saas_billing import AVISO_DIAS_ANTES, enviar_correo_cobro, plan_de_empresa
+    dias_antes = AVISO_DIAS_ANTES if dias_antes is None else dias_antes
+    hoy = datetime.utcnow().date()
+    out = []
+    try:
+        rows = _suscripciones_vigentes()
+    except Exception as e:
+        print(f'[WARN] enviar_avisos_vencimiento: {e}')
+        return out
+    for r in rows:
+        estado = (r.get('SUS_ESTADO') or '').upper()
+        fin = _parse_fecha(r.get('SUS_FECHA_FIN'))
+        if estado not in ('ACTIVA', 'TRIAL') or not fin:
+            continue
+        restantes = (fin - hoy).days
+        if restantes < 0 or restantes > dias_antes:
+            continue
+        if (r.get('SUS_AVISO_VENC_ENVIADO') or '') == fin.isoformat():
+            continue
+        auto = ((r.get('SUS_METODO_PAGO') or '').upper() == 'STRIPE' and r.get('SUS_STRIPE_SUBSCRIPTION_ID')) or \
+               ((r.get('SUS_METODO_PAGO') or '').upper() == 'MERCADOPAGO' and r.get('SUS_MP_SUBSCRIPTION_ID'))
+        cancelar = (r.get('SUS_CANCELAR_AL_FIN') or 'N') == 'S'
+        if estado == 'TRIAL':
+            detalle = 'Tu prueba gratis termina; registra tu metodo de pago para no pausar tu cuenta.'
+        elif auto and not cancelar:
+            detalle = 'Se renovara automaticamente con tu metodo de pago registrado.'
+        elif cancelar:
+            detalle = 'Cancelaste la renovacion; tu cuenta se pausara al terminar el periodo.'
+        else:
+            detalle = 'Paga la siguiente mensualidad para no pausar tu cuenta.'
+        plan = plan_de_empresa(r['EMP_ID'])
+        res = enviar_correo_cobro(r['EMP_ID'], 'aviso_vencimiento', plan=plan['nombre'] if plan else '',
+                                  fin=fin.isoformat(), detalle=detalle)
+        if res.get('enviado'):
+            try:
+                execute("UPDATE SAAS_SUSCRIPCIONES SET SUS_AVISO_VENC_ENVIADO=? WHERE SUS_ID=?",
+                        [fin.isoformat(), r['SUS_ID']])
+            except Exception:
+                pass
+        out.append({'emp_id': r['EMP_ID'], 'fin': fin.isoformat(), 'correo': res['estado']})
+    return out
 
 
 def monitor_licencias():
@@ -359,75 +453,33 @@ def get_usage(emp_id, metric=None):
 
 
 def check_limits(emp_id):
-    """Check if tenant is within plan limits. Returns dict with status."""
+    """Uso vs limites del plan vigente (fuente: SAAS_PLANES). max None = ilimitado.
+
+    Es la vista informativa; el bloqueo real ocurre antes de cada alta
+    (saas_billing.verificar_limite -> 402).
+    """
     try:
-        rows = query("SELECT EMP_PLAN, EMP_MAX_USUARIOS, EMP_MAX_CHOFERES, EMP_MAX_PEDIDOS_MES FROM EMPRESAS WHERE EMP_ID=?", [emp_id])
-        if not rows:
-            return {'allowed': True, 'warnings': []}
-        empresa = rows[0]
+        from saas_billing import resumen_limites
+        plan, limites = resumen_limites(emp_id)
     except Exception:
-        return {'allowed': True, 'warnings': []}
-
-    plan = empresa.get('EMP_PLAN', 'STARTER')
-    max_usuarios = empresa.get('EMP_MAX_USUARIOS', 5)
-    max_choferes = empresa.get('EMP_MAX_CHOFERES', 10)
-    max_pedidos = empresa.get('EMP_MAX_PEDIDOS_MES', 500)
-
+        return {'allowed': True, 'warnings': [], 'plan': None, 'limits': {}}
     warnings = []
     blocked = False
-
-    count_usuarios = 0
-    count_choferes = 0
-    count_pedidos = 0
-
-    # Check usuarios
-    try:
-        r = query("SELECT COUNT(*) as total FROM USUARIOS WHERE USU_EMP_ID=?", [emp_id])
-        count_usuarios = r[0].get('TOTAL', 0) if r else 0
-        if count_usuarios >= max_usuarios:
+    etiquetas = {'usuarios': 'Usuarios', 'choferes': 'Choferes', 'pedidos_mes': 'Pedidos mes'}
+    for recurso, d in limites.items():
+        mx, used = d['max'], d['used']
+        if mx is None:
+            continue
+        if used >= mx:
             blocked = True
-            warnings.append(f'Usuarios: {count_usuarios}/{max_usuarios} (LIMITE ALCANZADO)')
-        elif count_usuarios >= max_usuarios * 0.8:
-            warnings.append(f'Usuarios: {count_usuarios}/{max_usuarios} (cerca del limite)')
-    except Exception:
-        pass
-
-    # Check choferes
-    try:
-        r = query("SELECT COUNT(*) as total FROM CHOFERES WHERE EMP_ID=?", [emp_id])
-        count_choferes = r[0].get('TOTAL', 0) if r else 0
-        if count_choferes >= max_choferes:
-            blocked = True
-            warnings.append(f'Choferes: {count_choferes}/{max_choferes} (LIMITE ALCANZADO)')
-        elif count_choferes >= max_choferes * 0.8:
-            warnings.append(f'Choferes: {count_choferes}/{max_choferes} (cerca del limite)')
-    except Exception:
-        pass
-
-    # Check pedidos del mes
-    try:
-        r = query(
-            "SELECT COUNT(*) as total FROM PEDIDOS WHERE EMP_ID=? AND PED_FECHA_PEDIDO >= DATE_TRUNC('month', CURRENT_DATE)",
-            [emp_id]
-        )
-        count_pedidos = r[0].get('TOTAL', 0) if r else 0
-        if count_pedidos >= max_pedidos:
-            blocked = True
-            warnings.append(f'Pedidos mes: {count_pedidos}/{max_pedidos} (LIMITE ALCANZADO)')
-        elif count_pedidos >= max_pedidos * 0.8:
-            warnings.append(f'Pedidos mes: {count_pedidos}/{max_pedidos} (cerca del limite)')
-    except Exception:
-        pass
-
+            warnings.append(f'{etiquetas[recurso]}: {used}/{mx} (LIMITE ALCANZADO)')
+        elif used >= mx * 0.8:
+            warnings.append(f'{etiquetas[recurso]}: {used}/{mx} (cerca del limite)')
     return {
         'allowed': not blocked,
         'warnings': warnings,
-        'plan': plan,
-        'limits': {
-            'usuarios': {'used': count_usuarios, 'max': max_usuarios},
-            'choferes': {'used': count_choferes, 'max': max_choferes},
-            'pedidos_mes': {'used': count_pedidos, 'max': max_pedidos},
-        }
+        'plan': plan['codigo'] if plan else None,
+        'limits': limites,
     }
 
 
@@ -435,70 +487,65 @@ def check_limits(emp_id):
 # RECURRING BILLING
 # ========================================
 def get_due_subscriptions():
-    """Find subscriptions that need to be charged today."""
+    """Suscripciones vigentes (ACTIVA) cuyo cobro toca hoy o ya paso."""
+    hoy = datetime.utcnow().date().isoformat()
     try:
-        rows = query(
-            "SELECT s.SUS_ID, s.EMP_ID, s.PLAN_ID, s.SUS_FECHA_PROXIMO_COBRO, "
+        return query(
+            "SELECT s.SUS_ID, s.EMP_ID, s.PLAN_ID, s.SUS_FECHA_PROXIMO_COBRO, s.SUS_FECHA_FIN, "
             "s.SUS_METODO_PAGO, s.SUS_STRIPE_SUBSCRIPTION_ID, s.SUS_MP_SUBSCRIPTION_ID, "
             "e.EMP_NOMBRE, e.EMP_EMAIL "
             "FROM SAAS_SUSCRIPCIONES s "
             "JOIN EMPRESAS e ON s.EMP_ID = e.EMP_ID "
             "WHERE s.SUS_ESTADO = 'ACTIVA' "
-            "AND s.SUS_FECHA_PROXIMO_COBRO <= CURRENT_DATE "
-            "AND s.SUS_FECHA_PROXIMO_COBRO IS NOT NULL",
-            []
-        )
-        return rows
-    except Exception:
+            "AND s.SUS_FECHA_PROXIMO_COBRO IS NOT NULL AND s.SUS_FECHA_PROXIMO_COBRO <= ? "
+            "AND s.SUS_ID = (SELECT MAX(s2.SUS_ID) FROM SAAS_SUSCRIPCIONES s2 WHERE s2.EMP_ID = s.EMP_ID)",
+            [hoy])
+    except Exception as e:
+        print(f'[WARN] get_due_subscriptions: {e}')
         return []
 
 
 def process_subscription_charge(subscription):
-    """Charge a subscription via its payment provider."""
-    emp_id = subscription['EMP_ID']
-    provider = subscription.get('SUS_METODO_PAGO', 'STRIPE').upper()
+    """Revisa el cobro de una suscripcion vencida contra el estado REAL guardado por webhooks.
 
-    # Get plan price
+    - Stripe/Mercado Pago recurrentes: la pasarela cobra sola y el webhook mueve
+      SUS_FECHA_FIN. Solo se da por pagado si el webhook ya lo confirmo
+      (SUS_FECHA_FIN >= hoy); si no, queda 'sin_confirmar' y el barrido decide.
+    - Sin cobro automatico: se deja un cobro PENDIENTE (uno por periodo).
+    """
+    emp_id = subscription['EMP_ID']
+    provider = (subscription.get('SUS_METODO_PAGO') or 'MANUAL').upper()
+    hoy = datetime.utcnow().date()
+    fin = _parse_fecha(subscription.get('SUS_FECHA_FIN'))
     try:
-        plan_rows = query("SELECT PLAN_PRECIO_MENSUAL FROM SAAS_PLANES WHERE PLAN_ID=?", [subscription['PLAN_ID']])
-        if plan_rows:
-            monto = float(plan_rows[0].get('PLAN_PRECIO_MENSUAL', 0))
-        else:
-            monto = 999.0
+        from saas_billing import get_plan_por_id
+        plan = get_plan_por_id(subscription.get('PLAN_ID'))
+        monto = float(plan['precio']) if plan else 999.0
     except Exception:
         monto = 999.0
 
-    if provider == 'STRIPE' and subscription.get('SUS_STRIPE_SUBSCRIPTION_ID'):
-        # Stripe handles recurring billing automatically via webhooks
-        # This is just for tracking
-        from payment_service import stripe_service
-        if stripe_service.enabled:
-            return {
-                'status': 'stripe_auto',
-                'message': 'Stripe handles recurring billing via webhooks',
-                'monto': monto
-            }
+    auto = (provider == 'STRIPE' and subscription.get('SUS_STRIPE_SUBSCRIPTION_ID')) or \
+           (provider == 'MERCADOPAGO' and subscription.get('SUS_MP_SUBSCRIPTION_ID'))
+    if auto:
+        if fin and fin >= hoy:
+            return {'status': 'confirmado_por_webhook', 'monto': monto,
+                    'message': f'{provider} confirmo el pago; vigente hasta {fin.isoformat()}'}
+        return {'status': 'sin_confirmar', 'monto': monto,
+                'message': f'{provider} no ha confirmado el cobro del periodo'}
 
-    if provider == 'MERCADOPAGO' and subscription.get('SUS_MP_SUBSCRIPTION_ID'):
-        from payment_service import mp_service
-        if mp_service.enabled:
-            return {
-                'status': 'mp_auto',
-                'message': 'MercadoPago handles recurring billing via webhooks',
-                'monto': monto
-            }
-
-    # Manual charge or no provider - log for manual processing
+    referencia = f"auto:{subscription['SUS_ID']}:{subscription.get('SUS_FECHA_PROXIMO_COBRO')}"
     try:
-        execute(
-            "INSERT INTO SAAS_COBROS (SUS_ID, EMP_ID, COB_MONTO, COB_CONCEPTO, COB_ESTATUS, COB_METODO_PAGO, COB_FECHA_COBRO) "
-            "VALUES (?, ?, ?, ?, 'PENDIENTE', ?, NOW())",
-            [subscription['SUS_ID'], emp_id, monto,
-             f'Cobro automatico - {subscription.get("EMP_NOMBRE", "")}',
-             provider]
-        )
-    except Exception:
-        pass
+        existe = query("SELECT COB_ID FROM SAAS_COBROS WHERE EMP_ID=? AND COB_REFERENCIA_PAGO=?",
+                       [emp_id, referencia])
+        if not existe:
+            execute(
+                "INSERT INTO SAAS_COBROS (SUS_ID, EMP_ID, COB_MONTO, COB_CONCEPTO, COB_ESTATUS, COB_METODO_PAGO, "
+                "COB_REFERENCIA_PAGO, COB_FECHA_COBRO) VALUES (?, ?, ?, ?, 'PENDIENTE', ?, ?, ?)",
+                [subscription['SUS_ID'], emp_id, monto,
+                 f'Cobro automatico - {subscription.get("EMP_NOMBRE", "")}', provider, referencia,
+                 datetime.utcnow().strftime('%Y-%m-%d %H:%M:%S')])
+    except Exception as e:
+        print(f'[WARN] cobro pendiente {emp_id}: {e}')
 
     return {
         'status': 'pending_manual',
@@ -508,12 +555,10 @@ def process_subscription_charge(subscription):
 
 
 def process_all_due_charges():
-    """Process all due subscription charges. Called by cron job.
+    """Revisa los cobros vencidos y corre el barrido de morosas. Lo llama el cron diario.
 
-    Reglas anti-mora:
-      - Solo se avanza SUS_FECHA_PROXIMO_COBRO si el cobro quedo confirmado
-        (Stripe/MP automaticos) o PAGADO. Si queda PENDIENTE, la fecha NO avanza
-        y la licencia entra en mora -> suspension tras grace_days.
+    Nunca avanza fechas por su cuenta: SUS_FECHA_FIN / SUS_FECHA_PROXIMO_COBRO
+    solo se mueven con un pago confirmado (webhook o registro del superadmin).
     """
     due = get_due_subscriptions()
     results = []
@@ -526,36 +571,12 @@ def process_all_due_charges():
             'result': result
         })
 
-        pagado = result.get('status') in ('stripe_auto', 'mp_auto', 'paid', 'PAGADO')
-        if pagado:
-            try:
-                execute(
-                    "UPDATE SAAS_SUSCRIPCIONES SET SUS_FECHA_PROXIMO_COBRO = "
-                    "(SUS_FECHA_PROXIMO_COBRO + INTERVAL '1 month') "
-                    "WHERE SUS_ID = ?",
-                    [sub['SUS_ID']]
-                )
-            except Exception:
-                pass
-            marcar_pago_exitoso(sub['EMP_ID'])
-        else:
-            # Cobro manual pendiente: no se avanza la fecha; el barrido de
-            # morosas (suspender_licencias_vencidas) lo suspende tras la gracia.
-            try:
-                execute(
-                    "UPDATE SAAS_SUSCRIPCIONES SET SUS_NOTAS=COALESCE(SUS_NOTAS,'') || "
-                    "' | cobro_pendiente_auto' WHERE SUS_ID = ?",
-                    [sub['SUS_ID']]
-                )
-            except Exception:
-                pass
-
     # Barrido de morosas/vencidas del mismo cron
     try:
         suspendidas = suspender_licencias_vencidas()
         for s in suspendidas:
             results.append({'emp_id': s['emp_id'], 'empresa': '',
-                            'result': {'status': 'suspended',
+                            'result': {'status': 'suspended', 'correo': s.get('correo'),
                                        'message': f"Licencia suspendida por {s['motivo']}"}})
     except Exception as e:
         print(f'[ERROR] suspender_licencias_vencidas en cron: {e}')
@@ -579,74 +600,37 @@ def get_billing_dashboard(emp_id):
         'warnings': [],
     }
 
-    # Plan info
+    # Plan y uso vs limites (fuente unica: SAAS_PLANES)
     try:
-        rows = query(
-            "SELECT e.EMP_PLAN, e.EMP_MAX_USUARIOS, e.EMP_MAX_CHOFERES, e.EMP_MAX_PEDIDOS_MES, "
-            "p.PLAN_NOMBRE, p.PLAN_PRECIO_MENSUAL, p.PLAN_FEATURES "
-            "FROM EMPRESAS e "
-            "LEFT JOIN SAAS_PLANES p ON UPPER(e.EMP_PLAN) = UPPER(p.PLAN_NOMBRE) "
-            "WHERE e.EMP_ID = ?", [emp_id]
-        )
-        if rows:
-            r = rows[0]
-            data['plan'] = {
-                'name': r.get('EMP_PLAN', 'STARTER'),
-                'precio': float(r.get('PLAN_PRECIO_MENSUAL', 0) or 0),
-                'features': r.get('PLAN_FEATURES', ''),
-            }
+        from saas_billing import resumen_limites
+        plan, limites = resumen_limites(emp_id)
+        if plan:
+            data['plan'] = {'name': plan['codigo'], 'nombre': plan['nombre'], 'precio': plan['precio'],
+                            'features': plan['features']}
+        for key, d in limites.items():
+            data['usage'][key] = d['used']
+            data['limits'][key] = d['max']
     except Exception:
         pass
-
-    # Current usage
-    try:
-        r = query("SELECT COUNT(*) as total FROM USUARIOS WHERE USU_EMP_ID=?", [emp_id])
-        data['usage']['usuarios'] = r[0]['total'] if r else 0
-    except Exception:
-        data['usage']['usuarios'] = 0
-
-    try:
-        r = query("SELECT COUNT(*) as total FROM CHOFERES WHERE EMP_ID=?", [emp_id])
-        data['usage']['choferes'] = r[0]['total'] if r else 0
-    except Exception:
-        data['usage']['choferes'] = 0
-
-    try:
-        r = query(
-            "SELECT COUNT(*) as total FROM PEDIDOS WHERE EMP_ID=? AND PED_FECHA_PEDIDO >= DATE_TRUNC('month', CURRENT_DATE)",
-            [emp_id]
-        )
-        data['usage']['pedidos_mes'] = r[0]['total'] if r else 0
-    except Exception:
-        data['usage']['pedidos_mes'] = 0
 
     try:
         r = query(
             "SELECT COALESCE(SUM(PED_COSTO_TOTAL), 0) as total FROM PEDIDOS "
-            "WHERE EMP_ID=? AND PED_FECHA_PEDIDO >= DATE_TRUNC('month', CURRENT_DATE) AND PED_ESTADO='ENTREGADO'",
-            [emp_id]
+            "WHERE EMP_ID=? AND PED_FECHA_PEDIDO >= ? AND PED_ESTADO='ENTREGADO'",
+            [emp_id, datetime.utcnow().date().replace(day=1).isoformat()]
         )
         data['usage']['ingresos_mes'] = float(r[0]['total'] if r else 0)
     except Exception:
         data['usage']['ingresos_mes'] = 0
 
-    # Limits
-    try:
-        r = query("SELECT EMP_MAX_USUARIOS, EMP_MAX_CHOFERES, EMP_MAX_PEDIDOS_MES FROM EMPRESAS WHERE EMP_ID=?", [emp_id])
-        if r:
-            data['limits'] = {
-                'usuarios': r[0]['EMP_MAX_USUARIOS'],
-                'choferes': r[0]['EMP_MAX_CHOFERES'],
-                'pedidos_mes': r[0]['EMP_MAX_PEDIDOS_MES'],
-            }
-    except Exception:
-        pass
-
-    # Usage percentages
+    # Usage percentages (max None = ilimitado)
     for key in ['usuarios', 'choferes', 'pedidos_mes']:
         used = data['usage'].get(key, 0)
-        mx = data['limits'].get(key, 1)
-        pct = round(used / mx * 100, 1) if mx > 0 else 0
+        mx = data['limits'].get(key)
+        if not mx:
+            data['usage_pct'][key] = 0
+            continue
+        pct = round(used / mx * 100, 1)
         data['usage_pct'][key] = pct
         if pct >= 90:
             data['warnings'].append(f'{key}: {used}/{mx} ({pct}%) - URGENTE')
@@ -657,7 +641,7 @@ def get_billing_dashboard(emp_id):
     try:
         r = query(
             "SELECT SUS_FECHA_PROXIMO_COBRO FROM SAAS_SUSCRIPCIONES "
-            "WHERE EMP_ID=? AND SUS_ESTADO='ACTIVA' ORDER BY SUS_FECHA_INICIO DESC LIMIT 1",
+            "WHERE EMP_ID=? ORDER BY SUS_ID DESC LIMIT 1",
             [emp_id]
         )
         if r:
@@ -701,6 +685,11 @@ def get_billing_dashboard(emp_id):
 def run_auto_billing():
     """Main entry point for automated billing. Call from cron job endpoint."""
     results = process_all_due_charges()
+    try:
+        avisos = enviar_avisos_vencimiento()
+    except Exception as e:
+        print(f'[ERROR] avisos de vencimiento: {e}')
+        avisos = []
 
     # Check for limit warnings across all active tenants
     try:
@@ -720,5 +709,6 @@ def run_auto_billing():
         'charges_processed': len(results),
         'charge_results': results,
         'limit_warnings': limit_warnings,
+        'avisos_vencimiento': avisos,
         'timestamp': datetime.now().isoformat()
     }

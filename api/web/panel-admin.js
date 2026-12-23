@@ -611,21 +611,45 @@ function loadBilling() {
     if (planName) planName.textContent = billingData.plan_nombre || 'Starter';
     if (planPrice) planPrice.textContent = formatCurrency(billingData.precio_mensual || 999) + ' MXN/mes';
 
-    if (billingData.suscripcion_activa) {
-      if (statusDot) statusDot.style.background = 'var(--success)';
-      if (statusText) statusText.textContent = 'Activa';
-    } else {
-      if (statusDot) statusDot.style.background = 'var(--warning)';
-      if (statusText) statusText.textContent = 'Sin suscripcion';
+    const estados = {ACTIVA: ['Activa', 'var(--success)'], TRIAL: ['Prueba gratis', 'var(--accent)'],
+      EN_MORA: ['Pago pendiente', 'var(--warning)'], SUSPENDIDA: ['Pausada por falta de pago', 'var(--danger)'],
+      CANCELADA: ['Cancelada', 'var(--danger)']};
+    const est = estados[billingData.estado_suscripcion] || ['Sin suscripcion', 'var(--warning)'];
+    let estTxt = est[0];
+    if (billingData.cancelar_al_fin && billingData.estado_suscripcion === 'ACTIVA') estTxt = 'Activa (no se renovara)';
+    if (statusDot) statusDot.style.background = est[1];
+    if (statusText) statusText.textContent = estTxt;
+
+    const metodo = billingData.metodo_pago ? ' · ' + billingData.metodo_pago : '';
+    if (fechaInicio) fechaInicio.textContent = 'Vigente hasta: ' + (billingData.fecha_fin || '--') + metodo;
+    if (proximoCobro) proximoCobro.textContent = billingData.renovacion_automatica
+      ? 'Proximo cobro automatico: ' + (billingData.proximo_cobro || '--')
+      : 'Total pagado: ' + formatCurrency(billingData.monto_completado || 0);
+
+    const btnPortal = document.getElementById('billing-btn-portal');
+    if (btnPortal) btnPortal.style.display = billingData.tarjeta_registrada ? '' : 'none';
+    const btnReanudar = document.getElementById('billing-btn-reanudar');
+    if (btnReanudar) btnReanudar.style.display = billingData.cancelar_al_fin ? '' : 'none';
+
+    const alerta = document.getElementById('billing-alerta');
+    const lic = billingData.licencia || {};
+    if (alerta) {
+      if (!lic.ok && lic.mensaje) {
+        alerta.style.display = '';
+        alerta.textContent = lic.mensaje + (lic.pagable ? ' Usa "Pagar ahora" para reactivar tu cuenta al momento.' : '');
+      } else if (billingData.estado_suscripcion === 'EN_MORA') {
+        alerta.style.display = '';
+        alerta.textContent = 'No pudimos cobrar tu plan. Reintentaremos en los proximos dias; actualiza tu tarjeta para evitar la pausa de tu cuenta.';
+      } else {
+        alerta.style.display = 'none';
+      }
     }
 
-    if (fechaInicio) fechaInicio.textContent = 'Inicio: ' + (billingData.suscripcion_inicio || '--');
-    if (proximoCobro) proximoCobro.textContent = 'Total pagado: ' + formatCurrency(billingData.monto_completado || 0);
-
-    // Usage - real data from API
-    if (usoPedidos) usoPedidos.textContent = (billingData.pedidos_usados || 0) + '/' + (billingData.limite_pedidos_mes || 500);
-    if (usoChoferes) usoChoferes.textContent = (billingData.choferes || 0) + '/' + (billingData.limite_choferes || 10);
-    if (usoUsuarios) usoUsuarios.textContent = (billingData.usuarios || 0) + '/' + (billingData.limite_usuarios || 5);
+    // Usage - real data from API (null = ilimitado)
+    const lim = v => (v === null || v === undefined) ? '∞' : v;
+    if (usoPedidos) usoPedidos.textContent = (billingData.pedidos_usados || 0) + '/' + lim(billingData.limite_pedidos_mes);
+    if (usoChoferes) usoChoferes.textContent = (billingData.choferes || 0) + '/' + lim(billingData.limite_choferes);
+    if (usoUsuarios) usoUsuarios.textContent = (billingData.usuarios || 0) + '/' + lim(billingData.limite_usuarios);
   }).catch(() => {});
 
   // Load payment history
@@ -655,29 +679,105 @@ function loadBilling() {
     }).join('');
   }).catch(() => {});
 
+  // Planes desde la fuente unica (SAAS_PLANES)
+  apiGet('/api/billing/planes').then(res => {
+    if (res.success && Array.isArray(res.data) && res.data.length) renderPlanesBilling(res.data);
+  }).catch(() => {});
+
   // Init charts
   initBillingCharts();
 }
 
-function selectPlan(planName) {
-  if (!confirm('Deseas cambiar al plan ' + planName + '?')) return;
+function renderPlanesBilling(planes) {
+  const el = document.getElementById('billing-planes');
+  if (!el) return;
+  const t = v => (typeof escHtml === 'function') ? escHtml(String(v)) : String(v).replace(/[<>&"']/g, '');
+  const n = v => (v === null || v === undefined) ? 'Ilimitados' : Number(v).toLocaleString('es-MX');
+  const actual = billingData && billingData.plan_actual;
+  el.innerHTML = planes.map(p => {
+    const esActual = p.id === actual;
+    return '<div class="plan-card' + (esActual ? ' featured' : '') + '">' +
+      '<h3 style="font-size:15px;font-weight:600;margin-bottom:4px;">' + t(p.name) + '</h3>' +
+      '<div style="font-size:28px;font-weight:600;">' + formatCurrency(p.price_mxn) +
+      '<span style="font-size:12px;color:var(--text-muted);font-weight:400;">/mes</span></div>' +
+      '<div style="text-align:left;font-size:12px;color:var(--text-secondary);line-height:2.2;margin-top:12px;">' +
+      '<div>' + n(p.max_pedidos_mes) + ' pedidos/mes</div>' +
+      '<div>' + n(p.max_choferes) + ' choferes</div>' +
+      '<div>' + n(p.max_usuarios) + ' usuarios</div></div>' +
+      '<div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border-primary);">' +
+      '<button class="btn ' + (esActual ? 'btn-ghost' : 'btn-primary') + '" style="width:100%;" onclick="selectPlan(\'' + t(p.id) + '\')">' +
+      (esActual ? 'Pagar / renovar' : 'Seleccionar') + '</button></div></div>';
+  }).join('');
+}
 
-  apiPost('/api/billing/suscripcion', { plan: planName, provider: 'manual' }).then(res => {
-    if (res.success) {
-      showToast('Plan actualizado a ' + planName, 'success');
-      loadBilling();
-    } else {
-      showToast(res.error || 'Error actualizando plan', 'error');
-    }
+/* Elige como pagar y abre el checkout real. La suscripcion se activa sola
+   cuando la pasarela confirma el pago (webhook). */
+function elegirMetodoPago() {
+  const opcion = prompt('Como quieres pagar?\n' +
+    '1 = Tarjeta (se renueva sola cada mes)\n' +
+    '2 = OXXO (pago en efectivo de 1 mes)\n' +
+    '3 = Mercado Pago (pago de 1 mes)\n' +
+    '4 = Mercado Pago (se renueva sola cada mes)', '1');
+  const mapa = {
+    '1': {provider: 'stripe', metodo: 'card'},
+    '2': {provider: 'stripe', metodo: 'oxxo'},
+    '3': {provider: 'mercadopago', recurrente: false},
+    '4': {provider: 'mercadopago', recurrente: true}
+  };
+  return mapa[(opcion || '').trim()] || null;
+}
+
+function iniciarCheckout(planName) {
+  const metodo = elegirMetodoPago();
+  if (!metodo) return;
+  apiPost('/api/billing/checkout', Object.assign({ plan: planName }, metodo)).then(res => {
+    if (!res.success) { showToast(res.error || 'No se pudo iniciar el pago', 'error'); return; }
+    if (res.checkout_url) { window.location.href = res.checkout_url; return; }
+    showToast(res.message || 'Plan actualizado', 'success');
+    loadBilling();
   }).catch(() => showToast('Error de conexion', 'error'));
 }
 
+function abrirPortalPago() {
+  apiPost('/api/billing/portal', {}).then(res => {
+    if (res.success && res.portal_url) window.location.href = res.portal_url;
+    else showToast(res.error || 'No se pudo abrir el portal de pago', 'error');
+  }).catch(() => showToast('Error de conexion', 'error'));
+}
+
+function reanudarSuscripcion() {
+  apiPost('/api/billing/reanudar', {}).then(res => {
+    showToast(res.success ? (res.message || 'Renovacion reactivada') : (res.error || 'Error'), res.success ? 'success' : 'error');
+    loadBilling();
+  }).catch(() => showToast('Error de conexion', 'error'));
+}
+
+/* Cuenta vencida o pausada por falta de pago: el login manda aqui (#billing). */
+(function abrirBillingSiHaceFalta() {
+  const params = new URLSearchParams(window.location.search);
+  const pendiente = window.location.hash === '#billing' || sessionStorage.getItem('lm_billing_only') === '1';
+  if (!pendiente && !params.get('billing')) return;
+  const ir = () => {
+    const nav = document.querySelector('.nav-item[data-section="billing"]');
+    if (nav) nav.click();
+    loadBilling();
+    if (params.get('billing') === 'success') showToast('Pago enviado. Tu plan se activa en cuanto la pasarela lo confirme.', 'success');
+    if (params.get('billing') === 'cancel') showToast('Pago cancelado', 'info');
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ir); else setTimeout(ir, 0);
+})();
+
+function selectPlan(planName) {
+  if (!confirm('Deseas contratar o cambiar al plan ' + planName + '?')) return;
+  iniciarCheckout(planName);
+}
+
 function cancelarSuscripcion() {
-  if (!confirm('Seguro que deseas cancelar tu suscripcion? Se revertira al plan Starter.')) return;
+  if (!confirm('Seguro que deseas cancelar la renovacion? Tu plan sigue activo hasta el final del periodo pagado.')) return;
 
   apiPost('/api/billing/cancelar', {}).then(res => {
     if (res.success) {
-      showToast('Suscripcion cancelada', 'success');
+      showToast(res.message || 'Renovacion cancelada', 'success');
       loadBilling();
     } else {
       showToast(res.error || 'Error cancelando', 'error');
@@ -686,29 +786,15 @@ function cancelarSuscripcion() {
 }
 
 function openUpgradeModal() {
-  showToast('Selecciona un plan de la lista', 'info');
+  const el = document.getElementById('billing-planes');
+  if (el) el.scrollIntoView({ behavior: 'smooth' });
+  showToast('Elige un plan de la lista', 'info');
 }
 
+/* Pagar la mensualidad del plan actual (tambien reactiva una cuenta pausada). */
 function pagarManual() {
-  const monto = prompt('Monto del pago (MXN):');
-  if (!monto || isNaN(monto)) return;
-
-  const metodo = prompt('Metodo de pago (EFECTIVO, TRANSFERENCIA, TARJETA):') || 'EFECTIVO';
-  const ref = prompt('Referencia (opcional):') || '';
-
-  apiPost('/api/billing/pago', {
-    monto: parseFloat(monto),
-    metodo: metodo,
-    referencia: ref,
-    notas: 'Pago manual registrado desde admin'
-  }).then(res => {
-    if (res.success) {
-      showToast('Pago registrado: ' + formatCurrency(monto), 'success');
-      loadBilling();
-    } else {
-      showToast(res.error || 'Error registrando pago', 'error');
-    }
-  }).catch(() => showToast('Error de conexion', 'error'));
+  const plan = (billingData && billingData.plan_actual) || 'STARTER';
+  iniciarCheckout(plan);
 }
 
 function initBillingCharts() {

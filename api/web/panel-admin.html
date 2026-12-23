@@ -257,6 +257,8 @@ html[data-theme="dark"]{color-scheme:dark}
   <div class="section" id="section-billing">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:28px;"><h2 style="font-size:18px;font-weight:600;" data-i18n="billing.title">Billing SaaS</h2><button class="btn btn-ghost" onclick="loadBilling()" data-i18n="common.refresh"><i class="fas fa-sync-alt" style="font-size:10px;"></i> Actualizar</button></div>
 
+    <div id="billing-alerta" class="card" style="display:none;margin-bottom:16px;border-left:3px solid var(--danger);"></div>
+
     <!-- Plan Actual -->
     <div id="billing-current-plan" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:24px;">
       <div class="card" style="border-left:3px solid var(--accent);">
@@ -285,8 +287,10 @@ html[data-theme="dark"]{color-scheme:dark}
         </div>
         <div style="font-size:12px;color:var(--text-muted);margin-top:8px;" id="billing-fecha-inicio">Inicio: --</div>
         <div style="font-size:12px;color:var(--text-muted);" id="billing-proximo-cobro">Proximo cobro: --</div>
-        <div style="margin-top:12px;display:flex;gap:8px;">
-          <button class="btn btn-success btn-sm" onclick="pagarManual()" data-i18n="billing.registerPayment"><i class="fas fa-plus" style="font-size:10px;"></i> Registrar Pago</button>
+        <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-success btn-sm" onclick="pagarManual()"><i class="fas fa-credit-card" style="font-size:10px;"></i> Pagar ahora</button>
+          <button class="btn btn-ghost btn-sm" onclick="abrirPortalPago()" id="billing-btn-portal"><i class="fas fa-wallet" style="font-size:10px;"></i> Cambiar tarjeta</button>
+          <button class="btn btn-ghost btn-sm" onclick="reanudarSuscripcion()" id="billing-btn-reanudar" style="display:none;"><i class="fas fa-redo" style="font-size:10px;"></i> Reanudar renovacion</button>
         </div>
       </div>
     </div>
