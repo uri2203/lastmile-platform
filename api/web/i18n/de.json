@@ -227,7 +227,17 @@
     "selectCountry": "Land auswählen",
     "subtitle": "Richten Sie die E-Rechnung für Ihr Land in 4 Schritten ein",
     "testConnection": "Verbindung testen",
-    "testConnectionBtn": "Verbindung testen"
+    "testConnectionBtn": "Verbindung testen",
+    "my_data": "Steuerdaten meines Unternehmens",
+    "my_data_hint": "Wie in Ihrer Steuerbescheinigung (constancia de situación fiscal) angegeben. Ohne diese Daten kann keine Rechnung gestempelt (timbrar) werden.",
+    "rfc": "RFC *",
+    "razon": "Firmenname *",
+    "regimen": "Steuerregime",
+    "cp": "Postleitzahl",
+    "email": "Rechnungs-E-Mail",
+    "uso": "CFDI-Verwendung",
+    "cliente_hint": "Diese drei Angaben verlangt der SAT, um diesem Kunden eine Rechnung auszustellen. Bleiben sie leer, werden seine Bestellungen an die Allgemeinheit fakturiert.",
+    "stamp": "Rechnung stempeln"
   },
   "settings": {
     "title": "Einstellungen",

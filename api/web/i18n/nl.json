@@ -227,7 +227,17 @@
     "selectCountry": "Kies je land",
     "subtitle": "Stel de e-facturatie voor je land in 4 stappen in",
     "testConnection": "Verbinding testen",
-    "testConnectionBtn": "Verbinding testen"
+    "testConnectionBtn": "Verbinding testen",
+    "my_data": "Fiscale gegevens van mijn bedrijf",
+    "my_data_hint": "Zoals ze op je constancia de situación fiscal staan. Zonder deze gegevens kan de factuur niet gestempeld (timbrar) worden.",
+    "rfc": "RFC *",
+    "razon": "Statutaire naam *",
+    "regimen": "Belastingregime",
+    "cp": "Postcode",
+    "email": "Fiscaal e-mailadres",
+    "uso": "CFDI-gebruik",
+    "cliente_hint": "Deze drie gegevens eist de SAT om deze klant te factureren. Laat je ze leeg, dan worden de bestellingen als algemeen publiek gefactureerd.",
+    "stamp": "Factuur stempelen"
   },
   "settings": {
     "title": "Instellingen",

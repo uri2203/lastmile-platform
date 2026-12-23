@@ -227,7 +227,17 @@
     "selectCountry": "Seleziona il tuo Paese",
     "subtitle": "Configura la fatturazione elettronica del tuo Paese in 4 passaggi",
     "testConnection": "Prova connessione",
-    "testConnectionBtn": "Prova connessione"
+    "testConnectionBtn": "Prova connessione",
+    "my_data": "Dati fiscali della mia azienda",
+    "my_data_hint": "Come appaiono nella tua constancia de situación fiscal. Senza questi dati non si può timbrare la fattura.",
+    "rfc": "RFC *",
+    "razon": "Ragione sociale *",
+    "regimen": "Regime fiscale",
+    "cp": "CAP",
+    "email": "Email fiscale",
+    "uso": "Uso del CFDI",
+    "cliente_hint": "Questi tre dati sono quelli che il SAT richiede per fatturare a questo cliente. Se li lasci vuoti, i suoi ordini vengono fatturati come pubblico generico.",
+    "stamp": "Timbra fattura"
   },
   "settings": {
     "title": "Impostazioni",

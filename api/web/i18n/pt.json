@@ -227,7 +227,17 @@
     "selectCountry": "Selecione seu país",
     "subtitle": "Configure a nota fiscal eletrônica do seu país em 4 passos",
     "testConnection": "Testar conexão",
-    "testConnectionBtn": "Testar conexão"
+    "testConnectionBtn": "Testar conexão",
+    "my_data": "Dados fiscais da minha empresa",
+    "my_data_hint": "Como aparecem na sua constancia de situación fiscal. Sem estes dados não é possível emitir (timbrar) a nota.",
+    "rfc": "RFC *",
+    "razon": "Razão social *",
+    "regimen": "Regime fiscal",
+    "cp": "Código postal",
+    "email": "E-mail fiscal",
+    "uso": "Uso do CFDI",
+    "cliente_hint": "Estes três dados são os que o SAT exige para faturar este cliente. Se ficarem vazios, os pedidos dele são faturados como público em geral.",
+    "stamp": "Emitir Nota (timbrar)"
   },
   "settings": {
     "title": "Configurações",

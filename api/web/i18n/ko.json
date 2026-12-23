@@ -227,7 +227,17 @@
     "selectCountry": "국가 선택",
     "subtitle": "4단계로 해당 국가의 전자 세금계산서를 설정하세요",
     "testConnection": "연결 테스트",
-    "testConnectionBtn": "연결 테스트"
+    "testConnectionBtn": "연결 테스트",
+    "my_data": "우리 회사 세무 정보",
+    "my_data_hint": "세무 상태 증명서(constancia de situación fiscal)에 기재된 대로 입력하세요. 이 정보가 없으면 인보이스를 스탬프(timbrar)할 수 없습니다.",
+    "rfc": "RFC *",
+    "razon": "법인명 *",
+    "regimen": "세무 체계",
+    "cp": "우편번호",
+    "email": "세무 이메일",
+    "uso": "CFDI 용도",
+    "cliente_hint": "이 세 가지는 SAT가 이 고객에게 인보이스를 발행할 때 요구하는 정보입니다. 비워 두면 주문이 일반 대중용으로 청구됩니다.",
+    "stamp": "인보이스 스탬프"
   },
   "settings": {
     "title": "설정",

@@ -227,7 +227,17 @@
     "selectCountry": "国を選択",
     "subtitle": "4 ステップで自国の電子インボイスを設定します",
     "testConnection": "接続テスト",
-    "testConnectionBtn": "接続テスト"
+    "testConnectionBtn": "接続テスト",
+    "my_data": "自社の税務情報",
+    "my_data_hint": "税務状況証明書（constancia de situación fiscal）の記載どおりに入力してください。これがないと請求書をスタンプ（timbrar）できません。",
+    "rfc": "RFC *",
+    "razon": "法人名 *",
+    "regimen": "税制区分",
+    "cp": "郵便番号",
+    "email": "請求用メール",
+    "uso": "CFDI の用途",
+    "cliente_hint": "この3項目は、この顧客に請求書を発行するために SAT が求める情報です。空欄の場合、注文は一般公衆向けとして請求されます。",
+    "stamp": "請求書をスタンプ"
   },
   "settings": {
     "title": "設定",

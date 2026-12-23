@@ -227,7 +227,17 @@
     "selectCountry": "Select your country",
     "subtitle": "Set up e-invoicing for your country in 4 steps",
     "testConnection": "Test connection",
-    "testConnectionBtn": "Test connection"
+    "testConnectionBtn": "Test connection",
+    "my_data": "My company's tax details",
+    "my_data_hint": "As they appear on your tax status certificate (constancia de situación fiscal). Without these details invoices cannot be stamped.",
+    "rfc": "RFC *",
+    "razon": "Legal name *",
+    "regimen": "Tax regime",
+    "cp": "Postal code",
+    "email": "Billing email",
+    "uso": "CFDI use",
+    "cliente_hint": "These three details are what the SAT requires to invoice this customer. If you leave them empty, their orders are invoiced as general public.",
+    "stamp": "Stamp Invoice"
   },
   "settings": {
     "title": "Settings",

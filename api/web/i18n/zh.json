@@ -227,7 +227,17 @@
     "selectCountry": "选择所在国家",
     "subtitle": "四步完成贵国的电子发票配置",
     "testConnection": "测试连接",
-    "testConnectionBtn": "测试连接"
+    "testConnectionBtn": "测试连接",
+    "my_data": "我公司的税务信息",
+    "my_data_hint": "与您的税务状况证明（constancia de situación fiscal）一致。没有这些信息无法盖章（timbrar）开票。",
+    "rfc": "RFC *",
+    "razon": "法定名称 *",
+    "regimen": "税务制度",
+    "cp": "邮政编码",
+    "email": "税务邮箱",
+    "uso": "CFDI 用途",
+    "cliente_hint": "这三项是 SAT 为该客户开票所要求的信息。留空则其订单按一般公众开票。",
+    "stamp": "盖章开票"
   },
   "settings": {
     "title": "设置",
