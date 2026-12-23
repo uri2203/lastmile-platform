@@ -237,7 +237,10 @@
     "email": "Email fiscal",
     "uso": "Uso de CFDI",
     "cliente_hint": "Estos tres datos son los que el SAT exige para facturarle. Si los dejas vacios, sus pedidos se facturan como publico en general.",
-    "stamp": "Timbrar Factura"
+    "stamp": "Timbrar Factura",
+    "serie": "Serie de folios",
+    "folio_siguiente": "Siguiente folio",
+    "save_serie": "Guardar serie"
   },
   "settings": {
     "title": "Configuración",

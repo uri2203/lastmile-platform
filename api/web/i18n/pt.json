@@ -237,7 +237,10 @@
     "email": "E-mail fiscal",
     "uso": "Uso do CFDI",
     "cliente_hint": "Estes três dados são os que o SAT exige para faturar este cliente. Se ficarem vazios, os pedidos dele são faturados como público em geral.",
-    "stamp": "Emitir Nota (timbrar)"
+    "stamp": "Emitir Nota (timbrar)",
+    "serie": "Série de fólios",
+    "folio_siguiente": "Próximo fólio",
+    "save_serie": "Salvar série"
   },
   "settings": {
     "title": "Configurações",

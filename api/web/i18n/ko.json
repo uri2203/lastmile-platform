@@ -237,7 +237,10 @@
     "email": "세무 이메일",
     "uso": "CFDI 용도",
     "cliente_hint": "이 세 가지는 SAT가 이 고객에게 인보이스를 발행할 때 요구하는 정보입니다. 비워 두면 주문이 일반 대중용으로 청구됩니다.",
-    "stamp": "인보이스 스탬프"
+    "stamp": "인보이스 스탬프",
+    "serie": "폴리오 시리즈",
+    "folio_siguiente": "다음 폴리오 번호",
+    "save_serie": "시리즈 저장"
   },
   "settings": {
     "title": "설정",

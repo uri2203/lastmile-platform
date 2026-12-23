@@ -237,7 +237,10 @@
     "email": "E-mail fiscal",
     "uso": "Usage du CFDI",
     "cliente_hint": "Ces trois données sont celles que le SAT exige pour facturer ce client. Si vous les laissez vides, ses commandes sont facturées au grand public.",
-    "stamp": "Tamponner la facture"
+    "stamp": "Tamponner la facture",
+    "serie": "Série de folios",
+    "folio_siguiente": "Folio suivant",
+    "save_serie": "Enregistrer la série"
   },
   "settings": {
     "title": "Paramètres",

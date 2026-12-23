@@ -237,7 +237,10 @@
     "email": "Email fiscale",
     "uso": "Uso del CFDI",
     "cliente_hint": "Questi tre dati sono quelli che il SAT richiede per fatturare a questo cliente. Se li lasci vuoti, i suoi ordini vengono fatturati come pubblico generico.",
-    "stamp": "Timbra fattura"
+    "stamp": "Timbra fattura",
+    "serie": "Serie di folio",
+    "folio_siguiente": "Prossimo folio",
+    "save_serie": "Salva serie"
   },
   "settings": {
     "title": "Impostazioni",
