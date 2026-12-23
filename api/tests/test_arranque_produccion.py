@@ -180,3 +180,18 @@ def test_nginx_body_y_csp():
     for src in ('https://cdn.socket.io', 'https://unpkg.com', 'https://cdn.jsdelivr.net', 'https://cdnjs.cloudflare.com'):
         assert src in csp
     assert "frame-ancestors 'none'" in csp
+
+
+def test_una_sola_publicacion_de_imagen_docker():
+    wf_dir = os.path.join(ROOT, '.github', 'workflows')
+    publican = []
+    for name in sorted(os.listdir(wf_dir)):
+        if not name.endswith(('.yml', '.yaml')):
+            continue
+        text = _read('.github', 'workflows', name)
+        if 'docker/build-push-action' in text:
+            publican.append(name)
+    assert publican == ['docker.yml'], publican
+    wf = _read('.github', 'workflows', 'docker.yml')
+    # Conserva lo que aportaba docker-deploy.yml
+    assert 'value=latest' in wf and 'workflow_dispatch' in wf and "visibility='public'" in wf
