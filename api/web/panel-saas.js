@@ -34,18 +34,18 @@ function statusBadge(s){
   const c={ACTIVA:'badge-success',PENDIENTE:'badge-warning',COMPLETADO:'badge-success',PAGADO:'badge-success',TRIAL:'badge-info',SUSPENDIDA:'badge-danger',CANCELADA:'badge-danger',EN_RUTA:'badge-info',ENTREGADO:'badge-success',CANCELADO:'badge-danger',admin:'badge-warning',operacion:'badge-info',chofer:'badge-success',cliente:'badge-gray',activo:'badge-success',inactivo:'badge-gray'};
   const labels={ACTIVA:'saas.estado_activo',PENDIENTE:'saas.filtro_pendiente',COMPLETADO:'saas.filtro_entregado',PAGADO:'saas.kpi_cobrado',TRIAL:'saas.kpi_trial',SUSPENDIDA:'saas.estado_suspendida',CANCELADA:'saas.kpi_canceladas',EN_RUTA:'saas.filtro_en_ruta',ENTREGADO:'saas.filtro_entregado',CANCELADO:'saas.filtro_cancelado',admin:'col_rol',operacion:'col_rol',chofer:'col_rol',cliente:'col_rol',activo:'saas.kpi_activos',inactivo:'saas.kpi_suspendidos'};
   const lbl=window.i18n&&window.i18n.t?window.i18n.t(labels[s]||''):s;
-  return '<span class="badge '+(c[s]||'badge-gray')+'">'+lbl+'</span>';
+  return '<span class="badge '+(c[s]||'badge-gray')+'">'+escHtml(lbl||s)+'</span>';
 }
 function planBadge(p){
   const c={STARTER:'badge-gray',PRO:'badge-info',ENTERPRISE:'badge-warning',Starter:'badge-gray',Pro:'badge-info',Enterprise:'badge-warning'};
-  return '<span class="badge '+(c[p]||'badge-gray')+'">'+p+'</span>';
+  return '<span class="badge '+(c[p]||'badge-gray')+'">'+escHtml(p)+'</span>';
 }
 function formatCurrency(v){return '$'+(parseFloat(v)||0).toLocaleString('es-MX',{minimumFractionDigits:0,maximumFractionDigits:0})}
 function openModal(id){const m=document.getElementById(id);if(m)m.classList.add('show')}
 function closeModal(id){const m=document.getElementById(id);if(m)m.classList.remove('show')}
 function showToast(msg,type){
   const c=document.querySelector('.toast-container');if(!c)return;
-  const t=document.createElement('div');t.className='toast toast-'+(type||'info');t.innerHTML='<i class="fas fa-'+(type==='success'?'check-circle':type==='error'?'exclamation-circle':'info-circle')+'"></i> '+msg;
+  const t=document.createElement('div');t.className='toast toast-'+(type||'info');t.innerHTML='<i class="fas fa-'+(type==='success'?'check-circle':type==='error'?'exclamation-circle':'info-circle')+'"></i> '+escHtml(msg);
   c.appendChild(t);setTimeout(()=>t.remove(),3000);
 }
 function apiGet(path){return fetch(API_BASE+path,{headers:HEADERS}).then(r=>r.json()).catch(e=>({success:false,data:[],error:e.message}))}
@@ -88,7 +88,7 @@ function loadDashboard(){
 
   apiGet('/api/saas/tenants-chart').then(res=>{
     if(!res.success||!res.data)return;
-    initPlanesChart(res.data);
+    apiGet('/api/saas/planes').then(pl=>{window.SAAS_PLANES=(pl&&pl.data)||[];initPlanesChart(res.data);}).catch(()=>initPlanesChart(res.data));
   });
 
   apiGet('/api/saas/tenants').then(res=>{
@@ -96,12 +96,12 @@ function loadDashboard(){
     const sorted=[...res.data].sort((a,b)=>(b.TOTAL_PEDIDOS||0)-(a.TOTAL_PEDIDOS||0)).slice(0,5);
     const el=document.getElementById('topTenants');
     if(!el)return;
-    el.innerHTML=sorted.map(t=>{
-      const color=['var(--accent)','var(--success)','var(--warning)','var(--danger)','#8b5cf6'][Math.floor(Math.random()*5)];
+    el.innerHTML=sorted.map((t,i)=>{
+      const color=['var(--accent)','var(--success)','var(--warning)','var(--danger)','#8b5cf6'][i%5];
       return '<div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border-primary);">'+
-        '<div class="avatar" style="background:'+color+'20;color:'+color+';">'+escHtml(t.EMP_NOMBRE||'?').substring(0,2).toUpperCase()+'</div>'+
+        '<div class="avatar" style="background:'+color+'20;color:'+color+';">'+escHtmlescHtml((t.EMP_NOMBRE||'?').substring(0,2).toUpperCase())+'</div>'+
         '<div style="flex:1;"><div style="font-size:12px;font-weight:500;">'+escHtml(t.EMP_NOMBRE||'-')+'</div><div style="font-size:10px;color:var(--text-muted);">'+escHtml(t.EMP_PLAN||'STARTER')+'</div></div>'+
-        '<div style="text-align:right;"><div style="font-size:12px;font-weight:600;">'+(t.TOTAL_PEDIDOS||0)+'</div><div style="font-size:10px;color:var(--text-muted);">'+window.i18n.t('saas.col_pedidos')+'</div></div></div>';
+        '<div style="text-align:right;"><div style="font-size:12px;font-weight:600;">'+(Number(t.TOTAL_PEDIDOS||0)||0)+'</div><div style="font-size:10px;color:var(--text-muted);">'+window.i18n.t('saas.col_pedidos')+'</div></div></div>';
     }).join('');
   });
 
@@ -114,7 +114,7 @@ function loadDashboard(){
       const color=a.AUD_ACCION==='LOGIN'?'var(--success)':a.AUD_ACCION==='DELETE'?'var(--danger)':'var(--accent)';
       return '<div style="display:flex;align-items:flex-start;gap:10px;padding:8px 0;border-bottom:1px solid var(--border-primary);">'+
         '<div style="width:6px;height:6px;border-radius:50%;background:'+color+';margin-top:5px;flex-shrink:0;"></div>'+
-        '<div><div style="font-size:12px;">'+(a.AUD_ACCION||'')+'</div><div style="font-size:10px;color:var(--text-muted);">'+(a.AUD_FECHA||'')+'</div></div></div>';
+        '<div><div style="font-size:12px;">'+escHtml(a.AUD_ACCION||'')+'</div><div style="font-size:10px;color:var(--text-muted);">'+escHtml(a.AUD_FECHA||'')+'</div></div></div>';
     }).join(''):'<div style="text-align:center;padding:20px;color:var(--text-muted);font-size:12px;">'+window.i18n.t('saas.actividad_reciente')+'</div>';
   });
 }
@@ -124,9 +124,9 @@ function initRevenueChart(data){
   if(!ctx||typeof Chart==='undefined')return;
   if(chartRevenue)chartRevenue.destroy();
   const isDark=getTheme()==='dark';
-  const labels=data.map(d=>d.mes||'');
-  const totals=data.map(d=>parseFloat(d.total||0));
-  const cobrados=data.map(d=>parseFloat(d.cobrado||0));
+  const labels=data.map(d=>d.mes||d.MES||'');
+  const totals=data.map(d=>parseFloat(d.total||d.TOTAL||0));
+  const cobrados=data.map(d=>parseFloat(d.cobrado||d.COBRADO||0));
   chartRevenue=new Chart(ctx,{type:'bar',data:{labels,datasets:[{label:window.i18n.t('saas.col_total'),data:totals,backgroundColor:'rgba(99,102,241,0.5)',borderRadius:4},{label:window.i18n.t('saas.kpi_cobrado'),data:cobrados,backgroundColor:'rgba(16,185,129,0.5)',borderRadius:4}]},options:{responsive:true,scales:{y:{beginAtZero:true,ticks:{color:isDark?'#9ca3af':'#6b7280',font:{size:10}},grid:{color:isDark?'rgba(75,85,99,0.3)':'rgba(209,213,219,0.5)'}},x:{ticks:{color:isDark?'#9ca3af':'#6b7280',font:{size:10}},grid:{display:false}}},plugins:{legend:{labels:{color:isDark?'#9ca3af':'#6b7280',font:{size:11}}}}}});
 }
 
@@ -135,7 +135,7 @@ function initPlanesChart(data){
   if(!ctx||typeof Chart==='undefined')return;
   if(chartPlanes)chartPlanes.destroy();
   const isDark=getTheme()==='dark';
-  chartPlanes=new Chart(ctx,{type:'doughnut',data:{labels:data.map(d=>d.PLAN_ID||''),datasets:[{data:data.map(d=>parseInt(d.total||0)),backgroundColor:['var(--accent)','var(--success)','var(--warning)','#8b5cf6'],borderWidth:0}]},options:{responsive:true,plugins:{legend:{position:'bottom',labels:{color:isDark?'#9ca3af':'#6b7280',font:{size:11}}}}}});
+  chartPlanes=new Chart(ctx,{type:'doughnut',data:{labels:data.map(d=>{const id=d.plan_id||d.PLAN_ID||'';const pl=(window.SAAS_PLANES||[]).find(p=>String(p.PLAN_ID)===String(id));return pl?(pl.PLAN_NOMBRE||id):('Plan '+id);}),datasets:[{data:data.map(d=>parseInt(d.total||d.TOTAL||0)),backgroundColor:['#6366f1','#10b981','#f59e0b','#8b5cf6','#ef4444'],borderWidth:0}]},options:{responsive:true,plugins:{legend:{position:'bottom',labels:{color:isDark?'#9ca3af':'#6b7280',font:{size:11}}}}}});
 }
 
 /* ==========================================
@@ -176,11 +176,11 @@ function renderTenants(){
     const estatus=t.EMP_ESTATUS||'ACTIVA';
     return '<tr class="tenant-row" onclick="viewTenant('+id+')">'+
       '<td>#'+id+'</td>'+
-      '<td><div style="display:flex;align-items:center;gap:8px;"><div class="avatar" style="background:var(--accent-bg);color:var(--accent);">'+escHtml(t.EMP_NOMBRE||'?').substring(0,2).toUpperCase()+'</div><div><div style="font-weight:500;">'+escHtml(t.EMP_NOMBRE||'-')+'</div><div style="font-size:10px;color:var(--text-muted);">'+(t.EMP_EMAIL||'')+'</div></div></div></td>'+
+      '<td><div style="display:flex;align-items:center;gap:8px;"><div class="avatar" style="background:var(--accent-bg);color:var(--accent);">'+escHtmlescHtml((t.EMP_NOMBRE||'?').substring(0,2).toUpperCase())+'</div><div><div style="font-weight:500;">'+escHtml(t.EMP_NOMBRE||'-')+'</div><div style="font-size:10px;color:var(--text-muted);">'+escHtml(t.EMP_EMAIL||'')+'</div></div></div></td>'+
       '<td>'+planBadge(t.EMP_PLAN||'STARTER')+'</td>'+
-      '<td style="font-weight:500;">'+(t.TOTAL_PEDIDOS||0)+'</td>'+
-      '<td>'+(t.TOTAL_CHOFERES||0)+'</td>'+
-      '<td>'+(t.TOTAL_CLIENTES||0)+'</td>'+
+      '<td style="font-weight:500;">'+(Number(t.TOTAL_PEDIDOS||0)||0)+'</td>'+
+      '<td>'+(Number(t.TOTAL_CHOFERES||0)||0)+'</td>'+
+      '<td>'+(Number(t.TOTAL_CLIENTES||0)||0)+'</td>'+
       '<td>'+statusBadge(estatus)+'</td>'+
       '<td><div style="display:flex;gap:4px;" onclick="event.stopPropagation()">'+
         '<button class="btn btn-ghost btn-sm" onclick="editTenant('+id+')" title="Editar"><i class="fas fa-pen" style="font-size:10px;"></i></button>'+
@@ -307,12 +307,12 @@ function renderLicencias(){
     const morosaBadge=l.MOROSA?' <span class="badge badge-warning">Mora</span>':'';
     return '<tr>'+
       '<td style="padding:10px 12px;">#'+l.EMP_ID+'</td>'+
-      '<td style="padding:10px 12px;"><div style="font-weight:500;">'+(l.EMP_NOMBRE||'-')+'</div><div style="font-size:10px;color:var(--text-muted);">'+(l.EMP_EMAIL||'')+'</div></td>'+
+      '<td style="padding:10px 12px;"><div style="font-weight:500;">'+escHtml(l.EMP_NOMBRE||'-')+'</div><div style="font-size:10px;color:var(--text-muted);">'+escHtml(l.EMP_EMAIL||'')+'</div></td>'+
       '<td style="padding:10px 12px;">'+planBadge(l.PLAN_NOMBRE||l.EMP_PLAN||'STARTER')+'</td>'+
       '<td style="padding:10px 12px;">'+licEstadoBadge(l.ESTADO_LICENCIA)+morosaBadge+'</td>'+
-      '<td style="padding:10px 12px;">'+vence+'</td>'+
+      '<td style="padding:10px 12px;">'+escHtml(vence)+'</td>'+
       '<td style="padding:10px 12px;'+diasColor+'">'+diasTxt+'</td>'+
-      '<td style="padding:10px 12px;">'+(l.ULTIMO_COBRO_FECHA?String(l.ULTIMO_COBRO_FECHA).substring(0,10)+' ('+(l.ULTIMO_COBRO_ESTADO||'?')+')':'—')+'</td>'+
+      '<td style="padding:10px 12px;">'+(l.ULTIMO_COBRO_FECHA?escHtml(String(l.ULTIMO_COBRO_FECHA).substring(0,10))+' ('+escHtml(l.ULTIMO_COBRO_ESTADO||'?')+')':'—')+'</td>'+
       '<td style="padding:10px 12px;text-align:center;">'+bloqueo+'</td>'+
       '<td style="padding:10px 12px;"><div style="display:flex;gap:4px;">'+
         (l.EMP_ESTATUS==='ACTIVA'
@@ -345,31 +345,31 @@ function viewTenant(id){
     const plan=t.suscripcion?{nombre:t.suscripcion.PLAN_NOMBRE,precio:t.suscripcion.PLAN_PRECIO_MENSUAL}:{nombre:t.EMP_PLAN,precio:0};
     body.innerHTML='<div style="padding:24px;">'+
       '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px;">'+
-        '<div style="text-align:center;padding:16px;background:var(--bg-primary);border-radius:8px;border:1px solid var(--border-primary);"><div style="font-size:22px;font-weight:700;color:var(--accent);">'+(t.TOTAL_PEDIDOS||0)+'</div><div style="font-size:10px;color:var(--text-muted);">'+window.i18n.t('saas.col_pedidos')+'</div></div>'+
-        '<div style="text-align:center;padding:16px;background:var(--bg-primary);border-radius:8px;border:1px solid var(--border-primary);"><div style="font-size:22px;font-weight:700;color:var(--success);">'+(t.TOTAL_CHOFERES||0)+'</div><div style="font-size:10px;color:var(--text-muted);">'+window.i18n.t('saas.col_choferes')+'</div></div>'+
-        '<div style="text-align:center;padding:16px;background:var(--bg-primary);border-radius:8px;border:1px solid var(--border-primary);"><div style="font-size:22px;font-weight:700;color:var(--warning);">'+(t.TOTAL_CLIENTES||0)+'</div><div style="font-size:10px;color:var(--text-muted);">'+window.i18n.t('saas.col_clientes')+'</div></div>'+
-        '<div style="text-align:center;padding:16px;background:var(--bg-primary);border-radius:8px;border:1px solid var(--border-primary);"><div style="font-size:22px;font-weight:700;color:#8b5cf6;">'+(t.TOTAL_USUARIOS||0)+'</div><div style="font-size:10px;color:var(--text-muted);">'+window.i18n.t('saas.usuarios_titulo')+'</div></div>'+
+        '<div style="text-align:center;padding:16px;background:var(--bg-primary);border-radius:8px;border:1px solid var(--border-primary);"><div style="font-size:22px;font-weight:700;color:var(--accent);">'+(Number(t.TOTAL_PEDIDOS||0)||0)+'</div><div style="font-size:10px;color:var(--text-muted);">'+window.i18n.t('saas.col_pedidos')+'</div></div>'+
+        '<div style="text-align:center;padding:16px;background:var(--bg-primary);border-radius:8px;border:1px solid var(--border-primary);"><div style="font-size:22px;font-weight:700;color:var(--success);">'+(Number(t.TOTAL_CHOFERES||0)||0)+'</div><div style="font-size:10px;color:var(--text-muted);">'+window.i18n.t('saas.col_choferes')+'</div></div>'+
+        '<div style="text-align:center;padding:16px;background:var(--bg-primary);border-radius:8px;border:1px solid var(--border-primary);"><div style="font-size:22px;font-weight:700;color:var(--warning);">'+(Number(t.TOTAL_CLIENTES||0)||0)+'</div><div style="font-size:10px;color:var(--text-muted);">'+window.i18n.t('saas.col_clientes')+'</div></div>'+
+        '<div style="text-align:center;padding:16px;background:var(--bg-primary);border-radius:8px;border:1px solid var(--border-primary);"><div style="font-size:22px;font-weight:700;color:#8b5cf6;">'+(Number(t.TOTAL_USUARIOS||0)||0)+'</div><div style="font-size:10px;color:var(--text-muted);">'+window.i18n.t('saas.usuarios_titulo')+'</div></div>'+
       '</div>'+
       '<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px;">'+
         '<div><h4 style="font-size:12px;font-weight:600;margin-bottom:8px;">'+window.i18n.t('saas.config_nombre')+'</h4>'+
           '<div style="font-size:12px;line-height:2;color:var(--text-secondary);">'+
-            '<div><span style="color:var(--text-muted);">RFC:</span> '+(t.EMP_RFC||'-')+'</div>'+
-            '<div><span style="color:var(--text-muted);">'+window.i18n.t('saas.col_email')+':</span> '+(t.EMP_EMAIL||'-')+'</div>'+
-            '<div><span style="color:var(--text-muted);">'+window.i18n.t('saas.modal_telefono')+':</span> '+(t.EMP_TELEFONO||'-')+'</div>'+
+            '<div><span style="color:var(--text-muted);">RFC:</span> '+escHtml(t.EMP_RFC||'-')+'</div>'+
+            '<div><span style="color:var(--text-muted);">'+window.i18n.t('saas.col_email')+':</span> '+escHtml(t.EMP_EMAIL||'-')+'</div>'+
+            '<div><span style="color:var(--text-muted);">'+window.i18n.t('saas.modal_telefono')+':</span> '+escHtml(t.EMP_TELEFONO||'-')+'</div>'+
             '<div><span style="color:var(--text-muted);">'+window.i18n.t('saas.col_plan')+':</span> '+planBadge(t.EMP_PLAN||'STARTER')+' ('+formatCurrency(plan.precio)+'/'+window.i18n.t('saas.kpi_pagos_pend').replace('.','').toLowerCase()+')</div>'+
             '<div><span style="color:var(--text-muted);">'+window.i18n.t('saas.col_estado')+':</span> '+statusBadge(t.EMP_ESTATUS)+'</div>'+
           '</div></div>'+
         '<div><h4 style="font-size:12px;font-weight:600;margin-bottom:8px;">'+window.i18n.t('saas.usuarios_titulo')+'</h4>'+
           (t.usuarios||[]).map(u=>'<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--border-primary);">'+
-            '<div class="avatar" style="background:var(--accent-bg);color:var(--accent);width:24px;height:24px;font-size:9px;">'+(u.USU_NOMBRE||'?').substring(0,2).toUpperCase()+'</div>'+
-            '<div style="flex:1;"><div style="font-size:12px;font-weight:500;">'+(u.USU_NOMBRE||'-')+'</div><div style="font-size:10px;color:var(--text-muted);">'+(u.USU_USUARIO||'')+'</div></div>'+
+            '<div class="avatar" style="background:var(--accent-bg);color:var(--accent);width:24px;height:24px;font-size:9px;">'+escHtml((u.USU_NOMBRE||'?').substring(0,2).toUpperCase())+'</div>'+
+            '<div style="flex:1;"><div style="font-size:12px;font-weight:500;">'+escHtml(u.USU_NOMBRE||'-')+'</div><div style="font-size:10px;color:var(--text-muted);">'+escHtml(u.USU_USUARIO||'')+'</div></div>'+
             statusBadge(u.USU_ROL||'')+
           '</div>').join('')+
         '</div>'+
       '</div>'+
       (t.pagos_recientes&&t.pagos_recientes.length?'<h4 style="font-size:12px;font-weight:600;margin-bottom:8px;">'+window.i18n.t('saas.cobros_titulo')+'</h4>'+
         '<table><thead><tr><th>'+window.i18n.t('saas.col_fecha')+'</th><th>'+window.i18n.t('saas.col_total')+'</th><th>'+window.i18n.t('saas.col_estado')+'</th></tr></thead><tbody>'+
-        t.pagos_recientes.map(p=>'<tr><td>'+(p.COB_FECHA_COBRO||'-')+'</td><td style="font-weight:500;color:var(--success);">'+formatCurrency(p.COB_MONTO)+'</td><td>'+statusBadge(p.COB_ESTATUS||'PENDIENTE')+'</td></tr>').join('')+
+        t.pagos_recientes.map(p=>'<tr><td>'+escHtml(p.COB_FECHA_COBRO||'-')+'</td><td style="font-weight:500;color:var(--success);">'+formatCurrency(p.COB_MONTO)+'</td><td>'+statusBadge(p.COB_ESTATUS||'PENDIENTE')+'</td></tr>').join('')+
         '</tbody></table>':'')+
       '</div>';
     openModal('modalDetalleTenant');
@@ -403,11 +403,11 @@ function renderUsuarios(){
     const activo=u.USU_ACTIVO==='S';
     return '<tr>'+
       '<td>#'+u.USU_ID+'</td>'+
-      '<td><div style="display:flex;align-items:center;gap:8px;"><div class="avatar" style="background:var(--accent-bg);color:var(--accent);">'+(u.USU_NOMBRE||'?').substring(0,2).toUpperCase()+'</div><span style="font-weight:500;">'+(u.USU_NOMBRE||'-')+'</span></div></td>'+
-      '<td>'+(u.USU_USUARIO||'-')+'</td>'+
+      '<td><div style="display:flex;align-items:center;gap:8px;"><div class="avatar" style="background:var(--accent-bg);color:var(--accent);">'+escHtml((u.USU_NOMBRE||'?').substring(0,2).toUpperCase())+'</div><span style="font-weight:500;">'+escHtml(u.USU_NOMBRE||'-')+'</span></div></td>'+
+      '<td>'+escHtml(u.USU_USUARIO||'-')+'</td>'+
       '<td>'+planBadge(u.USU_ROL||'')+'</td>'+
-      '<td style="font-size:12px;">'+(u.EMP_NOMBRE||'-')+'</td>'+
-      '<td style="font-size:12px;">'+(u.USU_EMAIL||'-')+'</td>'+
+      '<td style="font-size:12px;">'+escHtml(u.EMP_NOMBRE||'-')+'</td>'+
+      '<td style="font-size:12px;">'+escHtml(u.USU_EMAIL||'-')+'</td>'+
       '<td>'+(activo?statusBadge('activo'):statusBadge('inactivo'))+'</td></tr>';
   }).join('');
 }
@@ -448,7 +448,7 @@ function renderPedidosGlobal(){
     '<td>'+escHtml(p.PED_CLIENTE_NOMBRE||'-')+'</td>'+
     '<td style="font-size:12px;">'+escHtml(p.PED_DESTINO_DIR||'')+'</td>'+
     '<td>'+statusBadge((p.PED_ESTADO||'').toLowerCase())+'</td>'+
-    '<td style="font-size:11px;">'+(p.PED_FECHA_PEDIDO||'')+'</td>'+
+    '<td style="font-size:11px;">'+escHtml(p.PED_FECHA_PEDIDO||'')+'</td>'+
     '<td style="font-weight:500;">'+formatCurrency(p.PED_COSTO_TOTAL||p.PED_TOTAL||0)+'</td>'+
   '</tr>').join('');
 }
@@ -476,12 +476,12 @@ function renderSuscripciones(){
   const tbody=document.getElementById('suscripcionesBody');
   if(!tbody)return;
   tbody.innerHTML=DB_SUSCRIPCIONES.map(s=>'<tr>'+
-    '<td style="font-weight:500;">'+(s.EMP_NOMBRE||'-')+'</td>'+
+    '<td style="font-weight:500;">'+escHtml(s.EMP_NOMBRE||'-')+'</td>'+
     '<td>'+planBadge(s.PLAN_NOMBRE||'')+'</td>'+
     '<td style="font-weight:500;">'+formatCurrency(s.PLAN_PRECIO_MENSUAL||0)+'/'+window.i18n.t('saas.kpi_pagos_pend').split('.')[0].toLowerCase()+'</td>'+
     '<td>'+statusBadge(s.SUS_ESTADO||'')+'</td>'+
-    '<td style="font-size:11px;">'+(s.SUS_FECHA_INICIO||'-')+'</td>'+
-    '<td style="font-size:11px;">'+(s.SUS_FECHA_PROXIMO_COBRO||'-')+'</td>'+
+    '<td style="font-size:11px;">'+escHtml(s.SUS_FECHA_INICIO||'-')+'</td>'+
+    '<td style="font-size:11px;">'+escHtml(s.SUS_FECHA_PROXIMO_COBRO||'-')+'</td>'+
     '<td><div style="display:flex;gap:4px;">'+
       '<button class="btn btn-ghost btn-sm" onclick="showToast(\''+window.i18n.t('saas.col_detalle')+' '+s.SUS_ID+'\',\'info\')" title="'+window.i18n.t('common.view')+'"><i class="fas fa-eye" style="font-size:10px;"></i></button>'+
     '</div></td>'+
@@ -513,13 +513,13 @@ function renderCobros(){
   if(!tbody)return;
   tbody.innerHTML=DB_COBROS.map(c=>'<tr>'+
     '<td>#'+c.COB_ID+'</td>'+
-    '<td style="font-weight:500;">'+(c.EMP_NOMBRE||'-')+'</td>'+
+    '<td style="font-weight:500;">'+escHtml(c.EMP_NOMBRE||'-')+'</td>'+
     '<td>'+planBadge(c.PLAN_NOMBRE||'')+'</td>'+
     '<td style="font-weight:500;color:var(--success);">'+formatCurrency(c.COB_MONTO||0)+'</td>'+
-    '<td style="font-size:12px;">'+(c.COB_CONCEPTO||'-')+'</td>'+
-    '<td style="font-size:12px;">'+(c.COB_METODO_PAGO||'-')+'</td>'+
+    '<td style="font-size:12px;">'+escHtml(c.COB_CONCEPTO||'-')+'</td>'+
+    '<td style="font-size:12px;">'+escHtml(c.COB_METODO_PAGO||'-')+'</td>'+
     '<td>'+statusBadge(c.COB_ESTATUS||'PENDIENTE')+'</td>'+
-    '<td style="font-size:11px;">'+(c.COB_FECHA_COBRO||'')+'</td>'+
+    '<td style="font-size:11px;">'+escHtml(c.COB_FECHA_COBRO||'')+'</td>'+
   '</tr>').join('');
 }
 
@@ -553,7 +553,7 @@ function renderPlanes(planes){
     const features=(typeof p.features==='string'?p.features.split(' '):p.features)||[];
     return '<div class="card" style="text-align:center;">'+
       '<div style="width:48px;height:48px;background:var(--accent-bg);border-radius:12px;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;"><i class="fas fa-'+(p.id==='ENTERPRISE'||p.PLAN_ID===3?'crown':'bolt')+'" style="color:var(--accent);font-size:18px;"></i></div>'+
-      '<h3 style="font-size:16px;font-weight:600;margin-bottom:4px;">'+(p.name||p.PLAN_NOMBRE||'')+'</h3>'+
+      '<h3 style="font-size:16px;font-weight:600;margin-bottom:4px;">'+escHtml(p.name||p.PLAN_NOMBRE||'')+'</h3>'+
       '<div style="font-size:28px;font-weight:700;color:var(--accent);margin:8px 0;">$'+price.toLocaleString()+'<span style="font-size:12px;color:var(--text-muted);font-weight:400;">/mes</span></div>'+
       '<div style="font-size:12px;color:var(--text-muted);margin-bottom:16px;">'+maxP+' '+window.i18n.t('saas.kpi_pedidos_mes').toLowerCase()+'</div>'+
       '<div style="text-align:left;font-size:12px;color:var(--text-secondary);line-height:2.4;padding:0 16px;">'+
@@ -577,12 +577,12 @@ function loadAuditoria(){
     if(!tbody)return;
     tbody.innerHTML=res.data.map(a=>'<tr>'+
       '<td>#'+a.AUD_ID+'</td>'+
-      '<td style="font-size:12px;">'+(a.EMP_NOMBRE||'-')+'</td>'+
-      '<td style="font-size:12px;">'+(a.AUD_USUARIO||'-')+'</td>'+
-      '<td><span class="badge badge-info">'+(a.AUD_ACCION||'-')+'</span></td>'+
-      '<td style="font-size:12px;">'+(a.AUD_TABLA||'-')+'</td>'+
-      '<td style="font-size:11px;max-width:200px;overflow:hidden;text-overflow:ellipsis;">'+(a.AUD_DETALLE||'-')+'</td>'+
-      '<td style="font-size:11px;">'+(a.AUD_FECHA||'')+'</td>'+
+      '<td style="font-size:12px;">'+escHtml(a.EMP_NOMBRE||'-')+'</td>'+
+      '<td style="font-size:12px;">'+escHtml(a.AUD_USUARIO||'-')+'</td>'+
+      '<td><span class="badge badge-info">'+escHtml(a.AUD_ACCION||'-')+'</span></td>'+
+      '<td style="font-size:12px;">'+escHtml(a.AUD_TABLA||'-')+'</td>'+
+      '<td style="font-size:11px;max-width:200px;overflow:hidden;text-overflow:ellipsis;">'+escHtml(a.AUD_DETALLE||'-')+'</td>'+
+      '<td style="font-size:11px;">'+escHtml(a.AUD_FECHA||'')+'</td>'+
     '</tr>').join('');
   });
 }
@@ -643,11 +643,11 @@ async function loadSaasTickets() {
     const estadoColors = { ABIERTO: 'var(--danger)', EN_PROCESO: 'var(--warning)', RESUELTO: 'var(--success)', CERRADO: 'var(--text-muted)' };
     tbody.innerHTML = tickets.slice(0, 50).map(t => `
       <tr>
-        <td style="font-size:11px;font-weight:600;">${t.TICKET_NUM || t.TICKET_ID}</td>
-        <td style="font-size:11px;">${t.TICKET_ASUNTO || ''}</td>
-        <td><span style="font-size:10px;padding:2px 8px;border-radius:10px;background:${prioridadColors[t.TICKET_PRIORIDAD] || 'var(--text-muted)'}22;color:${prioridadColors[t.TICKET_PRIORIDAD] || 'var(--text-muted)'};">${t.TICKET_PRIORIDAD || ''}</span></td>
-        <td><span style="font-size:10px;padding:2px 8px;border-radius:10px;background:${estadoColors[t.TICKET_ESTADO] || 'var(--text-muted)'}22;color:${estadoColors[t.TICKET_ESTADO] || 'var(--text-muted)'};">${t.TICKET_ESTADO || ''}</span></td>
-        <td style="font-size:11px;">${t.TICKET_CATEGORIA || ''}</td>
+        <td style="font-size:11px;font-weight:600;">${escHtml(t.TICKET_NUM || t.TICKET_ID)}</td>
+        <td style="font-size:11px;">${escHtml(t.TICKET_ASUNTO || '')}</td>
+        <td><span style="font-size:10px;padding:2px 8px;border-radius:10px;background:${prioridadColors[t.TICKET_PRIORIDAD] || 'var(--text-muted)'}22;color:${prioridadColors[t.TICKET_PRIORIDAD] || 'var(--text-muted)'};">${escHtml(t.TICKET_PRIORIDAD || '')}</span></td>
+        <td><span style="font-size:10px;padding:2px 8px;border-radius:10px;background:${estadoColors[t.TICKET_ESTADO] || 'var(--text-muted)'}22;color:${estadoColors[t.TICKET_ESTADO] || 'var(--text-muted)'};">${escHtml(t.TICKET_ESTADO || '')}</span></td>
+        <td style="font-size:11px;">${escHtml(t.TICKET_CATEGORIA || '')}</td>
         <td style="font-size:10px;color:var(--text-muted);">${t.TICKET_FECHA_CREACION ? new Date(t.TICKET_FECHA_CREACION).toLocaleDateString() : ''}</td>
       </tr>
     `).join('');
