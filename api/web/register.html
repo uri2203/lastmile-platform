@@ -324,8 +324,18 @@
                     <h2 style="margin-bottom: 8px;">¡Cuenta creada!</h2>
                     <p style="color: var(--text-secondary); margin-bottom: 16px;">
                         Tu empresa <strong id="successEmpresa"></strong> está lista.<br>
-                        Ahora puedes iniciar sesión con el usuario <strong id="successLogin"></strong>.
+                        <span id="avisoVerifica" data-i18n="register.verifica">Antes de entrar, abre el correo que te enviamos y verifica tu cuenta.</span><br>
+                        <span data-i18n="register.usuario_es">Tu usuario es</span> <strong id="successLogin"></strong>.
                     </p>
+                    <!-- Si el correo no salio, la cuenta queda sin poder entrar: hay que decirlo. -->
+                    <div id="avisoCorreo" style="display:none; background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.35); border-radius: 12px; padding: 16px; margin-bottom: 20px; text-align: left;">
+                        <div style="display:flex; align-items:center; gap:8px; margin-bottom:8px;">
+                            <i class="fas fa-triangle-exclamation" style="color: var(--danger);"></i>
+                            <span style="font-weight:600; font-size:14px;" data-i18n="register.correo_fallo_titulo">No pudimos enviarte el correo</span>
+                        </div>
+                        <p style="color: var(--text-secondary); font-size: 13px; margin-bottom: 12px;" data-i18n="register.correo_fallo">Tu cuenta quedó creada, pero el correo de verificación no salió, así que todavía no puedes entrar. Vuelve a intentarlo o pide que te activen la cuenta.</p>
+                        <button type="button" id="btnReenviar" onclick="reenviarVerificacion()" style="background: var(--accent); color: white; border: none; padding: 10px 16px; border-radius: 8px; cursor: pointer; font-size: 13px;" data-i18n="register.reenviar">Reenviar el correo</button>
+                    </div>
                     <div style="background: rgba(99,102,241,0.1); border: 1px solid rgba(99,102,241,0.3); border-radius: 12px; padding: 16px; margin-bottom: 24px;">
                         <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
                             <i class="fas fa-gift" style="color: var(--accent);"></i>
@@ -366,6 +376,30 @@
         if (refParam) {
             referralCodeFromURL = refParam.toUpperCase();
             document.getElementById('empReferral').value = referralCodeFromURL;
+        }
+
+        function reenviarVerificacion() {
+            const btn = document.getElementById('btnReenviar');
+            const email = window.__emailAlta;
+            if (!email) { return; }
+            btn.disabled = true;
+            const txt = btn.textContent;
+            btn.textContent = (window.i18n ? window.i18n.t('register.reenviando') : 'Enviando...');
+            fetch(API + '/api/auth/resend-verification', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email: email })
+            })
+            .then(r => r.json().then(d => ({ ok: r.ok, d: d })))
+            .then(res => {
+                // Se dice lo que paso de verdad: si sigue sin poder enviarse,
+                // no se finge que ya salio.
+                btn.textContent = res.ok
+                    ? (window.i18n ? window.i18n.t('register.reenviado') : 'Correo enviado')
+                    : (res.d && res.d.error) || txt;
+                btn.disabled = res.ok;
+            })
+            .catch(() => { btn.textContent = txt; btn.disabled = false; });
         }
 
         function copyReferralCode() {
@@ -513,6 +547,15 @@
                     document.getElementById('dot3').classList.add('done');
                     document.getElementById('successEmpresa').textContent = data.empresa.nombre;
                     document.getElementById('successLogin').textContent = res.login || data.usuario.usuario;
+                    // La cuenta nace pendiente de verificar: si el correo no
+                    // salio, decirlo aqui en vez de mandar a la persona a un
+                    // login que la va a rechazar sin explicar por que.
+                    window.__emailAlta = res.email || (data.usuario && data.usuario.email) || '';
+                    if (res.correo_enviado === false) {
+                        document.getElementById('avisoCorreo').style.display = 'block';
+                        // No decir "abre el correo que te enviamos" cuando no salio.
+                        document.getElementById('avisoVerifica').style.display = 'none';
+                    }
                     if (res.referral_code) {
                         document.getElementById('successReferralCode').textContent = res.referral_code;
                     }

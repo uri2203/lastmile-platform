@@ -1391,7 +1391,14 @@
     "selectPlan": "Tarif wählen",
     "subtitle": "In 2 Minuten startklar. Ohne Kreditkarte.",
     "title": "Konto erstellen",
-    "username": "Benutzername (Login)"
+    "username": "Benutzername (Login)",
+    "verifica": "Offnen Sie vor der Anmeldung die E-Mail, die wir Ihnen geschickt haben, und bestatigen Sie Ihr Konto.",
+    "usuario_es": "Ihr Benutzername ist",
+    "correo_fallo_titulo": "Wir konnten Ihnen die E-Mail nicht senden",
+    "correo_fallo": "Ihr Konto wurde angelegt, aber die Bestatigungs-E-Mail ging nicht raus, daher konnen Sie sich noch nicht anmelden. Versuchen Sie es erneut oder lassen Sie Ihr Konto freischalten.",
+    "reenviar": "E-Mail erneut senden",
+    "reenviando": "Wird gesendet...",
+    "reenviado": "E-Mail gesendet"
   },
   "steps": {
     "desc": "Richten Sie Ihre Lieferplattform in Minuten ein, nicht in Wochen.",

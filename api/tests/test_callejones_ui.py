@@ -33,7 +33,8 @@ def test_la_pantalla_de_la_llave_del_pac_se_alcanza_desde_el_panel():
     assert os.path.exists(os.path.join(WEB, 'fiscal-onboarding.html'))
     panel = _lee('panel-admin.html') + _lee('panel-admin.js')
     assert 'fiscal-onboarding.html' in panel, 'la pantalla de la llave fiscal quedo huerfana'
-    assert 'Modo PRUEBA' in panel and 'fiscal-onboarding.html' in panel,         'el aviso de modo PRUEBA no lleva a ningun lado'
+    assert 'Modo PRUEBA' in panel and 'fiscal-onboarding.html' in panel, (
+        'el aviso de modo PRUEBA no lleva a ningun lado')
 
 
 @pytest.mark.parametrize('pagina', ['panel-admin.html', 'panel-operacion.html', 'panel-cliente.html',
@@ -66,9 +67,14 @@ def test_el_asistente_fiscal_renueva_la_sesion(client):
 def test_reenviar_verificacion_responde_sin_delatar_quien_tiene_cuenta(client):
     r = client.get('/api/auth/resend-verification')
     assert r.status_code in (404, 405)
-    r = client.post('/api/auth/resend-verification', json={'email': 'no.existe.xyz@ejemplo.mx'})
-    assert r.status_code == 200
-    assert r.get_json()['success'] is True
+    # La respuesta tiene que ser la MISMA exista o no la cuenta. Con el correo
+    # configurado es el mensaje vago; sin configurar, el aviso de que no se
+    # puede enviar: lo que nunca cambia es segun exista la cuenta.
+    r1 = client.post('/api/auth/resend-verification', json={'email': 'no.existe.xyz@ejemplo.mx'})
+    r2 = client.post('/api/auth/resend-verification', json={'email': 'admin@demo.mx'})
+    assert r1.status_code == r2.status_code
+    assert r1.get_json() == r2.get_json()
+    assert r1.status_code in (200, 503)
     r = client.post('/api/auth/resend-verification', json={})
     assert r.status_code == 400
 

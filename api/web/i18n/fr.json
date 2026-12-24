@@ -1391,7 +1391,14 @@
     "selectPlan": "Choisissez votre forfait",
     "subtitle": "Commencez à opérer en 2 minutes. Sans carte bancaire.",
     "title": "Créez votre compte",
-    "username": "Identifiant (connexion)"
+    "username": "Identifiant (connexion)",
+    "verifica": "Avant de vous connecter, ouvrez l'e-mail que nous vous avons envoye et verifiez votre compte.",
+    "usuario_es": "Votre identifiant est",
+    "correo_fallo_titulo": "Nous n'avons pas pu vous envoyer l'e-mail",
+    "correo_fallo": "Votre compte a ete cree, mais l'e-mail de verification n'est pas parti, vous ne pouvez donc pas encore vous connecter. Reessayez ou demandez l'activation de votre compte.",
+    "reenviar": "Renvoyer l'e-mail",
+    "reenviando": "Envoi...",
+    "reenviado": "E-mail envoye"
   },
   "steps": {
     "desc": "Configurez votre plateforme de livraison en quelques minutes, pas en semaines.",
