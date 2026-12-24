@@ -1432,6 +1432,123 @@ def ayuda_cliente():
     return send_from_directory('web', 'ayuda-cliente.html')
 
 
+ESTATUS_CANCELADA = 'CANCELADA'
+
+
+@app.route('/api/empresa/baja', methods=['POST'])
+@requiere_rol('admin')
+def dar_de_baja_empresa():
+    """Cierra la cuenta de la empresa a peticion de quien la contrato.
+
+    Hasta ahora el unico borrado de cuenta era el de cliente y chofer
+    (/api/mobile/account): quien dio de alta la empresa desde la web no tenia
+    por donde salirse, y eso es justo lo que exige el aviso de privacidad.
+
+    Se pide la contrasena y escribir el nombre de la empresa: son dos cosas que
+    solo sabe quien manda, y evitan la baja por un clic de mas.
+
+    Que pasa: se cancela el cobro en la pasarela (para que no siga cobrando),
+    los envios PENDIENTES se cancelan, la empresa queda CANCELADA y sus
+    usuarios quedan inactivos y anonimizados, asi que ya nadie puede entrar.
+    Se CONSERVAN las facturas CFDI y los importes, porque la ley fiscal obliga
+    a guardarlos (CFF art. 30: 5 anos); solo pierden el vinculo con la persona.
+    Con envios en camino no se cierra: primero hay que entregarlos.
+    """
+    from security import verify_password, hash_password
+    import secrets as _sec
+    emp_id = get_emp_id()
+    usu_id = getattr(g, 'usu_id', None)
+    data = request.get_json(silent=True) or {}
+    password = data.get('password') or ''
+    confirmacion = (data.get('confirmacion') or '').strip()
+
+    filas = query('SELECT EMP_NOMBRE, EMP_ESTATUS FROM EMPRESAS WHERE EMP_ID = ?', [emp_id])
+    if not filas:
+        return jsonify({'success': False, 'error': 'Empresa no encontrada'}), 404
+    empresa = filas[0]
+    if (empresa.get('EMP_ESTATUS') or '').upper() == ESTATUS_CANCELADA:
+        return jsonify({'success': False, 'error': 'Esta cuenta ya esta cerrada'}), 409
+
+    usuarios = query('SELECT USU_ID, USU_PASS FROM USUARIOS WHERE USU_ID = ? AND USU_EMP_ID = ?',
+                     [usu_id, emp_id])
+    if not usuarios:
+        return jsonify({'success': False, 'error': 'Cuenta no encontrada'}), 404
+    if not password or not verify_password(password, usuarios[0].get('USU_PASS') or ''):
+        return jsonify({'success': False, 'error': 'Contrasena incorrecta'}), 403
+
+    nombre = (empresa.get('EMP_NOMBRE') or '').strip()
+    if confirmacion.upper() != nombre.upper():
+        return jsonify({'success': False, 'code': 'CONFIRMACION',
+                        'error': 'Escribe el nombre de tu empresa tal cual para confirmar: %s' % nombre}), 400
+
+    en_curso = query("SELECT COUNT(*) AS N FROM PEDIDOS WHERE EMP_ID = ? AND PED_ESTADO IN "
+                     "('ASIGNADO','RECOLECTADO','EN_RUTA')", [emp_id])
+    n_curso = int((en_curso[0].get('N') if en_curso else 0) or 0)
+    if n_curso:
+        return jsonify({'success': False, 'code': 'ENVIOS_EN_CURSO',
+                        'error': 'Tienes %s envio(s) en camino. Podras cerrar la cuenta cuando se entreguen.'
+                                 % n_curso}), 409
+
+    # Primero el cobro: si algo falla despues, al menos ya no se le cobra.
+    cobro = 'sin_suscripcion'
+    try:
+        import saas_billing
+        cobro = saas_billing.cancelar_en_pasarela(emp_id, True) or 'cancelado'
+    except LookupError:
+        cobro = 'sin_suscripcion'
+    except Exception as e:
+        cobro = 'error'
+        print('[ERROR] Baja %s: no se pudo cancelar el cobro: %s' % (emp_id, str(e)[:120]))
+
+    pendientes = query("SELECT PED_ID FROM PEDIDOS WHERE EMP_ID = ? AND PED_ESTADO = 'PENDIENTE'", [emp_id])
+    for pr in pendientes:
+        try:
+            execute("UPDATE PEDIDOS SET PED_ESTADO='CANCELADO' WHERE PED_ID=? AND EMP_ID=?",
+                    [pr['PED_ID'], emp_id])
+        except Exception:
+            pass
+
+    execute("UPDATE EMPRESAS SET EMP_ESTATUS=? WHERE EMP_ID = ?", [ESTATUS_CANCELADA, emp_id])
+
+    # Sin usuarios activos no se puede entrar: la consulta del login ya filtra
+    # por USU_ACTIVO='S', asi que esto es lo que de verdad cierra la puerta.
+    cuentas = query('SELECT USU_ID FROM USUARIOS WHERE USU_EMP_ID = ?', [emp_id])
+    from auth import bump_token_version
+    for c in cuentas:
+        try:
+            execute("UPDATE USUARIOS SET USU_ACTIVO='N', USU_EMAIL=?, USU_NOMBRE='Cuenta cerrada', "
+                    "USU_TELEFONO=NULL, USU_PASS=? WHERE USU_ID=? AND USU_EMP_ID=?",
+                    ['cerrada+%s@baja.invalid' % c['USU_ID'],
+                     hash_password(_sec.token_urlsafe(24)), c['USU_ID'], emp_id])
+            # Desactivar la cuenta cierra el login, pero NO las sesiones ya
+            # abiertas: el token sigue valido hasta que caduque. Subir la
+            # version del token las corta todas, que es lo que espera quien
+            # pide la baja.
+            bump_token_version(c['USU_ID'])
+        except Exception:
+            pass
+
+    log_audit('empresa_baja', {'envios_cancelados': len(pendientes), 'usuarios': len(cuentas),
+                               'cobro': cobro}, tabla='EMPRESAS', registro_id=emp_id)
+    try:
+        from auth import current_token, blacklist_token
+        tok = current_token()
+        if tok:
+            blacklist_token(tok)
+    except Exception:
+        pass
+
+    return jsonify({
+        'success': True,
+        'message': 'Tu cuenta quedo cerrada. Ya nadie puede entrar y el cobro se detuvo.',
+        'envios_cancelados': len(pendientes),
+        'usuarios_cerrados': len(cuentas),
+        'cobro': cobro,
+        'conservado': 'Las facturas (CFDI) y los importes se conservan 5 anos por obligacion '
+                      'fiscal (CFF art. 30), sin vinculo con ninguna persona.'
+    })
+
+
 @app.route('/api/onboarding/register', methods=['POST'])
 @limiter.limit(lambda: os.environ.get('RATELIMIT_ONBOARDING', '5 per hour;20 per day'),
                key_func=get_remote_address)

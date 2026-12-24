@@ -1444,5 +1444,15 @@
     "chofer_rfc": "RFC (lettera di vettura)",
     "estado": "Stato",
     "clave_prod": "Codice del prodotto trasportato (lettera di vettura)"
+  },
+  "baja": {
+    "titulo": "Chiudi il mio account",
+    "boton": "Chiudi il mio account",
+    "enlace": "Elimina il mio account",
+    "explica": "La fatturazione si ferma, le consegne in sospeso vengono annullate e nessuno potra piu accedere. Le fatture (CFDI) e gli importi restano 5 anni per obbligo fiscale, senza legame con nessuna persona. Con consegne in viaggio non si puo chiudere: prima consegnale.",
+    "explica_modal": "Non si puo annullare. La fatturazione si ferma, le consegne in sospeso vengono annullate e tutti gli account della tua azienda vengono chiusi.",
+    "confirma_nombre": "Scrivi il nome della tua azienda",
+    "password": "La tua password",
+    "confirmar": "Chiudi l'account definitivamente"
   }
 }

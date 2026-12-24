@@ -1444,5 +1444,15 @@
     "chofer_rfc": "RFC (lettre de voiture)",
     "estado": "Etat",
     "clave_prod": "Cle du produit transporte (lettre de voiture)"
+  },
+  "baja": {
+    "titulo": "Fermer mon compte",
+    "boton": "Fermer mon compte",
+    "enlace": "Supprimer mon compte",
+    "explica": "La facturation s'arrete, les livraisons en attente sont annulees et plus personne ne pourra se connecter. Les factures (CFDI) et les montants sont conserves 5 ans par obligation fiscale, sans lien avec une personne. Impossible de fermer tant que des livraisons sont en route : livrez-les d'abord.",
+    "explica_modal": "C'est irreversible. La facturation s'arrete, les livraisons en attente sont annulees et tous les comptes de votre entreprise sont fermes.",
+    "confirma_nombre": "Saisissez le nom de votre entreprise",
+    "password": "Votre mot de passe",
+    "confirmar": "Fermer le compte definitivement"
   }
 }

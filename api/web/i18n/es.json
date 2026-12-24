@@ -1444,5 +1444,15 @@
     "chofer_rfc": "RFC (para Carta Porte)",
     "estado": "Estado",
     "clave_prod": "Clave del producto transportado (Carta Porte)"
+  },
+  "baja": {
+    "titulo": "Cerrar mi cuenta",
+    "boton": "Cerrar mi cuenta",
+    "enlace": "Eliminar mi cuenta",
+    "explica": "Se detiene el cobro, se cancelan los envios pendientes y nadie podra volver a entrar. Las facturas (CFDI) y los importes se conservan 5 anos por obligacion fiscal, sin vinculo con ninguna persona. Con envios en camino no se puede cerrar: primero hay que entregarlos.",
+    "explica_modal": "Esto no se puede deshacer. Se detiene el cobro, se cancelan los envios pendientes y se cierran todas las cuentas de tu empresa.",
+    "confirma_nombre": "Escribe el nombre de tu empresa",
+    "password": "Tu contrasena",
+    "confirmar": "Cerrar la cuenta definitivamente"
   }
 }
