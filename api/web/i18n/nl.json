@@ -1444,5 +1444,15 @@
     "chofer_rfc": "Fiscaal nummer (vrachtbrief)",
     "estado": "Staat",
     "clave_prod": "Code van vervoerd product (vrachtbrief)"
+  },
+  "baja": {
+    "titulo": "Mijn account sluiten",
+    "boton": "Mijn account sluiten",
+    "enlace": "Mijn account verwijderen",
+    "explica": "De facturatie stopt, openstaande leveringen worden geannuleerd en niemand kan nog inloggen. Facturen (CFDI) en bedragen blijven 5 jaar bewaard vanwege de belastingplicht, zonder link naar een persoon. Met leveringen onderweg kan het niet: bezorg die eerst.",
+    "explica_modal": "Dit kan niet ongedaan worden gemaakt. De facturatie stopt, openstaande leveringen worden geannuleerd en alle accounts van je bedrijf worden gesloten.",
+    "confirma_nombre": "Typ de naam van je bedrijf",
+    "password": "Je wachtwoord",
+    "confirmar": "Account definitief sluiten"
   }
 }

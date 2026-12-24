@@ -1444,5 +1444,15 @@
     "chofer_rfc": "Steuer-ID (Frachtbrief)",
     "estado": "Bundesstaat",
     "clave_prod": "Warenschlussel (Frachtbrief)"
+  },
+  "baja": {
+    "titulo": "Mein Konto schliessen",
+    "boton": "Mein Konto schliessen",
+    "enlace": "Mein Konto loschen",
+    "explica": "Die Abrechnung stoppt, offene Lieferungen werden storniert und niemand kann sich mehr anmelden. Rechnungen (CFDI) und Betrage werden wegen der Steuerpflicht 5 Jahre aufbewahrt, ohne Bezug zu einer Person. Solange Lieferungen unterwegs sind, geht es nicht: erst zustellen.",
+    "explica_modal": "Das lasst sich nicht ruckgangig machen. Die Abrechnung stoppt, offene Lieferungen werden storniert und alle Konten Ihres Unternehmens werden geschlossen.",
+    "confirma_nombre": "Geben Sie den Namen Ihres Unternehmens ein",
+    "password": "Ihr Passwort",
+    "confirmar": "Konto endgultig schliessen"
   }
 }

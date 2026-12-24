@@ -1444,5 +1444,15 @@
     "chofer_rfc": "Tax ID (for bill of lading)",
     "estado": "State",
     "clave_prod": "Transported goods key (bill of lading)"
+  },
+  "baja": {
+    "titulo": "Close my account",
+    "boton": "Close my account",
+    "enlace": "Delete my account",
+    "explica": "Billing stops, pending deliveries are cancelled and nobody will be able to sign in again. Invoices (CFDI) and amounts are kept for 5 years as tax law requires, with no link to any person. You cannot close while deliveries are on the way: deliver them first.",
+    "explica_modal": "This cannot be undone. Billing stops, pending deliveries are cancelled and every account of your company is closed.",
+    "confirma_nombre": "Type your company's name",
+    "password": "Your password",
+    "confirmar": "Close the account for good"
   }
 }

@@ -1444,5 +1444,15 @@
     "chofer_rfc": "RFC (para Carta Porte)",
     "estado": "Estado",
     "clave_prod": "Chave do produto transportado (Carta Porte)"
+  },
+  "baja": {
+    "titulo": "Encerrar minha conta",
+    "boton": "Encerrar minha conta",
+    "enlace": "Excluir minha conta",
+    "explica": "A cobranca para, as entregas pendentes sao canceladas e ninguem podera entrar de novo. As notas (CFDI) e os valores ficam guardados 5 anos por obrigacao fiscal, sem vinculo com nenhuma pessoa. Com entregas a caminho nao da para encerrar: primeiro entregue.",
+    "explica_modal": "Isso nao pode ser desfeito. A cobranca para, as entregas pendentes sao canceladas e todas as contas da sua empresa sao encerradas.",
+    "confirma_nombre": "Escreva o nome da sua empresa",
+    "password": "Sua senha",
+    "confirmar": "Encerrar a conta definitivamente"
   }
 }

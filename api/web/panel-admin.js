@@ -2397,3 +2397,58 @@ async function guardarMarca(){
   loadMarca();
 }
 document.addEventListener('DOMContentLoaded',()=>{setTimeout(loadMarca,300);});
+
+// ===== Cerrar la cuenta de la empresa =====
+// Se pide el nombre tal cual y la contrasena: dos cosas que solo sabe quien
+// manda, para que nadie cierre la cuenta por un clic de mas.
+async function abrirBajaEmpresa() {
+  const n = document.getElementById('bajaNombre'); if (n) n.value = '';
+  const p = document.getElementById('bajaPassword'); if (p) p.value = '';
+  pintarBajaMsg('', '');
+  openModal('modalBajaEmpresa');
+  // Hay que escribir el nombre TAL CUAL, asi que se muestra cual es: pedir
+  // algo exacto sin decir que es, solo frustra.
+  const hint = document.getElementById('bajaNombreHint');
+  if (hint) {
+    hint.textContent = '';
+    try {
+      const r = await apiGet('/api/whitelabel/' + encodeURIComponent(HEADERS['X-Emp-Id']));
+      const nombre = (r && r.data && (r.data.EMP_NOMBRE || (r.data.branding || {}).nombre)) || '';
+      if (nombre) hint.textContent = 'Tal cual: ' + nombre;
+    } catch (e) { /* sin el dato igual se puede escribir el nombre */ }
+  }
+}
+
+function pintarBajaMsg(texto, tipo) {
+  const el = document.getElementById('bajaMsg');
+  if (!el) return;
+  el.textContent = texto || '';
+  el.style.display = texto ? 'block' : 'none';
+  el.style.background = tipo === 'ok' ? 'rgba(16,185,129,0.12)' : 'rgba(239,68,68,0.12)';
+  el.style.color = tipo === 'ok' ? 'var(--success)' : 'var(--danger)';
+}
+
+async function confirmarBajaEmpresa() {
+  const btn = document.getElementById('bajaConfirmar');
+  const confirmacion = (document.getElementById('bajaNombre') || {}).value || '';
+  const password = (document.getElementById('bajaPassword') || {}).value || '';
+  if (!confirmacion.trim() || !password) {
+    pintarBajaMsg('Escribe el nombre de tu empresa y tu contrasena.', 'err');
+    return;
+  }
+  btn.disabled = true;
+  try {
+    const r = await apiPost('/api/empresa/baja', { confirmacion: confirmacion, password: password });
+    if (r && r.success) {
+      // Ya no hay sesion que valga: se avisa y se sale.
+      pintarBajaMsg(r.message + ' ' + (r.conservado || ''), 'ok');
+      setTimeout(function () { window.location.href = '/login'; }, 4000);
+    } else {
+      pintarBajaMsg((r && r.error) || 'No se pudo cerrar la cuenta.', 'err');
+      btn.disabled = false;
+    }
+  } catch (e) {
+    pintarBajaMsg('No hay conexion. Intenta de nuevo.', 'err');
+    btn.disabled = false;
+  }
+}
