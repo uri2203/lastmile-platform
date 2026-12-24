@@ -3,6 +3,7 @@ LAST MILE DELIVERY - Automated Billing Service
 Handles recurring subscription charging, usage tracking, and limit enforcement.
 """
 
+import fechas
 import time as _time
 from datetime import datetime, timedelta
 from db import query, execute
@@ -109,7 +110,7 @@ def evaluar_licencia(emp_id):
                     fin = _parse_fecha(sus[0].get('SUS_FECHA_FIN'))
                     res['estado_sus'] = se
                     res['fecha_fin'] = fin.isoformat() if fin else None
-                    hoy = datetime.utcnow().date()
+                    hoy = fechas.hoy()
                     if fin:
                         res['dias_restantes'] = (fin - hoy).days
                     if se == 'SUSPENDIDA':
@@ -195,7 +196,7 @@ def activar_licencia(emp_id, renovar_dias=None):
         if rows:
             sus = rows[0]
             fin = _parse_fecha(sus.get('SUS_FECHA_FIN'))
-            hoy = datetime.utcnow().date()
+            hoy = fechas.hoy()
             vencida = (fin is None) or (fin < hoy)
             if renovar_dias or vencida:
                 dias = int(renovar_dias) if renovar_dias else 30
@@ -245,7 +246,7 @@ def suspender_licencias_vencidas(grace_days=3, enviar_correos=True):
     """
     from saas_billing import GRACIA_MORA_DIAS, enviar_correo_cobro, plan_de_empresa
     suspendidas = []
-    hoy = datetime.utcnow().date()
+    hoy = fechas.hoy()
     limite_cobro = hoy - timedelta(days=grace_days)
     try:
         rows = _suscripciones_vigentes()
@@ -288,7 +289,7 @@ def enviar_avisos_vencimiento(dias_antes=None):
     """Correo de aviso AVISO_DIAS_ANTES antes de SUS_FECHA_FIN (una vez por periodo)."""
     from saas_billing import AVISO_DIAS_ANTES, enviar_correo_cobro, plan_de_empresa
     dias_antes = AVISO_DIAS_ANTES if dias_antes is None else dias_antes
-    hoy = datetime.utcnow().date()
+    hoy = fechas.hoy()
     out = []
     try:
         rows = _suscripciones_vigentes()
@@ -354,7 +355,7 @@ def monitor_licencias():
         print(f'[ERROR] monitor_licencias: {e}')
         rows = []
 
-    hoy = datetime.utcnow().date()
+    hoy = fechas.hoy()
     out = []
     resumen = {'activas': 0, 'trial': 0, 'vencidas': 0, 'suspendidas': 0,
                'canceladas': 0, 'morosas': 0, 'bloqueadas': 0}
@@ -488,7 +489,7 @@ def check_limits(emp_id):
 # ========================================
 def get_due_subscriptions():
     """Suscripciones vigentes (ACTIVA) cuyo cobro toca hoy o ya paso."""
-    hoy = datetime.utcnow().date().isoformat()
+    hoy = fechas.hoy().isoformat()
     try:
         return query(
             "SELECT s.SUS_ID, s.EMP_ID, s.PLAN_ID, s.SUS_FECHA_PROXIMO_COBRO, s.SUS_FECHA_FIN, "
@@ -515,7 +516,7 @@ def process_subscription_charge(subscription):
     """
     emp_id = subscription['EMP_ID']
     provider = (subscription.get('SUS_METODO_PAGO') or 'MANUAL').upper()
-    hoy = datetime.utcnow().date()
+    hoy = fechas.hoy()
     fin = _parse_fecha(subscription.get('SUS_FECHA_FIN'))
     try:
         from saas_billing import get_plan_por_id
@@ -617,7 +618,7 @@ def get_billing_dashboard(emp_id):
         r = query(
             "SELECT COALESCE(SUM(PED_COSTO_TOTAL), 0) as total FROM PEDIDOS "
             "WHERE EMP_ID=? AND PED_FECHA_PEDIDO >= ? AND PED_ESTADO='ENTREGADO'",
-            [emp_id, datetime.utcnow().date().replace(day=1).isoformat()]
+            [emp_id, fechas.inicio_de_mes().isoformat()]
         )
         data['usage']['ingresos_mes'] = float(r[0]['total'] if r else 0)
     except Exception:
