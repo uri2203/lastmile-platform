@@ -32,7 +32,7 @@ import json
 import io
 import logging
 from logging.handlers import RotatingFileHandler
-from datetime import datetime, timedelta, date
+from datetime import datetime, timedelta
 import hmac as _hmac
 import yaml
 
@@ -2205,7 +2205,10 @@ def verify_age():
         return jsonify({'error': 'date_of_birth required (YYYY-MM-DD)'}), 400
     try:
         birth = datetime.strptime(dob, '%Y-%m-%d').date()
-        today = date.today()
+        # La fecha del negocio: con date.today() en UTC, quien cumple 18 hoy en
+        # Mexico seguia siendo menor hasta las 18:00.
+        from fechas import hoy as _hoy_negocio
+        today = _hoy_negocio()
         age = today.year - birth.year - ((today.month, today.day) < (birth.month, birth.day))
         if age < 18:
             return jsonify({'success': False, 'error': 'Debes ser mayor de 18 anos', 'age': age}), 403
@@ -5795,7 +5798,8 @@ def get_suscripciones():
 def create_suscripcion_manual():
     emp_id = get_emp_id()
     s = request.json
-    hoy = date.today()
+    from fechas import hoy as _hoy_negocio
+    hoy = _hoy_negocio()
     proximo = hoy + timedelta(days=30)
     execute("INSERT INTO SAAS_SUSCRIPCIONES (EMP_ID, PLAN_ID, SUS_ESTADO, SUS_FECHA_INICIO, SUS_FECHA_FIN, SUS_FECHA_PROXIMO_COBRO) VALUES (?, ?, 'TRIAL', ?, ?, ?)",
             [emp_id, s.get('planId'), hoy.isoformat(), proximo.isoformat(), proximo.isoformat()])

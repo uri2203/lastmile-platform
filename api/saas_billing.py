@@ -80,7 +80,13 @@ def motivo_pagable(motivo):
 # FECHAS
 # ========================================
 def hoy():
-    return datetime.utcnow().date()
+    """El dia de hoy para el negocio, no para el servidor (ver api/fechas.py).
+
+    El servidor corre en UTC y Mexico esta en UTC-6: con utcnow() el dia
+    cambiaba a las 18:00 hora local, y con el cambiaban los vencimientos.
+    """
+    from fechas import hoy as hoy_negocio
+    return hoy_negocio()
 
 
 def parse_fecha(valor):
