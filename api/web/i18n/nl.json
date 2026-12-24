@@ -1391,7 +1391,14 @@
     "selectPlan": "Kies je pakket",
     "subtitle": "In 2 minuten operationeel. Zonder creditcard.",
     "title": "Maak je account aan",
-    "username": "Gebruikersnaam (login)"
+    "username": "Gebruikersnaam (login)",
+    "verifica": "Open voor het inloggen de e-mail die we hebben gestuurd en verifieer je account.",
+    "usuario_es": "Je gebruikersnaam is",
+    "correo_fallo_titulo": "We konden je de e-mail niet sturen",
+    "correo_fallo": "Je account is aangemaakt, maar de verificatiemail is niet verstuurd, dus je kunt nog niet inloggen. Probeer het opnieuw of vraag of je account geactiveerd wordt.",
+    "reenviar": "E-mail opnieuw sturen",
+    "reenviando": "Versturen...",
+    "reenviado": "E-mail verstuurd"
   },
   "steps": {
     "desc": "Zet je bezorgplatform op in minuten, niet in weken.",

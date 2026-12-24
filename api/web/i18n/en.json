@@ -1391,7 +1391,14 @@
     "selectPlan": "Choose your plan",
     "subtitle": "Start operating in 2 minutes. No credit card.",
     "title": "Create your account",
-    "username": "Username (login)"
+    "username": "Username (login)",
+    "verifica": "Before signing in, open the email we sent you and verify your account.",
+    "usuario_es": "Your username is",
+    "correo_fallo_titulo": "We couldn't send you the email",
+    "correo_fallo": "Your account was created, but the verification email did not go out, so you can't sign in yet. Try again or ask to have your account activated.",
+    "reenviar": "Resend the email",
+    "reenviando": "Sending...",
+    "reenviado": "Email sent"
   },
   "steps": {
     "desc": "Set up your delivery platform in minutes, not weeks.",

@@ -1391,7 +1391,14 @@
     "selectPlan": "选择套餐",
     "subtitle": "2 分钟即可开始营运，无需信用卡。",
     "title": "创建你的账户",
-    "username": "用户名（登录用）"
+    "username": "用户名（登录用）",
+    "verifica": "登录前请打开我们发送的邮件并验证你的账户。",
+    "usuario_es": "你的用户名是",
+    "correo_fallo_titulo": "我们无法向你发送邮件",
+    "correo_fallo": "账户已创建，但验证邮件没有发出，所以你还不能登录。请重试，或请求为你激活账户。",
+    "reenviar": "重新发送邮件",
+    "reenviando": "发送中...",
+    "reenviado": "邮件已发送"
   },
   "steps": {
     "desc": "几分钟搭好你的配送平台，而不是几周。",

@@ -290,10 +290,26 @@ def execute(sql, params=None):
 
 
 def execute_returning(sql, params=None):
-    """Execute INSERT with RETURNING clause (PostgreSQL only)."""
+    """Execute INSERT with RETURNING clause and return the new id.
+
+    En SQLite (desarrollo) no se puede dejar el RETURNING: la sentencia queda
+    con filas pendientes y el commit revienta con "cannot commit transaction -
+    SQL statements in progress", que es lo que tiraba el alta publica con 500.
+    Se quita la clausula y se devuelve lastrowid, igual que hace PostgreSQL.
+    """
     if not USE_POSTGRES:
-        execute(sql, params)
-        return None
+        sin_returning = re.sub(r'\s+RETURNING\s+[\w".,\s]+$', '', sql.strip(),
+                               flags=re.IGNORECASE)
+        conn = get_db()
+        try:
+            cursor = conn.cursor()
+            cursor.execute(_translate_sql(sin_returning), params or [])
+            nuevo_id = cursor.lastrowid
+            conn.commit()
+            cursor.close()
+            return nuevo_id
+        finally:
+            conn.close()
 
     sql_translated = _translate_sql(sql)
     conn = get_db()

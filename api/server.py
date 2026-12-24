@@ -1638,23 +1638,41 @@ def onboarding_register():
         <p style="color: #999; font-size: 12px;">Last Mile Delivery Platform</p>
     </div>
     """
+    # El correo decide si el cliente puede entrar: la cuenta nace como
+    # PENDIENTE_VERIFICACION y el login la rechaza hasta que verifique. Si el
+    # envio falla hay que DECIRLO; callarlo deja a la persona esperando un
+    # correo que no va a llegar, sin saber por que no puede entrar.
+    correo = {'success': False, 'status': 'FALLIDO', 'error': 'no se intento'}
     try:
         from notification_service import email_service
-        email_service.send(
+        correo = email_service.send(
             to=usr_data['email'],
             subject='Verifica tu correo - Last Mile Delivery',
             html_body=html_body
-        )
+        ) or correo
     except Exception as e:
-        print(f'[ERROR] Sending verification email: {e}')
+        correo = {'success': False, 'status': 'FALLIDO', 'error': str(e)[:120]}
+    enviado = bool(correo.get('success'))
+    if not enviado:
+        # Nivel error a proposito: esto deja cuentas inservibles y tiene que
+        # verse en el monitoreo, no solo en la bitacora.
+        print('[ERROR] Alta %s: el correo de verificacion NO salio (%s: %s)' % (
+            emp_id, correo.get('status'), correo.get('error')))
 
     return jsonify({
         'success': True,
-        'message': 'Cuenta creada. Revisa tu correo para verificar tu cuenta.',
+        'message': ('Cuenta creada. Te enviamos un correo: verificalo para poder entrar.'
+                    if enviado else
+                    'Tu cuenta quedo creada, pero no pudimos enviarte el correo de '
+                    'verificacion, asi que todavia no puedes entrar. Pide que te la '
+                    'activen y entras enseguida.'),
         'emp_id': emp_id,
         'login': usr_data.get('usuario', 'admin'),
+        'email': usr_data.get('email', ''),
         'referral_code': referral_code,
-        'email_verification_required': True
+        'email_verification_required': True,
+        'correo_enviado': enviado,
+        'correo_estado': correo.get('status')
     })
 
 
@@ -2320,6 +2338,17 @@ def auth_login():
 
     # Check email verification (skip for superadmin and existing users without the column)
     email_verified = matched.get('EMP_EMAIL_VERIFIED')
+    if email_verified is None and matched.get('USU_EMP_ID'):
+        # La consulta de respaldo (la del except de arriba) no trae la columna,
+        # y entonces esto se saltaba la verificacion por completo. Se pregunta
+        # aparte: si la base sí tiene la columna, la puerta sigue cerrada.
+        try:
+            _ev = query('SELECT EMP_EMAIL_VERIFIED FROM EMPRESAS WHERE EMP_ID = ?',
+                        [matched['USU_EMP_ID']])
+            if _ev:
+                email_verified = _ev[0].get('EMP_EMAIL_VERIFIED')
+        except Exception:
+            pass
     if email_verified is not None and email_verified != 'S':
         return jsonify({
             'success': False,
@@ -2545,6 +2574,21 @@ def resend_verification():
     if not email:
         return jsonify({'success': False, 'error': 'Email requerido'}), 400
 
+    # Antes de consultar la cuenta: si el sistema no puede enviar correos, la
+    # respuesta tiene que ser la misma exista o no la cuenta, o el 503 delataria
+    # cuales existen.
+    try:
+        from notification_service import email_service as _es
+        if not getattr(_es, 'enabled', False):
+            print('[ERROR] Reenvio de verificacion: el correo no esta configurado')
+            return jsonify({
+                'success': False,
+                'error': 'Ahora mismo no podemos enviar correos. Pide que te activen la cuenta.',
+                'correo_estado': 'NO_CONFIGURADO'
+            }), 503
+    except Exception:
+        pass
+
     try:
         rows = query(
             "SELECT EMP_ID, EMP_NOMBRE, EMP_EMAIL, EMP_VERIFICATION_TOKEN "
@@ -2588,15 +2632,19 @@ def resend_verification():
         <p style="color: #999; font-size: 12px;">Last Mile Delivery Platform</p>
     </div>
     """
+    correo = {'success': False, 'status': 'FALLIDO'}
     try:
         from notification_service import email_service
-        email_service.send(
+        correo = email_service.send(
             to=email,
             subject='Verifica tu correo - Last Mile Delivery',
             html_body=html_body
-        )
-    except Exception:
-        pass
+        ) or correo
+    except Exception as e:
+        correo = {'success': False, 'status': 'FALLIDO', 'error': str(e)[:120]}
+
+    if not correo.get('success'):
+        print('[ERROR] Reenvio de verificacion: no salio (%s)' % correo.get('status'))
 
     return jsonify({
         'success': True,

@@ -1391,7 +1391,14 @@
     "selectPlan": "Selecciona tu plan",
     "subtitle": "Empieza a operar en 2 minutos. Sin tarjeta de crédito.",
     "title": "Crea tu cuenta",
-    "username": "Usuario (login)"
+    "username": "Usuario (login)",
+    "verifica": "Antes de entrar, abre el correo que te enviamos y verifica tu cuenta.",
+    "usuario_es": "Tu usuario es",
+    "correo_fallo_titulo": "No pudimos enviarte el correo",
+    "correo_fallo": "Tu cuenta quedo creada, pero el correo de verificacion no salio, asi que todavia no puedes entrar. Vuelve a intentarlo o pide que te activen la cuenta.",
+    "reenviar": "Reenviar el correo",
+    "reenviando": "Enviando...",
+    "reenviado": "Correo enviado"
   },
   "steps": {
     "desc": "Configura tu plataforma de delivery en minutos, no en semanas.",
