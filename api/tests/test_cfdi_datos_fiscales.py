@@ -349,3 +349,391 @@ def test_la_factura_manual_ya_no_se_guarda_con_cp_00000(cliente_http):
         'total': 100})
     assert r.status_code == 400
     assert 'regimen fiscal' in r.get_json()['error'].lower()
+
+
+# ---------- facturar un pedido desde el panel, con vista previa ----------
+# Rehace lo que traia el #51 (cerrado) sobre master: la vista previa y la
+# representacion impresa. Las series de folios ya las resuelve el #52.
+
+_TOKENS = {}
+
+
+def _tok(c, user='admin', password='admin123'):
+    """Un login por usuario y modulo: con uno por prueba, al correr toda la
+    suite el limitador de peticiones devolvia 429 y el token salia vacio."""
+    if not _TOKENS.get(user):
+        r = c.post('/api/auth/login', json={'user': user, 'pass': password})
+        _TOKENS[user] = (r.get_json() or {}).get('token', '')
+    assert _TOKENS[user], 'login %s fallo' % user
+    return _TOKENS[user]
+
+
+def _num_unico(prefijo):
+    return '%s-%s' % (prefijo, uuid.uuid4().hex[:8].upper())
+
+
+def _emp1():
+    from db import query
+    return query('SELECT EMP_ID FROM EMPRESAS ORDER BY EMP_ID LIMIT 1')[0]['EMP_ID']
+
+
+def _otra_empresa(emp_id):
+    from db import query, execute
+    otra = query('SELECT EMP_ID FROM EMPRESAS WHERE EMP_ID <> ? ORDER BY EMP_ID LIMIT 1', [emp_id])
+    if not otra:
+        execute("INSERT INTO EMPRESAS (EMP_NOMBRE, EMP_RFC) VALUES ('OTRA SA', 'OTR010101AB1')")
+        otra = query('SELECT EMP_ID FROM EMPRESAS ORDER BY EMP_ID DESC LIMIT 1')
+    return otra[0]['EMP_ID']
+
+
+def _asegura_emisor(emp_id):
+    from db import query, execute
+    if not query('SELECT FISC_ID FROM CFDI_EMPRESA_FISCAL WHERE EMP_ID=?', [emp_id]):
+        execute('INSERT INTO CFDI_EMPRESA_FISCAL (EMP_ID, FISC_RFC, FISC_RAZON_SOCIAL, '
+                'FISC_REGIMEN_FISCAL, FISC_CODIGO_POSTAL) VALUES (?,?,?,?,?)',
+                [emp_id, 'LMD210101AB1', 'LAST MILE SA DE CV', '601', '44100'])
+
+
+def _cliente_lm(emp_id, razon, rfc, regimen, uso='G03', cp='45040'):
+    from db import query, execute
+    execute('INSERT INTO CLIENTES_LM (EMP_ID, CLI_RAZON_SOCIAL, CLI_RFC, CLI_CP, '
+            'CLI_REGIMEN_FISCAL, CLI_USO_CFDI) VALUES (?,?,?,?,?,?)',
+            [emp_id, razon, rfc, cp, regimen, uso])
+    return query('SELECT CLI_ID FROM CLIENTES_LM WHERE EMP_ID=? AND CLI_RFC=? ORDER BY CLI_ID DESC LIMIT 1',
+                 [emp_id, rfc])[0]['CLI_ID']
+
+
+def _pedido(emp_id, total, forma='EFECTIVO', pago='PAGADO', estado='ENTREGADO', cli_id=None,
+            nombre='Mostrador', email=None):
+    from db import query, execute
+    numero = _num_unico('PED-TEST')
+    execute('INSERT INTO PEDIDOS (EMP_ID, CLI_ID, PED_NUMERO, PED_CLIENTE_NOMBRE, PED_CLIENTE_EMAIL, '
+            'PED_COSTO_TOTAL, PED_FORMA_PAGO, PED_PAGO_ESTATUS, PED_ESTADO) VALUES (?,?,?,?,?,?,?,?,?)',
+            [emp_id, cli_id, numero, nombre, email, total, forma, pago, estado])
+    return query('SELECT PED_ID FROM PEDIDOS WHERE EMP_ID=? AND PED_NUMERO=? '
+                 'ORDER BY PED_ID DESC LIMIT 1', [emp_id, numero])[0]['PED_ID']
+
+
+def _facturas_del_pedido(emp_id, ped_id):
+    from db import query
+    return query('SELECT * FROM CFDI_FACTURAS WHERE EMP_ID=? AND FAC_PED_ID=?', [emp_id, ped_id])
+
+
+@pytest.fixture
+def sin_llave_facturapi(monkeypatch):
+    """Nada sale a FacturAPI: sin llave se timbra en modo PRUEBA."""
+    monkeypatch.delenv('FACTURAPI_API_KEY', raising=False)
+    import cfdi_service
+    monkeypatch.setattr(cfdi_service, 'get_client', lambda emp_id: None)
+
+
+def test_se_puede_facturar_un_pedido_entregado(cliente_http, sin_llave_facturapi):
+    """La vista previa dice lo mismo que luego sale en la factura."""
+    t = _tok(cliente_http)
+    emp_id = _emp1()
+    _asegura_emisor(emp_id)
+    rfc = 'FAC010101AB1'
+    cli_id = _cliente_lm(emp_id, 'FACTURABLE SA DE CV', rfc, '601')
+    ped_id = _pedido(emp_id, 232.0, 'TRANSFERENCIA', cli_id=cli_id, nombre='FACTURABLE SA DE CV')
+
+    r = cliente_http.get('/api/cfdi/pedidos-facturables', headers=_hdr(t))
+    assert r.status_code == 200
+    fila = [p for p in r.get_json()['data'] if p['PED_ID'] == ped_id]
+    assert fila, 'el pedido entregado no aparece como facturable'
+    vista = fila[0]['VISTA']
+    assert vista['receptor']['rfc'] == rfc and vista['receptor']['publico_general'] is False
+    assert vista['receptor']['regimen'] == '601' and vista['receptor']['uso_cfdi'] == 'G03'
+    assert vista['forma_pago'] == '03' and vista['metodo_pago'] == 'PUE'
+    assert vista['forma_pago_desc'] == 'Transferencia electronica de fondos'
+    assert vista['total'] == 232.0 and round(vista['subtotal'] + vista['iva'], 2) == 232.0
+    assert vista['avisos'] == []
+
+    # lo que manda el panel sin RFC capturado: solo el pedido
+    r = cliente_http.post('/api/cfdi/facturas', headers=_hdr(t), json={'pedId': ped_id})
+    assert r.status_code == 200, r.get_json()
+    fac_id = r.get_json()['fac_id']
+    r = cliente_http.post('/api/cfdi/facturas/%s/timbrar' % fac_id, headers=_hdr(t), json={})
+    assert r.status_code == 200 and r.get_json()['success'], r.get_json()
+
+    filas = _facturas_del_pedido(emp_id, ped_id)
+    assert len(filas) == 1, 'el timbrado dejaba la factura duplicada'
+    f = filas[0]
+    assert f['FAC_ESTATUS'] == 'TIMBRADA' and f['FAC_ID'] == fac_id
+    assert f['FAC_RECEPTOR_RFC'] == rfc and f['FAC_RECEPTOR_REGIMEN'] == vista['receptor']['regimen']
+    assert f['FAC_FORMA_PAGO'] == vista['forma_pago'] and f['FAC_METODO_PAGO'] == vista['metodo_pago']
+    assert round(float(f['FAC_TOTAL']), 2) == vista['total']
+
+    # ya facturado: no se factura dos veces y deja de aparecer como facturable
+    r = cliente_http.post('/api/cfdi/facturas', headers=_hdr(t), json={'pedId': ped_id})
+    assert r.status_code == 409 and 'ya tiene la factura' in r.get_json()['error']
+    assert len(_facturas_del_pedido(emp_id, ped_id)) == 1
+    r = cliente_http.get('/api/cfdi/pedidos-facturables', headers=_hdr(t))
+    assert not any(p['PED_ID'] == ped_id for p in r.get_json()['data'])
+
+
+def test_la_vista_previa_avisa_sin_rfc_y_sin_pagar(cliente_http):
+    """Sin cliente con RFC sale como publico en general, y sin pagar es PPD con
+    forma 99: el panel lo dice ANTES de crear la factura."""
+    t = _tok(cliente_http)
+    emp_id = _emp1()
+    _asegura_emisor(emp_id)
+    ped_id = _pedido(emp_id, 90.0, 'EFECTIVO', pago='PENDIENTE')
+    r = cliente_http.get('/api/cfdi/pedidos-facturables', headers=_hdr(t))
+    vista = [p for p in r.get_json()['data'] if p['PED_ID'] == ped_id][0]['VISTA']
+    assert vista['receptor']['publico_general'] is True
+    assert vista['receptor']['rfc'] == RFC_PUBLICO_GENERAL
+    assert vista['metodo_pago'] == 'PPD' and vista['forma_pago'] == '99'
+    assert vista['pagado'] is False
+    assert any('publico en general' in a for a in vista['avisos'])
+
+
+def test_la_vista_previa_avisa_si_faltan_datos_del_cliente(cliente_http):
+    t = _tok(cliente_http)
+    emp_id = _emp1()
+    _asegura_emisor(emp_id)
+    cli_id = _cliente_lm(emp_id, 'SIN CP SA DE CV', 'SCP010101AB1', '601', cp='')
+    ped_id = _pedido(emp_id, 100.0, 'PAGO RARO', cli_id=cli_id)
+    vista = [p for p in cliente_http.get('/api/cfdi/pedidos-facturables', headers=_hdr(t)).get_json()['data']
+             if p['PED_ID'] == ped_id][0]['VISTA']
+    assert any('Faltan datos fiscales del cliente' in a and 'postal' in a for a in vista['avisos'])
+    assert any('forma de pago' in a for a in vista['avisos'])
+    assert vista['forma_pago'] is None
+
+
+def test_facturables_solo_entregados_con_importe_y_de_la_propia_empresa(cliente_http):
+    t = _tok(cliente_http)
+    emp_id = _emp1()
+    en_ruta = _pedido(emp_id, 100.0, estado='EN_RUTA')
+    sin_importe = _pedido(emp_id, 0)
+    ajeno = _pedido(_otra_empresa(emp_id), 100.0)
+    ids = {p['PED_ID'] for p in cliente_http.get('/api/cfdi/pedidos-facturables', headers=_hdr(t)).get_json()['data']}
+    assert en_ruta not in ids and sin_importe not in ids and ajeno not in ids
+    r = cliente_http.post('/api/cfdi/facturas', headers=_hdr(t), json={'pedId': ajeno})
+    assert r.status_code == 404
+
+
+def test_los_facturables_y_las_facturas_son_solo_para_admin(cliente_http):
+    t = _tok(cliente_http, 'cliente1', 'clie123')
+    assert cliente_http.get('/api/cfdi/pedidos-facturables', headers=_hdr(t)).status_code == 403
+    assert cliente_http.post('/api/cfdi/facturas', headers=_hdr(t), json={'pedId': 1}).status_code == 403
+
+
+def test_un_pedido_sin_importe_no_se_factura(cliente_http):
+    from db import query
+    t = _tok(cliente_http)
+    emp_id = _emp1()
+    _asegura_emisor(emp_id)
+    ped_id = _pedido(emp_id, 0)
+    antes = query("SELECT FOL_SIGUIENTE FROM CFDI_FOLIOS WHERE EMP_ID=? AND FOL_ESTATUS='ACTIVO'", [emp_id])
+    r = cliente_http.post('/api/cfdi/facturas', headers=_hdr(t), json={'pedId': ped_id})
+    assert r.status_code == 400
+    assert 'no tiene importe' in r.get_json()['error']
+    assert not _facturas_del_pedido(emp_id, ped_id)
+    despues = query("SELECT FOL_SIGUIENTE FROM CFDI_FOLIOS WHERE EMP_ID=? AND FOL_ESTATUS='ACTIVO'", [emp_id])
+    assert antes == despues, 'no debe consumir folio'
+
+
+def test_facturar_sin_datos_fiscales_de_la_empresa_avisa(cliente_http):
+    from db import query, execute
+    t = _tok(cliente_http)
+    emp_id = _emp1()
+    _asegura_emisor(emp_id)
+    guardado = query('SELECT * FROM CFDI_EMPRESA_FISCAL WHERE EMP_ID=?', [emp_id])[0]
+    ped_id = _pedido(emp_id, 100.0)
+    execute('DELETE FROM CFDI_EMPRESA_FISCAL WHERE EMP_ID=?', [emp_id])
+    try:
+        r = cliente_http.post('/api/cfdi/facturas', headers=_hdr(t), json={'pedId': ped_id})
+        assert r.status_code == 400
+        assert r.get_json()['dato_faltante'] is True
+        assert not _facturas_del_pedido(emp_id, ped_id), 'no debe dejar factura a medias'
+    finally:
+        execute('INSERT INTO CFDI_EMPRESA_FISCAL (EMP_ID, FISC_RFC, FISC_RAZON_SOCIAL, '
+                'FISC_REGIMEN_FISCAL, FISC_CODIGO_POSTAL) VALUES (?,?,?,?,?)',
+                [emp_id, guardado['FISC_RFC'], guardado['FISC_RAZON_SOCIAL'],
+                 guardado['FISC_REGIMEN_FISCAL'], guardado['FISC_CODIGO_POSTAL']])
+
+
+# ---------- regimen, uso y metodo de pago: los reales, no los del formulario ----------
+
+def test_sin_rfc_capturado_la_factura_lleva_el_regimen_del_cliente(cliente_http):
+    """El panel ya no manda 601/G03 por defecto: sin RFC capturado manda solo el
+    pedido, y la factura sale con el regimen y el uso del cliente."""
+    t = _tok(cliente_http)
+    emp_id = _emp1()
+    _asegura_emisor(emp_id)
+    cli_id = _cliente_lm(emp_id, 'RESICO SA DE CV', 'RES010101AB1', '626', uso='G01')
+    ped_id = _pedido(emp_id, 150.0, 'TARJETA', cli_id=cli_id)
+    r = cliente_http.post('/api/cfdi/facturas', headers=_hdr(t), json={'pedId': ped_id})
+    assert r.status_code == 200, r.get_json()
+    f = _facturas_del_pedido(emp_id, ped_id)[0]
+    assert f['FAC_RECEPTOR_REGIMEN'] == '626'
+    assert f['FAC_RECEPTOR_USO_CFDI'] == 'G01'
+
+
+def test_el_panel_no_inventa_regimen_ni_uso():
+    """nuevaFacturaCFDI ponia 601/G03 y guardarFacturaCFDI los mandaba siempre."""
+    js = open(os.path.join(os.path.dirname(__file__), '..', 'web', 'panel-admin.js'), encoding='utf-8').read()
+    inicio = js.index('function nuevaFacturaCFDI(')
+    fin = js.index('function cfdiOrigenCambio(')
+    nueva = js[inicio:fin]
+    assert "value='601'" not in nueva and "value='G03'" not in nueva
+    assert "/api/cfdi/pedidos-facturables" in nueva
+    guardar = js[js.index('function guardarFacturaCFDI('):]
+    guardar = guardar[:guardar.index('\n}\n')]
+    assert 'delete data.receptorRegimen' in guardar and 'delete data.receptorUsoCfdi' in guardar
+    assert "'metodoPago'" in guardar, 'el metodo vacio (segun el pedido) no se debe mandar como PUE'
+    html = open(os.path.join(os.path.dirname(__file__), '..', 'web', 'panel-admin.html'), encoding='utf-8').read()
+    assert '<select class="input" id="cfdiMetodoPago"><option value="">' in html
+    assert '<select class="input" id="cfdiRegimen"><option value="">' in html
+    assert '<select class="input" id="cfdiUso"><option value="">' in html
+    assert 'id="cfdiPedidoPreview"' in html
+
+
+def test_pedido_sin_pagar_sale_ppd_con_forma_99(cliente_http):
+    """Sin metodo elegido ('segun el pedido'): sin pagar es PPD con forma 99,
+    aunque se haya elegido una forma de pago a mano."""
+    t = _tok(cliente_http)
+    emp_id = _emp1()
+    _asegura_emisor(emp_id)
+    solo_pedido = _pedido(emp_id, 80.0, 'TRANSFERENCIA', pago='PENDIENTE')
+    con_forma = _pedido(emp_id, 80.0, 'TRANSFERENCIA', pago='PENDIENTE')
+    pagado = _pedido(emp_id, 80.0, 'TRANSFERENCIA', pago='PAGADO')
+    for ped_id, extra in ((solo_pedido, {}), (con_forma, {'formaPago': '03'}), (pagado, {'formaPago': '04'})):
+        body = dict({'pedId': ped_id}, **extra)
+        r = cliente_http.post('/api/cfdi/facturas', headers=_hdr(t), json=body)
+        assert r.status_code == 200, r.get_json()
+    f = _facturas_del_pedido(emp_id, solo_pedido)[0]
+    assert (f['FAC_METODO_PAGO'], f['FAC_FORMA_PAGO']) == ('PPD', '99')
+    f = _facturas_del_pedido(emp_id, con_forma)[0]
+    assert (f['FAC_METODO_PAGO'], f['FAC_FORMA_PAGO']) == ('PPD', '99')
+    f = _facturas_del_pedido(emp_id, pagado)[0]
+    assert (f['FAC_METODO_PAGO'], f['FAC_FORMA_PAGO']) == ('PUE', '04')
+
+
+# ---------- ver, imprimir y descargar la factura ----------
+
+def _factura_timbrada(cliente_http, email=None):
+    """Crea y timbra (modo PRUEBA, sin llave de FacturAPI) una factura de pedido."""
+    t = _tok(cliente_http)
+    emp_id = _emp1()
+    _asegura_emisor(emp_id)
+    ped_id = _pedido(emp_id, 116.0, email=email)
+    r = cliente_http.post('/api/cfdi/facturas', headers=_hdr(t), json={'pedId': ped_id})
+    assert r.status_code == 200, r.get_json()
+    fac_id = r.get_json()['fac_id']
+    r = cliente_http.post('/api/cfdi/facturas/%s/timbrar' % fac_id, headers=_hdr(t), json={})
+    assert r.status_code == 200 and r.get_json()['success'], r.get_json()
+    return fac_id, emp_id
+
+
+def test_la_representacion_impresa_trae_los_datos_fiscales(cliente_http, sin_llave_facturapi):
+    """Sirve siempre, tambien en modo PRUEBA, y lo dice en grande."""
+    from db import query
+    fac_id, emp_id = _factura_timbrada(cliente_http)
+    fac = query('SELECT * FROM CFDI_FACTURAS WHERE FAC_ID=?', [fac_id])[0]
+    emisor = query('SELECT * FROM CFDI_EMPRESA_FISCAL WHERE EMP_ID=?', [emp_id])[0]
+    t = _tok(cliente_http)
+    r = cliente_http.get('/api/cfdi/facturas/%s/representacion' % fac_id, headers=_hdr(t))
+    assert r.status_code == 200
+    assert 'text/html' in r.headers['Content-Type']
+    assert r.headers.get('Cache-Control') == 'no-store'
+    cuerpo = r.get_data(as_text=True)
+    assert emisor['FISC_RFC'] in cuerpo              # emisor
+    assert RFC_PUBLICO_GENERAL in cuerpo            # receptor publico en general
+    assert '616 - Sin obligaciones fiscales' in cuerpo
+    assert fac['FAC_UUID'] and fac['FAC_UUID'] in cuerpo
+    assert '%s-%s' % (fac['FAC_SERIE'], fac['FAC_FOLIO']) in cuerpo
+    assert '01 - Efectivo' in cuerpo                # la forma real con su descripcion del SAT
+    assert 'PUE - Pago en una sola exhibicion' in cuerpo
+    assert 'S01 - Sin efectos fiscales' in cuerpo   # uso
+    assert '$100.00' in cuerpo and '$16.00' in cuerpo and '$116.00' in cuerpo
+    assert 'class="aviso"' in cuerpo and 'SIN VALIDEZ FISCAL' in cuerpo   # modo PRUEBA honesto
+
+
+def test_la_representacion_escapa_lo_que_capturo_el_usuario(cliente_http, sin_llave_facturapi):
+    from db import execute
+    fac_id, emp_id = _factura_timbrada(cliente_http)
+    execute("UPDATE CFDI_FACTURAS SET FAC_RECEPTOR_RAZON=?, FAC_CONCEPTOS=? WHERE FAC_ID=? AND EMP_ID=?",
+            ['<script>alert(1)</script>',
+             '[{"descripcion": "<img src=x onerror=alert(2)>", "cantidad": 1, "precio_unitario": 1, "importe": 1}]',
+             fac_id, emp_id])
+    t = _tok(cliente_http)
+    cuerpo = cliente_http.get('/api/cfdi/facturas/%s/representacion' % fac_id,
+                              headers=_hdr(t)).get_data(as_text=True)
+    assert '<script>alert(1)</script>' not in cuerpo
+    assert '&lt;script&gt;' in cuerpo
+    assert '<img src=x' not in cuerpo and '&lt;img src=x' in cuerpo
+
+
+def test_el_cliente_ve_solo_sus_facturas_timbradas(cliente_http, sin_llave_facturapi):
+    from db import execute
+    suya, emp_id = _factura_timbrada(cliente_http, email='juan@perez.mx')
+    ajena, _ = _factura_timbrada(cliente_http, email='otra.persona@ejemplo.mx')
+    tc = _tok(cliente_http, 'cliente1', 'clie123')
+    r = cliente_http.get('/api/cfdi/facturas/%s/representacion' % suya, headers=_hdr(tc))
+    assert r.status_code == 200 and 'text/html' in r.headers['Content-Type']
+    assert cliente_http.get('/api/cfdi/facturas/%s/representacion' % ajena, headers=_hdr(tc)).status_code == 404
+    # la suya, pero sin timbrar todavia (o por confirmar): no
+    for estatus in ('PENDIENTE', 'POR_CONFIRMAR'):
+        execute('UPDATE CFDI_FACTURAS SET FAC_ESTATUS=? WHERE FAC_ID=? AND EMP_ID=?', [estatus, suya, emp_id])
+        r = cliente_http.get('/api/cfdi/facturas/%s/representacion' % suya, headers=_hdr(tc))
+        assert r.status_code == 404, estatus
+    # el admin si la ve, y dice que no esta timbrada
+    t = _tok(cliente_http)
+    execute("UPDATE CFDI_FACTURAS SET FAC_MODO=NULL WHERE FAC_ID=? AND EMP_ID=?", [suya, emp_id])
+    cuerpo = cliente_http.get('/api/cfdi/facturas/%s/representacion' % suya, headers=_hdr(t)).get_data(as_text=True)
+    assert 'SIN TIMBRAR' in cuerpo
+
+
+def test_el_xml_se_descarga_como_archivo(cliente_http, sin_llave_facturapi):
+    from db import execute
+    fac_id, emp_id = _factura_timbrada(cliente_http)
+    execute("UPDATE CFDI_FACTURAS SET FAC_XML_TIMBRADO=? WHERE FAC_ID=? AND EMP_ID=?",
+            ['<cfdi:Comprobante Version="4.0"/>', fac_id, emp_id])
+    t = _tok(cliente_http)
+    r = cliente_http.get('/api/cfdi/facturas/%s/xml' % fac_id, headers=_hdr(t))
+    assert r.status_code == 200
+    assert r.headers['Content-Type'].startswith('application/xml')
+    assert 'attachment' in r.headers['Content-Disposition']
+    assert '.xml' in r.headers['Content-Disposition']
+    assert 'Version="4.0"' in r.get_data(as_text=True)
+
+
+def test_sin_pac_el_pdf_no_finge_y_ofrece_la_representacion(cliente_http, sin_llave_facturapi):
+    """En modo PRUEBA el PDF sale marcado como PRUEBA; una factura que se dice
+    timbrada pero no tiene id de FacturAPI no inventa un PDF ni un XML: dice por
+    que y ofrece la representacion impresa."""
+    from db import execute
+    fac_id, emp_id = _factura_timbrada(cliente_http)
+    t = _tok(cliente_http)
+    r = cliente_http.get('/api/cfdi/facturas/%s/pdf' % fac_id, headers=_hdr(t))
+    assert r.status_code == 200
+    assert r.data.startswith(b'%PDF')
+    assert '-PRUEBA.pdf' in r.headers['Content-Disposition']
+
+    execute("UPDATE CFDI_FACTURAS SET FAC_MODO=NULL, FAC_FACTURAPI_ID=NULL, FAC_PDF_URL=NULL, "
+            "FAC_XML_TIMBRADO=NULL WHERE FAC_ID=? AND EMP_ID=?", [fac_id, emp_id])
+    for fmt in ('pdf', 'xml'):
+        r = cliente_http.get('/api/cfdi/facturas/%s/%s' % (fac_id, fmt), headers=_hdr(t))
+        assert r.status_code == 404, fmt
+        d = r.get_json()
+        assert 'identificador de FacturAPI' in d['error'], fmt
+        assert d['representacion'] == '/api/cfdi/facturas/%s/representacion' % fac_id
+    r = cliente_http.get(d['representacion'], headers=_hdr(t))
+    assert r.status_code == 200
+
+
+def test_una_factura_de_otra_empresa_no_se_ve_ni_se_descarga(cliente_http):
+    from db import query, execute
+    t = _tok(cliente_http)
+    emp_otra = _otra_empresa(_emp1())
+    execute("INSERT INTO CFDI_FACTURAS (EMP_ID, FAC_SERIE, FAC_FOLIO, FAC_TOTAL, FAC_ESTATUS, "
+            "FAC_XML_TIMBRADO, FAC_RECEPTOR_RAZON) VALUES (?, 'X', '1', 50, 'TIMBRADA', '<xml/>', 'RECEPTOR AJENO')",
+            [emp_otra])
+    ajena = query("SELECT FAC_ID FROM CFDI_FACTURAS WHERE EMP_ID=? ORDER BY FAC_ID DESC LIMIT 1",
+                  [emp_otra])[0]['FAC_ID']
+    for ruta in ('xml', 'pdf', 'representacion'):
+        r = cliente_http.get('/api/cfdi/facturas/%s/%s' % (ajena, ruta), headers=_hdr(t))
+        assert r.status_code == 404, ruta
+        cuerpo = r.get_data(as_text=True)
+        assert '<xml/>' not in cuerpo and 'RECEPTOR AJENO' not in cuerpo
