@@ -1977,11 +1977,19 @@
       this.lang = localStorage.getItem('lastmile_lang') || 'es';
       this.t = function(key) {
         var dict = LANDING_I18N[this.lang] || LANDING_I18N['es'];
-        return dict[key] || key;
+        if (dict[key]) return dict[key];
+        // Claves comunes (pie legal, baja de cuenta...) viven en i18n/*.json.
+        var v = window.i18n ? window.i18n.t(key) : '';
+        return (v && v !== key) ? v : (LANDING_I18N['es'][key] || '');
       };
       this.setLanguage = function(lang) {
         this.lang = lang;
         localStorage.setItem('lastmile_lang', lang);
+        var self = this;
+        if (window.i18n) {
+          window.i18n.setLanguage(lang);
+          window.i18n.init().then(function () { self.applyAll(); });
+        }
         this.applyAll();
       };
       this.applyAll = function() {
@@ -1996,6 +2004,9 @@
           }
         });
         document.documentElement.lang = this.lang;
+        document.documentElement.dir = this.lang === 'ar' ? 'rtl' : 'ltr';
+        document.querySelectorAll('[data-i18n-alt]').forEach(function(el) { el.alt = self.t(el.getAttribute('data-i18n-alt')); });
+        document.querySelectorAll('[data-i18n-placeholder]').forEach(function(el) { el.placeholder = self.t(el.getAttribute('data-i18n-placeholder')); });
         var current = document.getElementById('lang-current');
         var activeItem = document.querySelector('.lang-dropdown-item[data-lang="' + this.lang + '"]');
         if (current && activeItem) {
@@ -2008,6 +2019,7 @@
     }
     window.landingI18n = new LandingI18n();
     window.landingI18n.applyAll();
+    if (window.i18n) window.i18n.init().then(function () { window.landingI18n.applyAll(); });
 
     (function() {
       var dd = document.getElementById('lang-dropdown');

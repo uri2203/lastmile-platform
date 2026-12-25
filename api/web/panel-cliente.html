@@ -280,7 +280,7 @@
               </div>
               <div class="form-group">
                 <label class="form-label" data-i18n="cliente.form_indicaciones">Indicaciones especiales</label>
-                <textarea id="nuevo-indicaciones" rows="2" data-i18n-ph="cliente.form_indicaciones_ph" placeholder="Horario preferido, instrucciones especiales..."></textarea>
+                <textarea id="nuevo-indicaciones" rows="2" data-i18n-placeholder="cliente.form_indicaciones_ph" placeholder="Horario preferido, instrucciones especiales..."></textarea>
               </div>
               <button class="btn btn-primary btn-lg w-full" onclick="crearPedido()">
                 <i class="fas fa-paper-plane"></i> <span data-i18n="cliente.btn_crear_envio">Crear Envio</span>
@@ -796,7 +796,7 @@
         let h = '';
         if (d.tipo === 'OXXO') {
           h += '<div>Referencia OXXO: <strong style="font-family:monospace;">' + escHtml(d.referencia) + '</strong></div>';
-          if (d.expira) h += '<div style="font-size:12px;">Vence: ' + escHtml(new Date(d.expira * 1000).toLocaleString('es-MX')) + '</div>';
+          if (d.expira) h += '<div style="font-size:12px;">' + _t('ajs.vence') + ' ' + escHtml(_fmtDateTime(new Date(d.expira * 1000))) + '</div>';
           if (d.voucher_url && /^https:\/\//.test(d.voucher_url)) h += '<div><a href="' + escHtml(d.voucher_url) + '" target="_blank" rel="noopener">Abrir ficha para pagar en OXXO</a></div>';
         } else {
           h += '<div>CLABE: <strong style="font-family:monospace;">' + escHtml(d.clabe || '') + '</strong> (' + escHtml(d.banco || '') + ')</div>';

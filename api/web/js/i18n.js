@@ -153,7 +153,7 @@ class I18n {
             if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
                 el.placeholder = translated;
             } else {
-                el.textContent = translated;
+                this._setText(el, translated);
             }
         });
         document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
@@ -193,6 +193,20 @@ class I18n {
             return new Date(y, m - 1, d);
         }
         return new Date(date);
+    }
+
+    // Cambia solo el texto: un <button data-i18n><i class="fas ..."></i> Guardar</button>
+    // conserva su icono (antes textContent lo borraba).
+    _setText(el, txt) {
+        if (!el.children || el.children.length === 0) { el.textContent = txt; return; }
+        const nodos = Array.prototype.filter.call(el.childNodes, n => n.nodeType === 3 && n.nodeValue.trim());
+        if (nodos.length) {
+            const antes = nodos[0].previousSibling ? ' ' : '';
+            nodos[0].nodeValue = antes + txt;
+            nodos.slice(1).forEach(n => { n.nodeValue = ''; });
+        } else {
+            el.appendChild(document.createTextNode(' ' + txt));
+        }
     }
 
     formatDate(date, options = {}) {
@@ -297,6 +311,7 @@ window.i18n = new I18n();
 // ya usan "t" como variable local.
 window._t = function (key, vars) { return window.i18n.t(key, vars); };
 window._srv = function (msg, fallbackKey) { return window.i18n.srv(msg, fallbackKey); };
+window._loc = function () { return window.i18n._getLocale(); };
 window._fmtMoney = function (v, cur) { return window.i18n.formatMoney(v, cur); };
 window._fmtDate = function (d, o) { return d ? window.i18n.formatDate(d, o) : ''; };
 window._fmtDateTime = function (d) { return d ? window.i18n.formatDateTime(d) : ''; };

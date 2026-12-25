@@ -48,6 +48,7 @@ const Utils = {
     try { return (window.i18n && window.i18n._getLocale && window.i18n._getLocale()) || 'es-MX'; } catch(e) { return 'es-MX'; }
   },
   $(amount) {
+    if (window.i18n && window.i18n.formatCurrency) return window.i18n.formatCurrency(amount);
     return '$' + Number(amount || 0).toLocaleString(this._locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   },
   date(d) {

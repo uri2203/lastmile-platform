@@ -40,7 +40,7 @@ function planBadge(p){
   const c={STARTER:'badge-gray',PRO:'badge-info',ENTERPRISE:'badge-warning',Starter:'badge-gray',Pro:'badge-info',Enterprise:'badge-warning'};
   return '<span class="badge '+(c[p]||'badge-gray')+'">'+escHtml(p)+'</span>';
 }
-function formatCurrency(v){return '$'+(parseFloat(v)||0).toLocaleString('es-MX',{minimumFractionDigits:0,maximumFractionDigits:0})}
+function formatCurrency(v){return window.i18n.formatMoney(v)}
 function openModal(id){const m=document.getElementById(id);if(m)m.classList.add('show')}
 function closeModal(id){const m=document.getElementById(id);if(m)m.classList.remove('show')}
 function showToast(msg,type){
@@ -556,7 +556,7 @@ function renderPlanes(planes){
     return '<div class="card" style="text-align:center;">'+
       '<div style="width:48px;height:48px;background:var(--accent-bg);border-radius:12px;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;"><i class="fas fa-'+(p.id==='ENTERPRISE'||p.PLAN_ID===3?'crown':'bolt')+'" style="color:var(--accent);font-size:18px;"></i></div>'+
       '<h3 style="font-size:16px;font-weight:600;margin-bottom:4px;">'+escHtml(p.name||p.PLAN_NOMBRE||'')+'</h3>'+
-      '<div style="font-size:28px;font-weight:700;color:var(--accent);margin:8px 0;">$'+price.toLocaleString()+'<span style="font-size:12px;color:var(--text-muted);font-weight:400;">/mes</span></div>'+
+      '<div style="font-size:28px;font-weight:700;color:var(--accent);margin:8px 0;">'+formatCurrency(price)+'<span style="font-size:12px;color:var(--text-muted);font-weight:400;">'+_t('ui.por_mes')+'</span></div>'+
       '<div style="font-size:12px;color:var(--text-muted);margin-bottom:16px;">'+maxP+' '+window.i18n.t('saas.kpi_pedidos_mes').toLowerCase()+'</div>'+
       '<div style="text-align:left;font-size:12px;color:var(--text-secondary);line-height:2.4;padding:0 16px;">'+
         '<div><i class="fas fa-check" style="color:var(--success);margin-right:8px;font-size:10px;"></i> '+maxU+' usuarios</div>'+
@@ -667,7 +667,7 @@ async function loadSaasTickets() {
         <td><span style="font-size:10px;padding:2px 8px;border-radius:10px;background:${prioridadColors[t.TICKET_PRIORIDAD] || 'var(--text-muted)'}22;color:${prioridadColors[t.TICKET_PRIORIDAD] || 'var(--text-muted)'};">${escHtml(t.TICKET_PRIORIDAD || '')}</span></td>
         <td><span style="font-size:10px;padding:2px 8px;border-radius:10px;background:${estadoColors[t.TICKET_ESTADO] || 'var(--text-muted)'}22;color:${estadoColors[t.TICKET_ESTADO] || 'var(--text-muted)'};">${escHtml(t.TICKET_ESTADO || '')}</span></td>
         <td style="font-size:11px;">${escHtml(t.TICKET_CATEGORIA || '')}</td>
-        <td style="font-size:10px;color:var(--text-muted);">${t.TICKET_FECHA_CREACION ? new Date(t.TICKET_FECHA_CREACION).toLocaleDateString() : ''}</td>
+        <td style="font-size:10px;color:var(--text-muted);">${t.TICKET_FECHA_CREACION ? _fmtDate(t.TICKET_FECHA_CREACION) : ''}</td>
       </tr>
     `).join('');
   } catch(e) { console.warn('SaaS tickets error:', e); }
