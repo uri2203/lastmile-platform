@@ -23,24 +23,23 @@ import Button from '../shared/components/Button';
 import Badge from '../shared/components/Badge';
 import { get, put, post } from '../shared/api';
 import { formatCurrency, formatPhone, formatDateTime } from '../shared/formatters';
+import { useI18n, directionalIcon } from '../shared/i18n';
+import { requiresCod as deliveryRequiresCod, validateCodAmount, suggestedCodAmount } from '../shared/cod';
+import { offlineQueue, isRetryableError } from '../services/offlineSync';
+import { localizedError } from '../shared/errors';
 import { colors, typography, spacing, borderRadius, shadows } from '../shared/theme';
 
 // El backend acepta hasta 10 MB por peticion (MAX_CONTENT_LENGTH) y hasta 6
 // fotos: se comprimen a ~1280 px de ancho y calidad 0.5 antes de enviarlas.
 const MAX_PHOTO_WIDTH = 1280;
 const PHOTO_QUALITY = 0.5;
-const COD_METHODS = ['COD', 'EFECTIVO', 'CONTRA_ENTREGA', 'CONTRAENTREGA', 'CASH'];
-
-function isCashMethod(method) {
-  return COD_METHODS.includes(String(method || '').trim().toUpperCase().replace(/\s+/g, '_'));
-}
-
+// Etiquetas en detail.step.<key> (12 idiomas).
 const TIMELINE_STEPS = [
-  { key: 'created', label: 'Creada', icon: 'document-text-outline' },
-  { key: 'assigned', label: 'Asignada', icon: 'person-outline' },
-  { key: 'picked_up', label: 'Recogida', icon: 'cube-outline' },
-  { key: 'in_transit', label: 'En Tránsito', icon: 'navigate-outline' },
-  { key: 'delivered', label: 'Entregada', icon: 'checkmark-circle-outline' },
+  { key: 'created', icon: 'document-text-outline' },
+  { key: 'assigned', icon: 'person-outline' },
+  { key: 'picked_up', icon: 'cube-outline' },
+  { key: 'in_transit', icon: 'navigate-outline' },
+  { key: 'delivered', icon: 'checkmark-circle-outline' },
 ];
 
 function getPhotoUri(photo) {
@@ -57,6 +56,7 @@ export default function DeliveryDetailScreen({ route, navigation }) {
   const deliveryId = Number(rawDeliveryId);
   const isValidDeliveryId = Number.isInteger(deliveryId) && deliveryId > 0;
   const { theme } = useTheme();
+  const { t } = useI18n();
   const insets = useSafeAreaInsets();
 
   const [delivery, setDelivery] = useState(null);
@@ -71,6 +71,7 @@ export default function DeliveryDetailScreen({ route, navigation }) {
   const [reportLoading, setReportLoading] = useState(false);
   const [signature, setSignature] = useState(null);
   const [showSignatureModal, setShowSignatureModal] = useState(false);
+  const [pendingSync, setPendingSync] = useState(false);
   const signatureRef = useRef(null);
 
   useEffect(() => {
@@ -93,8 +94,9 @@ export default function DeliveryDetailScreen({ route, navigation }) {
       setPhotos(Array.isArray(data?.evidence_photos) ? data.evidence_photos : []);
     } catch (error) {
       console.error('Error fetching delivery:', error);
-      Alert.alert('Error', 'No se pudo cargar la entrega');
+      Alert.alert(t('common.error'), localizedError(error, 'detail.loadError'));
     } finally {
+      offlineQueue.pendingFor(deliveryId).then((p) => setPendingSync(p.length > 0)).catch(() => {});
       setLoading(false);
     }
   };
@@ -102,20 +104,25 @@ export default function DeliveryDetailScreen({ route, navigation }) {
   const handleStartRoute = async () => {
     if (!isValidDeliveryId) return;
     Alert.alert(
-      'Iniciar Ruta',
-      '¿Deseas iniciar la ruta de entrega? Se activará el rastreo GPS.',
+      t('detail.startRouteTitle'),
+      t('detail.startRouteConfirm'),
       [
-        { text: 'Cancelar', style: 'cancel' },
+        { text: t('common.cancel'), style: 'cancel' },
         {
-          text: 'Iniciar',
+          text: t('detail.start'),
           onPress: async () => {
             setUpdating(true);
+            const body = { status: 'EN_RUTA' };
             try {
-              await put(`/api/deliveries/${deliveryId}/status`, { status: 'EN_RUTA' });
+              await put(`/api/deliveries/${deliveryId}/status`, body);
               await fetchDelivery();
-              Alert.alert('Éxito', 'Ruta iniciada correctamente');
+              Alert.alert(t('common.success'), t('detail.routeStarted'));
             } catch (error) {
-              Alert.alert('Error', 'No se pudo iniciar la ruta');
+              if (isRetryableError(error)) {
+                await saveOffline('status', 'PUT', `/api/deliveries/${deliveryId}/status`, body, 'EN_RUTA');
+              } else {
+                Alert.alert(t('common.error'), localizedError(error, 'detail.startRouteError'));
+              }
             } finally {
               setUpdating(false);
             }
@@ -130,7 +137,7 @@ export default function DeliveryDetailScreen({ route, navigation }) {
     if (phone) {
       Linking.openURL(`tel:${phone}`);
     } else {
-      Alert.alert('Sin teléfono', 'No hay número de teléfono registrado');
+      Alert.alert(t('detail.noPhoneTitle'), t('detail.noPhone'));
     }
   };
 
@@ -151,10 +158,7 @@ export default function DeliveryDetailScreen({ route, navigation }) {
     try {
       const permission = await ImagePicker.requestCameraPermissionsAsync();
       if (!permission?.granted) {
-        Alert.alert(
-          'Permiso de cámara',
-          'Para tomar la evidencia de entrega necesitamos acceso a la cámara. Actívalo en los ajustes del teléfono.'
-        );
+        Alert.alert(t('detail.cameraPermissionTitle'), t('detail.cameraPermission'));
         return;
       }
       const result = await ImagePicker.launchCameraAsync({
@@ -180,11 +184,11 @@ export default function DeliveryDetailScreen({ route, navigation }) {
           base64: compressed.base64 || null,
           timestamp: new Date().toISOString(),
         }]);
-        Alert.alert('Evidencia', 'Foto capturada correctamente');
+        Alert.alert(t('detail.evidence'), t('detail.photoCaptured'));
       }
     } catch (error) {
       console.error('Camera error:', error);
-      Alert.alert('Error', 'No se pudo acceder a la cámara');
+      Alert.alert(t('common.error'), t('detail.cameraError'));
     }
   };
 
@@ -194,15 +198,24 @@ export default function DeliveryDetailScreen({ route, navigation }) {
     setShowSignatureModal(false);
   };
 
-  const requiresCod = () => {
-    if (typeof delivery?.cod_required === 'boolean') return delivery.cod_required;
-    return isCashMethod(delivery?.metodo_pago || delivery?.payment_method);
+  // Sin senal: la accion se guarda y se manda sola al volver la conexion.
+  const saveOffline = async (type, method, endpoint, body, newStatus) => {
+    await offlineQueue.enqueue({
+      type,
+      method,
+      endpoint,
+      body,
+      deliveryId,
+      dedupeKey: `${type}:${deliveryId}:${newStatus || ''}`,
+    });
+    setPendingSync(true);
+    if (newStatus) setDelivery((prev) => (prev ? { ...prev, status: newStatus } : prev));
+    Alert.alert(t('offline.savedTitle'), t('offline.saved'));
   };
 
   const handleCompleteDelivery = () => {
-    if (requiresCod()) {
-      const expected = Number(delivery?.monto || delivery?.amount || 0);
-      setCodAmount(expected > 0 ? expected.toFixed(2) : '');
+    if (deliveryRequiresCod(delivery)) {
+      setCodAmount(suggestedCodAmount(delivery?.monto || delivery?.amount));
       setShowCodModal(true);
     } else {
       confirmComplete();
@@ -212,8 +225,9 @@ export default function DeliveryDetailScreen({ route, navigation }) {
   const confirmComplete = async (codData = null) => {
     if (!isValidDeliveryId) return;
     setUpdating(true);
+    let payload = null;
     try {
-      const payload = {
+      payload = {
         status: 'ENTREGADO',
         // Enviar base64 para que el backend suba la foto al storage privado;
         // las fotos ya subidas (URLs http) se reenvian tal cual.
@@ -231,15 +245,20 @@ export default function DeliveryDetailScreen({ route, navigation }) {
       await put(`/api/deliveries/${deliveryId}/status`, payload);
       await fetchDelivery();
       setShowCodModal(false);
-      Alert.alert('Éxito', 'Entrega completada correctamente');
+      Alert.alert(t('common.success'), t('detail.completed'));
     } catch (error) {
       if (error?.data?.code === 'COBRO_REQUERIDO') {
-        const expected = Number(error.data.monto_esperado || delivery?.monto || 0);
-        setCodAmount(expected > 0 ? expected.toFixed(2) : '');
+        setCodAmount(suggestedCodAmount(error.data.monto_esperado || delivery?.monto));
         setShowCodModal(true);
-        Alert.alert('Cobro contra entrega', 'Registra el monto que cobraste para cerrar la entrega.');
+        Alert.alert(t('detail.codTitle'), t('detail.codRequired'));
+      } else if (payload && isRetryableError(error)) {
+        // Fotos como archivo (no base64) para no llenar el almacenamiento.
+        const offlineBody = { ...payload, evidence_photos: photos.map((p) => (p?.base64 ? null : getPhotoUri(p))).filter(Boolean) };
+        offlineBody.evidence_photo_files = photos.filter((p) => p?.base64 && p?.uri).map((p) => p.uri);
+        setShowCodModal(false);
+        await saveOffline('status', 'PUT', `/api/deliveries/${deliveryId}/status`, offlineBody, 'ENTREGADO');
       } else {
-        Alert.alert('Error', error?.message || 'No se pudo completar la entrega');
+        Alert.alert(t('common.error'), localizedError(error, 'detail.completeError'));
       }
     } finally {
       setUpdating(false);
@@ -247,9 +266,10 @@ export default function DeliveryDetailScreen({ route, navigation }) {
   };
 
   const handleConfirmCod = async () => {
-    const amount = parseFloat(String(codAmount).replace(',', '.'));
-    if (isNaN(amount) || amount <= 0) {
-      Alert.alert('Monto inválido', 'Ingresa un monto válido');
+    // Acepta el teclado de cada idioma: "1.234,50", "١٢٣٫٥", "१२३.५", "１２３".
+    const { ok, amount, error } = validateCodAmount(codAmount);
+    if (!ok) {
+      Alert.alert(t('detail.codInvalidTitle'), t(error));
       return;
     }
     setCodLoading(true);
@@ -267,21 +287,25 @@ export default function DeliveryDetailScreen({ route, navigation }) {
   const submitReport = async () => {
     if (!isValidDeliveryId) return;
     if (!reportNotes.trim()) {
-      Alert.alert('Nota requerida', 'Describe el problema');
+      Alert.alert(t('detail.noteRequiredTitle'), t('detail.noteRequired'));
       return;
     }
     setReportLoading(true);
+    const body = { notes: reportNotes, status: 'FALLIDO' };
     try {
-      await post(`/api/deliveries/${deliveryId}/report`, {
-        notes: reportNotes,
-        status: 'FALLIDO',
-      });
+      await post(`/api/deliveries/${deliveryId}/report`, body);
       await fetchDelivery();
       setShowReportModal(false);
       setReportNotes('');
-      Alert.alert('Reporte enviado', 'El problema ha sido reportado');
+      Alert.alert(t('detail.reportSentTitle'), t('detail.reportSent'));
     } catch (error) {
-      Alert.alert('Error', 'No se pudo enviar el reporte');
+      if (isRetryableError(error)) {
+        setShowReportModal(false);
+        setReportNotes('');
+        await saveOffline('report', 'POST', `/api/deliveries/${deliveryId}/report`, body, 'FALLIDO');
+      } else {
+        Alert.alert(t('common.error'), localizedError(error, 'detail.reportError'));
+      }
     } finally {
       setReportLoading(false);
     }
@@ -289,14 +313,14 @@ export default function DeliveryDetailScreen({ route, navigation }) {
 
   const getTimelineIndex = () => {
     const status = delivery?.status;
-    const map = { PENDIENTE: 0, ASIGNADO: 1, EN_RUTA: 3, ENTREGADO: 4 };
+    const map = { PENDIENTE: 0, ASIGNADO: 1, RECOLECTADO: 2, EN_RUTA: 3, ENTREGADO: 4 };
     return map[status] ?? 0;
   };
 
   if (!isValidDeliveryId) {
     return (
       <View style={[styles.loadingContainer, { backgroundColor: theme.background }]}>
-        <Text style={{ color: theme.text }}>Entrega inválida</Text>
+        <Text style={{ color: theme.text }}>{t('detail.invalid')}</Text>
       </View>
     );
   }
@@ -312,7 +336,7 @@ export default function DeliveryDetailScreen({ route, navigation }) {
   if (!delivery) {
     return (
       <View style={[styles.loadingContainer, { backgroundColor: theme.background }]}>
-        <Text style={{ color: theme.text }}>Entrega no encontrada</Text>
+        <Text style={{ color: theme.text }}>{t('detail.notFound')}</Text>
       </View>
     );
   }
@@ -326,32 +350,38 @@ export default function DeliveryDetailScreen({ route, navigation }) {
     <View style={[styles.container, { backgroundColor: theme.background, paddingTop: insets.top }]}>
       <View style={[styles.topBar, { backgroundColor: theme.surface, borderBottomColor: theme.border }]}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Ionicons name="arrow-back" size={24} color={theme.text} />
+          <Ionicons name={directionalIcon('arrow-back')} size={24} color={theme.text} />
         </TouchableOpacity>
-        <Text style={[styles.topBarTitle, { color: theme.text }]}>Detalle de Entrega</Text>
+        <Text style={[styles.topBarTitle, { color: theme.text }]}>{t('detail.title')}</Text>
         <Badge status={delivery.status} size="sm" />
       </View>
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+        {pendingSync && (
+          <View style={[styles.pendingBanner, { backgroundColor: colors.accent[50] }]}>
+            <Ionicons name="cloud-upload-outline" size={18} color={colors.accent[600]} />
+            <Text style={[styles.pendingText, { color: colors.accent[700] }]}>{t('offline.pendingDelivery')}</Text>
+          </View>
+        )}
         <View style={[styles.mapContainer, { backgroundColor: theme.surfaceVariant }]}>
           <View style={styles.mapPlaceholder}>
             <Ionicons name="location" size={48} color={theme.primary} />
             <Text style={[styles.mapPlaceholderText, { color: theme.textSecondary }]}>
-              {delivery.direccion || delivery.address || 'Ubicación de entrega'}
+              {delivery.direccion || delivery.address || t('detail.locationPlaceholder')}
             </Text>
           </View>
           <TouchableOpacity style={styles.mapOverlay} onPress={handleOpenMaps}>
             <Ionicons name="open-outline" size={16} color={theme.primary} />
-            <Text style={[styles.mapOverlayText, { color: theme.primary }]}>Abrir en Maps</Text>
+            <Text style={[styles.mapOverlayText, { color: theme.primary }]}>{t('detail.openMaps')}</Text>
           </TouchableOpacity>
         </View>
 
         <Card style={[styles.infoCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
           <View style={styles.infoHeader}>
             <View>
-              <Text style={[styles.deliveryLabel, { color: theme.textSecondary }]}>Entrega #{delivery.id || delivery._id}</Text>
+              <Text style={[styles.deliveryLabel, { color: theme.textSecondary }]}>{t('detail.deliveryNumber', { id: delivery.id || delivery._id })}</Text>
               <Text style={[styles.clientName, { color: theme.text }]}>
-                {delivery.cliente_nombre || delivery.client_name || 'Cliente'}
+                {delivery.cliente_nombre || delivery.client_name || t('common.client')}
               </Text>
             </View>
             <Text style={[styles.amount, { color: colors.success[600] }]}>
@@ -360,15 +390,15 @@ export default function DeliveryDetailScreen({ route, navigation }) {
           </View>
 
           <View style={styles.infoDetails}>
-            <InfoRow icon="call-outline" label="Teléfono" value={formatPhone(delivery.telefono || delivery.phone || '')} theme={theme} onPress={handleCallClient} />
-            <InfoRow icon="location-outline" label="Dirección" value={delivery.direccion || delivery.address || 'Sin dirección'} theme={theme} />
-            <InfoRow icon="cash-outline" label="Pago" value={delivery.metodo_pago || delivery.payment_method || 'Efectivo'} theme={theme} />
-            <InfoRow icon="time-outline" label="Hora" value={formatDateTime(delivery.created_at || delivery.fecha)} theme={theme} />
+            <InfoRow icon="call-outline" label={t('detail.phone')} value={formatPhone(delivery.telefono || delivery.phone || '')} theme={theme} onPress={handleCallClient} />
+            <InfoRow icon="location-outline" label={t('detail.address')} value={delivery.direccion || delivery.address || t('common.noAddress')} theme={theme} />
+            <InfoRow icon="cash-outline" label={t('detail.payment')} value={paymentLabel(delivery.metodo_pago || delivery.payment_method, t)} theme={theme} />
+            <InfoRow icon="time-outline" label={t('detail.time')} value={formatDateTime(delivery.created_at || delivery.fecha)} theme={theme} />
           </View>
         </Card>
 
         <Card style={[styles.timelineCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-          <Text style={[styles.sectionTitle, { color: theme.text }]}>Estado de la entrega</Text>
+          <Text style={[styles.sectionTitle, { color: theme.text }]}>{t('detail.statusTitle')}</Text>
           <View style={styles.timeline}>
             {TIMELINE_STEPS.map((step, index) => {
               const isCompleted = index <= currentStep;
@@ -407,7 +437,7 @@ export default function DeliveryDetailScreen({ route, navigation }) {
                       { color: isCompleted ? theme.text : theme.textDisabled },
                     ]}
                   >
-                    {step.label}
+                    {t(`detail.step.${step.key}`)}
                   </Text>
                 </View>
               );
@@ -417,7 +447,7 @@ export default function DeliveryDetailScreen({ route, navigation }) {
 
         {validPhotos.length > 0 && (
           <Card style={[styles.photosCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-            <Text style={[styles.sectionTitle, { color: theme.text }]}>Evidencia ({validPhotos.length})</Text>
+            <Text style={[styles.sectionTitle, { color: theme.text }]}>{t('detail.evidenceCount', { count: validPhotos.length })}</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false}>
               {validPhotos.map(({ uri }, index) => (
                 <Image key={`${uri}-${index}`} source={{ uri }} style={styles.photoThumb} />
@@ -431,7 +461,7 @@ export default function DeliveryDetailScreen({ route, navigation }) {
             <>
               <ActionButton
                 icon="navigate"
-                label="Iniciar Ruta"
+                label={t('detail.startRoute')}
                 color="#2563eb"
                 onPress={handleStartRoute}
                 disabled={delivery.status === 'EN_RUTA'}
@@ -439,42 +469,42 @@ export default function DeliveryDetailScreen({ route, navigation }) {
               />
               <ActionButton
                 icon="call"
-                label="Llamar"
+                label={t('detail.call')}
                 color={colors.success[500]}
                 onPress={handleCallClient}
                 theme={theme}
               />
               <ActionButton
                 icon="map"
-                label="Maps"
+                label={t('detail.maps')}
                 color={colors.accent[500]}
                 onPress={handleOpenMaps}
                 theme={theme}
               />
               <ActionButton
                 icon="camera"
-                label="Evidencia"
+                label={t('detail.evidence')}
                 color={colors.primary[500]}
                 onPress={handleCaptureEvidence}
                 theme={theme}
               />
               <ActionButton
                 icon="create-outline"
-                label={signature ? 'Firma ✓' : 'Firma'}
+                label={signature ? t('detail.signatureDone') : t('detail.signature')}
                 color={colors.accent[500]}
                 onPress={() => setShowSignatureModal(true)}
                 theme={theme}
               />
               <ActionButton
                 icon="checkmark-done"
-                label="Entregado"
+                label={t('detail.delivered')}
                 color={colors.success[600]}
                 onPress={handleCompleteDelivery}
                 theme={theme}
               />
               <ActionButton
                 icon="alert"
-                label="Reportar"
+                label={t('detail.report')}
                 color={colors.error[500]}
                 onPress={handleReportProblem}
                 theme={theme}
@@ -487,9 +517,9 @@ export default function DeliveryDetailScreen({ route, navigation }) {
       <Modal visible={showCodModal} transparent animationType="slide">
         <View style={styles.modalOverlay}>
           <View style={[styles.modalContent, { backgroundColor: theme.surface }]}>
-            <Text style={[styles.modalTitle, { color: theme.text }]}>Cobro contra entrega (COD)</Text>
+            <Text style={[styles.modalTitle, { color: theme.text }]}>{t('detail.codModalTitle')}</Text>
             <Text style={[styles.modalSubtitle, { color: theme.textSecondary }]}>
-              Monto a cobrar: {formatCurrency(delivery.monto || delivery.amount || 0)}
+              {t('detail.codToCollect', { amount: formatCurrency(delivery.monto || delivery.amount || 0) })}
             </Text>
             <TextInput
               style={[styles.modalInput, { color: theme.text, borderColor: theme.border }]}
@@ -502,13 +532,13 @@ export default function DeliveryDetailScreen({ route, navigation }) {
             />
             <View style={styles.modalActions}>
               <Button
-                title="Cancelar"
+                title={t('common.cancel')}
                 variant="ghost"
                 onPress={() => setShowCodModal(false)}
                 style={styles.modalBtn}
               />
               <Button
-                title="Confirmar Cobro"
+                title={t('detail.confirmCod')}
                 onPress={handleConfirmCod}
                 loading={codLoading}
                 style={styles.modalBtn}
@@ -520,15 +550,15 @@ export default function DeliveryDetailScreen({ route, navigation }) {
 
       <Modal visible={showSignatureModal} animationType="slide" onRequestClose={() => setShowSignatureModal(false)}>
         <View style={[styles.signatureContainer, { backgroundColor: theme.background, paddingTop: insets.top }]}>
-          <Text style={[styles.modalTitle, { color: theme.text, margin: spacing[4] }]}>Firma de quien recibe</Text>
+          <Text style={[styles.modalTitle, { color: theme.text, margin: spacing[4] }]}>{t('detail.signatureTitle')}</Text>
           <View style={styles.signaturePad}>
             <SignatureScreen
               ref={signatureRef}
               onOK={handleSignatureOK}
-              onEmpty={() => Alert.alert('Firma vacía', 'Pide a quien recibe que firme en el recuadro.')}
-              descriptionText="Firme dentro del recuadro"
-              clearText="Borrar"
-              confirmText="Guardar"
+              onEmpty={() => Alert.alert(t('detail.signatureEmptyTitle'), t('detail.signatureEmpty'))}
+              descriptionText={t('detail.signatureHint')}
+              clearText={t('detail.signatureClear')}
+              confirmText={t('detail.signatureSave')}
               imageType="image/png"
               autoClear={false}
               webStyle={'.m-signature-pad--footer { margin: 0 8px; } body,html { height: 100%; }'}
@@ -536,14 +566,14 @@ export default function DeliveryDetailScreen({ route, navigation }) {
           </View>
           <View style={[styles.modalActions, { padding: spacing[4] }]}>
             <Button
-              title="Cancelar"
+              title={t('common.cancel')}
               variant="ghost"
               onPress={() => setShowSignatureModal(false)}
               style={styles.modalBtn}
             />
             {signature && (
               <Button
-                title="Quitar firma"
+                title={t('detail.signatureRemove')}
                 variant="danger"
                 onPress={() => { setSignature(null); setShowSignatureModal(false); }}
                 style={styles.modalBtn}
@@ -556,10 +586,10 @@ export default function DeliveryDetailScreen({ route, navigation }) {
       <Modal visible={showReportModal} transparent animationType="slide">
         <View style={styles.modalOverlay}>
           <View style={[styles.modalContent, { backgroundColor: theme.surface }]}>
-            <Text style={[styles.modalTitle, { color: theme.text }]}>Reportar Problema</Text>
+            <Text style={[styles.modalTitle, { color: theme.text }]}>{t('detail.reportTitle')}</Text>
             <TextInput
               style={[styles.modalInput, styles.modalTextArea, { color: theme.text, borderColor: theme.border }]}
-              placeholder="Describe el problema..."
+              placeholder={t('detail.reportPlaceholder')}
               placeholderTextColor={theme.textDisabled}
               multiline
               numberOfLines={4}
@@ -569,13 +599,13 @@ export default function DeliveryDetailScreen({ route, navigation }) {
             />
             <View style={styles.modalActions}>
               <Button
-                title="Cancelar"
+                title={t('common.cancel')}
                 variant="ghost"
                 onPress={() => setShowReportModal(false)}
                 style={styles.modalBtn}
               />
               <Button
-                title="Enviar Reporte"
+                title={t('detail.sendReport')}
                 variant="danger"
                 onPress={submitReport}
                 loading={reportLoading}
@@ -589,6 +619,14 @@ export default function DeliveryDetailScreen({ route, navigation }) {
   );
 }
 
+/** Forma de pago traducida; si el backend manda una que no conocemos, tal cual. */
+function paymentLabel(method, t) {
+  const code = String(method || 'EFECTIVO').trim().toUpperCase().replace(/\s+/g, '_');
+  const key = `payment.${code}`;
+  const text = t(key);
+  return text === key ? String(method) : text;
+}
+
 function InfoRow({ icon, label, value, theme, onPress }) {
   return (
     <TouchableOpacity style={styles.infoRow} onPress={onPress} disabled={!onPress}>
@@ -597,7 +635,7 @@ function InfoRow({ icon, label, value, theme, onPress }) {
         <Text style={[styles.infoLabel, { color: theme.textSecondary }]}>{label}</Text>
         <Text style={[styles.infoValue, { color: theme.text }]} numberOfLines={1}>{value}</Text>
       </View>
-      {onPress && <Ionicons name="chevron-forward" size={16} color={theme.textDisabled} />}
+      {onPress && <Ionicons name={directionalIcon('chevron-forward')} size={16} color={theme.textDisabled} />}
     </TouchableOpacity>
   );
 }
@@ -619,6 +657,16 @@ function ActionButton({ icon, label, color, onPress, disabled, theme }) {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
+  pendingBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginHorizontal: spacing[4],
+    marginTop: spacing[3],
+    padding: spacing[3],
+    borderRadius: borderRadius.md,
+  },
+  pendingText: { flex: 1, fontSize: typography.fontSize.sm, fontWeight: '600' },
   loadingContainer: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   topBar: {
     flexDirection: 'row',
