@@ -181,29 +181,44 @@ def idioma_de_pantalla():
     return normalizar(request.headers.get('X-Lang')) or normalizar(request.args.get('lang'))
 
 
+def _identidad_de_la_peticion():
+    """Identidad verificada del token de esta peticion, o None."""
+    from flask import request
+    cache = request.environ.get('lastmile.auth_ident')
+    if cache:
+        return cache[1] or None
+    if not request.headers.get('Authorization', '').startswith('Bearer '):
+        return None
+    try:
+        from auth import current_identity
+        return current_identity() or None
+    except Exception:
+        return None
+
+
 def idioma_respuesta(emp_id=None):
     """Idioma en el que hay que contestar esta peticion."""
     if not _en_peticion():
         return idioma_empresa(emp_id) if emp_id else POR_DEFECTO
-    from flask import request, g
+    from flask import request
     lang = idioma_de_pantalla()
     if lang:
         return lang
     cache = request.environ.get('lastmile.idioma')
     if cache:
         return cache
-    usu_id = getattr(g, 'usu_id', None)
-    if not usu_id:
-        ident = request.environ.get('lastmile.auth_ident')
-        if ident and ident[1]:
-            usu_id = ident[1].get('usu_id')
-            emp_id = emp_id or ident[1].get('emp_id')
+    # Solo la identidad verificada de ESTA peticion (no flask.g, que puede
+    # quedar de otra peticion si hay un app context externo activo).
+    usu_id = None
+    ident = _identidad_de_la_peticion()
+    if ident:
+        usu_id = ident.get('usu_id')
+        emp_id = emp_id or ident.get('emp_id')
     if usu_id:
         f = _fila("SELECT USU_IDIOMA FROM USUARIOS WHERE USU_ID=?", [usu_id])
         lang = normalizar((f or {}).get('USU_IDIOMA'))
     lang = lang or de_accept_language(request.headers.get('Accept-Language'))
     if not lang:
-        emp_id = emp_id or getattr(g, 'emp_id', None)
         lang = idioma_empresa(emp_id) if emp_id else POR_DEFECTO
     request.environ['lastmile.idioma'] = lang
     return lang

@@ -72,7 +72,7 @@ TEXTOS = {
     'notif.pedido_en_ruta.asunto': 'Pedido #{pedido_id} a caminho',
     'notif.pedido_en_ruta.titulo': 'Seu pedido está a caminho',
     'notif.pedido_en_ruta.intro': 'O pedido {pedido} saiu para entrega.',
-    'notif.pedido_en_ruta.boton': 'Rastrear pedido',
+    'notif.pedido_en_ruta.boton': 'Acompanhar pedido',
     'notif.pedido_en_ruta.sms': 'Last Mile: Seu pedido #{pedido_id} está a caminho. Motorista: {chofer}. Rastreie em: {tracking_url}',
     'notif.pedido_entregado.asunto': 'Pedido #{pedido_id} entregue',
     'notif.pedido_entregado.titulo': 'Entrega concluída',

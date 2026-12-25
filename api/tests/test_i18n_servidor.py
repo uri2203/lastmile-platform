@@ -53,6 +53,8 @@ def test_lo_que_ve_el_cliente_no_se_queda_en_espanol(lang, es):
                   'notif.pedido_cancelado.titulo', 'seguimiento.CANCELADO', 'cfdi.aviso_cancelada', 'cfdi.estatus',
                   'cfdi.conceptos', 'cfdi.regimen', 'cfdi.serie_folio', 'notif.pedido_cancelado.asunto',
                   'notif.l.origen', 'cfdi.descripcion', 'cfdi.importe', 'cfdi.moneda', 'cfdi.cp', 'cfdi.fecha'}
+    # Iguales al espanol solo en ese idioma (pt "Pedido cancelado", it "Costo").
+    iguales_ok |= {'pt': {'push.cancelado.titulo', 'notif.l.metodo'}, 'it': {'notif.l.costo'}}.get(lang, set())
     iguales = [k for k, v in es.TEXTOS.items() if mod.TEXTOS[k] == v and k not in iguales_ok]
     assert not iguales, (lang, iguales)
 

@@ -50,7 +50,7 @@ TEXTOS = {
     'notif.l.bultos': 'Bultos',
     'notif.l.chofer': 'Chofer',
     'notif.l.fecha_entrega': 'Fecha entrega',
-    'notif.l.metodo': 'Metodo',
+    'notif.l.metodo': 'Método',
     'notif.l.referencia': 'Referencia',
     'notif.l.fecha': 'Fecha',
     'notif.l.razon': 'Razon',
