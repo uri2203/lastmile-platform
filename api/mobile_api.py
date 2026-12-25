@@ -216,6 +216,7 @@ def _cotizar_envio(emp_id, service, peso_kg, valor_declarado,
             if distancia_km is None:
                 desglose['nota'] = ('No se pudo calcular la distancia origen-destino: se aplico la tarifa '
                                     'de la zona sin cargo por kilometro.')
+                desglose['nota_codigo'] = 'SIN_DISTANCIA_ZONA'  # las apps la traducen (12 idiomas)
             return desglose
     base, por_kg, por_km, minimo = 85.0, 2.0, 8.5, 35.0
     cargo_peso = por_kg * peso_kg
@@ -231,6 +232,7 @@ def _cotizar_envio(emp_id, service, peso_kg, valor_declarado,
     if distancia_km is None:
         desglose['nota'] = ('No se pudo calcular la distancia origen-destino: se cobro la base y el peso, '
                             'sin cargo por kilometro.')
+        desglose['nota_codigo'] = 'SIN_DISTANCIA_GENERAL'  # las apps la traducen (12 idiomas)
     return desglose
 
 
@@ -973,9 +975,9 @@ def mobile_client_register():
     if not pwd_ok:
         return jsonify({'success': False, 'error': pwd_err}), 400
     if query("SELECT USU_ID FROM USUARIOS WHERE LOWER(USU_EMAIL)=?", [email]):
-        return jsonify({'success': False, 'error': 'Ya existe una cuenta con ese email'}), 400
+        return jsonify({'success': False, 'error': 'Ya existe una cuenta con ese email', 'code': 'EMAIL_EXISTE'}), 400
     if query("SELECT EMP_ID FROM EMPRESAS WHERE UPPER(EMP_RFC)=?", [rfc]):
-        return jsonify({'success': False, 'error': 'Ya existe una empresa con ese RFC'}), 400
+        return jsonify({'success': False, 'error': 'Ya existe una empresa con ese RFC', 'code': 'RFC_EXISTE'}), 400
     if not _registra_alta(request.remote_addr or '-'):
         return jsonify({'success': False,
                         'error': 'Demasiadas altas desde esta conexion. Intenta mas tarde.'}), 429
@@ -1513,7 +1515,8 @@ def mobile_account_delete():
         return jsonify({'success': False, 'error': 'Cuenta no encontrada'}), 404
     user = rows[0]
     if not password or not verify_password(password, user.get('USU_PASS') or ''):
-        return jsonify({'success': False, 'error': 'Contrasena incorrecta'}), 403
+        # code: las apps lo traducen a los 12 idiomas (el texto viene en espanol).
+        return jsonify({'success': False, 'error': 'Contrasena incorrecta', 'code': 'CONTRASENA_INCORRECTA'}), 403
 
     email = (user.get('USU_EMAIL') or '').strip().lower()
     nombre = user.get('USU_NOMBRE') or ''
