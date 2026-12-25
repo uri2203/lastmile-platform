@@ -6,12 +6,19 @@
   var KEY='cookie_consent', DAYS=90;
 
   var TEXTS={
-    es:{title:'Usamos cookies',desc:'Utilizamos cookies para mejorar tu experiencia, analizar el tráfico y personalizar el contenido. Puedes aceptar todas o configurar tus preferencias.',necesary:'Necesarias',necessary_desc:'Esenciales para el funcionamiento del sitio',analytics:'Analíticas',analytics_desc:'Nos ayudan a entender cómo usas la plataforma',marketing:'Marketing',marketing_desc:'Para mostrarte contenido relevante',accept:'Aceptar todas',essential:'Solo esenciales',reject:'Rechazar',learn_more:'Más información'},
+    es:{title:'Usamos cookies',desc:'Utilizamos cookies para mejorar tu experiencia, analizar el tráfico y personalizar el contenido. Puedes aceptar todas o configurar tus preferencias.',necessary:'Necesarias',necessary_desc:'Esenciales para el funcionamiento del sitio',analytics:'Analíticas',analytics_desc:'Nos ayudan a entender cómo usas la plataforma',marketing:'Marketing',marketing_desc:'Para mostrarte contenido relevante',accept:'Aceptar todas',essential:'Solo esenciales',reject:'Rechazar',learn_more:'Más información'},
     en:{title:'We use cookies',desc:'We use cookies to improve your experience, analyze traffic and personalize content. You can accept all or configure your preferences.',necessary:'Necessary',necessary_desc:'Essential for site functionality',analytics:'Analytics',analytics_desc:'Help us understand how you use the platform',marketing:'Marketing',marketing_desc:'To show you relevant content',accept:'Accept all',essential:'Essential only',reject:'Reject',learn_more:'Learn more'},
     pt:{title:'Usamos cookies',desc:'Utilizamos cookies para melhorar sua experiência, analisar tráfego e personalizar o conteúdo. Você pode aceitar todas ou configurar suas preferências.',necessary:'Necessárias',necessary_desc:'Essenciais para o funcionamento do site',analytics:'Analíticas',analytics_desc:'Nos ajudam a entender como você usa a plataforma',marketing:'Marketing',marketing_desc:'Para mostrar conteúdo relevante',accept:'Aceitar todas',essential:'Somente essenciais',reject:'Rejeitar',learn_more:'Mais informações'}
   };
 
   function t(key){
+    // Las 12 lenguas viven en i18n/*.json (cookie_banner.*); TEXTS es solo el
+    // respaldo si el banner sale antes de que lleguen las traducciones.
+    var simple=key.split('.').pop();
+    if(window.i18n&&window.i18n.translations&&window.i18n.translations[window.i18n.lang]){
+      var v=window.i18n.t('cookie_banner.'+simple);
+      if(v&&v.indexOf('cookie_banner.')!==0)return v;
+    }
     var l=(window.i18n&&window.i18n.lang)?window.i18n.lang:'es';
     var texts=TEXTS[l]||TEXTS.es;
     var simpleKey=key.split('.').pop();
@@ -47,14 +54,14 @@
           '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2"><path d="M12 2a10 10 0 1 0 10 10 4 4 0 0 1-5-5 4 4 0 0 1-5-5"/><path d="M8.5 8.5v.01"/><path d="M16 15.5v.01"/><path d="M12 12v.01"/><path d="M11 17v.01"/><path d="M7 14v.01"/></svg>'+
         '</div>'+
         '<div class="cc-text">'+
-          '<strong>'+t('cookie.title')+'</strong>'+
-          '<span>'+t('cookie.desc')+'</span>'+
+          '<strong>'+t('cookie_banner.title')+'</strong>'+
+          '<span>'+t('cookie_banner.desc')+'</span>'+
         '</div>'+
       '</div>'+
       '<div class="cc-actions">'+
-        '<button id="cc-accept" class="cc-btn cc-btn-primary">'+t('cookie.accept')+'</button>'+
-        '<button id="cc-nec" class="cc-btn cc-btn-ghost">'+t('cookie.essential')+'</button>'+
-        '<a href="/legal/politica-cookies.html" target="_blank" class="cc-link">'+t('cookie.learn_more')+'</a>'+
+        '<button id="cc-accept" class="cc-btn cc-btn-primary">'+t('cookie_banner.accept')+'</button>'+
+        '<button id="cc-nec" class="cc-btn cc-btn-ghost">'+t('cookie_banner.essential')+'</button>'+
+        '<a href="/legal/politica-cookies.html" target="_blank" class="cc-link">'+t('cookie_banner.learn_more')+'</a>'+
       '</div>'+
       '</div>';
 
@@ -92,11 +99,11 @@
   }
 
   function waitForI18n(cb){
-    if(window.i18n&&window.i18n.translations&&Object.keys(window.i18n.translations).length>0){cb();return;}
+    if(window.i18n&&window.i18n.translations&&window.i18n.translations[window.i18n.lang]){cb();return;}
     var tries=0;
     var poll=setInterval(function(){
       tries++;
-      if(window.i18n&&window.i18n.translations&&Object.keys(window.i18n.translations).length>0){clearInterval(poll);cb();}
+      if(window.i18n&&window.i18n.translations&&window.i18n.translations[window.i18n.lang]){clearInterval(poll);cb();}
       if(tries>30){clearInterval(poll);cb();}
     },100);
   }

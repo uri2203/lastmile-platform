@@ -6,7 +6,7 @@ Multi-tenant: cada request lleva X-Emp-Id
 Produccion-ready: HTTPS, rate limiting, logging, CORS restricciones
 """
 
-from flask import Flask, Request, request, jsonify, send_from_directory, g, Response
+from flask import Flask, Request, request, jsonify, send_from_directory, g, Response, redirect
 from werkzeug.exceptions import HTTPException
 from flask_cors import CORS
 from flask_limiter import Limiter
@@ -2656,7 +2656,13 @@ def verify_email():
     except Exception:
         return send_from_directory('web', 'landing.html')
 
+    # El enlace del correo lo abre una persona en el navegador: en vez de un JSON
+    # crudo en espanol la llevamos al login, que le avisa en su idioma.
+    desde_navegador = request.accept_mimetypes.best_match(['application/json', 'text/html']) == 'text/html'
+
     if not rows:
+        if desde_navegador:
+            return redirect('/login?verificado=0')
         return jsonify({'success': False, 'error': 'Token inválido, expirado o ya utilizado'}), 400
 
     empresa = rows[0]
@@ -2670,6 +2676,8 @@ def verify_email():
     except Exception:
         return jsonify({'success': False, 'error': 'Error activando cuenta'}), 500
 
+    if desde_navegador:
+        return redirect('/login?verificado=1')
     return jsonify({
         'success': True,
         'message': 'Email verificado. Ya puedes iniciar sesión.',

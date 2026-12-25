@@ -26,12 +26,28 @@ class I18n {
     }
 
     async init() {
+        if (this._initPromise) { await this._initPromise; this.applyTranslations(); return this; }
+        this._initPromise = this._cargarIniciales();
+        await this._initPromise;
+        this._avisarSW();
+        this.applyTranslations();
+        this.listeners.forEach(fn => { try { fn(this.lang); } catch (e) {} });
+        return this;
+    }
+
+    async _cargarIniciales() {
         // Solo el idioma activo y el espanol (el respaldo de t()): cargar los 12
         // eran 12 descargas en cada carga de pagina. setLanguage pide el resto.
         const langs = this.lang === 'es' ? ['es'] : [this.lang, 'es'];
-        await Promise.all(langs.map(l => this.load(l)));
-        this.applyTranslations();
-        return this;
+        await Promise.all(langs.map(l => this.translations[l] ? true : this.load(l)));
+    }
+
+    // El service worker traduce los avisos push: necesita saber el idioma.
+    _avisarSW() {
+        try {
+            const sw = navigator.serviceWorker;
+            if (sw && sw.controller) sw.controller.postMessage({ type: 'SET_LANG', lang: this.lang });
+        } catch (e) {}
     }
 
     isRTL() {
@@ -44,6 +60,7 @@ class I18n {
         // Se guarda ANTES de cualquier await: las pantallas hacen
         // setLanguage(...) seguido de location.reload() y la eleccion se perderia.
         localStorage.setItem('lastmile_lang', lang);
+        this._avisarSW();
         if (!this.translations[lang]) {
             this.load(lang).then(() => {
                 this.applyTranslations();
@@ -55,17 +72,74 @@ class I18n {
         this.listeners.forEach(fn => fn(lang));
     }
 
-    t(key) {
-        const keys = key.split('.');
+    // t('ns.clave', {n: 3}) -> sustituye {n} y {{n}}. Sin la clave en el idioma
+    // activo cae al espanol; si ni el espanol esta cargado devuelve '' en vez de
+    // la clave cruda (no se le muestra "tenant.status_activo" a nadie).
+    t(key, vars) {
+        const keys = String(key).split('.');
+        let out = null;
         for (const lang of [this.lang, 'es']) {
             let val = this.translations[lang];
             for (const k of keys) {
                 if (val && typeof val === 'object') val = val[k];
                 else { val = null; break; }
             }
-            if (val) return val;
+            if (typeof val === 'string' && val) { out = val; break; }
         }
-        return key;
+        if (out === null) return this.translations.es ? key : '';
+        if (vars) {
+            out = out.replace(/\{\{?\s*(\w+)\s*\}?\}/g, (m, n) => (vars[n] !== undefined && vars[n] !== null) ? String(vars[n]) : m);
+        }
+        return out;
+    }
+
+    // Mensajes que manda el servidor (en espanol): se buscan en srv.* por su
+    // texto exacto y se muestran en el idioma activo. Si no estan catalogados y
+    // el idioma no es espanol se usa la clave de respaldo (mensaje generico
+    // traducido) y el original queda en la consola para soporte.
+    srv(msg, fallbackKey) {
+        const texto = (msg === undefined || msg === null) ? '' : String(msg).trim();
+        if (!texto) return fallbackKey ? this.t(fallbackKey) : '';
+        const es = this.translations.es && this.translations.es.srv;
+        if (es) {
+            if (!this._srvIdx) {
+                this._srvIdx = {};
+                const norm = x => String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[\s.!¡¿?]+/g, ' ').trim();
+                this._srvNorm = norm;
+                Object.keys(es).forEach(k => { this._srvIdx[norm(es[k])] = k; });
+            }
+            const k = this._srvIdx[this._srvNorm(texto)];
+            if (k) return this.t('srv.' + k);
+            // Mensajes con datos ("...en {n} segundos"): la plantilla en es.json
+            // con {var} se compara como patron y los valores pasan a la traduccion.
+            if (!this._srvPat) {
+                this._srvPat = [];
+                Object.keys(es).forEach(key => {
+                    const tpl = String(es[key]);
+                    const names = [];
+                    if (tpl.indexOf('{') === -1) return;
+                    const re = tpl.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{(\w+)\}/g, (m, n) => { names.push(n); return '(.+?)'; });
+                    this._srvPat.push({ key, names, re: new RegExp('^' + re + '$') });
+                });
+            }
+            for (const p of this._srvPat) {
+                const m = texto.match(p.re);
+                if (m) {
+                    const vars = {};
+                    p.names.forEach((n, i) => { vars[n] = m[i + 1]; });
+                    return this.t('srv.' + p.key, vars);
+                }
+            }
+        }
+        if (this.lang === 'es' || !fallbackKey) return texto;
+        try { console.info('[i18n] mensaje del servidor sin traducir:', texto); } catch (e) {}
+        return this.t(fallbackKey);
+    }
+
+    // Promesa que se resuelve cuando el idioma activo (y el espanol) ya cargaron.
+    ready() {
+        if (!this._ready) this._ready = this.init();
+        return this._ready;
     }
 
     onLanguageChange(fn) {
@@ -88,30 +162,76 @@ class I18n {
         document.querySelectorAll('[data-i18n-title]').forEach(el => {
             el.title = this.t(el.getAttribute('data-i18n-title'));
         });
+        document.querySelectorAll('[data-i18n-aria-label]').forEach(el => {
+            el.setAttribute('aria-label', this.t(el.getAttribute('data-i18n-aria-label')));
+        });
+        document.querySelectorAll('[data-i18n-alt]').forEach(el => {
+            el.alt = this.t(el.getAttribute('data-i18n-alt'));
+        });
+        document.querySelectorAll('[data-i18n-value]').forEach(el => {
+            el.value = this.t(el.getAttribute('data-i18n-value'));
+        });
+        document.querySelectorAll('[data-i18n-html]').forEach(el => {
+            // Solo para textos propios con marcado basico (<strong>, <a>): vienen
+            // de los JSON del repo, nunca de datos de usuarios.
+            el.innerHTML = this.t(el.getAttribute('data-i18n-html'));
+        });
+        // Los selectores de idioma de cualquier pantalla quedan en el idioma activo.
+        document.querySelectorAll('select#lang-select, select[data-lang-select]').forEach(sel => {
+            if (sel.value !== this.lang) sel.value = this.lang;
+        });
         document.documentElement.lang = this.lang;
         document.documentElement.dir = this.isRTL() ? 'rtl' : 'ltr';
     }
 
+    // "2026-12-25" (fecha sin hora) es un dia del calendario, no la medianoche
+    // UTC: con new Date() a secas en Mexico se veia el dia anterior.
+    _toDate(date) {
+        if (date instanceof Date) return date;
+        if (typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date.trim())) {
+            const [y, m, d] = date.trim().split('-').map(Number);
+            return new Date(y, m - 1, d);
+        }
+        return new Date(date);
+    }
+
     formatDate(date, options = {}) {
         const defaults = { year: 'numeric', month: 'short', day: 'numeric' };
-        const locale = this._getLocale();
-        return new Date(date).toLocaleDateString(locale, { ...defaults, ...options });
+        const d = this._toDate(date);
+        if (isNaN(d.getTime())) return String(date || '');
+        return d.toLocaleDateString(this._getLocale(), { ...defaults, ...options });
     }
 
     formatTime(date, options = {}) {
         const defaults = { hour: '2-digit', minute: '2-digit' };
-        const locale = this._getLocale();
-        return new Date(date).toLocaleTimeString(locale, { ...defaults, ...options });
+        const d = this._toDate(date);
+        if (isNaN(d.getTime())) return '';
+        return d.toLocaleTimeString(this._getLocale(), { ...defaults, ...options });
     }
 
     formatDateTime(date) {
-        return `${this.formatDate(date)} ${this.formatTime(date)}`;
+        const d = this._toDate(date);
+        if (isNaN(d.getTime())) return String(date || '');
+        return `${this.formatDate(d)} ${this.formatTime(d)}`;
     }
 
-    formatCurrency(amount, currency) {
+    // Los importes del sistema estan en pesos mexicanos: el idioma cambia el
+    // formato (separadores, simbolo "MX$"), nunca la moneda. Antes un usuario en
+    // ingles veia "$1,234.00" interpretado como dolares y uno en japones "￥".
+    formatCurrency(amount, currency, opts = {}) {
         const locale = this._getLocale();
-        const curr = currency || this._getCurrency();
-        return new Intl.NumberFormat(locale, { style: 'currency', currency: curr }).format(amount);
+        const curr = currency || 'MXN';
+        const n = parseFloat(amount);
+        try {
+            return new Intl.NumberFormat(locale, Object.assign({ style: 'currency', currency: curr }, opts)).format(isNaN(n) ? 0 : n);
+        } catch (e) {
+            return (isNaN(n) ? 0 : n).toFixed(2) + ' ' + curr;
+        }
+    }
+
+    // Monto sin decimales (tableros y KPIs).
+    formatMoney(amount, currency) {
+        return this.formatCurrency(amount, currency, { minimumFractionDigits: 0, maximumFractionDigits: 0 });
     }
 
     formatNumber(num) {
@@ -173,3 +293,16 @@ class I18n {
 }
 
 window.i18n = new I18n();
+// Atajo global: _t('ns.clave', {var: 1}). No se llama "t" porque varias pantallas
+// ya usan "t" como variable local.
+window._t = function (key, vars) { return window.i18n.t(key, vars); };
+window._srv = function (msg, fallbackKey) { return window.i18n.srv(msg, fallbackKey); };
+window._fmtMoney = function (v, cur) { return window.i18n.formatMoney(v, cur); };
+window._fmtDate = function (d, o) { return d ? window.i18n.formatDate(d, o) : ''; };
+window._fmtDateTime = function (d) { return d ? window.i18n.formatDateTime(d) : ''; };
+// Aplica el idioma guardado lo antes posible (lang/dir del <html>), antes de que
+// lleguen las traducciones: el arabe no parpadea de izquierda a derecha.
+try {
+    document.documentElement.lang = window.i18n.lang;
+    document.documentElement.dir = window.i18n.isRTL() ? 'rtl' : 'ltr';
+} catch (e) {}
