@@ -633,11 +633,30 @@ function cfdiBadge(estado,modo){
 }
 function cfdiDescargar(id,fmt){
   fetch(API_BASE+'/api/cfdi/facturas/'+id+'/'+fmt).then(r=>{
-    if(!r.ok)return r.json().then(j=>{throw new Error(j.error||'No disponible')});
+    if(!r.ok)return r.json().catch(()=>({})).then(j=>{
+      // Sin archivo del PAC: se dice por que y se ofrece la representacion impresa.
+      if(j.representacion){showToast(escHtml(j.error||'No disponible'),'error');verFacturaCFDI(id);return null;}
+      throw new Error(j.error||'No disponible');
+    });
     const cd=r.headers.get('Content-Disposition')||'';const m=cd.match(/filename="([^"]+)"/);
     return r.blob().then(b=>({b:b,n:m?m[1]:('factura-'+id+'.'+fmt)}));
-  }).then(o=>{const a=document.createElement('a');a.href=URL.createObjectURL(o.b);a.download=o.n;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);})
+  }).then(o=>{if(!o)return;const a=document.createElement('a');a.href=URL.createObjectURL(o.b);a.download=o.n;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);})
     .catch(e=>showToast(escHtml(e.message),'error'));
+}
+/* Representacion impresa: ver, imprimir o guardar como PDF. Va por fetch, que
+   ya lleva el token (js/auth.js), en vez de meterlo en la URL. La ventana se
+   abre en el clic para que el navegador no la bloquee y se llena al llegar. */
+function verFacturaCFDI(id){
+  const w=window.open('','_blank');
+  if(!w){showToast('El navegador bloqueo la ventana; permite las ventanas emergentes','error');return;}
+  w.document.write('<p style="font-family:Arial,sans-serif">Cargando factura...</p>');
+  fetch(API_BASE+'/api/cfdi/facturas/'+parseInt(id,10)+'/representacion').then(r=>{
+    if(!r.ok)return r.json().catch(()=>({})).then(j=>{throw new Error(j.error||'No se pudo abrir la factura');});
+    return r.text();
+  }).then(html=>{
+    w.document.open();w.document.write(html);w.document.close();
+    try{w.opener=null;}catch(e){}
+  }).catch(e=>{try{w.close();}catch(_){}showToast(escHtml(e.message||'No se pudo abrir la factura'),'error');});
 }
 function exportarXMLCFDI(){
   fetch(API_BASE+'/api/cfdi/facturas/export-xml').then(r=>{if(!r.ok)throw new Error('No se pudo exportar');return r.blob();})
@@ -681,6 +700,7 @@ function renderCFDI(){
       let acc='';
       if(e==='PENDIENTE')acc+='<button class="btn btn-success btn-sm" onclick="timbrarCFDI('+id+')" title="Timbrar"><i class="fas fa-stamp" style="font-size:10px;"></i></button>';
       if(e==='POR_CONFIRMAR')acc+='<button class="btn btn-ghost btn-sm" onclick="timbrarCFDI('+id+',true)" title="Reintentar timbrado (verifica antes en FacturAPI)"><i class="fas fa-redo" style="font-size:10px;"></i></button>';
+      acc+='<button class="btn btn-ghost btn-sm" onclick="verFacturaCFDI('+id+')" title="Ver o imprimir"><i class="fas fa-print" style="font-size:10px;"></i></button>';
       if(['TIMBRADA','CANCELADA','CANCELACION_PENDIENTE'].includes(e)){
         acc+='<button class="btn btn-ghost btn-sm" onclick="cfdiDescargar('+id+',\'pdf\')" title="PDF"><i class="fas fa-file-pdf" style="font-size:10px;"></i></button>';
         acc+='<button class="btn btn-ghost btn-sm" onclick="cfdiDescargar('+id+',\'xml\')" title="XML"><i class="fas fa-file-code" style="font-size:10px;"></i></button>';
@@ -835,16 +855,33 @@ function guardarEmisorCFDI(){saveEmpresaFiscal();}
 function nuevaFacturaCFDI(){
   const body=document.getElementById('cfdiConceptosBody');if(body)body.innerHTML='';
   ['cfdiRfc','cfdiRazon','cfdiCp','cfdiEmail','cfdiNotas'].forEach(i=>{const e=document.getElementById(i);if(e)e.value='';});
-  const r=document.getElementById('cfdiRegimen');if(r)r.value='601';
-  const u=document.getElementById('cfdiUso');if(u)u.value='G03';
-  document.getElementById('cfdiOrigen').value='pedido';cfdiOrigenCambio();
+  // Regimen y uso NO llevan valor por defecto: sin RFC capturado se toman los
+  // del cliente del pedido (antes 601/G03 del formulario pisaban su regimen real).
+  const r=document.getElementById('cfdiRegimen');if(r)r.value='';
+  const u=document.getElementById('cfdiUso');if(u)u.value='';
+  cargarCatalogosSAT().then(cat=>{
+    if(!cat)return;
+    llenarSelectSAT('cfdiRegimen',cat.regimenes,'Del cliente del pedido');
+    llenarSelectSAT('cfdiUso',cat.usos_cfdi,'Del cliente del pedido');
+  });
+  // Forma y metodo "segun el pedido": pagado -> PUE con su forma; sin pagar -> PPD con forma 99.
+  const mp=document.getElementById('cfdiMetodoPago');if(mp)mp.value='';
+  const fp=document.getElementById('cfdiFormaPago');if(fp)fp.value='';
+  document.getElementById('cfdiOrigen').value='pedido';cfdiOrigenCambio();cfdiRfcCambio();
   const sel=document.getElementById('cfdiPedido');
   sel.innerHTML='<option value="">Cargando pedidos entregados...</option>';
-  apiGet('/api/pedidos?estado=ENTREGADO&limite=200').then(res=>{
-    const ya=new Set(DB_FACTURAS.filter(f=>['PENDIENTE','TIMBRADA','CANCELACION_PENDIENTE','POR_CONFIRMAR'].includes((f.FAC_ESTATUS||'').toUpperCase())).map(f=>String(f.FAC_PED_ID)));
-    const peds=(res.data||[]).filter(p=>!ya.has(String(p.PED_ID)));
-    sel.innerHTML=peds.length?'<option value="">Selecciona un pedido...</option>'+peds.map(p=>'<option value="'+parseInt(p.PED_ID,10)+'">'+escHtml((p.PED_NUMERO||('#'+p.PED_ID))+' - '+(p.PED_CLIENTE_NOMBRE||'')+' - '+cfdiMoney(p.PED_COSTO_TOTAL))+'</option>').join(''):'<option value="">No hay pedidos entregados sin factura</option>';
-  });
+  CFDI_FACTURABLES=[];cfdiPreviewPedido();
+  // El servidor da los entregados, con importe y sin factura viva, con la vista
+  // previa calculada con las mismas reglas con que se factura.
+  apiGet('/api/cfdi/pedidos-facturables').then(res=>{
+    CFDI_FACTURABLES=(res&&res.data)||[];
+    sel.innerHTML=CFDI_FACTURABLES.length?'<option value="">Selecciona un pedido...</option>'+CFDI_FACTURABLES.map(p=>{
+      const rec=((p.VISTA||{}).receptor)||{};
+      const quien=rec.publico_general?(p.PED_CLIENTE_NOMBRE||'Publico en general'):(rec.nombre||p.PED_CLIENTE_NOMBRE||'');
+      return '<option value="'+parseInt(p.PED_ID,10)+'">'+escHtml((p.PED_NUMERO||('#'+p.PED_ID))+' - '+quien+' - '+cfdiMoney(p.PED_COSTO_TOTAL))+'</option>';
+    }).join(''):'<option value="">No hay pedidos entregados sin factura</option>';
+    cfdiPreviewPedido();
+  }).catch(()=>{sel.innerHTML='<option value="">Error cargando pedidos</option>';});
   cfdiAgregarConcepto();
   openModal('modalNuevaFacturaCFDI');
 }
@@ -852,6 +889,33 @@ function cfdiOrigenCambio(){
   const manual=document.getElementById('cfdiOrigen').value==='manual';
   document.getElementById('cfdiPedidoWrap').style.display=manual?'none':'block';
   document.getElementById('cfdiConceptosWrap').style.display=manual?'block':'none';
+  const pv=document.getElementById('cfdiPedidoPreview');if(pv)pv.style.display=manual?'none':'block';
+  const mp=document.getElementById('cfdiMetodoPago');
+  if(mp&&mp.options.length&&mp.options[0].value==='')mp.options[0].textContent=manual?'PUE si no eliges':'Segun el pedido';
+}
+/* Vista previa de la factura del pedido: a quien, importe con IVA, forma y
+   metodo de pago y avisos. La calcula el servidor (pedidos-facturables). */
+var CFDI_FACTURABLES=[];
+function cfdiDescSAT(cat,k){
+  const c=(CATALOGOS_SAT||{})[cat]||{};
+  return k?(c[k]?k+' - '+c[k]:k):'';
+}
+function cfdiPreviewPedido(){
+  const sel=document.getElementById('cfdiPedido');const pv=document.getElementById('cfdiPedidoPreview');
+  if(!sel||!pv)return;
+  const p=CFDI_FACTURABLES.find(x=>String(x.PED_ID)===String(sel.value));
+  if(!p||!p.VISTA){pv.innerHTML='';return;}
+  const v=p.VISTA;const rec=v.receptor||{};
+  const quien=rec.publico_general?'Publico en general ('+escHtml(rec.rfc||'')+')':escHtml(rec.nombre||'')+' ('+escHtml(rec.rfc||'')+')';
+  const forma=v.forma_pago?escHtml(v.forma_pago+' '+(v.forma_pago_desc||'')):'sin reconocer';
+  const metodo=v.metodo_pago==='PPD'?'PPD (pendiente de pago)':(v.metodo_pago==='PUE'?'PUE (pagado)':'-');
+  let h='<b>Se factura a:</b> '+quien+'<br>';
+  if(!rec.publico_general)h+='<b>Regimen:</b> '+escHtml(cfdiDescSAT('regimenes',rec.regimen)||'sin capturar')+' &middot; <b>Uso:</b> '+escHtml(cfdiDescSAT('usos_cfdi',rec.uso_cfdi)||'-')+' &middot; <b>CP:</b> '+escHtml(rec.cp||'sin capturar')+'<br>';
+  h+='<b>Importe:</b> '+cfdiMoney(v.total)+' (subtotal '+cfdiMoney(v.subtotal)+' + IVA 16% '+cfdiMoney(v.iva)+')<br>'+
+    '<b>Pago:</b> '+forma+' &middot; '+metodo;
+  (v.avisos||[]).forEach(a=>{h+='<br><span style="color:var(--warning,#f59e0b);">'+escHtml(a)+'</span>';});
+  h+='<div style="font-size:11px;color:var(--text-muted);margin-top:4px;">Si capturas un RFC abajo, se factura a ese receptor en lugar del cliente del pedido.</div>';
+  pv.innerHTML=h;
 }
 function cfdiRfcCambio(){
   const rfc=(document.getElementById('cfdiRfc').value||'').trim().toUpperCase();
@@ -868,15 +932,23 @@ function guardarFacturaCFDI(timbrar){
   const origen=document.getElementById('cfdiOrigen').value;
   const v=id=>(document.getElementById(id).value||'').trim();
   const data={receptorRfc:v('cfdiRfc').toUpperCase(),receptorRazon:v('cfdiRazon'),receptorRegimen:v('cfdiRegimen'),receptorUsoCfdi:v('cfdiUso'),receptorCp:v('cfdiCp'),receptorEmail:v('cfdiEmail'),formaPago:v('cfdiFormaPago'),metodoPago:v('cfdiMetodoPago'),notas:v('cfdiNotas')};
+  const conRfc=!!data.receptorRfc&&!/^X[AE]XX/.test(data.receptorRfc);
+  if(conRfc){
+    // Receptor capturado a mano: su regimen y su uso los elige quien factura, no se inventan.
+    if(!data.receptorRegimen){showToast('Elige el regimen fiscal del receptor, como viene en su constancia','error');return;}
+    if(!data.receptorUsoCfdi){showToast('Elige el uso de CFDI del receptor','error');return;}
+  }
   if(origen==='pedido'){
     const p=v('cfdiPedido');if(!p){showToast('Selecciona un pedido','error');return;}
     data.pedId=parseInt(p,10);
+    // Sin RFC capturado el receptor es el cliente del pedido, con SU regimen, uso y CP.
+    if(!data.receptorRfc){delete data.receptorRfc;delete data.receptorRazon;delete data.receptorRegimen;delete data.receptorUsoCfdi;delete data.receptorCp;}
   }else{
     data.ivaIncluido=document.getElementById('cfdiIvaIncluido').checked;
     data.conceptos=[...document.querySelectorAll('#cfdiConceptosBody tr')].map(tr=>({descripcion:tr.querySelector('.cfdi-c-desc').value.trim(),cantidad:parseFloat(tr.querySelector('.cfdi-c-cant').value),precioUnitario:parseFloat(tr.querySelector('.cfdi-c-precio').value),tasaIva:parseFloat(tr.querySelector('.cfdi-c-iva').value)}));
     if(!data.conceptos.length){showToast('Agrega al menos un concepto','error');return;}
   }
-  if(!data.formaPago)delete data.formaPago;
+  ['formaPago','metodoPago','receptorRegimen','receptorUsoCfdi','receptorEmail'].forEach(k=>{if(!data[k])delete data[k];});
   apiPost('/api/cfdi/facturas',data).then(res=>{
     if(!res.success){showToast(escHtml(res.error||'No se pudo crear la factura'),'error');return;}
     closeModal('modalNuevaFacturaCFDI');
