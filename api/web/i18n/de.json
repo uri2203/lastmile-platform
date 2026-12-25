@@ -2151,5 +2151,36 @@
   },
   "referrals": {
     "title": "Empfehlungsprogramm"
+  },
+  "elim": {
+    "titulo_pagina": "Mein Konto löschen - Last Mile Delivery",
+    "intro": "Diese Seite gilt für die Apps <strong>Last Mile Cliente</strong> und <strong>Last Mile Chofer</strong>. Sie können Ihr Konto in der App (Profil &gt; Mein Konto löschen) oder direkt hier löschen.",
+    "como_app": "So geht es in der App",
+    "paso1": "Öffnen Sie die App und melden Sie sich an.",
+    "paso2": "Gehen Sie zu <strong>Profil</strong>.",
+    "paso3": "Tippen Sie auf <strong>Mein Konto löschen</strong>, geben Sie Ihr Passwort ein und bestätigen Sie.",
+    "que_se_borra": "Was gelöscht und was aufbewahrt wird",
+    "borra": "<strong>Gelöscht oder anonymisiert:</strong> Ihr Name, Ihre E-Mail, Telefonnummer und Ihr Passwort; Ihre Geräte für Benachrichtigungen; die Verknüpfung zwischen Ihnen und Ihren Sendungen. Ausstehende Sendungen werden storniert.",
+    "conserva": "<strong>Ohne Bezug zu Ihnen aufbewahrt:</strong> Rechnungen (CFDI) und Sendungsbeträge, da das mexikanische Steuerrecht eine Aufbewahrung von bis zu 5 Jahren vorschreibt (Bundessteuergesetzbuch, Art. 30).",
+    "choferes": "<strong>Fahrer:</strong> Ihr Zugangskonto wird gelöscht; der Betriebsdatensatz Ihres Unternehmens verbleibt beim Unternehmen.",
+    "en_camino": "Wenn Sendungen unterwegs sind, können Sie das Konto löschen, sobald sie zugestellt sind.",
+    "mas_detalles": "Weitere Details in der",
+    "desde_web": "Im Web löschen",
+    "usuario": "Benutzername oder E-Mail",
+    "password": "Passwort",
+    "entiendo": "Mir ist bewusst, dass die Löschung nicht rückgängig gemacht werden kann.",
+    "nota": "Aus Sicherheitsgründen fragen wir nach Ihrem Passwort. Wenn Sie es vergessen haben, stellen Sie es zuerst in der App oder unter <a href=\"/login\">Anmelden</a> wieder her.",
+    "marca_casilla": "Setzen Sie das Häkchen zur Bestätigung.",
+    "credenciales": "Benutzername oder Passwort falsch.",
+    "eliminada": "Ihr Konto wurde gelöscht.",
+    "solo_cliente_chofer": "Diese Seite ist für Kunden- oder Fahrerkonten. Administratoren entfernen Benutzer in ihrem Panel.",
+    "no_se_pudo": "Das Konto konnte nicht gelöscht werden.",
+    "sin_conexion": "Keine Verbindung. Bitte erneut versuchen."
+  },
+  "e404": {
+    "titulo_pagina": "404 - Seite nicht gefunden | Last Mile",
+    "titulo": "Seite nicht gefunden",
+    "desc": "Die gesuchte Seite existiert nicht oder wurde verschoben. Prüfen Sie die URL oder kehren Sie zur Startseite zurück.",
+    "inicio": "Zur Startseite"
   }
 }

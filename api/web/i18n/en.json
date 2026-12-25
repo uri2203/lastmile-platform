@@ -2151,5 +2151,36 @@
   },
   "referrals": {
     "title": "Referral program"
+  },
+  "elim": {
+    "titulo_pagina": "Delete my account - Last Mile Delivery",
+    "intro": "This page is for the <strong>Last Mile Cliente</strong> and <strong>Last Mile Chofer</strong> apps. You can delete your account from the app (Profile &gt; Delete my account) or right here.",
+    "como_app": "How to do it from the app",
+    "paso1": "Open the app and sign in.",
+    "paso2": "Go to <strong>Profile</strong>.",
+    "paso3": "Tap <strong>Delete my account</strong>, enter your password and confirm.",
+    "que_se_borra": "What is deleted and what is kept",
+    "borra": "<strong>Deleted or anonymized:</strong> your name, email, phone and password; your devices for notifications; the link between you and your shipments. Your pending shipments are cancelled.",
+    "conserva": "<strong>Kept without any link to you:</strong> invoices (CFDI) and shipment amounts, because Mexican tax law requires keeping them for up to 5 years (Federal Tax Code, art. 30).",
+    "choferes": "<strong>Drivers:</strong> your login account is deleted; the operational record kept by your company stays with the company.",
+    "en_camino": "If you have shipments on the way, you can delete the account once they are delivered.",
+    "mas_detalles": "More details in the",
+    "desde_web": "Delete from the web",
+    "usuario": "Username or email",
+    "password": "Password",
+    "entiendo": "I understand that deletion cannot be undone.",
+    "nota": "For security we ask for your password. If you forgot it, recover it first in the app or at <a href=\"/login\">sign in</a>.",
+    "marca_casilla": "Tick the box to confirm.",
+    "credenciales": "Incorrect username or password.",
+    "eliminada": "Your account was deleted.",
+    "solo_cliente_chofer": "This page is for customer or driver accounts. Administrators remove users from their panel.",
+    "no_se_pudo": "The account could not be deleted.",
+    "sin_conexion": "No connection. Please try again."
+  },
+  "e404": {
+    "titulo_pagina": "404 - Page not found | Last Mile",
+    "titulo": "Page not found",
+    "desc": "The page you are looking for does not exist or was moved. Check the URL or go back home.",
+    "inicio": "Go home"
   }
 }

@@ -2151,5 +2151,36 @@
   },
   "referrals": {
     "title": "Programa de referidos"
+  },
+  "elim": {
+    "titulo_pagina": "Eliminar mi cuenta - Last Mile Delivery",
+    "intro": "Esta página es para las apps <strong>Last Mile Cliente</strong> y <strong>Last Mile Chofer</strong>. Puedes eliminar tu cuenta desde la app (Perfil &gt; Eliminar mi cuenta) o aquí mismo.",
+    "como_app": "Cómo hacerlo desde la app",
+    "paso1": "Abre la app e inicia sesión.",
+    "paso2": "Ve a <strong>Perfil</strong>.",
+    "paso3": "Toca <strong>Eliminar mi cuenta</strong>, escribe tu contraseña y confirma.",
+    "que_se_borra": "Qué se borra y qué se conserva",
+    "borra": "<strong>Se borra o anonimiza:</strong> tu nombre, correo, teléfono y contraseña; tus dispositivos para notificaciones; el vínculo entre tu persona y tus envíos. Tus envíos pendientes se cancelan.",
+    "conserva": "<strong>Se conserva sin vínculo contigo:</strong> las facturas (CFDI) y los importes de los envíos, porque la ley fiscal obliga a guardarlos hasta 5 años (Código Fiscal de la Federación, art. 30).",
+    "choferes": "<strong>Choferes:</strong> se elimina tu cuenta de acceso; el registro operativo que lleva tu empresa se queda con ella.",
+    "en_camino": "Si tienes envíos en camino, podrás eliminar la cuenta cuando se entreguen.",
+    "mas_detalles": "Más detalles en el",
+    "desde_web": "Eliminar desde la web",
+    "usuario": "Usuario o correo",
+    "password": "Contraseña",
+    "entiendo": "Entiendo que la eliminación no se puede deshacer.",
+    "nota": "Por seguridad pedimos tu contraseña. Si la olvidaste, recupérala primero desde la app o en <a href=\"/login\">iniciar sesión</a>.",
+    "marca_casilla": "Marca la casilla para confirmar.",
+    "credenciales": "Usuario o contraseña incorrectos.",
+    "eliminada": "Tu cuenta fue eliminada.",
+    "solo_cliente_chofer": "Esta página es para cuentas de cliente o chofer. Los administradores dan de baja usuarios desde su panel.",
+    "no_se_pudo": "No se pudo eliminar la cuenta.",
+    "sin_conexion": "No hay conexión. Intenta de nuevo."
+  },
+  "e404": {
+    "titulo_pagina": "404 - Pagina no encontrada | Last Mile",
+    "titulo": "Página no encontrada",
+    "desc": "La ruta que buscas no existe o fue movida. Verifica la URL o regresa al inicio.",
+    "inicio": "Ir al inicio"
   }
 }

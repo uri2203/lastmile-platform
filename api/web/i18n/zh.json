@@ -2151,5 +2151,36 @@
   },
   "referrals": {
     "title": "推荐计划"
+  },
+  "elim": {
+    "titulo_pagina": "删除我的账户 - Last Mile Delivery",
+    "intro": "本页面适用于 <strong>Last Mile Cliente</strong> 和 <strong>Last Mile Chofer</strong> 应用。您可以在应用中（个人资料 &gt; 删除我的账户）或直接在此处删除账户。",
+    "como_app": "如何在应用中操作",
+    "paso1": "打开应用并登录。",
+    "paso2": "进入<strong>个人资料</strong>。",
+    "paso3": "点击<strong>删除我的账户</strong>，输入密码并确认。",
+    "que_se_borra": "哪些会删除，哪些会保留",
+    "borra": "<strong>删除或匿名化：</strong>您的姓名、邮箱、电话和密码；用于通知的设备；您与货件之间的关联。待处理的货件将被取消。",
+    "conserva": "<strong>保留但不再与您关联：</strong>发票（CFDI）和货件金额，因为墨西哥税法要求保存最长 5 年（《联邦税法典》第 30 条）。",
+    "choferes": "<strong>司机：</strong>您的登录账户会被删除；公司保存的运营记录仍由公司保留。",
+    "en_camino": "如果有正在运送的货件，送达后即可删除账户。",
+    "mas_detalles": "更多详情请见",
+    "desde_web": "通过网页删除",
+    "usuario": "用户名或邮箱",
+    "password": "密码",
+    "entiendo": "我了解删除后无法恢复。",
+    "nota": "为安全起见，我们需要您的密码。如果忘记了，请先在应用中或通过<a href=\"/login\">登录</a>页面找回。",
+    "marca_casilla": "请勾选复选框以确认。",
+    "credenciales": "用户名或密码不正确。",
+    "eliminada": "您的账户已删除。",
+    "solo_cliente_chofer": "本页面适用于客户或司机账户。管理员请在其管理面板中删除用户。",
+    "no_se_pudo": "无法删除账户。",
+    "sin_conexion": "网络未连接，请重试。"
+  },
+  "e404": {
+    "titulo_pagina": "404 - 页面未找到 | Last Mile",
+    "titulo": "页面未找到",
+    "desc": "您要找的页面不存在或已被移动。请检查网址或返回首页。",
+    "inicio": "返回首页"
   }
 }

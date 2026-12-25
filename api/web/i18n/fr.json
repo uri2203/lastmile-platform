@@ -2151,5 +2151,36 @@
   },
   "referrals": {
     "title": "Programme de parrainage"
+  },
+  "elim": {
+    "titulo_pagina": "Supprimer mon compte - Last Mile Delivery",
+    "intro": "Cette page concerne les applications <strong>Last Mile Cliente</strong> et <strong>Last Mile Chofer</strong>. Vous pouvez supprimer votre compte depuis l'application (Profil &gt; Supprimer mon compte) ou directement ici.",
+    "como_app": "Comment faire depuis l'application",
+    "paso1": "Ouvrez l'application et connectez-vous.",
+    "paso2": "Allez dans <strong>Profil</strong>.",
+    "paso3": "Appuyez sur <strong>Supprimer mon compte</strong>, saisissez votre mot de passe et confirmez.",
+    "que_se_borra": "Ce qui est supprimé et ce qui est conservé",
+    "borra": "<strong>Supprimé ou anonymisé :</strong> votre nom, e-mail, téléphone et mot de passe ; vos appareils de notification ; le lien entre vous et vos envois. Vos envois en attente sont annulés.",
+    "conserva": "<strong>Conservé sans lien avec vous :</strong> les factures (CFDI) et les montants des envois, car la loi fiscale mexicaine impose de les garder jusqu'à 5 ans (Code fiscal fédéral, art. 30).",
+    "choferes": "<strong>Chauffeurs :</strong> votre compte d'accès est supprimé ; le dossier opérationnel tenu par votre entreprise reste chez elle.",
+    "en_camino": "Si vous avez des envois en cours, vous pourrez supprimer le compte une fois livrés.",
+    "mas_detalles": "Plus de détails dans l'",
+    "desde_web": "Supprimer depuis le web",
+    "usuario": "Identifiant ou e-mail",
+    "password": "Mot de passe",
+    "entiendo": "Je comprends que la suppression est irréversible.",
+    "nota": "Par sécurité, nous demandons votre mot de passe. Si vous l'avez oublié, récupérez-le d'abord dans l'application ou via <a href=\"/login\">se connecter</a>.",
+    "marca_casilla": "Cochez la case pour confirmer.",
+    "credenciales": "Identifiant ou mot de passe incorrect.",
+    "eliminada": "Votre compte a été supprimé.",
+    "solo_cliente_chofer": "Cette page concerne les comptes client ou chauffeur. Les administrateurs suppriment les utilisateurs depuis leur panneau.",
+    "no_se_pudo": "Impossible de supprimer le compte.",
+    "sin_conexion": "Pas de connexion. Réessayez."
+  },
+  "e404": {
+    "titulo_pagina": "404 - Page introuvable | Last Mile",
+    "titulo": "Page introuvable",
+    "desc": "La page que vous cherchez n'existe pas ou a été déplacée. Vérifiez l'URL ou revenez à l'accueil.",
+    "inicio": "Retour à l'accueil"
   }
 }

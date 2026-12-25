@@ -2151,5 +2151,36 @@
   },
   "referrals": {
     "title": "Programa de indicações"
+  },
+  "elim": {
+    "titulo_pagina": "Excluir minha conta - Last Mile Delivery",
+    "intro": "Esta página é para os apps <strong>Last Mile Cliente</strong> e <strong>Last Mile Chofer</strong>. Você pode excluir sua conta pelo app (Perfil &gt; Excluir minha conta) ou aqui mesmo.",
+    "como_app": "Como fazer pelo app",
+    "paso1": "Abra o app e faça login.",
+    "paso2": "Vá em <strong>Perfil</strong>.",
+    "paso3": "Toque em <strong>Excluir minha conta</strong>, digite sua senha e confirme.",
+    "que_se_borra": "O que é apagado e o que é mantido",
+    "borra": "<strong>É apagado ou anonimizado:</strong> seu nome, e-mail, telefone e senha; seus dispositivos de notificações; o vínculo entre você e seus envios. Seus envios pendentes são cancelados.",
+    "conserva": "<strong>Mantido sem vínculo com você:</strong> as faturas (CFDI) e os valores dos envios, porque a lei fiscal mexicana obriga a guardá-los por até 5 anos (Código Fiscal da Federação, art. 30).",
+    "choferes": "<strong>Motoristas:</strong> sua conta de acesso é excluída; o registro operacional mantido pela sua empresa fica com ela.",
+    "en_camino": "Se você tiver envios a caminho, poderá excluir a conta quando forem entregues.",
+    "mas_detalles": "Mais detalhes no",
+    "desde_web": "Excluir pela web",
+    "usuario": "Usuário ou e-mail",
+    "password": "Senha",
+    "entiendo": "Entendo que a exclusão não pode ser desfeita.",
+    "nota": "Por segurança pedimos sua senha. Se você a esqueceu, recupere-a primeiro pelo app ou em <a href=\"/login\">entrar</a>.",
+    "marca_casilla": "Marque a caixa para confirmar.",
+    "credenciales": "Usuário ou senha incorretos.",
+    "eliminada": "Sua conta foi excluída.",
+    "solo_cliente_chofer": "Esta página é para contas de cliente ou motorista. Os administradores removem usuários pelo painel.",
+    "no_se_pudo": "Não foi possível excluir a conta.",
+    "sin_conexion": "Sem conexão. Tente novamente."
+  },
+  "e404": {
+    "titulo_pagina": "404 - Página não encontrada | Last Mile",
+    "titulo": "Página não encontrada",
+    "desc": "A página que você procura não existe ou foi movida. Verifique a URL ou volte ao início.",
+    "inicio": "Ir para o início"
   }
 }

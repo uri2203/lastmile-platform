@@ -54,6 +54,31 @@ class I18n {
         return this.rtlLanguages.includes(this.lang);
     }
 
+    // Idioma activo (lo usan el alta y el onboarding para guardarlo en la cuenta).
+    getLanguage() {
+        return this.lang;
+    }
+
+    // <div data-lang-mount></div> -> selector de los 12 idiomas (paginas que no
+    // traen el suyo: legales, 404, eliminar cuenta).
+    _montarSelectores() {
+        document.querySelectorAll('[data-lang-mount]').forEach(box => {
+            if (box.querySelector('select')) return;
+            const sel = document.createElement('select');
+            sel.setAttribute('data-lang-select', '');
+            sel.setAttribute('aria-label', 'Idioma / Language');
+            sel.style.cssText = 'background:#1a1a24;color:#e8e8ed;border:1px solid rgba(255,255,255,0.15);border-radius:8px;padding:4px 8px;font-size:12px;cursor:pointer;';
+            this.getAvailableLanguages().forEach(l => {
+                const o = document.createElement('option');
+                o.value = l.code; o.textContent = l.flag + ' ' + l.name;
+                sel.appendChild(o);
+            });
+            sel.value = this.lang;
+            sel.addEventListener('change', () => { this.setLanguage(sel.value); location.reload(); });
+            box.appendChild(sel);
+        });
+    }
+
     setLanguage(lang) {
         if (!I18N_LANGS.includes(lang)) return;
         this.lang = lang;
@@ -147,6 +172,7 @@ class I18n {
     }
 
     applyTranslations() {
+        this._montarSelectores();
         document.querySelectorAll('[data-i18n]').forEach(el => {
             const key = el.getAttribute('data-i18n');
             const translated = this.t(key);

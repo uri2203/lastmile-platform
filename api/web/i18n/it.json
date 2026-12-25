@@ -2151,5 +2151,36 @@
   },
   "referrals": {
     "title": "Programma referral"
+  },
+  "elim": {
+    "titulo_pagina": "Elimina il mio account - Last Mile Delivery",
+    "intro": "Questa pagina è per le app <strong>Last Mile Cliente</strong> e <strong>Last Mile Chofer</strong>. Puoi eliminare il tuo account dall'app (Profilo &gt; Elimina il mio account) o direttamente qui.",
+    "como_app": "Come farlo dall'app",
+    "paso1": "Apri l'app e accedi.",
+    "paso2": "Vai su <strong>Profilo</strong>.",
+    "paso3": "Tocca <strong>Elimina il mio account</strong>, inserisci la password e conferma.",
+    "que_se_borra": "Cosa viene cancellato e cosa viene conservato",
+    "borra": "<strong>Cancellati o resi anonimi:</strong> nome, email, telefono e password; i dispositivi per le notifiche; il collegamento tra te e le tue spedizioni. Le spedizioni in sospeso vengono annullate.",
+    "conserva": "<strong>Conservati senza collegamento a te:</strong> le fatture (CFDI) e gli importi delle spedizioni, perché la legge fiscale messicana obbliga a conservarli fino a 5 anni (Codice Fiscale Federale, art. 30).",
+    "choferes": "<strong>Autisti:</strong> il tuo account di accesso viene eliminato; il registro operativo tenuto dalla tua azienda resta all'azienda.",
+    "en_camino": "Se hai spedizioni in viaggio, potrai eliminare l'account quando saranno consegnate.",
+    "mas_detalles": "Maggiori dettagli nell'",
+    "desde_web": "Elimina dal web",
+    "usuario": "Utente o email",
+    "password": "Password",
+    "entiendo": "Capisco che l'eliminazione non può essere annullata.",
+    "nota": "Per sicurezza chiediamo la tua password. Se l'hai dimenticata, recuperala prima dall'app o da <a href=\"/login\">accedi</a>.",
+    "marca_casilla": "Seleziona la casella per confermare.",
+    "credenciales": "Utente o password errati.",
+    "eliminada": "Il tuo account è stato eliminato.",
+    "solo_cliente_chofer": "Questa pagina è per account cliente o autista. Gli amministratori rimuovono gli utenti dal loro pannello.",
+    "no_se_pudo": "Impossibile eliminare l'account.",
+    "sin_conexion": "Nessuna connessione. Riprova."
+  },
+  "e404": {
+    "titulo_pagina": "404 - Pagina non trovata | Last Mile",
+    "titulo": "Pagina non trovata",
+    "desc": "La pagina che cerchi non esiste o è stata spostata. Controlla l'URL o torna alla home.",
+    "inicio": "Vai alla home"
   }
 }

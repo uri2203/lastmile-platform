@@ -2151,5 +2151,36 @@
   },
   "referrals": {
     "title": "Doorverwijsprogramma"
+  },
+  "elim": {
+    "titulo_pagina": "Mijn account verwijderen - Last Mile Delivery",
+    "intro": "Deze pagina is voor de apps <strong>Last Mile Cliente</strong> en <strong>Last Mile Chofer</strong>. Je kunt je account verwijderen in de app (Profiel &gt; Mijn account verwijderen) of direct hier.",
+    "como_app": "Zo doe je het in de app",
+    "paso1": "Open de app en log in.",
+    "paso2": "Ga naar <strong>Profiel</strong>.",
+    "paso3": "Tik op <strong>Mijn account verwijderen</strong>, voer je wachtwoord in en bevestig.",
+    "que_se_borra": "Wat wordt verwijderd en wat blijft bewaard",
+    "borra": "<strong>Verwijderd of geanonimiseerd:</strong> je naam, e-mail, telefoon en wachtwoord; je apparaten voor meldingen; de koppeling tussen jou en je zendingen. Openstaande zendingen worden geannuleerd.",
+    "conserva": "<strong>Bewaard zonder koppeling aan jou:</strong> facturen (CFDI) en verzendbedragen, omdat de Mexicaanse belastingwet bewaring tot 5 jaar verplicht (Federaal Belastingwetboek, art. 30).",
+    "choferes": "<strong>Chauffeurs:</strong> je inlogaccount wordt verwijderd; het operationele dossier van je bedrijf blijft bij het bedrijf.",
+    "en_camino": "Als er zendingen onderweg zijn, kun je het account verwijderen zodra ze zijn bezorgd.",
+    "mas_detalles": "Meer details in de",
+    "desde_web": "Verwijderen via het web",
+    "usuario": "Gebruikersnaam of e-mail",
+    "password": "Wachtwoord",
+    "entiendo": "Ik begrijp dat verwijderen niet ongedaan kan worden gemaakt.",
+    "nota": "Voor de veiligheid vragen we je wachtwoord. Ben je het vergeten, herstel het dan eerst in de app of via <a href=\"/login\">inloggen</a>.",
+    "marca_casilla": "Vink het vakje aan om te bevestigen.",
+    "credenciales": "Onjuiste gebruikersnaam of wachtwoord.",
+    "eliminada": "Je account is verwijderd.",
+    "solo_cliente_chofer": "Deze pagina is voor klant- of chauffeursaccounts. Beheerders verwijderen gebruikers via hun paneel.",
+    "no_se_pudo": "Het account kon niet worden verwijderd.",
+    "sin_conexion": "Geen verbinding. Probeer het opnieuw."
+  },
+  "e404": {
+    "titulo_pagina": "404 - Pagina niet gevonden | Last Mile",
+    "titulo": "Pagina niet gevonden",
+    "desc": "De pagina die je zoekt bestaat niet of is verplaatst. Controleer de URL of ga terug naar de startpagina.",
+    "inicio": "Naar de startpagina"
   }
 }
