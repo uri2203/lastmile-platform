@@ -16,9 +16,11 @@ import EmptyState from '../shared/components/EmptyState';
 import { get } from '../shared/api';
 import { formatRelativeTime, truncate } from '../shared/formatters';
 import { colors, typography, spacing, borderRadius, shadows } from '../shared/theme';
+import { useI18n } from '../shared/i18n';
 
 export default function MyShipmentsScreen({ navigation }) {
   const { theme } = useTheme();
+  const { t } = useI18n();
   const [shipments, setShipments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -79,14 +81,14 @@ export default function MyShipmentsScreen({ navigation }) {
         <View style={styles.routePoint}>
           <View style={[styles.routeDot, { backgroundColor: colors.primary[500] }]} />
           <Text style={[styles.routeText, { color: theme.text }]} numberOfLines={1}>
-            {truncate(item.origin_address || item.origen || 'Origen', 30)}
+            {truncate(item.origin_address || item.origen || t('shipment.origin'), 30)}
           </Text>
         </View>
         <View style={styles.routeLine} />
         <View style={styles.routePoint}>
           <View style={[styles.routeDot, { backgroundColor: colors.success[500] }]} />
           <Text style={[styles.routeText, { color: theme.text }]} numberOfLines={1}>
-            {truncate(item.destination_address || item.destino || 'Destino', 30)}
+            {truncate(item.destination_address || item.destino || t('shipment.destination'), 30)}
           </Text>
         </View>
       </View>
@@ -102,9 +104,9 @@ export default function MyShipmentsScreen({ navigation }) {
   return (
     <View style={[styles.container, { backgroundColor: theme.background }]}>
       <View style={styles.header}>
-        <Text style={[styles.headerTitle, { color: theme.text }]}>Mis envíos</Text>
+        <Text style={[styles.headerTitle, { color: theme.text }]}>{t('shipments.title')}</Text>
         <Text style={[styles.headerSubtitle, { color: theme.textSecondary }]}>
-          {shipments.length} envío{shipments.length !== 1 ? 's' : ''}
+          {t('shipments.count', { count: shipments.length })}
         </Text>
       </View>
 
@@ -115,10 +117,10 @@ export default function MyShipmentsScreen({ navigation }) {
       ) : shipments.length === 0 ? (
         <EmptyState
           icon={<Ionicons name="cube-outline" size={64} color={theme.textDisabled} />}
-          title="Sin envíos"
-          subtitle="Crea tu primer envío para comenzar"
-          actionLabel="Nuevo envío"
-          onAction={() => navigation.navigate('Inicio')}
+          title={t('shipments.emptyTitle')}
+          subtitle={t('shipments.emptySubtitle')}
+          actionLabel={t('dashboard.newShipment')}
+          onAction={() => navigation.navigate('Inicio', { screen: 'CreateShipment' })}
         />
       ) : (
         <FlatList

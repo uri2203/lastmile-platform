@@ -4,6 +4,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme-context';
+import { useI18n } from '../shared/i18n';
 
 import DashboardScreen from '../screens/DashboardScreen';
 import CreateShipmentScreen from '../screens/CreateShipmentScreen';
@@ -78,6 +79,7 @@ function ProfileStack() {
 
 export default function MainNavigator() {
   const { theme } = useTheme();
+  const { t } = useI18n();
 
   return (
     <Tab.Navigator
@@ -123,10 +125,11 @@ export default function MainNavigator() {
         },
       })}
     >
-      <Tab.Screen name="Inicio" component={HomeStack} />
-      <Tab.Screen name="Rastrear" component={TrackingStack} />
-      <Tab.Screen name="Envíos" component={ShipmentsStack} />
-      <Tab.Screen name="Perfil" component={ProfileStack} />
+      {/* Los nombres de ruta no cambian (notificaciones y pantallas navegan por nombre); la etiqueta si. */}
+      <Tab.Screen name="Inicio" component={HomeStack} options={{ tabBarLabel: t('nav.home') }} />
+      <Tab.Screen name="Rastrear" component={TrackingStack} options={{ tabBarLabel: t('nav.track') }} />
+      <Tab.Screen name="Envíos" component={ShipmentsStack} options={{ tabBarLabel: t('nav.shipments') }} />
+      <Tab.Screen name="Perfil" component={ProfileStack} options={{ tabBarLabel: t('profile.title') }} />
     </Tab.Navigator>
   );
 }
