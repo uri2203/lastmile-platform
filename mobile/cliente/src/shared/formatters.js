@@ -1,93 +1,117 @@
 /**
  * @module formatters
- * @description Data formatting utilities for the Last Mile Delivery app.
- * Includes currency, date, time, phone, RFC, and status formatters.
+ * @description Formatos de la app (montos, fechas, horas, telefono, RFC y
+ * estados) en el idioma activo. Fechas y montos usan Intl con el locale del
+ * idioma; si Intl falla en el telefono, hay un formato manual de respaldo.
  */
+import { t, getIntlLocale } from './i18n-core';
 
-/**
- * Formats a number as MXN currency.
- * @param {number} amount - The amount to format.
- * @returns {string} Formatted currency string (e.g., "$1,234.56 MXN").
- */
-export function formatCurrency(amount) {
-  if (amount === null || amount === undefined) return '$0.00 MXN';
-  const num = Number(amount);
-  if (isNaN(num)) return '$0.00 MXN';
-  return num.toLocaleString('es-MX', {
-    style: 'currency',
-    currency: 'MXN',
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }) + ' MXN';
+function toDate(date) {
+  if (!date) return null;
+  const d = date instanceof Date ? date : new Date(date);
+  return isNaN(d.getTime()) ? null : d;
+}
+
+function pad2(n) {
+  return String(n).padStart(2, '0');
 }
 
 /**
- * Formats a date string or Date object to "DD Mon YYYY".
- * @param {string|Date} date - The date to format.
- * @returns {string} Formatted date (e.g., "22 Sep 2026").
+ * Monto en pesos mexicanos con la puntuacion del idioma, siempre con "MXN"
+ * para que no se confunda con otra moneda (p. ej. "$1,234.56 MXN",
+ * "1.234,56 $ MXN").
+ * @param {number} amount
+ * @param {string} [locale] - locale de Intl; por defecto el del idioma activo.
  */
-export function formatDate(date) {
-  if (!date) return '';
-  const d = typeof date === 'string' ? new Date(date) : date;
-  if (isNaN(d.getTime())) return '';
-  const months = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${day} ${months[d.getMonth()]} ${d.getFullYear()}`;
+export function formatCurrency(amount, locale = getIntlLocale()) {
+  let num = Number(amount);
+  if (amount === null || amount === undefined || isNaN(num)) num = 0;
+  let text;
+  try {
+    text = new Intl.NumberFormat(locale, {
+      style: 'currency',
+      currency: 'MXN',
+      currencyDisplay: 'narrowSymbol',
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(num);
+  } catch (error) {
+    try {
+      text = new Intl.NumberFormat(locale, {
+        style: 'currency',
+        currency: 'MXN',
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      }).format(num);
+    } catch (error2) {
+      const sign = num < 0 ? '-' : '';
+      const [ints, decs] = Math.abs(num).toFixed(2).split('.');
+      text = `${sign}$${ints.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}.${decs}`;
+    }
+  }
+  return /MXN|MX\$/.test(text) ? text : `${text} MXN`;
 }
 
 /**
- * Formats a date to "DD Mon YYYY, HH:mm".
- * @param {string|Date} date - The date to format.
- * @returns {string} Formatted datetime (e.g., "22 Sep 2026, 14:30").
+ * Fecha corta en el idioma activo (p. ej. "22 sept 2026", "Sep 22, 2026",
+ * "2026年9月22日").
  */
-export function formatDateTime(date) {
-  if (!date) return '';
-  const d = typeof date === 'string' ? new Date(date) : date;
-  if (isNaN(d.getTime())) return '';
-  const datePart = formatDate(d);
-  const hours = String(d.getHours()).padStart(2, '0');
-  const minutes = String(d.getMinutes()).padStart(2, '0');
-  return `${datePart}, ${hours}:${minutes}`;
+export function formatDate(date, locale = getIntlLocale()) {
+  const d = toDate(date);
+  if (!d) return '';
+  try {
+    return new Intl.DateTimeFormat(locale, { day: '2-digit', month: 'short', year: 'numeric' }).format(d);
+  } catch (error) {
+    return `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}/${d.getFullYear()}`;
+  }
+}
+
+/** Hora (HH:mm o h:mm a. m. segun el idioma). */
+export function formatTime(date, locale = getIntlLocale()) {
+  const d = toDate(date);
+  if (!d) return '';
+  try {
+    return new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' }).format(d);
+  } catch (error) {
+    return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+  }
+}
+
+/** Fecha y hora en el idioma activo. */
+export function formatDateTime(date, locale = getIntlLocale()) {
+  const d = toDate(date);
+  if (!d) return '';
+  return `${formatDate(d, locale)}, ${formatTime(d, locale)}`;
 }
 
 /**
- * Formats a date as relative time in Spanish.
- * @param {string|Date} date - The date to format.
- * @returns {string} Relative time (e.g., "hace 5 min", "hace 2 horas").
+ * Tiempo relativo en el idioma activo ("hace 5 min", "5 min ago", "il y a 5 min").
+ * @param {string|Date} date
+ * @param {Date} [now] - para pruebas.
  */
-export function formatRelativeTime(date) {
-  if (!date) return '';
-  const d = typeof date === 'string' ? new Date(date) : date;
-  if (isNaN(d.getTime())) return '';
+export function formatRelativeTime(date, now = new Date()) {
+  const d = toDate(date);
+  if (!d) return '';
 
-  const now = new Date();
-  const diffMs = now.getTime() - d.getTime();
-  const diffSec = Math.floor(diffMs / 1000);
+  const diffSec = Math.floor((now.getTime() - d.getTime()) / 1000);
   const diffMin = Math.floor(diffSec / 60);
   const diffHrs = Math.floor(diffMin / 60);
   const diffDays = Math.floor(diffHrs / 24);
   const diffWeeks = Math.floor(diffDays / 7);
   const diffMonths = Math.floor(diffDays / 30);
 
-  if (diffSec < 0) return 'ahora mismo';
-  if (diffSec < 60) return 'hace unos segundos';
-  if (diffMin === 1) return 'hace 1 min';
-  if (diffMin < 60) return `hace ${diffMin} min`;
-  if (diffHrs === 1) return 'hace 1 hora';
-  if (diffHrs < 24) return `hace ${diffHrs} horas`;
-  if (diffDays === 1) return 'hace 1 día';
-  if (diffDays < 7) return `hace ${diffDays} días`;
-  if (diffWeeks === 1) return 'hace 1 semana';
-  if (diffWeeks < 4) return `hace ${diffWeeks} semanas`;
-  if (diffMonths === 1) return 'hace 1 mes';
-  if (diffMonths < 12) return `hace ${diffMonths} meses`;
+  if (diffSec < 0) return t('time.justNow');
+  if (diffSec < 60) return t('time.seconds');
+  if (diffMin < 60) return t('time.minutes', { count: diffMin });
+  if (diffHrs < 24) return t('time.hours', { count: diffHrs });
+  if (diffDays < 7) return t('time.days', { count: diffDays });
+  if (diffWeeks < 4) return t('time.weeks', { count: diffWeeks });
+  if (diffMonths < 12) return t('time.months', { count: diffMonths });
   return formatDate(d);
 }
 
 /**
- * Formats a phone number as "(XX) XXXX-XXXX".
- * @param {string} phone - 10-digit phone string.
- * @returns {string} Formatted phone (e.g., "(55) 1234-5678").
+ * Telefono mexicano de 10 digitos como "(55) 1234-5678".
  */
 export function formatPhone(phone) {
   if (!phone) return '';
@@ -97,40 +121,49 @@ export function formatPhone(phone) {
   return `(${digits.slice(0, 2)}) ${digits.slice(2, 6)}-${digits.slice(6)}`;
 }
 
-/**
- * Formats an RFC string in uppercase.
- * @param {string} rfc - The RFC value.
- * @returns {string} Uppercase RFC (e.g., "AOAE781008V98").
- */
+/** RFC en mayusculas. */
 export function formatRFC(rfc) {
   if (!rfc) return '';
-  return rfc.trim().toUpperCase();
+  return String(rfc).trim().toUpperCase();
 }
 
+const STATUS_COLORS = {
+  PENDIENTE: { color: '#d97706', bgColor: '#fef3c7' },
+  ASIGNADO: { color: '#7c3aed', bgColor: '#ede9fe' },
+  RECOLECTADO: { color: '#0891b2', bgColor: '#cffafe' },
+  EN_RUTA: { color: '#2563eb', bgColor: '#dbeafe' },
+  ENTREGADO: { color: '#16a34a', bgColor: '#dcfce7' },
+  CANCELADO: { color: '#dc2626', bgColor: '#fee2e2' },
+  FALLIDO: { color: '#b91c1c', bgColor: '#fef2f2' },
+  NO_ENTREGADO: { color: '#b91c1c', bgColor: '#fef2f2' },
+  DEVUELTO: { color: '#9333ea', bgColor: '#f3e8ff' },
+};
+
+/** Estados de pedido que la app sabe nombrar en los 12 idiomas. */
+export const KNOWN_STATUSES = Object.keys(STATUS_COLORS);
+
 /**
- * Returns the display label and color for a delivery status.
- * @param {string} status - The delivery status code.
+ * Etiqueta (en el idioma activo) y colores de un estado de pedido.
  * @returns {{ label: string, color: string, bgColor: string }}
  */
 export function formatStatus(status) {
-  const statuses = {
-    PENDIENTE: { label: 'Pendiente', color: '#d97706', bgColor: '#fef3c7' },
-    ASIGNADO: { label: 'Asignado', color: '#7c3aed', bgColor: '#ede9fe' },
-    EN_RUTA: { label: 'En ruta', color: '#2563eb', bgColor: '#dbeafe' },
-    ENTREGADO: { label: 'Entregado', color: '#16a34a', bgColor: '#dcfce7' },
-    CANCELADO: { label: 'Cancelado', color: '#dc2626', bgColor: '#fee2e2' },
-    FALLIDO: { label: 'Fallido', color: '#b91c1c', bgColor: '#fef2f2' },
-    DEVUELTO: { label: 'Devuelto', color: '#9333ea', bgColor: '#f3e8ff' },
-  };
-  return statuses[status] || { label: status || 'Desconocido', color: '#6b7280', bgColor: '#f3f4f6' };
+  const code = String(status || '').trim().toUpperCase().replace(/\s+/g, '_');
+  const colors = STATUS_COLORS[code];
+  if (colors) return { label: t(`status.${code}`), ...colors };
+  return { label: status || t('status.UNKNOWN'), color: '#6b7280', bgColor: '#f3f4f6' };
 }
 
-/**
- * Truncates text to a max length with ellipsis.
- * @param {string} text - The text to truncate.
- * @param {number} maxLength - Maximum length.
- * @returns {string}
- */
+/** Porcentaje entero en el idioma activo ("85%", "85 %", "٪85"). */
+export function formatPercent(value, locale = getIntlLocale()) {
+  const n = Number(value) || 0;
+  try {
+    return new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 }).format(n / 100);
+  } catch (error) {
+    return `${Math.round(n)}%`;
+  }
+}
+
+/** Recorta texto con "...". */
 export function truncate(text, maxLength = 50) {
   if (!text || text.length <= maxLength) return text || '';
   return text.slice(0, maxLength) + '...';
@@ -139,10 +172,12 @@ export function truncate(text, maxLength = 50) {
 export default {
   formatCurrency,
   formatDate,
+  formatTime,
   formatDateTime,
   formatRelativeTime,
   formatPhone,
   formatRFC,
   formatStatus,
+  formatPercent,
   truncate,
 };
