@@ -1,0 +1,7 @@
+{
+  "NSCameraUsageDescription": "Last Mile Chofer は、各配達の証拠写真を撮影するためにカメラへのアクセスを必要とします。",
+  "NSPhotoLibraryUsageDescription": "Last Mile Chofer は、配達の証拠のために写真へのアクセスを必要とします。",
+  "NSLocationWhenInUseUsageDescription": "Last Mile Chofer は、配達をリアルタイムで追跡しルートを表示するために位置情報を必要とします。",
+  "NSLocationAlwaysAndWhenInUseUsageDescription": "Last Mile Chofer は、割り当てられた配達を継続的に追跡するため、バックグラウンドで位置情報を必要とします。",
+  "NSLocationAlwaysUsageDescription": "Last Mile Chofer は、割り当てられた配達を継続的に追跡するため、バックグラウンドで位置情報を必要とします。"
+}
