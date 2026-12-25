@@ -1035,7 +1035,26 @@
     "legal_acepto_el": "同意します：",
     "legal_acepto_la": "同意します：",
     "legal_acepto_los": "同意します：",
-    "legal_mayor_edad": "18 歳以上であることを確認します"
+    "legal_mayor_edad": "18 歳以上であることを確認します",
+    "last_mile_crear_mi_empresa": "Last Mile - 会社を作成",
+    "1_5_choferes": "ドライバー 1〜5 名",
+    "6_15_choferes": "ドライバー 6〜15 名",
+    "16_25_choferes": "ドライバー 16〜25 名",
+    "26_50_choferes": "ドライバー 26〜50 名",
+    "mas_50": "51 名以上",
+    "hasta_500": "500 件まで",
+    "mas_10_000": "10,000 件超",
+    "paqueteria_ultima_milla": "宅配 / ラストマイル",
+    "restaurantes_food_delivery": "レストラン / フードデリバリー",
+    "e_commerce_envios": "EC / 配送",
+    "mudanza_local": "引っ越し / 地域配送",
+    "distribucion_mayorista": "卸売流通",
+    "ciudad_mexico": "メキシコシティ",
+    "otra": "その他",
+    "5_choferes_1k_envios": "ドライバー 5 名、1,000 件",
+    "25_choferes_10k_envios": "ドライバー 25 名、10,000 件",
+    "ilimitado": "無制限",
+    "usuario_entrar": "（ログイン用ユーザー名）"
   },
   "ayuda": {
     "page_title": "ヘルプセンター",
@@ -1563,7 +1582,8 @@
     "pwa_instalar_desc": "ホーム画面に追加してすばやくアクセス",
     "pwa_instalar": "インストール",
     "cerrar_sesion": "ログアウト",
-    "por_mes": "/月"
+    "por_mes": "/月",
+    "email_ph": "you@email.com"
   },
   "chat": {
     "titulo": "Last Mile アシスタント",

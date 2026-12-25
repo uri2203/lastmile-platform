@@ -1035,7 +1035,26 @@
     "legal_acepto_el": "Acepto el",
     "legal_acepto_la": "Acepto la",
     "legal_acepto_los": "Acepto los",
-    "legal_mayor_edad": "Confirmo que soy mayor de 18 años"
+    "legal_mayor_edad": "Confirmo que soy mayor de 18 años",
+    "last_mile_crear_mi_empresa": "Last Mile - Crear Mi Empresa",
+    "1_5_choferes": "1-5 choferes",
+    "6_15_choferes": "6-15 choferes",
+    "16_25_choferes": "16-25 choferes",
+    "26_50_choferes": "26-50 choferes",
+    "mas_50": "Más de 50",
+    "hasta_500": "Hasta 500",
+    "mas_10_000": "Más de 10,000",
+    "paqueteria_ultima_milla": "Paquetería / Última Milla",
+    "restaurantes_food_delivery": "Restaurantes / Food Delivery",
+    "e_commerce_envios": "E-commerce / Envíos",
+    "mudanza_local": "Mudanza / Local",
+    "distribucion_mayorista": "Distribución Mayorista",
+    "ciudad_mexico": "Ciudad de México",
+    "otra": "Otra",
+    "5_choferes_1k_envios": "5 choferes, 1K envíos",
+    "25_choferes_10k_envios": "25 choferes, 10K envíos",
+    "ilimitado": "Ilimitado",
+    "usuario_entrar": "(tu usuario para entrar)"
   },
   "ayuda": {
     "page_title": "Centro de Ayuda",
@@ -1563,7 +1582,8 @@
     "pwa_instalar_desc": "Añade a tu pantalla para acceso rápido",
     "pwa_instalar": "Instalar",
     "cerrar_sesion": "Cerrar sesión",
-    "por_mes": "/mes"
+    "por_mes": "/mes",
+    "email_ph": "tu@email.com"
   },
   "chat": {
     "titulo": "Asistente Last Mile",

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Last Mile - Crear Mi Empresa</title>
+  <title data-i18n="onboarding.last_mile_crear_mi_empresa">Last Mile - Crear Mi Empresa</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
   <link rel="stylesheet" href="css/design-system.css">
@@ -445,45 +445,45 @@
         <div class="form-group">
           <label class="form-label" data-i18n="onboarding.num_choferes">¿Cuántos choferes tienes?</label>
           <select id="cfg-choferes">
-            <option value="5">1-5 choferes</option>
-            <option value="15">6-15 choferes</option>
-            <option value="25">16-25 choferes</option>
-            <option value="50">26-50 choferes</option>
-            <option value="999">Más de 50</option>
+            <option value="5" data-i18n="onboarding.1_5_choferes">1-5 choferes</option>
+            <option value="15" data-i18n="onboarding.6_15_choferes">6-15 choferes</option>
+            <option value="25" data-i18n="onboarding.16_25_choferes">16-25 choferes</option>
+            <option value="50" data-i18n="onboarding.26_50_choferes">26-50 choferes</option>
+            <option value="999" data-i18n="onboarding.mas_50">Más de 50</option>
           </select>
         </div>
 
         <div class="form-group">
           <label class="form-label" data-i18n="onboarding.num_envios">¿Cuántos envíos esperas al mes?</label>
           <select id="cfg-envios">
-            <option value="500">Hasta 500</option>
+            <option value="500" data-i18n="onboarding.hasta_500">Hasta 500</option>
             <option value="2000">500 - 2,000</option>
             <option value="10000">2,000 - 10,000</option>
-            <option value="50000">Más de 10,000</option>
+            <option value="50000" data-i18n="onboarding.mas_10_000">Más de 10,000</option>
           </select>
         </div>
 
         <div class="form-group">
           <label class="form-label" data-i18n="onboarding.tipo_negocio">Tipo de negocio</label>
           <select id="cfg-tipo">
-            <option value="paqueteria">Paquetería / Última Milla</option>
-            <option value="restaurantes">Restaurantes / Food Delivery</option>
-            <option value="eCommerce">E-commerce / Envíos</option>
-            <option value="mudanza">Mudanza / Local</option>
-            <option value="distribucion">Distribución Mayorista</option>
-            <option value="otro">Otro</option>
+            <option value="paqueteria" data-i18n="onboarding.paqueteria_ultima_milla">Paquetería / Última Milla</option>
+            <option value="restaurantes" data-i18n="onboarding.restaurantes_food_delivery">Restaurantes / Food Delivery</option>
+            <option value="eCommerce" data-i18n="onboarding.e_commerce_envios">E-commerce / Envíos</option>
+            <option value="mudanza" data-i18n="onboarding.mudanza_local">Mudanza / Local</option>
+            <option value="distribucion" data-i18n="onboarding.distribucion_mayorista">Distribución Mayorista</option>
+            <option value="otro" data-i18n="ayuda.asunto_op5">Otro</option>
           </select>
         </div>
 
         <div class="form-group">
           <label class="form-label" data-i18n="onboarding.zona_principal">Zona principal</label>
           <select id="cfg-zona">
-            <option value="CDMX">Ciudad de México</option>
+            <option value="CDMX" data-i18n="onboarding.ciudad_mexico">Ciudad de México</option>
             <option value="GDL">Guadalajara</option>
             <option value="MTY">Monterrey</option>
             <option value="PUE">Puebla</option>
             <option value="QRO">Querétaro</option>
-            <option value="OTH">Otra</option>
+            <option value="OTH" data-i18n="onboarding.otra">Otra</option>
           </select>
         </div>
 
@@ -504,18 +504,18 @@
         <div class="plan-grid">
           <div class="plan-option" onclick="selectPlan(this, 'starter')">
             <div class="plan-name">Starter</div>
-            <div class="plan-price">$999<small>/mes</small></div>
-            <div class="plan-desc">5 choferes, 1K envíos</div>
+            <div class="plan-price"><span data-mxn="999">$999</span><small><span data-i18n="ui.por_mes">/mes</span></small></div>
+            <div class="plan-desc"><span data-i18n="onboarding.5_choferes_1k_envios">5 choferes, 1K envíos</span></div>
           </div>
           <div class="plan-option selected" onclick="selectPlan(this, 'pro')">
             <div class="plan-name">Pro ⭐</div>
-            <div class="plan-price">$2,499<small>/mes</small></div>
-            <div class="plan-desc">25 choferes, 10K envíos</div>
+            <div class="plan-price"><span data-mxn="2499">$2,499</span><small><span data-i18n="ui.por_mes">/mes</span></small></div>
+            <div class="plan-desc"><span data-i18n="onboarding.25_choferes_10k_envios">25 choferes, 10K envíos</span></div>
           </div>
           <div class="plan-option" onclick="selectPlan(this, 'enterprise')">
             <div class="plan-name">Enterprise</div>
-            <div class="plan-price">$5,999<small>/mes</small></div>
-            <div class="plan-desc">Ilimitado</div>
+            <div class="plan-price"><span data-mxn="5999">$5,999</span><small><span data-i18n="ui.por_mes">/mes</span></small></div>
+            <div class="plan-desc"><span data-i18n="onboarding.ilimitado">Ilimitado</span></div>
           </div>
         </div>
 
@@ -544,7 +544,7 @@
 
         <div class="form-group">
           <label class="form-label" data-i18n="onboarding.email">Email *</label>
-          <input type="email" id="usr-email" placeholder="tu@email.com">
+          <input type="email" id="usr-email" placeholder="tu@email.com" data-i18n-placeholder="ui.email_ph">
         </div>
 
         <div class="form-group">
@@ -788,12 +788,12 @@
         if (data.success) {
           document.getElementById('res-empresa').textContent = nombre;
           document.getElementById('res-plan').textContent = selectedPlan.toUpperCase();
-          document.getElementById('res-email').textContent = (data.login || email) + ' (tu usuario para entrar)';
+          document.getElementById('res-email').textContent = (data.login || email) + ' '+_t('onboarding.usuario_entrar')+'';
           goStep(5);
           if(window.Utils&&Utils.toast)Utils.toast(window.i18n.t('onboarding.empresa_creada'), 'success');
         } else {
           if(window.Utils&&Utils.toast)Utils.toast(data.error || window.i18n.t('onboarding.error_crear'), 'error');
-          else alert(data.error || window.i18n.t('onboarding.error_crear'));
+          else alert(_srv(data.error, 'onboarding.error_crear'));
           btn.disabled = false;
           btn.innerHTML = '<i class="fas fa-rocket"></i> ' + window.i18n.t('onboarding.crear_mi_empresa');
         }

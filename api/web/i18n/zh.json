@@ -1035,7 +1035,26 @@
     "legal_acepto_el": "我接受",
     "legal_acepto_la": "我接受",
     "legal_acepto_los": "我接受",
-    "legal_mayor_edad": "我确认已年满 18 周岁"
+    "legal_mayor_edad": "我确认已年满 18 周岁",
+    "last_mile_crear_mi_empresa": "Last Mile - 创建我的公司",
+    "1_5_choferes": "1-5 名司机",
+    "6_15_choferes": "6-15 名司机",
+    "16_25_choferes": "16-25 名司机",
+    "26_50_choferes": "26-50 名司机",
+    "mas_50": "50 名以上",
+    "hasta_500": "最多 500",
+    "mas_10_000": "10,000 以上",
+    "paqueteria_ultima_milla": "包裹 / 最后一公里",
+    "restaurantes_food_delivery": "餐厅 / 外卖配送",
+    "e_commerce_envios": "电商 / 发货",
+    "mudanza_local": "搬家 / 本地",
+    "distribucion_mayorista": "批发分销",
+    "ciudad_mexico": "墨西哥城",
+    "otra": "其他",
+    "5_choferes_1k_envios": "5 名司机，1,000 单",
+    "25_choferes_10k_envios": "25 名司机，10,000 单",
+    "ilimitado": "无限制",
+    "usuario_entrar": "（您的登录用户名）"
   },
   "ayuda": {
     "page_title": "帮助中心",
@@ -1563,7 +1582,8 @@
     "pwa_instalar_desc": "添加到主屏幕以便快速访问",
     "pwa_instalar": "安装",
     "cerrar_sesion": "退出登录",
-    "por_mes": "/月"
+    "por_mes": "/月",
+    "email_ph": "you@email.com"
   },
   "chat": {
     "titulo": "Last Mile 助手",

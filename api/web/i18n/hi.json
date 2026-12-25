@@ -1035,7 +1035,26 @@
     "legal_acepto_el": "मैं स्वीकार करता/करती हूँ",
     "legal_acepto_la": "मैं स्वीकार करता/करती हूँ",
     "legal_acepto_los": "मैं स्वीकार करता/करती हूँ",
-    "legal_mayor_edad": "मैं पुष्टि करता/करती हूँ कि मेरी उम्र 18 वर्ष से अधिक है"
+    "legal_mayor_edad": "मैं पुष्टि करता/करती हूँ कि मेरी उम्र 18 वर्ष से अधिक है",
+    "last_mile_crear_mi_empresa": "Last Mile - मेरी कंपनी बनाएँ",
+    "1_5_choferes": "1-5 ड्राइवर",
+    "6_15_choferes": "6-15 ड्राइवर",
+    "16_25_choferes": "16-25 ड्राइवर",
+    "26_50_choferes": "26-50 ड्राइवर",
+    "mas_50": "50 से अधिक",
+    "hasta_500": "500 तक",
+    "mas_10_000": "10,000 से अधिक",
+    "paqueteria_ultima_milla": "पार्सल / लास्ट माइल",
+    "restaurantes_food_delivery": "रेस्टोरेंट / फ़ूड डिलीवरी",
+    "e_commerce_envios": "ई-कॉमर्स / शिपिंग",
+    "mudanza_local": "शिफ़्टिंग / स्थानीय",
+    "distribucion_mayorista": "थोक वितरण",
+    "ciudad_mexico": "मेक्सिको सिटी",
+    "otra": "अन्य",
+    "5_choferes_1k_envios": "5 ड्राइवर, 1,000 शिपमेंट",
+    "25_choferes_10k_envios": "25 ड्राइवर, 10,000 शिपमेंट",
+    "ilimitado": "असीमित",
+    "usuario_entrar": "(लॉगिन के लिए आपका यूज़रनेम)"
   },
   "ayuda": {
     "page_title": "सहायता केंद्र",
@@ -1563,7 +1582,8 @@
     "pwa_instalar_desc": "त्वरित पहुँच के लिए होम स्क्रीन पर जोड़ें",
     "pwa_instalar": "इंस्टॉल करें",
     "cerrar_sesion": "साइन आउट करें",
-    "por_mes": "/माह"
+    "por_mes": "/माह",
+    "email_ph": "you@email.com"
   },
   "chat": {
     "titulo": "Last Mile सहायक",

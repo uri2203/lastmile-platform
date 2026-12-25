@@ -1035,7 +1035,26 @@
     "legal_acepto_el": "أوافق على",
     "legal_acepto_la": "أوافق على",
     "legal_acepto_los": "أوافق على",
-    "legal_mayor_edad": "أؤكد أن عمري يزيد عن 18 عامًا"
+    "legal_mayor_edad": "أؤكد أن عمري يزيد عن 18 عامًا",
+    "last_mile_crear_mi_empresa": "Last Mile - إنشاء شركتي",
+    "1_5_choferes": "1-5 سائقين",
+    "6_15_choferes": "6-15 سائقًا",
+    "16_25_choferes": "16-25 سائقًا",
+    "26_50_choferes": "26-50 سائقًا",
+    "mas_50": "أكثر من 50",
+    "hasta_500": "حتى 500",
+    "mas_10_000": "أكثر من 10,000",
+    "paqueteria_ultima_milla": "الطرود / الميل الأخير",
+    "restaurantes_food_delivery": "المطاعم / توصيل الطعام",
+    "e_commerce_envios": "التجارة الإلكترونية / الشحن",
+    "mudanza_local": "النقل والانتقال / محلي",
+    "distribucion_mayorista": "توزيع الجملة",
+    "ciudad_mexico": "مدينة مكسيكو",
+    "otra": "أخرى",
+    "5_choferes_1k_envios": "5 سائقين، 1,000 شحنة",
+    "25_choferes_10k_envios": "25 سائقًا، 10,000 شحنة",
+    "ilimitado": "غير محدود",
+    "usuario_entrar": "(اسم المستخدم للدخول)"
   },
   "ayuda": {
     "page_title": "مركز المساعدة",
@@ -1563,7 +1582,8 @@
     "pwa_instalar_desc": "أضفه إلى شاشتك الرئيسية للوصول السريع",
     "pwa_instalar": "تثبيت",
     "cerrar_sesion": "تسجيل الخروج",
-    "por_mes": "/شهريًا"
+    "por_mes": "/شهريًا",
+    "email_ph": "you@email.com"
   },
   "chat": {
     "titulo": "مساعد Last Mile",

@@ -1035,7 +1035,26 @@
     "legal_acepto_el": "Ik ga akkoord met het",
     "legal_acepto_la": "Ik ga akkoord met de",
     "legal_acepto_los": "Ik ga akkoord met de",
-    "legal_mayor_edad": "Ik bevestig dat ik ouder ben dan 18"
+    "legal_mayor_edad": "Ik bevestig dat ik ouder ben dan 18",
+    "last_mile_crear_mi_empresa": "Last Mile - Mijn bedrijf aanmaken",
+    "1_5_choferes": "1-5 chauffeurs",
+    "6_15_choferes": "6-15 chauffeurs",
+    "16_25_choferes": "16-25 chauffeurs",
+    "26_50_choferes": "26-50 chauffeurs",
+    "mas_50": "Meer dan 50",
+    "hasta_500": "Tot 500",
+    "mas_10_000": "Meer dan 10.000",
+    "paqueteria_ultima_milla": "Pakketten / Laatste kilometer",
+    "restaurantes_food_delivery": "Restaurants / Maaltijdbezorging",
+    "e_commerce_envios": "E-commerce / Verzending",
+    "mudanza_local": "Verhuizing / Lokaal",
+    "distribucion_mayorista": "Groothandelsdistributie",
+    "ciudad_mexico": "Mexico-Stad",
+    "otra": "Andere",
+    "5_choferes_1k_envios": "5 chauffeurs, 1.000 zendingen",
+    "25_choferes_10k_envios": "25 chauffeurs, 10.000 zendingen",
+    "ilimitado": "Onbeperkt",
+    "usuario_entrar": "(je gebruikersnaam om in te loggen)"
   },
   "ayuda": {
     "page_title": "Hulpcentrum",
@@ -1053,7 +1072,7 @@
     "nombre": "Naam",
     "nombre_ph": "Je naam",
     "email": "E-mail",
-    "email_ph": "email@voorbeeld.com",
+    "email_ph": "email@voorbeeld.nl",
     "asunto": "Onderwerp",
     "asunto_ph": "Selecteer onderwerp",
     "asunto_op1": "Probleem met zending",
@@ -1563,7 +1582,8 @@
     "pwa_instalar_desc": "Voeg toe aan je startscherm voor snelle toegang",
     "pwa_instalar": "Installeren",
     "cerrar_sesion": "Afmelden",
-    "por_mes": "/maand"
+    "por_mes": "/maand",
+    "email_ph": "jij@email.com"
   },
   "chat": {
     "titulo": "Last Mile-assistent",

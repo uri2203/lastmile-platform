@@ -1035,7 +1035,26 @@
     "legal_acepto_el": "Accetto il",
     "legal_acepto_la": "Accetto l'",
     "legal_acepto_los": "Accetto i",
-    "legal_mayor_edad": "Confermo di avere più di 18 anni"
+    "legal_mayor_edad": "Confermo di avere più di 18 anni",
+    "last_mile_crear_mi_empresa": "Last Mile - Crea la mia azienda",
+    "1_5_choferes": "1-5 autisti",
+    "6_15_choferes": "6-15 autisti",
+    "16_25_choferes": "16-25 autisti",
+    "26_50_choferes": "26-50 autisti",
+    "mas_50": "Più di 50",
+    "hasta_500": "Fino a 500",
+    "mas_10_000": "Più di 10.000",
+    "paqueteria_ultima_milla": "Pacchi / Ultimo miglio",
+    "restaurantes_food_delivery": "Ristoranti / Consegna di cibo",
+    "e_commerce_envios": "E-commerce / Spedizioni",
+    "mudanza_local": "Traslochi / Locale",
+    "distribucion_mayorista": "Distribuzione all'ingrosso",
+    "ciudad_mexico": "Città del Messico",
+    "otra": "Altra",
+    "5_choferes_1k_envios": "5 autisti, 1.000 spedizioni",
+    "25_choferes_10k_envios": "25 autisti, 10.000 spedizioni",
+    "ilimitado": "Illimitato",
+    "usuario_entrar": "(il tuo utente per accedere)"
   },
   "ayuda": {
     "page_title": "Centro Assistenza",
@@ -1053,7 +1072,7 @@
     "nombre": "Nome",
     "nombre_ph": "Il tuo nome",
     "email": "Email",
-    "email_ph": "email@esempio.com",
+    "email_ph": "email@esempio.it",
     "asunto": "Oggetto",
     "asunto_ph": "Seleziona oggetto",
     "asunto_op1": "Problema con spedizione",
@@ -1563,7 +1582,8 @@
     "pwa_instalar_desc": "Aggiungilo alla schermata Home per un accesso rapido",
     "pwa_instalar": "Installa",
     "cerrar_sesion": "Esci",
-    "por_mes": "/mese"
+    "por_mes": "/mese",
+    "email_ph": "tu@email.com"
   },
   "chat": {
     "titulo": "Assistente Last Mile",

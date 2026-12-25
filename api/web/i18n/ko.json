@@ -1035,7 +1035,26 @@
     "legal_acepto_el": "다음에 동의합니다:",
     "legal_acepto_la": "다음에 동의합니다:",
     "legal_acepto_los": "다음에 동의합니다:",
-    "legal_mayor_edad": "만 18세 이상임을 확인합니다"
+    "legal_mayor_edad": "만 18세 이상임을 확인합니다",
+    "last_mile_crear_mi_empresa": "Last Mile - 내 회사 만들기",
+    "1_5_choferes": "기사 1~5명",
+    "6_15_choferes": "기사 6~15명",
+    "16_25_choferes": "기사 16~25명",
+    "26_50_choferes": "기사 26~50명",
+    "mas_50": "50명 초과",
+    "hasta_500": "최대 500건",
+    "mas_10_000": "10,000건 초과",
+    "paqueteria_ultima_milla": "택배 / 라스트마일",
+    "restaurantes_food_delivery": "레스토랑 / 음식 배달",
+    "e_commerce_envios": "이커머스 / 배송",
+    "mudanza_local": "이사 / 지역",
+    "distribucion_mayorista": "도매 유통",
+    "ciudad_mexico": "멕시코시티",
+    "otra": "기타",
+    "5_choferes_1k_envios": "기사 5명, 1,000건",
+    "25_choferes_10k_envios": "기사 25명, 10,000건",
+    "ilimitado": "무제한",
+    "usuario_entrar": "(로그인용 사용자 이름)"
   },
   "ayuda": {
     "page_title": "도움말 센터",
@@ -1563,7 +1582,8 @@
     "pwa_instalar_desc": "홈 화면에 추가하여 빠르게 접속하세요",
     "pwa_instalar": "설치",
     "cerrar_sesion": "로그아웃",
-    "por_mes": "/월"
+    "por_mes": "/월",
+    "email_ph": "you@email.com"
   },
   "chat": {
     "titulo": "Last Mile 어시스턴트",

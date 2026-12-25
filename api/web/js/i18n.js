@@ -215,6 +215,11 @@ class I18n {
             // de los JSON del repo, nunca de datos de usuarios.
             el.innerHTML = this.t(el.getAttribute('data-i18n-html'));
         });
+        // <span data-mxn="999">$999</span>: precio en pesos con el formato del idioma
+        // ("$999" en es-MX, "MX$999" en ingles; nunca parece dolares o euros).
+        document.querySelectorAll('[data-mxn]').forEach(el => {
+            el.textContent = this.formatMoney(el.getAttribute('data-mxn'));
+        });
         // Los selectores de idioma de cualquier pantalla quedan en el idioma activo.
         document.querySelectorAll('select#lang-select, select[data-lang-select]').forEach(sel => {
             if (sel.value !== this.lang) sel.value = this.lang;
