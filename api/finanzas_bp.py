@@ -183,7 +183,8 @@ def descargar_xml(fac_id):
     from cfdi_service import cfdi_service
     data, nombre, err = cfdi_service.obtener_xml(_emp(), fac_id)
     if err:
-        return jsonify({'success': False, 'error': err}), 404
+        # Sin archivo del PAC se dice por que y se ofrece la representacion impresa.
+        return jsonify({'success': False, 'error': err, 'representacion': _ruta_representacion(fac_id)}), 404
     return _archivo(data, nombre, 'application/xml')
 
 
@@ -195,8 +196,48 @@ def descargar_pdf(fac_id):
     from cfdi_service import cfdi_service
     data, nombre, err = cfdi_service.obtener_pdf(_emp(), fac_id)
     if err:
-        return jsonify({'success': False, 'error': err}), 404
+        # Sin archivo del PAC se dice por que y se ofrece la representacion impresa.
+        return jsonify({'success': False, 'error': err, 'representacion': _ruta_representacion(fac_id)}), 404
     return _archivo(data, nombre, 'application/pdf')
+
+
+def _cliente_ve_timbrada(fac_id):
+    """Un cliente solo ve la representacion de facturas que ya pasaron por el
+    timbrado (timbradas o canceladas), no las que estan por confirmar."""
+    if getattr(g, 'rol', '') != 'cliente':
+        return True
+    rows = query("SELECT FAC_ESTATUS FROM CFDI_FACTURAS WHERE FAC_ID=? AND EMP_ID=?", [fac_id, _emp()])
+    return bool(rows) and (rows[0].get('FAC_ESTATUS') or 'PENDIENTE').upper() not in ('PENDIENTE', 'POR_CONFIRMAR')
+
+
+def _ruta_representacion(fac_id):
+    return '/api/cfdi/facturas/%s/representacion' % int(fac_id)
+
+
+@finanzas_bp.route('/api/cfdi/facturas/<int:fac_id>/representacion', methods=['GET'])
+@requiere_rol('admin', 'superadmin', 'cliente')
+def representacion_factura(fac_id):
+    """Representacion impresa (HTML) para ver, imprimir o guardar como PDF. Sale
+    tambien en modo PRUEBA y cuando el PAC no entrega PDF. Solo de la propia
+    empresa; un cliente, solo sus facturas timbradas (la misma regla que XML/PDF)."""
+    if not _cliente_puede_factura(fac_id) or not _cliente_ve_timbrada(fac_id):
+        return jsonify({'success': False, 'error': 'Factura no encontrada'}), 404
+    from cfdi_service import cfdi_service
+    html = cfdi_service.representacion_html(_emp(), fac_id)
+    if html is None:
+        return jsonify({'success': False, 'error': 'Factura no encontrada'}), 404
+    return Response(html, mimetype='text/html',
+                    headers={'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff'})
+
+
+@finanzas_bp.route('/api/cfdi/pedidos-facturables', methods=['GET'])
+@requiere_rol(*ADMIN)
+def pedidos_facturables():
+    """Pedidos entregados, con importe y sin factura, con la vista previa de la
+    factura que saldria (a quien, importe, forma y metodo de pago, avisos). La
+    factura se crea con POST /api/cfdi/facturas y pedId, con las mismas reglas."""
+    from cfdi_service import cfdi_service
+    return jsonify({'success': True, 'data': cfdi_service.pedidos_facturables(_emp())})
 
 
 @finanzas_bp.route('/api/cfdi/facturas/export-xml', methods=['GET'])

@@ -564,6 +564,12 @@ class CFDIService:
                     d = dup[0]
                     return {'success': False, 'fac_id': d['FAC_ID'],
                             'error': f'El pedido ya tiene la factura {d["FAC_SERIE"]}-{d["FAC_FOLIO"]} ({d["FAC_ESTATUS"]})'}, 409
+            try:
+                importe = float(ped.get('PED_COSTO_TOTAL') or 0)
+            except (TypeError, ValueError):
+                importe = 0.0
+            if importe <= 0 and not data.get('conceptos'):
+                return {'success': False, 'error': 'El pedido no tiene importe que facturar'}, 400
 
         # Receptor: lo capturado manda; si viene de pedido, se completa con el cliente del catalogo.
         cli = {}
@@ -599,6 +605,14 @@ class CFDIService:
             except DatoFiscalFaltante as e:
                 return {'success': False, 'error': str(e), 'dato_faltante': True}, 400
             forma, metodo = pago['forma_pago'], pago['metodo_pago']
+        elif ped and not metodo:
+            # Forma elegida a mano pero metodo "segun el pedido": un pedido sin
+            # pagar es PPD (y la forma pasa a 99 abajo), no PUE por defecto.
+            from sat_catalogos import DatoFiscalFaltante, datos_pago
+            try:
+                metodo = datos_pago(ped)['metodo_pago']
+            except DatoFiscalFaltante:
+                metodo = 'PUE'   # datos_pago solo se queja de pedidos ya pagados
         metodo = metodo or 'PUE'
         if metodo not in ('PUE', 'PPD'):
             return {'success': False, 'error': 'Metodo de pago invalido (PUE o PPD)'}, 400
@@ -991,7 +1005,7 @@ class CFDIService:
                 except FacturapiError as e:
                     return None, None, f'No se pudo descargar el XML de FacturAPI: {e.message}'[:200]
         if not xml:
-            return None, None, 'La factura aun no esta timbrada'
+            return None, None, self._sin_archivo(fac, 'XML')
         return xml.encode('utf-8') if isinstance(xml, str) else xml, nombre + '.xml', None
 
     def obtener_pdf(self, emp_id, fac_id):
@@ -1019,7 +1033,191 @@ class CFDIService:
                     return pdf, nombre + '.pdf', None
                 except FacturapiError as e:
                     return None, None, f'No se pudo descargar el PDF de FacturAPI: {e.message}'[:200]
-        return None, None, 'La factura aun no esta timbrada'
+        return None, None, self._sin_archivo(fac, 'PDF')
+
+    @staticmethod
+    def _sin_archivo(fac, formato):
+        """Por que no hay archivo, dicho tal cual: no se finge uno. El panel
+        ofrece en su lugar la representacion impresa."""
+        estatus = (fac.get('FAC_ESTATUS') or 'PENDIENTE').upper()
+        if estatus in ('PENDIENTE', 'POR_CONFIRMAR'):
+            return 'La factura aun no esta timbrada'
+        if not fac.get('FAC_FACTURAPI_ID'):
+            return ('Esta factura no tiene identificador de FacturAPI (se timbro sin el proveedor), asi que no hay '
+                    '%s del PAC que descargar. Usa la representacion impresa.' % formato)
+        return ('No hay llave de FacturAPI configurada para pedir el %s de esta factura. '
+                'Usa la representacion impresa.' % formato)
+
+    # ---------- pedidos por facturar, con vista previa ----------
+    def pedidos_facturables(self, emp_id, limite=100):
+        """Pedidos ENTREGADOS del tenant, con importe y sin factura viva, cada uno
+        con la vista previa de lo que saldria en la factura: a quien, importe con
+        IVA, forma y metodo de pago (las mismas reglas que crear_factura) y avisos.
+        Es una vista: no reserva folio ni guarda nada."""
+        ensure_finanzas_schema()
+        from sat_catalogos import DatoFiscalFaltante, datos_pago, FORMAS_PAGO as FORMAS_DESC
+        filas = query(
+            "SELECT P.PED_ID, P.PED_NUMERO, P.PED_CLIENTE_NOMBRE, P.PED_CLIENTE_EMAIL, P.PED_COSTO_TOTAL, "
+            "P.PED_FORMA_PAGO, P.PED_PAGO_ESTATUS, P.PED_FECHA_PEDIDO, P.CLI_ID, C.CLI_RAZON_SOCIAL, C.CLI_RFC, "
+            "C.CLI_REGIMEN_FISCAL, C.CLI_CP, C.CLI_USO_CFDI, C.CLI_EMAIL "
+            "FROM PEDIDOS P LEFT JOIN CLIENTES_LM C ON C.CLI_ID = P.CLI_ID AND C.EMP_ID = P.EMP_ID "
+            "WHERE P.EMP_ID = ? AND UPPER(COALESCE(P.PED_ESTADO, '')) = 'ENTREGADO' "
+            "AND COALESCE(P.PED_COSTO_TOTAL, 0) > 0 "
+            "AND NOT EXISTS (SELECT 1 FROM CFDI_FACTURAS F WHERE F.EMP_ID = P.EMP_ID AND F.FAC_PED_ID = P.PED_ID "
+            "AND F.FAC_ESTATUS IN ('PENDIENTE','TIMBRADA','CANCELACION_PENDIENTE','POR_CONFIRMAR')) "
+            "ORDER BY P.PED_ID DESC LIMIT ?", [emp_id, int(limite)])
+        cp_emisor = emisor_config(emp_id).get('cp') or ''
+        for r in filas:
+            avisos = []
+            rfc = normalizar_rfc(r.get('CLI_RFC'))
+            email = (r.get('CLI_EMAIL') or r.get('PED_CLIENTE_EMAIL') or '').strip()
+            if es_rfc_generico(rfc):
+                receptor = {'rfc': RFC_PUBLICO_GENERAL, 'nombre': 'PUBLICO EN GENERAL', 'publico_general': True,
+                            'regimen': '616', 'uso_cfdi': 'S01', 'cp': cp_emisor, 'email': email}
+                avisos.append('Este pedido no tiene cliente con RFC: saldra como publico en general.')
+            else:
+                nombre = (r.get('CLI_RAZON_SOCIAL') or r.get('PED_CLIENTE_NOMBRE') or '').strip()
+                regimen = str(r.get('CLI_REGIMEN_FISCAL') or '').strip()
+                uso_cli = str(r.get('CLI_USO_CFDI') or '').strip().upper()
+                uso = uso_cli or 'G03'   # el mismo respaldo que usa crear_factura
+                cp = str(r.get('CLI_CP') or '').strip()
+                receptor = {'rfc': rfc, 'nombre': nombre, 'publico_general': False,
+                            'regimen': regimen, 'uso_cfdi': uso, 'cp': cp, 'email': email}
+                err = validar_receptor(rfc, nombre, regimen, cp, uso, cp_emisor)
+                if err:
+                    avisos.append('Faltan datos fiscales del cliente: ' + err)
+                elif not uso_cli:
+                    avisos.append('El cliente no tiene uso de CFDI capturado: se usara G03 (Gastos en general).')
+            try:
+                pago = datos_pago(r)
+            except DatoFiscalFaltante as e:
+                pago = {'forma_pago': None, 'metodo_pago': None, 'pagado': True}
+                avisos.append(str(e))
+            total = _r2(float(r.get('PED_COSTO_TOTAL') or 0))
+            subtotal = _r2(total / 1.16)
+            r['VISTA'] = {
+                'receptor': receptor,
+                'total': total, 'subtotal': subtotal, 'iva': _r2(total - subtotal),
+                'forma_pago': pago['forma_pago'],
+                'forma_pago_desc': FORMAS_DESC.get(pago['forma_pago'] or '', ''),
+                'metodo_pago': pago['metodo_pago'],
+                'pagado': pago['pagado'],
+                'avisos': avisos,
+            }
+        return filas
+
+    # ---------- representacion impresa ----------
+    def representacion_html(self, emp_id, fac_id):
+        """Representacion impresa de la factura para ver, imprimir o guardar como
+        PDF. Sale tambien en modo PRUEBA (y lo dice en grande). Todo va escapado:
+        son datos capturados por usuarios. None si la factura no es del tenant."""
+        import html as _html
+        from sat_catalogos import REGIMENES_FISCALES, FORMAS_PAGO as FORMAS, USOS_CFDI, METODOS_PAGO
+        fac = _factura(emp_id, fac_id)
+        if not fac:
+            return None
+        fis = query("SELECT * FROM CFDI_EMPRESA_FISCAL WHERE EMP_ID=?", [emp_id])
+        fis = fis[0] if fis else {}
+        emp = query("SELECT EMP_NOMBRE FROM EMPRESAS WHERE EMP_ID=?", [emp_id])
+        emp = emp[0] if emp else {}
+
+        def e(v):
+            return _html.escape(str(v if v not in (None, '') else '-'))
+
+        def clave(cat, k):
+            k = str(k or '').strip()
+            return e('%s - %s' % (k, cat[k])) if k in cat else e(k)
+
+        def dinero(v):
+            try:
+                return '$%s' % format(float(v or 0), ',.2f')
+            except (TypeError, ValueError):
+                return '$0.00'
+
+        estatus = (fac.get('FAC_ESTATUS') or 'PENDIENTE').upper()
+        modo = (fac.get('FAC_MODO') or '').upper()
+        aviso = ''
+        if modo == 'PRUEBA':
+            aviso = 'FACTURA DE PRUEBA - SIN VALIDEZ FISCAL: no fue timbrada ante el SAT por un PAC.'
+        elif modo == 'SANDBOX':
+            aviso = 'FACTURA DE PRUEBA - SIN VALIDEZ FISCAL: timbrada con la llave de pruebas de FacturAPI.'
+        elif estatus in ('PENDIENTE', 'POR_CONFIRMAR'):
+            aviso = 'FACTURA SIN TIMBRAR - SIN VALIDEZ FISCAL: todavia no tiene folio fiscal del SAT.'
+        elif estatus == 'CANCELADA':
+            aviso = 'FACTURA CANCELADA'
+        elif estatus == 'CANCELACION_PENDIENTE':
+            aviso = 'CANCELACION EN PROCESO ANTE EL SAT'
+        tipo = (fac.get('FAC_TIPO') or 'I').upper()
+        folio = '%s-%s' % (fac.get('FAC_SERIE') or '', fac.get('FAC_FOLIO') or '')
+        filas = [
+            ('Folio fiscal (UUID)', e(fac.get('FAC_UUID'))),
+            ('Serie y folio', e(folio)),
+            ('Tipo de comprobante', e({'I': 'I - Ingreso', 'T': 'T - Traslado'}.get(tipo, tipo))),
+            ('Fecha', e(str(fac.get('FAC_FECHA_TIMBRADO') or fac.get('FAC_FECHA_EMISION') or '')[:19])),
+            ('Estatus', e(estatus)),
+            ('Forma de pago', clave(FORMAS, fac.get('FAC_FORMA_PAGO'))),
+            ('Metodo de pago', clave(METODOS_PAGO, fac.get('FAC_METODO_PAGO'))),
+            ('Uso de CFDI', clave(USOS_CFDI, fac.get('FAC_RECEPTOR_USO_CFDI'))),
+            ('Moneda', e(fac.get('FAC_MONEDA') or 'MXN')),
+        ]
+        verif = str(fac.get('FAC_VERIFICACION_URL') or '')
+        if verif.startswith('https://'):
+            filas.append(('Verificacion SAT', '<a href="%s">%s</a>' % (_html.escape(verif, quote=True), e(verif))))
+        detalle = ''.join('<tr><th>%s</th><td>%s</td></tr>' % (k, v) for k, v in filas)
+        try:
+            conceptos = json.loads(fac.get('FAC_CONCEPTOS') or '[]')
+        except Exception:
+            conceptos = []
+        lineas = ''.join(
+            '<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>' % (
+                e(c.get('clave_prod_serv')), e(c.get('cantidad')), e(c.get('descripcion')),
+                dinero(c.get('precio_unitario')), dinero(c.get('importe')))
+            for c in (conceptos if isinstance(conceptos, list) else []) if isinstance(c, dict))
+        tabla_conceptos = ('<h2>Conceptos</h2><table class="con"><tr><th>Clave</th><th>Cant.</th><th>Descripcion</th>'
+                           '<th>Precio unit.</th><th>Importe</th></tr>%s</table>' % lineas) if lineas else ''
+        return """<!DOCTYPE html><html lang="es"><head><meta charset="utf-8">
+<title>Factura %(folio)s</title>
+<style>
+ body{font-family:Arial,Helvetica,sans-serif;color:#111;margin:32px;font-size:13px}
+ h1{font-size:18px;margin:0 0 4px} h2{font-size:13px;margin:22px 0 8px;color:#444;text-transform:uppercase;letter-spacing:.5px}
+ table{border-collapse:collapse;width:100%%} th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #e5e5e5;vertical-align:top}
+ th{width:38%%;font-weight:600;color:#444} table.con th{width:auto}
+ .aviso{border:3px solid #c0392b;color:#c0392b;font-weight:700;font-size:22px;line-height:1.3;padding:14px 16px;margin:0 0 20px;text-align:center}
+ .tot{font-size:15px;font-weight:700} .pie{margin-top:28px;color:#777;font-size:11px}
+ @media print{body{margin:0}}
+</style></head><body>
+%(aviso)s<h1>%(emisor)s</h1>
+<div>RFC %(emisor_rfc)s &middot; Regimen %(emisor_reg)s &middot; Lugar de expedicion %(emisor_cp)s</div>
+<h2>Receptor</h2>
+<table><tr><th>Razon social</th><td>%(rec_razon)s</td></tr>
+<tr><th>RFC</th><td>%(rec_rfc)s</td></tr>
+<tr><th>Regimen fiscal</th><td>%(rec_reg)s</td></tr>
+<tr><th>Codigo postal</th><td>%(rec_cp)s</td></tr></table>
+<h2>Comprobante</h2>
+<table>%(detalle)s</table>
+%(conceptos)s
+<h2>Importes</h2>
+<table><tr><th>Subtotal</th><td>%(subtotal)s</td></tr>
+<tr><th>IVA</th><td>%(iva)s</td></tr>
+<tr><th class="tot">Total</th><td class="tot">%(total)s</td></tr></table>
+<div class="pie">Representacion impresa de un CFDI 4.0 generada por el sistema; el comprobante fiscal valido es el XML timbrado.</div>
+</body></html>""" % {
+            'folio': e(folio),
+            'aviso': '<div class="aviso">%s</div>' % e(aviso) if aviso else '',
+            'emisor': e(fis.get('FISC_RAZON_SOCIAL') or emp.get('EMP_NOMBRE')),
+            'emisor_rfc': e(fis.get('FISC_RFC')),
+            'emisor_reg': clave(REGIMENES_FISCALES, fis.get('FISC_REGIMEN_FISCAL')),
+            'emisor_cp': e(fis.get('FISC_CODIGO_POSTAL')),
+            'rec_razon': e(fac.get('FAC_RECEPTOR_RAZON')),
+            'rec_rfc': e(fac.get('FAC_RECEPTOR_RFC')),
+            'rec_reg': clave(REGIMENES_FISCALES, fac.get('FAC_RECEPTOR_REGIMEN')),
+            'rec_cp': e(fac.get('FAC_RECEPTOR_CP')),
+            'detalle': detalle,
+            'conceptos': tabla_conceptos,
+            'subtotal': dinero(fac.get('FAC_SUBTOTAL')),
+            'iva': dinero(fac.get('FAC_TOTAL_IVA')),
+            'total': dinero(fac.get('FAC_TOTAL')),
+        }
 
 
 cfdi_service = CFDIService()
