@@ -1233,7 +1233,6 @@ class CFDIService:
             'l_razon': L('razon_social'), 'l_regimen_fiscal': L('regimen_fiscal'), 'l_cp': L('cp'),
             'l_comprobante': L('comprobante'), 'l_importes': L('importes'), 'l_subtotal': L('subtotal'),
             'l_iva': L('iva'), 'l_total': L('total'),
-            'folio': e(folio),
             'aviso': '<div class="aviso">%s</div>' % e(aviso) if aviso else '',
             'emisor': e(fis.get('FISC_RAZON_SOCIAL') or emp.get('EMP_NOMBRE')),
             'emisor_rfc': e(fis.get('FISC_RFC')),

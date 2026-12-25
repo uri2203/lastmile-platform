@@ -172,6 +172,23 @@ def pasarelas(monkeypatch):
     return estado
 
 
+@pytest.fixture
+def freno_de_login_intacto():
+    """El ciclo intenta entrar a la cuenta ya cerrada (un fallo de login a
+    proposito). Ese fallo cuenta en el freno por IP (LOGIN_ATTEMPTS) que
+    comparte toda la suite: el ciclo arranca sin fallos ajenos y al final la
+    tabla queda como estaba, para no frenar los logins de otras pruebas."""
+    import login_throttle
+    login_throttle.ensure_login_attempts_table()
+    antes = query("SELECT LA_KEY, LA_FAILS, LA_LAST_FAIL, LA_BLOCKED_UNTIL FROM LOGIN_ATTEMPTS")
+    execute("DELETE FROM LOGIN_ATTEMPTS")
+    yield
+    execute("DELETE FROM LOGIN_ATTEMPTS")
+    for f in antes:
+        execute("INSERT INTO LOGIN_ATTEMPTS (LA_KEY, LA_FAILS, LA_LAST_FAIL, LA_BLOCKED_UNTIL) VALUES (?, ?, ?, ?)",
+                [f['LA_KEY'], f['LA_FAILS'], f['LA_LAST_FAIL'], f['LA_BLOCKED_UNTIL']])
+
+
 # ---------------------------------------------------------------- utilidades
 class Api:
     """Cliente HTTP 'como el panel': manda su idioma en X-Lang y guarda cada
@@ -251,7 +268,7 @@ def _alta_publica(api, lang, tag):
 
 # ---------------------------------------------------------------- el ciclo
 @pytest.mark.parametrize('lang', IDIOMAS)
-def test_ciclo_completo_en_cada_idioma(lang, client, buzon, pasarelas, monkeypatch):
+def test_ciclo_completo_en_cada_idioma(lang, client, buzon, pasarelas, monkeypatch, freno_de_login_intacto):
     import idiomas
     idiomas.FALTANTES.clear()
     api = Api(client, lang)
@@ -351,6 +368,13 @@ def test_ciclo_completo_en_cada_idioma(lang, client, buzon, pasarelas, monkeypat
     assert any(m['texto'] == idiomas.t('notif.pedido_creado.sms', lang, pedido_id='CIC-%s' % tag,
                                        destino='Av. Juarez 100', costo='${:,.2f}'.format(cotizacion))
                for m in buzon.sms)
+
+    # El cliente ve su pedido desde su portal y no puede administrar la cuenta.
+    mios = api('get', '/api/pedidos?limite=500', tok_cliente).get_json().get('data') or []
+    assert any(p.get('PED_ID') == ped_id for p in mios), 'el cliente ve su propio pedido'
+    r = api('post', '/api/usuarios', tok_cliente, {'usuario': 'x%s' % tag.lower(), 'nombre': 'X',
+                                                   'password': 'Xxxx1234!xy', 'rol': 'admin'})
+    assert r.status_code == 403, r.get_data(as_text=True)  # y el mensaje en su idioma (FALTANTES, al final)
 
     # La otra empresa no ve el pedido, el chofer ni el GPS de esta.
     assert not any(p.get('PED_ID') == ped_id for p in

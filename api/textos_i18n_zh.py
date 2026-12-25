@@ -154,7 +154,7 @@ API = {
     'Cuenta creada. Te enviamos un correo: verificalo para poder entrar.': '账户已创建。我们已向您发送邮件：请完成验证后登录。',
     ('Tu cuenta quedo creada, pero no pudimos enviarte el correo de verificacion, asi que todavia no puedes '
      'entrar. Pide que te la activen y entras enseguida.'):
-        '您的账户已创建，但我们无法发送验证邮件，因此您暂时无法登录。请联系激活账户，激活后即可登录。',
+        '您的账户已创建，但我们无法发送验证邮件，因此您暂时无法登录。请联系激活账户，激活后即可登录。',  # noqa: E131
     'Email verificado. Ya puedes iniciar sesión.': '邮箱已验证，现在可以登录了。',
     'Token inválido, expirado o ya utilizado': '令牌无效、已过期或已被使用',
     'Si el email existe y no está verificado, recibirás un correo.': '如果该邮箱存在且尚未验证，您将收到一封邮件。',
@@ -233,7 +233,7 @@ API = {
     'El pedido ya tiene la Carta Porte {folio} ({estatus})': '该订单已有 Carta Porte {folio}（{estatus}）',
     ('Tu plan {plan} incluye hasta {maximo} {etiqueta} y ya usas {usado}. '
      'Sube a {siguiente} (${precio} MXN/mes, {tope}) para seguir.'):
-        '您的 {plan} 套餐最多包含 {maximo} 个{etiqueta}，您已使用 {usado} 个。升级到 {siguiente}（${precio} MXN/月，{tope}）即可继续。',
+        '您的 {plan} 套餐最多包含 {maximo} 个{etiqueta}，您已使用 {usado} 个。升级到 {siguiente}（${precio} MXN/月，{tope}）即可继续。',  # noqa: E131
     'Tu plan {plan} incluye hasta {maximo} {etiqueta} y ya usas {usado}. Contacta a soporte para ampliarlo.':
         '您的 {plan} 套餐最多包含 {maximo} 个{etiqueta}，您已使用 {usado} 个。请联系客服扩容。',
     'choferes': '司机',

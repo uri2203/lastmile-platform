@@ -229,7 +229,7 @@ def _construir_plantillas():
 TEMPLATES_I18N = _construir_plantillas()
 
 # Pais fiscal -> idioma (respaldo cuando la empresa no eligio idioma).
-from idiomas import IDIOMA_DEL_PAIS as COUNTRY_LANG  # noqa: E402
+from idiomas import IDIOMA_DEL_PAIS as COUNTRY_LANG  # noqa: E402,F401  (se sigue exportando)
 
 # Legacy templates fallback (Spanish only, for backward compatibility)
 TEMPLATES = {}
