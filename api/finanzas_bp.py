@@ -223,7 +223,8 @@ def representacion_factura(fac_id):
     if not _cliente_puede_factura(fac_id) or not _cliente_ve_timbrada(fac_id):
         return jsonify({'success': False, 'error': 'Factura no encontrada'}), 404
     from cfdi_service import cfdi_service
-    html = cfdi_service.representacion_html(_emp(), fac_id)
+    # Etiquetas en el idioma del emisor; ?lang= pide otro (los datos del SAT no cambian).
+    html = cfdi_service.representacion_html(_emp(), fac_id, lang=request.args.get('lang'))
     if html is None:
         return jsonify({'success': False, 'error': 'Factura no encontrada'}), 404
     return Response(html, mimetype='text/html',

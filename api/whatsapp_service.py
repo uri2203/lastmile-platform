@@ -34,11 +34,20 @@ def _normalizar(tel, pais='MX'):
     return normalizar_telefono(tel, pais)
 
 
-def template_sid_para(evento):
-    """Content SID de la plantilla aprobada para un evento (o '')."""
+def template_sid_para(evento, idioma=None):
+    """Content SID de la plantilla aprobada para un evento (o '').
+
+    Meta aprueba cada plantilla por idioma: primero se busca la del idioma del
+    destinatario (TWILIO_WA_TEMPLATE_PEDIDO_EN_RUTA_EN), y si no hay, la general
+    (TWILIO_WA_TEMPLATE_PEDIDO_EN_RUTA)."""
     if not evento:
         return ''
-    return os.environ.get(f'TWILIO_WA_TEMPLATE_{str(evento).upper()}', '').strip()
+    base = f'TWILIO_WA_TEMPLATE_{str(evento).upper()}'
+    if idioma:
+        sid = os.environ.get(f'{base}_{str(idioma).upper()}', '').strip()
+        if sid:
+            return sid
+    return os.environ.get(base, '').strip()
 
 
 def registrar_mensaje_entrante(telefono, pais='MX'):
@@ -150,18 +159,21 @@ class WhatsAppService:
             logger.error(f'[WHATSAPP] Exception sending to {destino}: {str(e)}')
             return {'success': False, 'status': ESTADO_FALLIDO, 'error': 'Error de WhatsApp'}
 
-    def send_evento(self, to, evento, texto, variables=None, pais='MX'):
+    def send_evento(self, to, evento, texto, variables=None, pais='MX', idioma=None):
         """Envia la notificacion de un evento por WhatsApp como permite Meta:
         con la plantilla aprobada del evento si esta configurada; si no hay
         plantilla, texto libre solo si el destinatario nos escribio en las
         ultimas 24 h. Fuera de la ventana y sin plantilla no se manda nada y
-        se reporta FUERA_DE_VENTANA (no se finge el envio)."""
+        se reporta FUERA_DE_VENTANA (no se finge el envio). `idioma`: el del
+        destinatario; elige la plantilla aprobada en ese idioma y el texto libre
+        ya llega traducido."""
         if not self.enabled:
             return self._no_configurado()
-        sid = template_sid_para(evento)
+        sid = template_sid_para(evento, idioma)
         if sid:
             res = self.send(to, texto, template_sid=sid, template_vars=variables or {}, pais=pais)
             res['modo'] = 'plantilla'
+            res['idioma'] = idioma
             return res
         if dentro_de_ventana(to, pais):
             res = self.send(to, texto, pais=pais)
@@ -179,7 +191,8 @@ class WhatsAppService:
         Args:
             to: Recipient phone (se normaliza a E.164)
             template_sid: Twilio Content SID for the template
-            language: Template language code (es, en, pt)
+            language: idioma de la plantilla (uno de los 12); el Content SID ya es
+                el aprobado para ese idioma (ver template_sid_para)
             variables: Dict of template variables e.g. {"1": "Juan", "2": "PED-001"}
         """
         if not self.enabled:

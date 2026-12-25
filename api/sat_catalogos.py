@@ -242,7 +242,18 @@ def datos_pago(pedido):
     reconoce, se avisa en vez de mandar '01 Efectivo' como antes.
     """
     pedido = pedido or {}
-    pagado = str(pedido.get('PED_PAGO_ESTATUS') or '').strip().upper() in ('PAGADO', 'PAGADA', 'PAID')
+    estatus = str(pedido.get('PED_PAGO_ESTATUS') or '').strip().upper()
+    pagado = estatus in ('PAGADO', 'PAGADA', 'PAID')
+    if estatus == 'COBRADO':
+        # Contra entrega: el chofer lo cobro en efectivo. Antes salia PPD con
+        # forma 99 como si no se hubiera pagado. Si cobro de menos (incidencia
+        # abierta) queda saldo pendiente y sigue siendo PPD.
+        try:
+            cobrado = float(pedido.get('PED_CANTIDAD_COBRADA'))
+            costo = float(pedido.get('PED_COSTO_TOTAL') or 0)
+            pagado = cobrado + 0.005 >= costo
+        except (TypeError, ValueError):
+            pagado = True
     metodo = metodo_pago_sat(pagado)
     if not pagado:
         return {'forma_pago': '99', 'metodo_pago': 'PPD', 'pagado': False}
