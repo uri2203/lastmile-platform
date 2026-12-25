@@ -157,8 +157,21 @@ class I18n {
             }
         }
         if (this.lang === 'es' || !fallbackKey) return texto;
+        // El servidor ya contesta en el idioma de la pantalla (cabecera X-Lang):
+        // un mensaje que no parece espanol se muestra tal cual.
+        if (!this._pareceEspanol(texto)) return texto;
         try { console.info('[i18n] mensaje del servidor sin traducir:', texto); } catch (e) {}
         return this.t(fallbackKey);
+    }
+
+    _pareceEspanol(texto) {
+        const s = String(texto || '').toLowerCase();
+        if (/[ñ¿¡]/.test(s)) return true;
+        if (this.lang !== 'pt' && this.lang !== 'it' && /[áéíóú]/.test(s) && !/[àâçèêëîïôûùœäöüßãõ]/.test(s)) return true;
+        const pal = s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').match(/[a-z]+/g) || [];
+        const es = ['el', 'la', 'los', 'las', 'de', 'del', 'que', 'no', 'se', 'por', 'para', 'con', 'una', 'un', 'tu', 'su', 'es', 'esta', 'pedido', 'cuenta', 'usuario', 'contrasena', 'correo', 'invalido', 'requerido', 'encontrado', 'error', 'debe', 'puedes', 'ya', 'sin', 'al'];
+        const hits = pal.filter(w => es.indexOf(w) !== -1).length;
+        return hits >= 2 || (pal.length <= 3 && hits >= 1 && this.lang !== 'pt' && this.lang !== 'it');
     }
 
     // Promesa que se resuelve cuando el idioma activo (y el espanol) ya cargaron.

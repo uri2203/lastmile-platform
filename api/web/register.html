@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Crear cuenta - Last Mile Delivery</title>
+    <title data-i18n="register.crear_cuenta_last_mile_delivery">Crear cuenta - Last Mile Delivery</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
     <script src="/js/i18n.js"></script>
@@ -159,15 +159,15 @@
             <div class="form-section active" id="step1">
                 <div class="form-group">
                     <label data-i18n="register.companyName">Nombre de tu empresa</label>
-                    <input type="text" id="empNombre" placeholder="Ej: Express Delivery MX">
+                    <input type="text" id="empNombre" placeholder="Ej: Express Delivery MX" data-i18n-placeholder="register.ej_express_delivery_mx">
                 </div>
                 <div class="form-group">
                     <label data-i18n="register.rfc">RFC</label>
-                    <input type="text" id="empRfc" placeholder="Ej: EDM230303" style="text-transform: uppercase;">
+                    <input type="text" id="empRfc" placeholder="Ej: EDM230303" style="text-transform: uppercase;" data-i18n-placeholder="register.ej_edm230303">
                 </div>
                 <div class="form-group">
                     <label data-i18n="register.razonSocial">Razón social</label>
-                    <input type="text" id="empRazon" placeholder="Ej: Express Delivery México SA de CV">
+                    <input type="text" id="empRazon" placeholder="Ej: Express Delivery México SA de CV" data-i18n-placeholder="register.ej_express_delivery_mexico_sa">
                 </div>
                 <div class="form-row">
                     <div class="form-group">
@@ -184,7 +184,7 @@
                         <i class="fas fa-gift" style="color: var(--accent); font-size: 12px;"></i>
                         <span data-i18n="register.referralCode">Código de referido (opcional)</span>
                     </label>
-                    <input type="text" id="empReferral" placeholder="Si te lo dieron, ingrésalo aquí" style="text-transform: uppercase;">
+                    <input type="text" id="empReferral" placeholder="Si te lo dieron, ingrésalo aquí" style="text-transform: uppercase;" data-i18n-placeholder="register.si_te_lo_dieron_ingresalo">
                 </div>
                 <button class="btn btn-primary" onclick="nextStep(2)"><span data-i18n="register.next">Siguiente</span> <i class="fas fa-arrow-right" style="margin-left: 8px;"></i></button>
             </div>
@@ -193,7 +193,7 @@
             <div class="form-section" id="step2">
                 <div class="form-group">
                     <label data-i18n="register.fullName">Tu nombre completo</label>
-                    <input type="text" id="usrNombre" placeholder="Ej: Juan Pérez">
+                    <input type="text" id="usrNombre" placeholder="Ej: Juan Pérez" data-i18n-placeholder="register.ej_juan_perez">
                 </div>
                 <div class="form-group">
                     <label data-i18n="register.email">Email</label>
@@ -205,16 +205,16 @@
                 </div>
                 <div class="form-group">
                     <label data-i18n="register.username">Usuario (login)</label>
-                    <input type="text" id="usrUsuario" placeholder="Si lo dejas vacio, tu usuario sera tu email" autocomplete="username">
+                    <input type="text" id="usrUsuario" placeholder="Si lo dejas vacio, tu usuario sera tu email" autocomplete="username" data-i18n-placeholder="register.si_lo_dejas_vacio_usuario">
                 </div>
                 <div class="form-row">
                     <div class="form-group">
                         <label data-i18n="register.password">Contraseña</label>
-                        <input type="password" id="usrPass" placeholder="Mínimo 6 caracteres">
+                        <input type="password" id="usrPass" placeholder="Mínimo 6 caracteres" data-i18n-placeholder="register.minimo_6_caracteres">
                     </div>
                     <div class="form-group">
                         <label data-i18n="register.confirmPassword">Confirmar contraseña</label>
-                        <input type="password" id="usrPass2" placeholder="Repite la contraseña">
+                        <input type="password" id="usrPass2" placeholder="Repite la contraseña" data-i18n-placeholder="admin.repite_password">
                     </div>
                 </div>
                 <button class="btn btn-primary" onclick="nextStep(3)"><span data-i18n="register.next">Siguiente</span> <i class="fas fa-arrow-right" style="margin-left: 8px;"></i></button>
@@ -230,82 +230,82 @@
                     <div class="plan-card selected" onclick="selectPlan(this, 'STARTER')" data-plan="STARTER">
                         <div>
                             <div class="plan-name">Starter</div>
-                            <div class="plan-features">10 choferes · 500 pedidos/mes · 5 usuarios</div>
+                            <div class="plan-features"><span data-i18n="register.10_choferes_500_pedidos_mes">10 choferes · 500 pedidos/mes · 5 usuarios</span></div>
                         </div>
-                        <div class="plan-price">$999/mes</div>
+                        <div class="plan-price"><span data-i18n="register.999_mes">$999/mes</span></div>
                     </div>
                     <div class="plan-card" onclick="selectPlan(this, 'PRO')" data-plan="PRO">
                         <div>
                             <div class="plan-name">Pro ⭐</div>
-                            <div class="plan-features">50 choferes · 5,000 pedidos/mes · GPS · CFDI</div>
+                            <div class="plan-features"><span data-i18n="register.50_choferes_5_000_pedidos">50 choferes · 5,000 pedidos/mes · GPS · CFDI</span></div>
                         </div>
-                        <div class="plan-price">$2,499/mes</div>
+                        <div class="plan-price"><span data-i18n="register.2_499_mes">$2,499/mes</span></div>
                     </div>
                     <div class="plan-card" onclick="selectPlan(this, 'ENTERPRISE')" data-plan="ENTERPRISE">
                         <div>
                             <div class="plan-name">Enterprise</div>
-                            <div class="plan-features">Ilimitado · API · Soporte 24/7</div>
+                            <div class="plan-features"><span data-i18n="register.ilimitado_api_soporte_24_7">Ilimitado · API · Soporte 24/7</span></div>
                         </div>
-                        <div class="plan-price">$5,999/mes</div>
+                        <div class="plan-price"><span data-i18n="register.5_999_mes">$5,999/mes</span></div>
                     </div>
                 </div>
                 <div style="margin: 20px 0; padding: 20px; background: linear-gradient(135deg, rgba(99,102,241,0.08), rgba(139,92,246,0.08)); border: 1px solid rgba(99,102,241,0.3); border-radius: 14px;">
                     <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 16px;">
                         <i class="fas fa-shield-halved" style="color: var(--accent); font-size: 18px;"></i>
-                        <span style="font-weight: 700; font-size: 14px; color: var(--text);">Documentos Legales</span>
+                        <span style="font-weight: 700; font-size: 14px; color: var(--text);"><span data-i18n="register.documentos_legales">Documentos Legales</span></span>
                     </div>
                     <div style="display: grid; gap: 8px; margin-bottom: 16px;">
                         <a href="/legal/terminos-condiciones.html" target="_blank" class="legal-link" style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-secondary); text-decoration: none; padding: 8px 12px; background: rgba(0,0,0,0.2); border-radius: 8px; transition: all 0.2s;">
                             <i class="fas fa-file-contract" style="color: var(--accent); width: 16px;"></i>
-                            <span>Términos y Condiciones</span>
+                            <span><span data-i18n="legal.terminos">Términos y Condiciones</span></span>
                             <i class="fas fa-external-link-alt" style="margin-left: auto; font-size: 10px; opacity: 0.5;"></i>
                         </a>
                         <a href="/legal/aviso-privacidad.html" target="_blank" class="legal-link" style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-secondary); text-decoration: none; padding: 8px 12px; background: rgba(0,0,0,0.2); border-radius: 8px; transition: all 0.2s;">
                             <i class="fas fa-user-shield" style="color: var(--accent); width: 16px;"></i>
-                            <span>Política de Privacidad (LFPDPPP)</span>
+                            <span><span data-i18n="register.politica_privacidad_lfpdppp">Política de Privacidad (LFPDPPP)</span></span>
                             <i class="fas fa-external-link-alt" style="margin-left: auto; font-size: 10px; opacity: 0.5;"></i>
                         </a>
                         <a href="/legal/politica-cobros-reembolsos.html" target="_blank" class="legal-link" style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-secondary); text-decoration: none; padding: 8px 12px; background: rgba(0,0,0,0.2); border-radius: 8px; transition: all 0.2s;">
                             <i class="fas fa-credit-card" style="color: var(--accent); width: 16px;"></i>
-                            <span>Política de Pagos y Reembolsos</span>
+                            <span><span data-i18n="pagos.title">Política de Pagos y Reembolsos</span></span>
                             <i class="fas fa-external-link-alt" style="margin-left: auto; font-size: 10px; opacity: 0.5;"></i>
                         </a>
                         <a href="/legal/deslinde-responsabilidades.html" target="_blank" class="legal-link" style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-secondary); text-decoration: none; padding: 8px 12px; background: rgba(0,0,0,0.2); border-radius: 8px; transition: all 0.2s;">
                             <i class="fas fa-triangle-exclamation" style="color: var(--accent); width: 16px;"></i>
-                            <span>Deslinde de Responsabilidades</span>
+                            <span><span data-i18n="legal.deslinde">Deslinde de Responsabilidades</span></span>
                             <i class="fas fa-external-link-alt" style="margin-left: auto; font-size: 10px; opacity: 0.5;"></i>
                         </a>
                         <a href="/sla.html" target="_blank" class="legal-link" style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-secondary); text-decoration: none; padding: 8px 12px; background: rgba(0,0,0,0.2); border-radius: 8px; transition: all 0.2s;">
                             <i class="fas fa-server" style="color: var(--accent); width: 16px;"></i>
-                            <span>Acuerdo de Nivel de Servicio (SLA)</span>
+                            <span><span data-i18n="register.acuerdo_nivel_servicio_sla">Acuerdo de Nivel de Servicio (SLA)</span></span>
                             <i class="fas fa-external-link-alt" style="margin-left: auto; font-size: 10px; opacity: 0.5;"></i>
                         </a>
                         <a href="/legal/politica-cookies.html" target="_blank" class="legal-link" style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-secondary); text-decoration: none; padding: 8px 12px; background: rgba(0,0,0,0.2); border-radius: 8px; transition: all 0.2s;">
                             <i class="fas fa-cookie-bite" style="color: var(--accent); width: 16px;"></i>
-                            <span>Política de Cookies</span>
+                            <span><span data-i18n="legal.cookies">Política de Cookies</span></span>
                             <i class="fas fa-external-link-alt" style="margin-left: auto; font-size: 10px; opacity: 0.5;"></i>
                         </a>
                     </div>
                     <label class="legal-check" style="display: flex; align-items: flex-start; gap: 12px; cursor: pointer; padding: 14px; background: rgba(0,0,0,0.3); border-radius: 10px; border: 1px solid var(--border); transition: all 0.2s;">
                         <input type="checkbox" id="legalAccept" style="margin-top: 2px; width: 18px; height: 18px; accent-color: var(--accent); flex-shrink: 0;">
                         <span style="font-size: 13px; color: var(--text-secondary); line-height: 1.6;">
-                            <strong style="color: var(--text);">He leído y acepto</strong> todos los documentos legales listados arriba. Confirmo que soy mayor de 18 años y que la información proporcionada es veraz.
+                            <strong style="color: var(--text);"><span data-i18n="onboarding.legal_accept_title">He leído y acepto</span></strong> <span data-i18n="register.todos_documentos_legales_listados_arriba">todos los documentos legales listados arriba. Confirmo que soy mayor de 18 años y que la información proporcionada es veraz.</span>
                         </span>
                     </label>
                 </div>
                 <div style="margin: 20px 0; padding: 20px; background: rgba(239,68,68,0.05); border: 1px solid rgba(239,68,68,0.2); border-radius: 14px;">
                     <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 16px;">
                         <i class="fas fa-calendar-check" style="color: var(--danger); font-size: 18px;"></i>
-                        <span style="font-weight: 700; font-size: 14px; color: var(--text);">Verificación de edad</span>
+                        <span style="font-weight: 700; font-size: 14px; color: var(--text);"><span data-i18n="register.verificacion_edad">Verificación de edad</span></span>
                     </div>
                     <div class="form-group">
-                        <label style="display: block; font-size: 13px; font-weight: 500; margin-bottom: 6px; color: var(--text-secondary);">Fecha de nacimiento</label>
+                        <label style="display: block; font-size: 13px; font-weight: 500; margin-bottom: 6px; color: var(--text-secondary);"><span data-i18n="register.fecha_nacimiento">Fecha de nacimiento</span></label>
                         <input type="date" id="usrFechaNacimiento" style="width: 100%; padding: 12px 14px; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-size: 14px; font-family: inherit;">
                     </div>
                     <label class="legal-check" style="display: flex; align-items: flex-start; gap: 12px; cursor: pointer; padding: 14px; background: rgba(0,0,0,0.3); border-radius: 10px; border: 1px solid var(--border); transition: all 0.2s;">
                         <input type="checkbox" id="ageAccept" style="margin-top: 2px; width: 18px; height: 18px; accent-color: var(--accent); flex-shrink: 0;">
                         <span style="font-size: 13px; color: var(--text-secondary); line-height: 1.6;">
-                            Declaro que tengo 18 años o más de edad y acepto los <a href="/legal/terminos-condiciones.html" target="_blank" style="color: var(--accent);" data-i18n="ui.legal_terminos">Términos y Condiciones</a> y el <a href="/legal/aviso-privacidad.html" target="_blank" style="color: var(--accent);" data-i18n="ui.legal_privacidad">Aviso de Privacidad</a>.
+                            <span data-i18n="register.declaro_tengo_18_anos_o">Declaro que tengo 18 años o más de edad y acepto los</span> <a href="/legal/terminos-condiciones.html" target="_blank" style="color: var(--accent);" data-i18n="ui.legal_terminos">Términos y Condiciones</a> <span data-i18n="register.y_el">y el</span> <a href="/legal/aviso-privacidad.html" target="_blank" style="color: var(--accent);" data-i18n="ui.legal_privacidad">Aviso de Privacidad</a>.
                         </span>
                     </label>
                 </div>
@@ -321,9 +321,9 @@
                     <div class="success-icon">
                         <i class="fas fa-check"></i>
                     </div>
-                    <h2 style="margin-bottom: 8px;">¡Cuenta creada!</h2>
+                    <h2 style="margin-bottom: 8px;"><span data-i18n="register.cuenta_creada">¡Cuenta creada!</span></h2>
                     <p style="color: var(--text-secondary); margin-bottom: 16px;">
-                        Tu empresa <strong id="successEmpresa"></strong> está lista.<br>
+                        <span data-i18n="onboarding.tu_empresa">Tu empresa</span> <strong id="successEmpresa"></strong> <span data-i18n="register.esta_lista">está lista.</span><br>
                         <span id="avisoVerifica" data-i18n="register.verifica">Antes de entrar, abre el correo que te enviamos y verifica tu cuenta.</span><br>
                         <span data-i18n="register.usuario_es">Tu usuario es</span> <strong id="successLogin"></strong>.
                     </p>
@@ -339,20 +339,20 @@
                     <div style="background: rgba(99,102,241,0.1); border: 1px solid rgba(99,102,241,0.3); border-radius: 12px; padding: 16px; margin-bottom: 24px;">
                         <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
                             <i class="fas fa-gift" style="color: var(--accent);"></i>
-                            <span style="font-weight: 600; font-size: 14px;">Tu código de referido</span>
+                            <span style="font-weight: 600; font-size: 14px;"><span data-i18n="register.codigo_referido">Tu código de referido</span></span>
                         </div>
                         <div style="display: flex; align-items: center; gap: 8px;">
                             <code id="successReferralCode" style="background: rgba(0,0,0,0.3); padding: 8px 16px; border-radius: 8px; font-size: 18px; font-weight: 700; color: var(--accent); letter-spacing: 2px;"></code>
                             <button onclick="copyReferralCode()" style="background: var(--accent); color: white; border: none; padding: 8px 12px; border-radius: 8px; cursor: pointer; font-size: 12px;">
-                                <i class="fas fa-copy"></i> Copiar
+                                <i class="fas fa-copy"></i> <span data-i18n="admin.copiar">Copiar</span>
                             </button>
                         </div>
                         <p style="color: var(--text-secondary); font-size: 12px; margin-top: 8px;">
-                            Comparte este código. Por cada amigo que se registre, ambos ganan <strong>2 semanas extra de prueba</strong>.
+                            <span data-i18n="register.comparte_este_codigo_cada_amigo">Comparte este código. Por cada amigo que se registre, ambos ganan</span> <strong><span data-i18n="register.2_semanas_extra_prueba">2 semanas extra de prueba</span></strong>.
                         </p>
                     </div>
                     <a href="/login" class="btn btn-primary" style="display: inline-block; text-decoration: none; width: auto; padding: 14px 32px;">
-                        <i class="fas fa-sign-in-alt" style="margin-right: 8px;"></i> Ir al login
+                        <i class="fas fa-sign-in-alt" style="margin-right: 8px;"></i> <span data-i18n="register.ir_login">Ir al login</span>
                     </a>
                 </div>
             </div>
@@ -395,7 +395,7 @@
                 // Se dice lo que paso de verdad: si sigue sin poder enviarse,
                 // no se finge que ya salio.
                 btn.textContent = res.ok
-                    ? (window.i18n ? window.i18n.t('register.reenviado') : 'Correo enviado')
+                    ? (window.i18n ? window.i18n.t('register.reenviado') : _t('register.reenviado'))
                     : (res.d && res.d.error) || txt;
                 btn.disabled = res.ok;
             })
@@ -405,7 +405,7 @@
         function copyReferralCode() {
             const code = document.getElementById('successReferralCode').textContent;
             navigator.clipboard.writeText(code).then(() => {
-                alert('Código copiado al portapapeles');
+                alert(_t('register.codigo_copiado_portapapeles'));
             });
         }
 
@@ -425,18 +425,18 @@
             if (step === 2) {
                 const nombre = document.getElementById('empNombre').value.trim();
                 const rfc = document.getElementById('empRfc').value.trim();
-                if (!nombre) { showError('El nombre de la empresa es requerido'); return; }
-                if (!rfc) { showError('El RFC es requerido'); return; }
+                if (!nombre) { showError(_t('register.nombre_empresa_es_requerido')); return; }
+                if (!rfc) { showError(_t('register.rfc_es_requerido')); return; }
             }
             if (step === 3) {
                 const usrNombre = document.getElementById('usrNombre').value.trim();
                 const email = document.getElementById('usrEmail').value.trim();
                 const pass = document.getElementById('usrPass').value;
                 const pass2 = document.getElementById('usrPass2').value;
-                if (!usrNombre) { showError('Tu nombre es requerido'); return; }
-                if (!email || !email.includes('@')) { showError('Email inválido'); return; }
-                if (!pass || pass.length < 6) { showError('La contraseña debe tener al menos 6 caracteres'); return; }
-                if (pass !== pass2) { showError('Las contraseñas no coinciden'); return; }
+                if (!usrNombre) { showError(_t('register.nombre_es_requerido')); return; }
+                if (!email || !email.includes('@')) { showError(_t('register.email_invalido')); return; }
+                if (!pass || pass.length < 6) { showError(_t('register.contrasena_debe_tener_menos_6')); return; }
+                if (pass !== pass2) { showError(_t('ajs.passwords_no_coinciden')); return; }
             }
             hideError();
             document.getElementById('step' + currentStep).classList.remove('active');
@@ -476,13 +476,13 @@
         function submitRegistration() {
             hideError();
             if (!document.getElementById('legalAccept').checked) {
-                showError('Debes aceptar los Términos y Condiciones, Política de Privacidad, Política de Pagos y Deslinde de Responsabilidades para continuar.');
+                showError(_t('register.debes_aceptar_terminos_condiciones_polit'));
                 return;
             }
 
             const dob = document.getElementById('usrFechaNacimiento').value;
             if (!dob) {
-                showError('Debes ingresar tu fecha de nacimiento.');
+                showError(_t('register.debes_ingresar_fecha_nacimiento'));
                 return;
             }
             const today = new Date();
@@ -493,11 +493,11 @@
                 age--;
             }
             if (age < 18) {
-                showError('Debes ser mayor de 18 años para usar esta plataforma.');
+                showError(_t('register.debes_ser_mayor_18_anos'));
                 return;
             }
             if (!document.getElementById('ageAccept').checked) {
-                showError('Debes confirmar que tienes 18 años o más y aceptar los Términos y Condiciones y el Aviso de Privacidad.');
+                showError(_t('register.debes_confirmar_tienes_18_anos'));
                 return;
             }
             const btn = document.querySelector('#step3 .btn-primary');
@@ -560,15 +560,15 @@
                         document.getElementById('successReferralCode').textContent = res.referral_code;
                     }
                 } else {
-                    showError(res.error || 'Error al crear la cuenta');
+                    showError(_srv(res.error, 'register.error_crear_cuenta'));
                     btn.disabled = false;
-                    btn.innerHTML = '<i class="fas fa-check" style="margin-right: 8px;"></i> Crear cuenta';
+                    btn.innerHTML = '<i class="fas fa-check" style="margin-right: 8px;"></i> '+_t('register.createAccount')+'';
                 }
             })
             .catch(err => {
-                showError('Error de conexión');
+                showError(_t('tracking.connection_error'));
                 btn.disabled = false;
-                btn.innerHTML = '<i class="fas fa-check" style="margin-right: 8px;"></i> Crear cuenta';
+                btn.innerHTML = '<i class="fas fa-check" style="margin-right: 8px;"></i> '+_t('register.createAccount')+'';
             });
         }
     </script>

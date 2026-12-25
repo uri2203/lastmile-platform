@@ -451,7 +451,7 @@ function emitirCartaPorte(timbrar){
   d.timbrar=!!timbrar;
   apiPost('/api/cfdi/carta-porte',d).then(res=>{
     if(res.success){
-      showToast(escHtml(res.message||_t('ajs.carta_porte_emitida')),'success');
+      showToast(escHtml(_srv(res.message, 'ajs.carta_porte_emitida')),'success');
       closeModal('modalCartaPorte');
       renderCFDI();renderCartaPorte();
     }else{
@@ -816,7 +816,7 @@ function confirmarCancelarCFDI(){
   const body={motivo:motivo};
   if(motivo==='01'){const s=document.getElementById('cfdiCancelSustituye').value;if(!s){showToast(_t('ajs.motivo_01_requiere_factura_sustituye'),'error');return;}body.sustituyeFacId=parseInt(s,10);}
   apiPost('/api/cfdi/facturas/'+id+'/cancelar',body).then(res=>{
-    if(res.success||res.estatus){showToast(escHtml(res.message||_t('ajs.solicitud_enviada')),res.success?'success':'error');closeModal('modalCancelarCFDI');renderCFDI();}
+    if(res.success||res.estatus){showToast(escHtml(_srv(res.message, 'ajs.solicitud_enviada')),res.success?'success':'error');closeModal('modalCancelarCFDI');renderCFDI();}
     else showToast(escHtml(_srv(res.error,'ajs.error_cancelar')),'error');
   });
 }
@@ -1164,7 +1164,7 @@ function abrirPortalPago() {
 
 function reanudarSuscripcion() {
   apiPost('/api/billing/reanudar', {}).then(res => {
-    showToast(res.success ? (res.message || _t('ajs.renovacion_reactivada')) : (_srv(res.error,'common.error')), res.success ? 'success' : 'error');
+    showToast(res.success ? (_srv(res.message, 'ajs.renovacion_reactivada')) : (_srv(res.error,'common.error')), res.success ? 'success' : 'error');
     loadBilling();
   }).catch(() => showToast(_t('tracking.connection_error'), 'error'));
 }
@@ -1194,7 +1194,7 @@ function cancelarSuscripcion() {
 
   apiPost('/api/billing/cancelar', {}).then(res => {
     if (res.success) {
-      showToast(res.message || _t('ajs.renovacion_cancelada'), 'success');
+      showToast(_srv(res.message, 'ajs.renovacion_cancelada'), 'success');
       loadBilling();
     } else {
       showToast(_srv(res.error,'ajs.error_cancelando'), 'error');
