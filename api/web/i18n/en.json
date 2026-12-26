@@ -1209,7 +1209,9 @@
     "no_recibo_notificaciones": "I'm not receiving notifications",
     "revisa_notificaciones_esten_activadas_co": "Make sure notifications are turned on in your phone settings and in the app. Check that you are not in silent mode.",
     "mapa_no_muestra_mi_ubicacion": "The map doesn't show my location",
-    "asegurate_tener_gps_activado_haber": "Make sure GPS is on and the app has location permission. If the problem persists, contact support."
+    "asegurate_tener_gps_activado_haber": "Make sure GPS is on and the app has location permission. If the problem persists, contact support.",
+    "no_enviado": "We couldn't send your message. Please try again later.",
+    "chat_email_ph": "Your email so we can reply"
   },
   "saas": {
     "brand_sistema": "SaaS Control v1.0",

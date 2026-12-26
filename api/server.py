@@ -1102,6 +1102,7 @@ PUBLIC_API_PATHS = {
     '/api/cliente/rate',          # publico: autenticado por token de tracking
     '/api/ecommerce/webhook',     # publico: autenticado por firma HMAC del tenant
     '/api/branding',
+    '/api/ayuda/contacto',        # publico: formulario y chat del centro de ayuda (limitado por IP)
 }
 # Prefijos publicos: tracking del cliente final por token opaco en la URL.
 PUBLIC_API_PREFIXES = ('/api/cliente-final/', '/api/cliente/tracking/', '/api/saas/planes', '/api/webhooks/')
@@ -4490,11 +4491,12 @@ def create_chofer():
              c.get('email', c.get('CHO_EMAIL', '')), c.get('estatus', c.get('CHO_ESTATUS', 'ACTIVO')),
              c.get('rfc', c.get('CHO_RFC', ''))]
         )
-        if 'veh_id' in c:
-            nuevo = query("SELECT MAX(CHO_ID) as M FROM CHOFERES WHERE EMP_ID=?", [emp_id])
-            if nuevo and nuevo[0].get('M'):
-                _set_chofer_vehiculo(nuevo[0]['M'], emp_id, c.get('veh_id'))
-        return jsonify({'success': True, 'message': 'Chofer creado'})
+        nuevo = query("SELECT MAX(CHO_ID) as M FROM CHOFERES WHERE EMP_ID=?", [emp_id])
+        cho_id = nuevo[0].get('M') if nuevo else None
+        if 'veh_id' in c and cho_id:
+            _set_chofer_vehiculo(cho_id, emp_id, c.get('veh_id'))
+        # El id sirve a las integraciones por API (llaves de API) y al panel.
+        return jsonify({'success': True, 'message': 'Chofer creado', 'cho_id': cho_id})
     except Exception as e:
         return safe_error(e, 'create_chofer')
 
@@ -8863,20 +8865,103 @@ def list_tickets():
         return jsonify({'success': False, 'error': 'No tenant'}), 400
     estado = request.args.get('estado')
     prioridad = request.args.get('prioridad')
-    sql = "SELECT * FROM TICKETS WHERE EMP_ID=%s"
+    sql = "SELECT * FROM TICKETS WHERE EMP_ID=?"
     params = [emp_id]
     if g.rol not in ('admin', 'superadmin'):
-        sql += " AND TICKET_CREADO_POR=%s"
+        sql += " AND TICKET_CREADO_POR=?"
         params.append(g.usu_id)
     if estado:
-        sql += " AND TICKET_ESTADO=%s"
+        sql += " AND TICKET_ESTADO=?"
         params.append(estado)
     if prioridad:
-        sql += " AND TICKET_PRIORIDAD=%s"
+        sql += " AND TICKET_PRIORIDAD=?"
         params.append(prioridad)
     sql += " ORDER BY TICKET_FECHA_CREACION DESC"
     tickets = query(sql, params)
     return jsonify({'success': True, 'tickets': tickets, 'total': len(tickets)})
+
+
+@app.route('/api/ayuda/contacto', methods=['POST'])
+@limiter.limit("8 per hour")
+def ayuda_contacto():
+    """Formulario y chat del centro de ayuda (ayuda-cliente.html).
+
+    Antes decia "Mensaje enviado" y "Un agente te atendera en breve" sin enviar
+    nada. Ahora el mensaje llega de verdad: si viene el token de rastreo del
+    envio (o el dominio propio de la empresa) se abre un ticket en Soporte de
+    esa empresa y se le avisa por correo; si no, va por correo al soporte de la
+    plataforma (SOPORTE_EMAIL). Si no se puede entregar, se dice."""
+    d = request.get_json(silent=True) or {}
+    nombre = str(d.get('nombre') or '').strip()[:120]
+    email = str(d.get('email') or '').strip()[:160]
+    asunto = str(d.get('asunto') or '').strip()[:160] or 'Centro de ayuda'
+    mensaje = str(d.get('mensaje') or '').strip()[:4000]
+    canal = 'CHAT' if str(d.get('canal') or '').upper() == 'CHAT' else 'FORMULARIO'
+    prioridad = str(d.get('prioridad') or 'MEDIA').strip().upper()
+    if prioridad not in ('BAJA', 'MEDIA', 'ALTA', 'CRITICA'):
+        prioridad = 'MEDIA'
+    token = str(d.get('token') or '').strip()[:128]
+    if not mensaje:
+        return jsonify({'success': False, 'error': 'Escribe tu mensaje'}), 400
+    if email and not _EMAIL_RE.match(email):
+        return jsonify({'success': False, 'error': 'Email invalido'}), 400
+    emp_id, ped_id = None, None
+    if token:
+        par = _pedido_por_token_publico(token)
+        if par:
+            ped_id, emp_id = par
+    if emp_id is None:
+        try:
+            from paneles import branding_for
+            b = branding_for(host=request.host.split(':')[0])
+            emp_id = b.get('emp_id') if b else None
+        except Exception:
+            emp_id = None
+    if not email and emp_id is None:
+        return jsonify({'success': False, 'error': 'Deja tu email para poder responderte'}), 400
+    numero = None
+    if ped_id:
+        fila = query('SELECT PED_NUMERO FROM PEDIDOS WHERE PED_ID=? AND EMP_ID=?', [ped_id, emp_id])
+        numero = fila[0].get('PED_NUMERO') if fila else None
+    detalle = '\n'.join(x for x in [
+        f'Canal: {canal}', f'Nombre: {nombre}' if nombre else '', f'Email: {email}' if email else '',
+        f'Envio: {numero or ped_id}' if ped_id else '', '', mensaje] if x is not None)
+    from html import escape as _esc
+    cuerpo_html = '<pre style="font-family:inherit;white-space:pre-wrap">' + _esc(detalle) + '</pre>'
+    ticket = None
+    if emp_id:
+        import secrets as _sec
+        ticket = f'TKT-{emp_id}-C{_sec.token_hex(3).upper()}'
+        try:
+            execute("INSERT INTO TICKETS (EMP_ID, TICKET_NUM, TICKET_ASUNTO, TICKET_DESCRIPCION, TICKET_PRIORIDAD, "
+                    "TICKET_CATEGORIA) VALUES (?, ?, ?, ?, ?, 'CLIENTE_FINAL')",
+                    [emp_id, ticket, asunto, detalle, prioridad])
+        except Exception as e:
+            app.logger.error(f'[AYUDA] ticket no guardado emp={emp_id}: {e}')
+            ticket = None
+        try:
+            dest = query('SELECT EMP_EMAIL FROM EMPRESAS WHERE EMP_ID=?', [emp_id])
+            dest = dest[0].get('EMP_EMAIL') if dest else ''
+            if dest:
+                from notification_service import email_service
+                email_service.send(to=dest, subject=f'[{ticket or "Ayuda"}] {asunto}', html_body=cuerpo_html)
+        except Exception as e:
+            app.logger.warning(f'[AYUDA] aviso por correo a la empresa omitido: {e}')
+        if ticket:
+            return jsonify({'success': True, 'ticket': ticket, 'message': 'Mensaje enviado. Te responderemos pronto.'})
+    destino = (os.environ.get('SOPORTE_EMAIL') or '').strip()
+    enviado = False
+    if destino:
+        try:
+            from notification_service import email_service
+            r = email_service.send(to=destino, subject=f'[Centro de ayuda] {asunto}', html_body=cuerpo_html) or {}
+            enviado = bool(r.get('success'))
+        except Exception as e:
+            app.logger.warning(f'[AYUDA] correo a soporte fallo: {e}')
+    if not enviado:
+        app.logger.error('[AYUDA] mensaje del centro de ayuda NO entregado (sin empresa ni SOPORTE_EMAIL que funcione)')
+        return jsonify({'success': False, 'error': 'No pudimos enviar tu mensaje. Intenta mas tarde.'}), 503
+    return jsonify({'success': True, 'message': 'Mensaje enviado. Te responderemos pronto.'})
 
 
 @app.route('/api/tickets', methods=['POST'])
@@ -8895,25 +8980,20 @@ def create_ticket():
     categoria = data.get('categoria', 'GENERAL')
     ident = current_identity() or {}
     user_id = ident.get('usu_id')
-    # Generate ticket number and INSERT (dedicated connection for reliability)
+    # Antes abria una conexion psycopg2 aparte (con sslmode=require forzado):
+    # en SQLite y en un Postgres local sin SSL el ticket nunca se guardaba.
     try:
-        import psycopg2
-        url = os.environ.get('DATABASE_URL', '')
-        if 'sslmode' not in url:
-            url += '&sslmode=require' if '?' in url else '?sslmode=require'
-        conn = psycopg2.connect(url, connect_timeout=10)
-        conn.autocommit = True
-        cur = conn.cursor()
-        cur.execute("SELECT COUNT(*) FROM TICKETS WHERE EMP_ID=%s", [emp_id])
-        num = (cur.fetchone()[0] or 0) + 1
+        r = query("SELECT COUNT(*) AS N FROM TICKETS WHERE EMP_ID=?", [emp_id])
+        num = int((r[0].get('N', r[0].get('n', 0)) if r else 0) or 0) + 1
         ticket_num = f"TKT-{emp_id}-{num:05d}"
-        cur.execute(
+        while query("SELECT TICKET_ID FROM TICKETS WHERE TICKET_NUM=?", [ticket_num]):
+            num += 1
+            ticket_num = f"TKT-{emp_id}-{num:05d}"
+        execute(
             "INSERT INTO TICKETS (EMP_ID, TICKET_NUM, TICKET_ASUNTO, TICKET_DESCRIPCION, "
-            "TICKET_PRIORIDAD, TICKET_CATEGORIA, TICKET_CREADO_POR) VALUES (%s,%s,%s,%s,%s,%s,%s)",
+            "TICKET_PRIORIDAD, TICKET_CATEGORIA, TICKET_CREADO_POR) VALUES (?,?,?,?,?,?,?)",
             [emp_id, ticket_num, asunto, desc, prioridad, categoria, user_id]
         )
-        cur.close()
-        conn.close()
     except Exception as e:
         print(f'[TICKETS] INSERT error: {e}')
         return jsonify({'success': False, 'error': 'Error creating ticket'}), 500
@@ -8928,7 +9008,7 @@ def get_ticket(ticket_id):
     emp_id = get_emp_id()
     if not emp_id:
         return jsonify({'success': False, 'error': 'No tenant'}), 400
-    tickets = query("SELECT * FROM TICKETS WHERE TICKET_ID=%s AND EMP_ID=%s", [ticket_id, emp_id])
+    tickets = query("SELECT * FROM TICKETS WHERE TICKET_ID=? AND EMP_ID=?", [ticket_id, emp_id])
     if not tickets:
         return jsonify({'success': False, 'error': 'Ticket no encontrado'}), 404
     if g.rol not in ('admin', 'superadmin') and tickets[0].get('TICKET_CREADO_POR') != g.usu_id:
@@ -8949,14 +9029,14 @@ def update_ticket(ticket_id):
     for field, db_col in [('estado', 'TICKET_ESTADO'), ('prioridad', 'TICKET_PRIORIDAD'),
                           ('asignado_a', 'TICKET_ASIGNADO_A'), ('respuesta', 'TICKET_RESPUESTA')]:
         if field in data:
-            updates.append(f"{db_col}=%s")
+            updates.append(f"{db_col}=?")
             params.append(data[field])
     if 'estado' in data and data['estado'] in ('CERRADO', 'RESUELTO'):
         updates.append("TICKET_FECHA_CIERRE=NOW()")
     if updates:
         updates.append("TICKET_FECHA_ACTUALIZACION=NOW()")
         params.extend([ticket_id, emp_id])
-        execute(f"UPDATE TICKETS SET {', '.join(updates)} WHERE TICKET_ID=%s AND EMP_ID=%s", params)
+        execute(f"UPDATE TICKETS SET {', '.join(updates)} WHERE TICKET_ID=? AND EMP_ID=?", params)
     return jsonify({'success': True, 'message': 'Ticket actualizado'})
 
 
@@ -8968,11 +9048,11 @@ def ticket_stats():
     if not emp_id:
         return jsonify({'success': False, 'error': 'No tenant'}), 400
     stats = query(
-        "SELECT TICKET_ESTADO, COUNT(*) as cnt FROM TICKETS WHERE EMP_ID=%s GROUP BY TICKET_ESTADO",
+        "SELECT TICKET_ESTADO, COUNT(*) as cnt FROM TICKETS WHERE EMP_ID=? GROUP BY TICKET_ESTADO",
         [emp_id]
     )
     by_priority = query(
-        "SELECT TICKET_PRIORIDAD, COUNT(*) as cnt FROM TICKETS WHERE EMP_ID=%s GROUP BY TICKET_PRIORIDAD",
+        "SELECT TICKET_PRIORIDAD, COUNT(*) as cnt FROM TICKETS WHERE EMP_ID=? GROUP BY TICKET_PRIORIDAD",
         [emp_id]
     )
     return jsonify({'success': True, 'by_estado': stats, 'by_prioridad': by_priority})

@@ -779,4 +779,8 @@ API = {
     'Llave revocada': 'Sleutel ingetrokken',
     'Ya tienes 10 llaves activas: revoca una antes de generar otra': 'Je hebt al 10 actieve sleutels: trek er een in voordat je een nieuwe maakt',
     'Fecha invalida (AAAA-MM-DD)': 'Ongeldige datum (JJJJ-MM-DD)',
+    'Escribe tu mensaje': 'Schrijf je bericht',
+    'Deja tu email para poder responderte': 'Laat je e-mailadres achter zodat we kunnen antwoorden',
+    'No pudimos enviar tu mensaje. Intenta mas tarde.': 'We konden je bericht niet versturen. Probeer het later opnieuw.',
+    'Mensaje enviado. Te responderemos pronto.': 'Bericht verzonden. We reageren snel.',
 }

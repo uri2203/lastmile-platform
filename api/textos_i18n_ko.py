@@ -759,4 +759,8 @@ API = {
     'Llave revocada': '키를 폐기했습니다',
     'Ya tienes 10 llaves activas: revoca una antes de generar otra': '활성 키가 이미 10개 있습니다. 새로 만들기 전에 하나를 폐기하세요',
     'Fecha invalida (AAAA-MM-DD)': '날짜가 올바르지 않습니다(YYYY-MM-DD)',
+    'Escribe tu mensaje': '메시지를 입력하세요',
+    'Deja tu email para poder responderte': '답변을 받을 이메일을 남겨 주세요',
+    'No pudimos enviar tu mensaje. Intenta mas tarde.': '메시지를 보내지 못했습니다. 나중에 다시 시도하세요.',
+    'Mensaje enviado. Te responderemos pronto.': '메시지를 보냈습니다. 곧 답변드리겠습니다.',
 }

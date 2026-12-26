@@ -763,6 +763,10 @@ MENSAJES = [
     'Llave revocada',
     'Ya tienes 10 llaves activas: revoca una antes de generar otra',
     'Fecha invalida (AAAA-MM-DD)',
+    'Escribe tu mensaje',
+    'Deja tu email para poder responderte',
+    'No pudimos enviar tu mensaje. Intenta mas tarde.',
+    'Mensaje enviado. Te responderemos pronto.',
 ]
 
 API = {m: m for m in MENSAJES}

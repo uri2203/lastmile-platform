@@ -759,4 +759,8 @@ API = {
     'Llave revocada': 'キーを無効にしました',
     'Ya tienes 10 llaves activas: revoca una antes de generar otra': '有効なキーがすでに10個あります。新しく発行する前に1つ無効にしてください',
     'Fecha invalida (AAAA-MM-DD)': '日付が無効です（YYYY-MM-DD）',
+    'Escribe tu mensaje': 'メッセージを入力してください',
+    'Deja tu email para poder responderte': '返信のためにメールアドレスを入力してください',
+    'No pudimos enviar tu mensaje. Intenta mas tarde.': 'メッセージを送信できませんでした。しばらくしてからもう一度お試しください。',
+    'Mensaje enviado. Te responderemos pronto.': 'メッセージを送信しました。折り返しご連絡します。',
 }

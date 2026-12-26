@@ -1209,7 +1209,9 @@
     "no_recibo_notificaciones": "Non ricevo notifiche",
     "revisa_notificaciones_esten_activadas_co": "Controlla che le notifiche siano attive nelle impostazioni del telefono e nell'app e che la modalità silenziosa sia disattivata.",
     "mapa_no_muestra_mi_ubicacion": "La mappa non mostra la mia posizione",
-    "asegurate_tener_gps_activado_haber": "Assicurati che il GPS sia attivo e che l'app abbia il permesso di posizione. Se il problema persiste, contatta l'assistenza."
+    "asegurate_tener_gps_activado_haber": "Assicurati che il GPS sia attivo e che l'app abbia il permesso di posizione. Se il problema persiste, contatta l'assistenza.",
+    "no_enviado": "Non siamo riusciti a inviare il tuo messaggio. Riprova più tardi.",
+    "chat_email_ph": "La tua email per risponderti"
   },
   "saas": {
     "brand_sistema": "Controllo SaaS v1.0",

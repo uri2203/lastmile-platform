@@ -1209,7 +1209,9 @@
     "no_recibo_notificaciones": "Ich erhalte keine Benachrichtigungen",
     "revisa_notificaciones_esten_activadas_co": "Prüfen Sie, ob Benachrichtigungen in den Telefoneinstellungen und in der App aktiviert sind und der Lautlos-Modus aus ist.",
     "mapa_no_muestra_mi_ubicacion": "Die Karte zeigt meinen Standort nicht an",
-    "asegurate_tener_gps_activado_haber": "Stellen Sie sicher, dass GPS aktiviert ist und die App Standortzugriff hat. Besteht das Problem weiter, wenden Sie sich an den Support."
+    "asegurate_tener_gps_activado_haber": "Stellen Sie sicher, dass GPS aktiviert ist und die App Standortzugriff hat. Besteht das Problem weiter, wenden Sie sich an den Support.",
+    "no_enviado": "Wir konnten deine Nachricht nicht senden. Versuch es später noch einmal.",
+    "chat_email_ph": "Deine E-Mail für die Antwort"
   },
   "saas": {
     "brand_sistema": "SaaS-Steuerung v1.0",

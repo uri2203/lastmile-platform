@@ -773,4 +773,8 @@ API = {
     'Llave revocada': 'Schlüssel widerrufen',
     'Ya tienes 10 llaves activas: revoca una antes de generar otra': 'Du hast bereits 10 aktive Schlüssel: Widerrufe einen, bevor du einen neuen erzeugst',
     'Fecha invalida (AAAA-MM-DD)': 'Ungültiges Datum (JJJJ-MM-TT)',
+    'Escribe tu mensaje': 'Schreib deine Nachricht',
+    'Deja tu email para poder responderte': 'Hinterlasse deine E-Mail, damit wir antworten können',
+    'No pudimos enviar tu mensaje. Intenta mas tarde.': 'Wir konnten deine Nachricht nicht senden. Versuch es später noch einmal.',
+    'Mensaje enviado. Te responderemos pronto.': 'Nachricht gesendet. Wir melden uns bald.',
 }

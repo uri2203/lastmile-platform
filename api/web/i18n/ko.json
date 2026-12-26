@@ -1209,7 +1209,9 @@
     "no_recibo_notificaciones": "알림을 받지 못해요",
     "revisa_notificaciones_esten_activadas_co": "휴대폰 설정과 앱에서 알림이 켜져 있는지, 무음 모드가 아닌지 확인하세요.",
     "mapa_no_muestra_mi_ubicacion": "지도에 내 위치가 표시되지 않아요",
-    "asegurate_tener_gps_activado_haber": "GPS가 켜져 있고 앱에 위치 권한을 허용했는지 확인하세요. 문제가 계속되면 고객지원에 문의하세요."
+    "asegurate_tener_gps_activado_haber": "GPS가 켜져 있고 앱에 위치 권한을 허용했는지 확인하세요. 문제가 계속되면 고객지원에 문의하세요.",
+    "no_enviado": "메시지를 보내지 못했습니다. 나중에 다시 시도하세요.",
+    "chat_email_ph": "답변 받을 이메일"
   },
   "saas": {
     "brand_sistema": "SaaS 제어판 v1.0",

@@ -762,4 +762,8 @@ API = {
     'Llave revocada': 'تم إلغاء المفتاح',
     'Ya tienes 10 llaves activas: revoca una antes de generar otra': 'لديك بالفعل 10 مفاتيح نشطة: ألغِ أحدها قبل إنشاء مفتاح آخر',
     'Fecha invalida (AAAA-MM-DD)': 'تاريخ غير صالح (YYYY-MM-DD)',
+    'Escribe tu mensaje': 'اكتب رسالتك',
+    'Deja tu email para poder responderte': 'اترك بريدك الإلكتروني لنتمكن من الرد عليك',
+    'No pudimos enviar tu mensaje. Intenta mas tarde.': 'تعذّر إرسال رسالتك. حاول لاحقًا.',
+    'Mensaje enviado. Te responderemos pronto.': 'تم إرسال الرسالة. سنرد عليك قريبًا.',
 }

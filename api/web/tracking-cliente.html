@@ -281,7 +281,7 @@
         </button>
       </div>
       <div style="margin-top:24px">
-        <a href="ayuda-cliente.html" style="font-size:var(--font-xs);color:var(--text-muted)">
+        <a href="ayuda-cliente.html" class="link-ayuda" style="font-size:var(--font-xs);color:var(--text-muted)">
           <i class="fas fa-circle-question" style="margin-right:4px"></i><span data-i18n="tracking.help_needed">Necesitas ayuda?</span>
         </a>
       </div>
@@ -413,7 +413,7 @@
 
       <!-- Footer link -->
       <div style="text-align:center;margin-top:16px">
-        <a href="ayuda-cliente.html" style="font-size:var(--font-xs);color:var(--text-muted)">
+        <a href="ayuda-cliente.html" class="link-ayuda" style="font-size:var(--font-xs);color:var(--text-muted)">
           <i class="fas fa-circle-question" style="margin-right:4px"></i><span data-i18n="tracking.help_needed">Necesitas ayuda?</span>
         </a>
       </div>
@@ -487,6 +487,8 @@
         const d = await r.json();
         if (d.success && d.data) {
           trackingToken = token;
+          // El centro de ayuda manda el mensaje a la empresa de este envio.
+          document.querySelectorAll('.link-ayuda').forEach(a => { a.href = 'ayuda-cliente.html?t=' + encodeURIComponent(token); });
           trackingData = d.data;
           mostrarTracking(d.data);
         } else {

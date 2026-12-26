@@ -778,4 +778,8 @@ API = {
     'Llave revocada': 'Chiave revocata',
     'Ya tienes 10 llaves activas: revoca una antes de generar otra': "Hai già 10 chiavi attive: revocane una prima di generarne un'altra",
     'Fecha invalida (AAAA-MM-DD)': 'Data non valida (AAAA-MM-GG)',
+    'Escribe tu mensaje': 'Scrivi il tuo messaggio',
+    'Deja tu email para poder responderte': 'Lascia la tua email per poterti rispondere',
+    'No pudimos enviar tu mensaje. Intenta mas tarde.': 'Non siamo riusciti a inviare il tuo messaggio. Riprova più tardi.',
+    'Mensaje enviado. Te responderemos pronto.': 'Messaggio inviato. Ti risponderemo presto.',
 }

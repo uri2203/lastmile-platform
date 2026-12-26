@@ -1209,7 +1209,9 @@
     "no_recibo_notificaciones": "通知が届きません",
     "revisa_notificaciones_esten_activadas_co": "スマートフォンの設定とアプリで通知がオンになっているか、マナーモードになっていないかを確認してください。",
     "mapa_no_muestra_mi_ubicacion": "地図に現在地が表示されません",
-    "asegurate_tener_gps_activado_haber": "GPS がオンになっていて、アプリに位置情報の許可を与えているか確認してください。解決しない場合はサポートにご連絡ください。"
+    "asegurate_tener_gps_activado_haber": "GPS がオンになっていて、アプリに位置情報の許可を与えているか確認してください。解決しない場合はサポートにご連絡ください。",
+    "no_enviado": "メッセージを送信できませんでした。しばらくしてからもう一度お試しください。",
+    "chat_email_ph": "返信用のメールアドレス"
   },
   "saas": {
     "brand_sistema": "SaaS コントロール v1.0",

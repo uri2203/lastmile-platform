@@ -1209,7 +1209,9 @@
     "no_recibo_notificaciones": "لا تصلني الإشعارات",
     "revisa_notificaciones_esten_activadas_co": "تأكد من تفعيل الإشعارات في إعدادات هاتفك وفي التطبيق، وأنك لست في الوضع الصامت.",
     "mapa_no_muestra_mi_ubicacion": "الخريطة لا تُظهر موقعي",
-    "asegurate_tener_gps_activado_haber": "تأكد من تفعيل GPS ومنح التطبيق إذن الوصول إلى الموقع. إذا استمرت المشكلة، تواصل مع الدعم."
+    "asegurate_tener_gps_activado_haber": "تأكد من تفعيل GPS ومنح التطبيق إذن الوصول إلى الموقع. إذا استمرت المشكلة، تواصل مع الدعم.",
+    "no_enviado": "تعذّر إرسال رسالتك. حاول لاحقًا.",
+    "chat_email_ph": "بريدك الإلكتروني للرد عليك"
   },
   "saas": {
     "brand_sistema": "تحكم SaaS v1.0",

@@ -1209,7 +1209,9 @@
     "no_recibo_notificaciones": "Ik ontvang geen meldingen",
     "revisa_notificaciones_esten_activadas_co": "Controleer of meldingen aan staan in de instellingen van je telefoon en in de app, en of de stille modus uit staat.",
     "mapa_no_muestra_mi_ubicacion": "De kaart toont mijn locatie niet",
-    "asegurate_tener_gps_activado_haber": "Zorg dat gps aan staat en de app toegang heeft tot je locatie. Blijft het probleem, neem dan contact op met support."
+    "asegurate_tener_gps_activado_haber": "Zorg dat gps aan staat en de app toegang heeft tot je locatie. Blijft het probleem, neem dan contact op met support.",
+    "no_enviado": "We konden je bericht niet versturen. Probeer het later opnieuw.",
+    "chat_email_ph": "Je e-mailadres voor ons antwoord"
   },
   "saas": {
     "brand_sistema": "SaaS-beheer v1.0",

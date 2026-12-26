@@ -520,20 +520,20 @@
       <!-- Contact Form -->
       <div class="form-card">
         <h3><i class="fas fa-paper-plane" style="color:var(--accent)"></i><span data-i18n="ayuda.enviar_mensaje">Enviar mensaje</span></h3>
-        <form onsubmit="enviarFormulario(event)">
+        <form onsubmit="enviarFormulario(event)" id="form-contacto">
           <div class="form-row">
             <div class="form-group">
               <label class="form-label" data-i18n="ayuda.nombre">Nombre</label>
-              <input type="text" class="form-input" data-i18n-placeholder="ayuda.nombre_ph" placeholder="Tu nombre" required>
+              <input type="text" class="form-input" id="ct-nombre" data-i18n-placeholder="ayuda.nombre_ph" placeholder="Tu nombre" required>
             </div>
             <div class="form-group">
               <label class="form-label">Email</label>
-              <input type="email" class="form-input" data-i18n-placeholder="ayuda.email_ph" placeholder="correo@ejemplo.com" required>
+              <input type="email" class="form-input" id="ct-email" data-i18n-placeholder="ayuda.email_ph" placeholder="correo@ejemplo.com" required>
             </div>
           </div>
           <div class="form-group">
             <label class="form-label" data-i18n="ayuda.asunto">Asunto</label>
-            <select class="form-select" required>
+            <select class="form-select" id="ct-asunto" required>
               <option value="" data-i18n="ayuda.asunto_ph">Seleccionar asunto</option>
               <option data-i18n="ayuda.asunto_op1">Problema con envio</option>
               <option data-i18n="ayuda.asunto_op2">Facturacion</option>
@@ -544,7 +544,7 @@
           </div>
           <div class="form-group">
             <label class="form-label" data-i18n="ayuda.prioridad">Prioridad</label>
-            <select class="form-select" required>
+            <select class="form-select" id="ct-prioridad" required>
               <option value="MEDIA" data-i18n="ayuda.prioridad_media">Media</option>
               <option value="BAJA" data-i18n="ayuda.prioridad_baja">Baja</option>
               <option value="ALTA" data-i18n="ayuda.prioridad_alta">Alta</option>
@@ -553,9 +553,9 @@
           </div>
           <div class="form-group">
             <label class="form-label" data-i18n="ayuda.mensaje">Mensaje</label>
-            <textarea class="form-textarea" data-i18n-placeholder="ayuda.mensaje_ph" placeholder="Describe tu problema o pregunta..." required></textarea>
+            <textarea class="form-textarea" id="ct-mensaje" data-i18n-placeholder="ayuda.mensaje_ph" placeholder="Describe tu problema o pregunta..." required></textarea>
           </div>
-          <button type="submit" class="submit-btn">
+          <button type="submit" class="submit-btn" id="ct-enviar">
             <i class="fas fa-paper-plane"></i><span data-i18n="ayuda.btn_enviar">Enviar mensaje</span>
           </button>
         </form>
@@ -585,6 +585,9 @@
     </div>
     <div class="chat-popup-body" id="chatBody">
       <div class="chat-msg bot" data-i18n="ayuda.chat_saludo">Hola! Como puedo ayudarte hoy?</div>
+    </div>
+    <div class="chat-popup-footer" id="chatEmailRow" style="display:none;border-bottom:1px solid var(--border-color,rgba(0,0,0,.08));">
+      <input type="email" id="chatEmail" data-i18n-placeholder="ayuda.chat_email_ph" placeholder="Tu email para responderte">
     </div>
     <div class="chat-popup-footer">
       <input type="text" id="chatInput" data-i18n-placeholder="ayuda.chat_placeholder" placeholder="Escribe tu mensaje..." onkeydown="if(event.key==='Enter')sendChat()">
@@ -624,14 +627,33 @@
       });
     }
 
-    function enviarFormulario(e) {
+    // Token de rastreo del envio (lo pasa tracking-cliente): el mensaje llega
+    // como ticket a la empresa que lo entrega.
+    const TOKEN_ENVIO = new URLSearchParams(location.search).get('t') || '';
+    async function mandarAyuda(cuerpo) {
+      cuerpo.token = TOKEN_ENVIO;
+      try {
+        const r = await fetch('/api/ayuda/contacto', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) });
+        return await r.json();
+      } catch (e) { return { success: false }; }
+    }
+    async function enviarFormulario(e) {
       e.preventDefault();
-      Utils.toast(window.i18n.t('ayuda.enviado'), 'success');
-      e.target.reset();
+      const v = id => (document.getElementById(id).value || '').trim();
+      const sel = document.getElementById('ct-asunto');
+      const btn = document.getElementById('ct-enviar'); btn.disabled = true;
+      const res = await mandarAyuda({ nombre: v('ct-nombre'), email: v('ct-email'),
+        asunto: sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].textContent : '',
+        prioridad: v('ct-prioridad'), mensaje: v('ct-mensaje'), canal: 'FORMULARIO' });
+      btn.disabled = false;
+      if (res && res.success) { Utils.toast(window.i18n.t('ayuda.enviado'), 'success'); e.target.reset(); }
+      else Utils.toast(_srv(res && res.error, 'ayuda.no_enviado'), 'error');
     }
 
     function toggleChat() {
       document.getElementById('chatPopup').classList.toggle('open');
+      // Sin envio de por medio hace falta un correo para poder contestar.
+      document.getElementById('chatEmailRow').style.display = TOKEN_ENVIO ? 'none' : '';
     }
 
     function sendChat() {
@@ -646,11 +668,16 @@
       body.appendChild(burbuja);
       input.value = '';
       body.scrollTop = body.scrollHeight;
-
-      setTimeout(() => {
-        body.innerHTML += `<div class="chat-msg bot">${window.i18n.t('ayuda.chat_respuesta')}</div>`;
+      // El mensaje se entrega de verdad (ticket de la empresa o correo a soporte);
+      // la respuesta solo se muestra si llego.
+      mandarAyuda({ mensaje: msg, canal: 'CHAT', asunto: window.i18n.t('ayuda.chat_titulo'),
+        email: (document.getElementById('chatEmail').value || '').trim() }).then(res => {
+        const r = document.createElement('div');
+        r.className = 'chat-msg bot';
+        r.textContent = (res && res.success) ? window.i18n.t('ayuda.chat_respuesta') : _srv(res && res.error, 'ayuda.no_enviado');
+        body.appendChild(r);
         body.scrollTop = body.scrollHeight;
-      }, 1200);
+      });
     }
 
     document.addEventListener('DOMContentLoaded', () => ThemeManager.init());

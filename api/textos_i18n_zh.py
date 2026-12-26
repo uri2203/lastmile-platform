@@ -744,4 +744,8 @@ API = {
     'Llave revocada': '密钥已撤销',
     'Ya tienes 10 llaves activas: revoca una antes de generar otra': '您已有 10 个有效密钥：请先撤销一个再生成新的',
     'Fecha invalida (AAAA-MM-DD)': '日期无效（YYYY-MM-DD）',
+    'Escribe tu mensaje': '请输入您的留言',
+    'Deja tu email para poder responderte': '请留下邮箱以便我们回复您',
+    'No pudimos enviar tu mensaje. Intenta mas tarde.': '无法发送您的留言，请稍后再试。',
+    'Mensaje enviado. Te responderemos pronto.': '留言已发送，我们会尽快回复您。',
 }

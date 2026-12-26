@@ -1209,7 +1209,9 @@
     "no_recibo_notificaciones": "收不到通知",
     "revisa_notificaciones_esten_activadas_co": "请检查手机设置和应用中是否已开启通知，并确认未处于静音模式。",
     "mapa_no_muestra_mi_ubicacion": "地图不显示我的位置",
-    "asegurate_tener_gps_activado_haber": "请确认已开启 GPS 并授予应用定位权限。如仍有问题，请联系客服。"
+    "asegurate_tener_gps_activado_haber": "请确认已开启 GPS 并授予应用定位权限。如仍有问题，请联系客服。",
+    "no_enviado": "无法发送您的留言，请稍后再试。",
+    "chat_email_ph": "用于回复您的邮箱"
   },
   "saas": {
     "brand_sistema": "SaaS 控制台 v1.0",
