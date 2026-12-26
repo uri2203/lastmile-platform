@@ -261,6 +261,8 @@ def test_pagina_carga_i18n_y_tiene_selector_de_idioma(pagina):
     # todo el JS dos veces ("Identifier ... has already been declared").
     assert src.count('<html') == 1 and src.count('</html>') == 1, '%s tiene el documento duplicado' % pagina
     assert 'js/i18n.js' in src, '%s no carga js/i18n.js' % pagina
+    # Cargar i18n.js sin init() deja la pantalla en espanol (paso en fiscal-settings).
+    assert re.search(r'i18n\.init\(\)|i18n\.ready\(\)', src), '%s carga i18n.js pero nunca llama a init()' % pagina
     assert re.search(r'id="lang-select"|data-lang-mount|data-lang-select|lang-dropdown|setLanguage\(', src), (
         '%s no tiene selector de idioma' % pagina)
 

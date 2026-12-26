@@ -216,8 +216,19 @@
             }
         }
 
+        // Nombre del pais en el idioma activo (Intl) y la pagina traducida al cargar:
+        // antes nunca se llamaba a i18n.init() y la pantalla quedaba en espanol.
+        function nombresDePaises() {
+            countries.forEach(c => { try { c.name = new Intl.DisplayNames([window.i18n.lang], { type: 'region' }).of(c.code) || c.name; } catch (e) {} });
+        }
+        function marcarIdioma() {
+            document.querySelectorAll('.lang-btn').forEach(b => b.classList.toggle('active', b.dataset.lang === window.i18n.lang));
+        }
+        nombresDePaises();
         renderCountries();
-        document.querySelector('.lang-btn[data-lang="es"]').classList.add('active');
+        marcarIdioma();
+        window.i18n.onLanguageChange(() => { nombresDePaises(); renderCountries(); marcarIdioma(); });
+        window.i18n.init();
     </script>
     <script src="js/cookie-consent.js"></script>
     <div style="text-align:center; padding:1rem; color:#666; font-size:0.75rem; border-top:1px solid #eee; margin-top:2rem;">
