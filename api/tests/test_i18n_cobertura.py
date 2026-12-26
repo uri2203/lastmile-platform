@@ -305,3 +305,12 @@ def test_ningun_idioma_repite_el_espanol_salvo_nombres_propios(lang, espanol):
                      if datos.get(k) == v and re.search(r'[A-Za-zÁ-ú]{3}', str(v)) and k not in permitidos)
     assert not iguales, '%s.json deja %d textos en espanol: %s' % (
         lang, len(iguales), ['%s=%s' % (k, espanol[k]) for k in iguales[:15]])
+
+
+@pytest.mark.parametrize('archivo', PAGINAS_CLIENTE + JS_CLIENTE)
+def test_sin_ayudantes_duplicados_por_ediciones_masivas(archivo):
+    """'escHtmlescHtml(' (de un reemplazo masivo) tiraba la lista de empresas del
+    panel SaaS con ReferenceError; el ciclo en jsdom lo encontro el 26-dic-2026."""
+    src = _leer(archivo)
+    dobles = re.findall(r'\b(escHtml|_esc|_t|_srv|_estado|escapeHtml)\1\(', src)
+    assert not dobles, '%s llama a %s' % (archivo, ['%s%s(' % (d, d) for d in dobles])

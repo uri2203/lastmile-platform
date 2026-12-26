@@ -99,7 +99,7 @@ function loadDashboard(){
     el.innerHTML=sorted.map((t,i)=>{
       const color=['var(--accent)','var(--success)','var(--warning)','var(--danger)','#8b5cf6'][i%5];
       return '<div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border-primary);">'+
-        '<div class="avatar" style="background:'+color+'20;color:'+color+';">'+escHtmlescHtml((t.EMP_NOMBRE||'?').substring(0,2).toUpperCase())+'</div>'+
+        '<div class="avatar" style="background:'+color+'20;color:'+color+';">'+escHtml((t.EMP_NOMBRE||'?').substring(0,2).toUpperCase())+'</div>'+
         '<div style="flex:1;"><div style="font-size:12px;font-weight:500;">'+escHtml(t.EMP_NOMBRE||'-')+'</div><div style="font-size:10px;color:var(--text-muted);">'+escHtml(t.EMP_PLAN||'STARTER')+'</div></div>'+
         '<div style="text-align:right;"><div style="font-size:12px;font-weight:600;">'+(Number(t.TOTAL_PEDIDOS||0)||0)+'</div><div style="font-size:10px;color:var(--text-muted);">'+window.i18n.t('saas.col_pedidos')+'</div></div></div>';
     }).join('');
@@ -176,7 +176,7 @@ function renderTenants(){
     const estatus=t.EMP_ESTATUS||'ACTIVA';
     return '<tr class="tenant-row" onclick="viewTenant('+id+')">'+
       '<td>#'+id+'</td>'+
-      '<td><div style="display:flex;align-items:center;gap:8px;"><div class="avatar" style="background:var(--accent-bg);color:var(--accent);">'+escHtmlescHtml((t.EMP_NOMBRE||'?').substring(0,2).toUpperCase())+'</div><div><div style="font-weight:500;">'+escHtml(t.EMP_NOMBRE||'-')+'</div><div style="font-size:10px;color:var(--text-muted);">'+escHtml(t.EMP_EMAIL||'')+'</div></div></div></td>'+
+      '<td><div style="display:flex;align-items:center;gap:8px;"><div class="avatar" style="background:var(--accent-bg);color:var(--accent);">'+escHtml((t.EMP_NOMBRE||'?').substring(0,2).toUpperCase())+'</div><div><div style="font-weight:500;">'+escHtml(t.EMP_NOMBRE||'-')+'</div><div style="font-size:10px;color:var(--text-muted);">'+escHtml(t.EMP_EMAIL||'')+'</div></div></div></td>'+
       '<td>'+planBadge(t.EMP_PLAN||'STARTER')+'</td>'+
       '<td style="font-weight:500;">'+(Number(t.TOTAL_PEDIDOS||0)||0)+'</td>'+
       '<td>'+(Number(t.TOTAL_CHOFERES||0)||0)+'</td>'+
