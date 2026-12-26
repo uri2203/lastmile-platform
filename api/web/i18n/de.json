@@ -27,9 +27,9 @@
     "sla": "SLA",
     "cookies": "Cookies",
     "crear_cuenta": "Konto erstellen",
-    "reenviar": "Bestatigungs-E-Mail erneut senden",
+    "reenviar": "Bestätigungs-E-Mail erneut senden",
     "reenviando": "Wird gesendet...",
-    "reenviado": "Wir haben Ihnen eine neue E-Mail geschickt. Bitte Posteingang prufen.",
+    "reenviado": "Wir haben Ihnen eine neue E-Mail geschickt. Bitte Posteingang prüfen.",
     "last_mile_delivery_login": "Last Mile Delivery - Anmelden",
     "pago_requerido": "Ihr Konto benötigt eine Zahlung, um weiterzuarbeiten."
   },
@@ -51,7 +51,7 @@
     "pricing": "Preise",
     "product": "Plattform",
     "register": "Unternehmen anlegen",
-    "fiscal_key": "Steuerschlussel (PAC)"
+    "fiscal_key": "Steuerschlüssel (PAC)"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -258,7 +258,7 @@
     "cliente_hint": "Diese drei Angaben verlangt der SAT, um diesem Kunden eine Rechnung auszustellen. Bleiben sie leer, werden seine Bestellungen an die Allgemeinheit fakturiert.",
     "stamp": "Rechnung stempeln",
     "serie": "Belegserie *",
-    "folio_siguiente": "Nachste Belegnummer",
+    "folio_siguiente": "Nächste Belegnummer",
     "save_serie": "Serie speichern",
     "obten_api_key_facturapi_io": "Ihren API-Schlüssel erhalten Sie unter facturapi.io/dashboard > API Keys",
     "obten_api_key_nfe_io": "Ihren API-Schlüssel erhalten Sie unter nfe.io > Settings > API",
@@ -1706,10 +1706,10 @@
     "subtitle": "In 2 Minuten startklar. Ohne Kreditkarte.",
     "title": "Konto erstellen",
     "username": "Benutzername (Login)",
-    "verifica": "Offnen Sie vor der Anmeldung die E-Mail, die wir Ihnen geschickt haben, und bestatigen Sie Ihr Konto.",
+    "verifica": "Öffnen Sie vor der Anmeldung die E-Mail, die wir Ihnen geschickt haben, und bestätigen Sie Ihr Konto.",
     "usuario_es": "Ihr Benutzername ist",
     "correo_fallo_titulo": "Wir konnten Ihnen die E-Mail nicht senden",
-    "correo_fallo": "Ihr Konto wurde angelegt, aber die Bestatigungs-E-Mail ging nicht raus, daher konnen Sie sich noch nicht anmelden. Versuchen Sie es erneut oder lassen Sie Ihr Konto freischalten.",
+    "correo_fallo": "Ihr Konto wurde angelegt, aber die Bestätigungs-E-Mail ging nicht raus, daher können Sie sich noch nicht anmelden. Versuchen Sie es erneut oder lassen Sie Ihr Konto freischalten.",
     "reenviar": "E-Mail erneut senden",
     "reenviando": "Wird gesendet...",
     "reenviado": "E-Mail gesendet",
@@ -1764,7 +1764,7 @@
     "step3_desc": "Sendungen anlegen, Fahrer zuweisen, automatisch abrechnen. Ihre Kunden verfolgen alles live.",
     "tag": "In 3 Schritten",
     "title": "Von null auf Betrieb",
-    "intro": "Stellen Sie sich vor, die vollstandige Kontrolle uber Ihre Sendungen an einem Ort zu haben. Ohne WhatsApp, ohne Excel, ohne Anrufe zur Sendungsverfolgung. <strong style=\"color:var(--text);\">Last Mile gibt Ihnen ein Echtzeit-Dashboard</strong> mit GPS, automatischer Fakturierung und KI-Optimierung."
+    "intro": "Stellen Sie sich vor, die vollstandige Kontrolle über Ihre Sendungen an einem Ort zu haben. Ohne WhatsApp, ohne Excel, ohne Anrufe zur Sendungsverfolgung. <strong style=\"color:var(--text);\">Last Mile gibt Ihnen ein Echtzeit-Dashboard</strong> mit GPS, automatischer Fakturierung und KI-Optimierung."
   },
   "ticker": {
     "active": "aktive Sendungen gerade jetzt",
@@ -1783,8 +1783,8 @@
     "pedido": "Zu transportierender Auftrag *",
     "vehiculo": "Fahrzeug *",
     "chofer": "Fahrer *",
-    "distancia": "Zuruckgelegte Strecke (km) *",
-    "revisar": "Daten prufen",
+    "distancia": "Zurückgelegte Strecke (km) *",
+    "revisar": "Daten prüfen",
     "guardar": "Ohne Stempel speichern",
     "timbrar": "Ausstellen und stempeln",
     "vehiculo_titulo": "Frachtbrief-Daten (SAT)",
@@ -1798,17 +1798,17 @@
     "cuando": "Notig, wenn die Ware auf Bundesstrassen fahrt.",
     "chofer_rfc": "Steuer-ID (Frachtbrief)",
     "estado": "Bundesstaat",
-    "clave_prod": "Warenschlussel (Frachtbrief)"
+    "clave_prod": "Warenschlüssel (Frachtbrief)"
   },
   "baja": {
-    "titulo": "Mein Konto schliessen",
-    "boton": "Mein Konto schliessen",
-    "enlace": "Mein Konto loschen",
+    "titulo": "Mein Konto schließen",
+    "boton": "Mein Konto schließen",
+    "enlace": "Mein Konto löschen",
     "explica": "Die Abrechnung stoppt, offene Lieferungen werden storniert und niemand kann sich mehr anmelden. Rechnungen (CFDI) und Betrage werden wegen der Steuerpflicht 5 Jahre aufbewahrt, ohne Bezug zu einer Person. Solange Lieferungen unterwegs sind, geht es nicht: erst zustellen.",
-    "explica_modal": "Das lasst sich nicht ruckgangig machen. Die Abrechnung stoppt, offene Lieferungen werden storniert und alle Konten Ihres Unternehmens werden geschlossen.",
+    "explica_modal": "Das lässt sich nicht rückgängig machen. Die Abrechnung stoppt, offene Lieferungen werden storniert und alle Konten Ihres Unternehmens werden geschlossen.",
     "confirma_nombre": "Geben Sie den Namen Ihres Unternehmens ein",
     "password": "Ihr Passwort",
-    "confirmar": "Konto endgultig schliessen"
+    "confirmar": "Konto endgültig schließen"
   },
   "ui": {
     "legal_terminos": "Allgemeine Geschäftsbedingungen",
