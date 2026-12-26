@@ -137,11 +137,16 @@ class TestFiscalTestConnection:
     def test_test_connection_mx_llave_rechazada(self, client, auth_token, monkeypatch):
         import requests
         monkeypatch.setattr(requests, 'request', lambda *a, **k: _Resp(401, {'message': 'Unauthorized'}))
-        r = client.post('/api/fiscal/test-connection', headers=auth_header(auth_token),
+        # El panel manda el idioma de su pantalla (X-Lang); sin el, la API contesta
+        # en el idioma de la empresa, que aqui puede ser el de otro pais fiscal.
+        r = client.post('/api/fiscal/test-connection', headers=dict(auth_header(auth_token), **{'X-Lang': 'es'}),
                         json={'country_code': 'MX', 'api_key': 'sk_live_mala'})
         d = r.get_json()
         assert d['success'] is False
         assert 'rechazo' in d['error']
+        r = client.post('/api/fiscal/test-connection', headers=dict(auth_header(auth_token), **{'X-Lang': 'pt'}),
+                        json={'country_code': 'MX', 'api_key': 'sk_live_mala'})
+        assert r.get_json()['error'] == 'A FacturAPI rejeitou a chave (não autorizada)'
 
     def test_test_connection_sin_llave_no_finge(self, client, auth_token):
         r = client.post('/api/fiscal/test-connection', headers=auth_header(auth_token),
