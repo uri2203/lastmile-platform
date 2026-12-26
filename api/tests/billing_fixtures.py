@@ -4,9 +4,15 @@ Cada prueba crea su propio tenant (RFC/correo unicos) para no tocar los
 tenants semilla que usan las demas pruebas.
 """
 import uuid
-from datetime import date, timedelta
+from datetime import timedelta
 
 from db import query, execute
+
+
+def _hoy():
+    """El dia del negocio (Mexico), el que usan saas_billing/billing_service (api/fechas.py)."""
+    from fechas import hoy
+    return hoy()
 
 
 def plan_id(codigo):
@@ -29,11 +35,11 @@ def crear_tenant(plan='STARTER', estado='ACTIVA', dias=20, metodo=None, stripe_s
             "VALUES (?, ?, ?, ?, ?, 'admin', 'S')",
             [emp_id, usuario, hash_password('Clave-123'), f'Admin {tag}', email])
     usu_id = query("SELECT USU_ID FROM USUARIOS WHERE USU_USUARIO=?", [usuario])[0]['USU_ID']
-    fin = (date.today() + timedelta(days=dias)).isoformat()
+    fin = (_hoy() + timedelta(days=dias)).isoformat()
     execute("INSERT INTO SAAS_SUSCRIPCIONES (EMP_ID, PLAN_ID, SUS_ESTADO, SUS_FECHA_INICIO, SUS_FECHA_FIN, "
             "SUS_FECHA_PROXIMO_COBRO, SUS_METODO_PAGO, SUS_STRIPE_SUBSCRIPTION_ID, SUS_STRIPE_CUSTOMER_ID, "
             "SUS_MP_SUBSCRIPTION_ID) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            [emp_id, plan_id(plan), estado, date.today().isoformat(), fin, fin, metodo, stripe_sub,
+            [emp_id, plan_id(plan), estado, _hoy().isoformat(), fin, fin, metodo, stripe_sub,
              stripe_customer, mp_sub])
     from billing_service import invalidar_cache_licencia
     invalidar_cache_licencia(emp_id)
