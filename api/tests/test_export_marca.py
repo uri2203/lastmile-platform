@@ -35,7 +35,7 @@ def test_pdf_con_la_marca_de_la_empresa(client):
     t = crear_tenant('PRO')
     h = headers(token(t))
     r = client.post('/api/whitelabel/config', headers=h,
-                   json={'nombre': 'Envios Patito', 'logo_url': _png(), 'color_primary': '#112233'})
+                    json={'nombre': 'Envios Patito', 'logo_url': _png(), 'color_primary': '#112233'})
     assert r.status_code == 200, r.get_json()
     execute("INSERT INTO PEDIDOS (EMP_ID, PED_NUMERO, PED_CLIENTE_NOMBRE, PED_DESTINO_DIR, PED_ESTADO) "
             "VALUES (?, 'PAT-1', 'Cliente', 'Calle 1', 'PENDIENTE')", [t['emp_id']])
