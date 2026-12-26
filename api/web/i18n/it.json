@@ -696,7 +696,8 @@
     "envio_se_marca_pagado_cuanto": "La spedizione risulta pagata non appena la banca o OXXO conferma il pagamento.",
     "donde_recogemos_paquete_calle_numero": "Dove ritiriamo il pacco (via, numero, quartiere)",
     "last_mile_portal_cliente": "Last Mile - Portale clienti",
-    "badge_prueba": "PROVA"
+    "badge_prueba": "PROVA",
+    "generando": "Generazione..."
   },
   "tenant": {
     "title_panel": "Pannello Tenant - Sistema Integrato",
@@ -1040,7 +1041,22 @@
     "toast_chofer_guardado": "Autista salvato",
     "toast_descargando_pdf": "Download PDF...",
     "toast_envio_creado": "Spedizione creata",
-    "png_jpg_max_2mb": "PNG o JPG, max 2 MB"
+    "png_jpg_max_2mb": "PNG o JPG, max 2 MB",
+    "toast_key_copiada": "API key copiata",
+    "toast_key_revocada": "API key revocata",
+    "toast_contrasena": "Password aggiornata",
+    "toast_rep_costos": "Generazione del report costi...",
+    "toast_rep_entregas": "Generazione del report consegne...",
+    "toast_rep_rendimiento": "Generazione del report prestazioni...",
+    "toast_rep_financiero": "Generazione del report finanziario...",
+    "toast_info_guardada": "Informazioni salvate",
+    "toast_invitacion": "Invito inviato",
+    "toast_key_nueva": "Nuova API key generata",
+    "toast_perfil": "Profilo aggiornato",
+    "toast_planes": "Reindirizzamento ai piani...",
+    "toast_reporte": "Report generato",
+    "toast_tarifas": "Tariffe aggiornate",
+    "toast_vehiculo": "Veicolo salvato"
   },
   "onboarding": {
     "page_title": "Crea la Tua Azienda",
@@ -2534,7 +2550,8 @@
   },
   "landing": {
     "img_mapa": "Mappa delle consegne in tempo reale",
-    "img_flotilla": "Flotta di veicoli per le consegne"
+    "img_flotilla": "Flotta di veicoli per le consegne",
+    "titulo": "Last Mile Delivery - Piattaforma SaaS di consegne per il Messico"
   },
   "ops": {
     "error_cargando_dashboard": "Errore nel caricamento della dashboard",

@@ -696,7 +696,8 @@
     "envio_se_marca_pagado_cuanto": "बैंक या OXXO के भुगतान की पुष्टि करते ही आपका शिपमेंट भुगतान किया हुआ माना जाता है।",
     "donde_recogemos_paquete_calle_numero": "पैकेज कहाँ से उठाएँ (गली, नंबर, मोहल्ला)",
     "last_mile_portal_cliente": "Last Mile - ग्राहक पोर्टल",
-    "badge_prueba": "परीक्षण"
+    "badge_prueba": "परीक्षण",
+    "generando": "बन रहा है..."
   },
   "tenant": {
     "title_panel": "टेनेंट पैनल - समग्र प्रणाली",
@@ -1040,7 +1041,22 @@
     "toast_chofer_guardado": "ड्राइवर सहेजा गया",
     "toast_descargando_pdf": "PDF डाउनलोड हो रहा है...",
     "toast_envio_creado": "शिपमेंट बन गया",
-    "png_jpg_max_2mb": "PNG या JPG, अधिकतम 2 MB"
+    "png_jpg_max_2mb": "PNG या JPG, अधिकतम 2 MB",
+    "toast_key_copiada": "API key कॉपी हो गई",
+    "toast_key_revocada": "API key रद्द कर दी गई",
+    "toast_contrasena": "पासवर्ड अपडेट हो गया",
+    "toast_rep_costos": "लागत रिपोर्ट बन रही है...",
+    "toast_rep_entregas": "डिलीवरी रिपोर्ट बन रही है...",
+    "toast_rep_rendimiento": "प्रदर्शन रिपोर्ट बन रही है...",
+    "toast_rep_financiero": "वित्तीय रिपोर्ट बन रही है...",
+    "toast_info_guardada": "जानकारी सहेजी गई",
+    "toast_invitacion": "निमंत्रण भेजा गया",
+    "toast_key_nueva": "नई API key बनाई गई",
+    "toast_perfil": "प्रोफ़ाइल अपडेट हो गई",
+    "toast_planes": "प्लान पर ले जाया जा रहा है...",
+    "toast_reporte": "रिपोर्ट बन गई",
+    "toast_tarifas": "दरें अपडेट हो गईं",
+    "toast_vehiculo": "वाहन सहेजा गया"
   },
   "onboarding": {
     "page_title": "मेरी कंपनी बनाएं",
@@ -2534,7 +2550,8 @@
   },
   "landing": {
     "img_mapa": "रीयल-टाइम डिलीवरी मानचित्र",
-    "img_flotilla": "डिलीवरी वाहनों का बेड़ा"
+    "img_flotilla": "डिलीवरी वाहनों का बेड़ा",
+    "titulo": "Last Mile Delivery - मेक्सिको के लिए डिलीवरी SaaS प्लेटफ़ॉर्म"
   },
   "ops": {
     "error_cargando_dashboard": "डैशबोर्ड लोड करने में त्रुटि",

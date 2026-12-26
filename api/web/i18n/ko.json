@@ -696,7 +696,8 @@
     "envio_se_marca_pagado_cuanto": "은행 또는 OXXO가 결제를 확인하면 배송이 결제 완료로 표시됩니다.",
     "donde_recogemos_paquete_calle_numero": "픽업 주소(도로명, 번지, 동네)",
     "last_mile_portal_cliente": "Last Mile - 고객 포털",
-    "badge_prueba": "테스트"
+    "badge_prueba": "테스트",
+    "generando": "생성 중..."
   },
   "tenant": {
     "title_panel": "테넌트 패널 - 통합 시스템",
@@ -1040,7 +1041,22 @@
     "toast_chofer_guardado": "기사가 저장되었습니다",
     "toast_descargando_pdf": "PDF 다운로드 중...",
     "toast_envio_creado": "배송이 생성되었습니다",
-    "png_jpg_max_2mb": "PNG 또는 JPG, 최대 2MB"
+    "png_jpg_max_2mb": "PNG 또는 JPG, 최대 2MB",
+    "toast_key_copiada": "API 키를 복사했습니다",
+    "toast_key_revocada": "API 키를 폐기했습니다",
+    "toast_contrasena": "비밀번호가 변경되었습니다",
+    "toast_rep_costos": "비용 보고서 생성 중...",
+    "toast_rep_entregas": "배송 보고서 생성 중...",
+    "toast_rep_rendimiento": "성과 보고서 생성 중...",
+    "toast_rep_financiero": "재무 보고서 생성 중...",
+    "toast_info_guardada": "정보가 저장되었습니다",
+    "toast_invitacion": "초대장을 보냈습니다",
+    "toast_key_nueva": "새 API 키가 생성되었습니다",
+    "toast_perfil": "프로필이 업데이트되었습니다",
+    "toast_planes": "요금제로 이동 중...",
+    "toast_reporte": "보고서가 생성되었습니다",
+    "toast_tarifas": "요금이 업데이트되었습니다",
+    "toast_vehiculo": "차량이 저장되었습니다"
   },
   "onboarding": {
     "page_title": "회사 만들기",
@@ -2534,7 +2550,8 @@
   },
   "landing": {
     "img_mapa": "실시간 배송 지도",
-    "img_flotilla": "배송 차량 플릿"
+    "img_flotilla": "배송 차량 플릿",
+    "titulo": "Last Mile Delivery - 멕시코를 위한 배송 SaaS 플랫폼"
   },
   "ops": {
     "error_cargando_dashboard": "대시보드를 불러오지 못했습니다",

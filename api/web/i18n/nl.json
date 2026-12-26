@@ -696,7 +696,8 @@
     "envio_se_marca_pagado_cuanto": "Je zending wordt als betaald gemarkeerd zodra de bank of OXXO de betaling bevestigt.",
     "donde_recogemos_paquete_calle_numero": "Waar we het pakket ophalen (straat, nummer, wijk)",
     "last_mile_portal_cliente": "Last Mile - Klantportaal",
-    "badge_prueba": "TEST"
+    "badge_prueba": "TEST",
+    "generando": "Bezig met maken..."
   },
   "tenant": {
     "title_panel": "Tenant Paneel - Integraal Systeem",
@@ -1040,7 +1041,22 @@
     "toast_chofer_guardado": "Chauffeur opgeslagen",
     "toast_descargando_pdf": "PDF downloaden...",
     "toast_envio_creado": "Zending aangemaakt",
-    "png_jpg_max_2mb": "PNG of JPG, max. 2 MB"
+    "png_jpg_max_2mb": "PNG of JPG, max. 2 MB",
+    "toast_key_copiada": "API-sleutel gekopieerd",
+    "toast_key_revocada": "API-sleutel ingetrokken",
+    "toast_contrasena": "Wachtwoord bijgewerkt",
+    "toast_rep_costos": "Kostenrapport wordt gemaakt...",
+    "toast_rep_entregas": "Leveringsrapport wordt gemaakt...",
+    "toast_rep_rendimiento": "Prestatierapport wordt gemaakt...",
+    "toast_rep_financiero": "Financieel rapport wordt gemaakt...",
+    "toast_info_guardada": "Gegevens opgeslagen",
+    "toast_invitacion": "Uitnodiging verzonden",
+    "toast_key_nueva": "Nieuwe API-sleutel aangemaakt",
+    "toast_perfil": "Profiel bijgewerkt",
+    "toast_planes": "Doorsturen naar abonnementen...",
+    "toast_reporte": "Rapport gemaakt",
+    "toast_tarifas": "Tarieven bijgewerkt",
+    "toast_vehiculo": "Voertuig opgeslagen"
   },
   "onboarding": {
     "page_title": "Maak Mijn Bedrijf Aan",
@@ -2534,7 +2550,8 @@
   },
   "landing": {
     "img_mapa": "Realtime bezorgkaart",
-    "img_flotilla": "Vloot bezorgvoertuigen"
+    "img_flotilla": "Vloot bezorgvoertuigen",
+    "titulo": "Last Mile Delivery - SaaS-bezorgplatform voor Mexico"
   },
   "ops": {
     "error_cargando_dashboard": "Fout bij laden van het dashboard",

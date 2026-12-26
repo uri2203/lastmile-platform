@@ -788,7 +788,7 @@
     }
     async function generarPagoEnvio(pedId, metodo) {
       const out = document.getElementById('pago-envio-ref');
-      out.textContent = 'Generando...';
+      out.textContent = _t('cliente.generando');
       try {
         const r = await fetch('/api/pedidos/' + pedId + '/pago/' + metodo, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}'});
         const d = await r.json();

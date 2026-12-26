@@ -696,7 +696,8 @@
     "envio_se_marca_pagado_cuanto": "銀行または OXXO が支払いを確認すると、配送は支払い済みになります。",
     "donde_recogemos_paquete_calle_numero": "荷物の集荷先（通り、番地、地区）",
     "last_mile_portal_cliente": "Last Mile - 顧客ポータル",
-    "badge_prueba": "テスト"
+    "badge_prueba": "テスト",
+    "generando": "作成中..."
   },
   "tenant": {
     "title_panel": "テナントパネル - 統合システム",
@@ -1040,7 +1041,22 @@
     "toast_chofer_guardado": "ドライバーを保存しました",
     "toast_descargando_pdf": "PDFをダウンロード中...",
     "toast_envio_creado": "配送を作成しました",
-    "png_jpg_max_2mb": "PNG または JPG、最大 2 MB"
+    "png_jpg_max_2mb": "PNG または JPG、最大 2 MB",
+    "toast_key_copiada": "API キーをコピーしました",
+    "toast_key_revocada": "API キーを無効化しました",
+    "toast_contrasena": "パスワードを更新しました",
+    "toast_rep_costos": "コストレポートを作成中...",
+    "toast_rep_entregas": "配送レポートを作成中...",
+    "toast_rep_rendimiento": "パフォーマンスレポートを作成中...",
+    "toast_rep_financiero": "財務レポートを作成中...",
+    "toast_info_guardada": "情報を保存しました",
+    "toast_invitacion": "招待を送信しました",
+    "toast_key_nueva": "新しい API キーを生成しました",
+    "toast_perfil": "プロフィールを更新しました",
+    "toast_planes": "プランページへ移動中...",
+    "toast_reporte": "レポートを作成しました",
+    "toast_tarifas": "料金を更新しました",
+    "toast_vehiculo": "車両を保存しました"
   },
   "onboarding": {
     "page_title": "会社を作成",
@@ -2534,7 +2550,8 @@
   },
   "landing": {
     "img_mapa": "リアルタイム配送マップ",
-    "img_flotilla": "配送車両のフリート"
+    "img_flotilla": "配送車両のフリート",
+    "titulo": "Last Mile Delivery - メキシコ向け配送 SaaS プラットフォーム"
   },
   "ops": {
     "error_cargando_dashboard": "ダッシュボードの読み込みエラー",

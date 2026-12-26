@@ -696,7 +696,8 @@
     "envio_se_marca_pagado_cuanto": "تُعلَّم شحنتك كمدفوعة فور تأكيد البنك أو OXXO للدفع.",
     "donde_recogemos_paquete_calle_numero": "مكان استلام الطرد (الشارع، الرقم، الحي)",
     "last_mile_portal_cliente": "Last Mile - بوابة العميل",
-    "badge_prueba": "اختبار"
+    "badge_prueba": "اختبار",
+    "generando": "جارٍ الإنشاء..."
   },
   "tenant": {
     "title_panel": "لوحة المستأجر - النظام المتكامل",
@@ -1040,7 +1041,22 @@
     "toast_chofer_guardado": "تم حفظ السائق",
     "toast_descargando_pdf": "جارٍ تنزيل PDF...",
     "toast_envio_creado": "تم إنشاء الشحنة",
-    "png_jpg_max_2mb": "PNG أو JPG، بحد أقصى 2 ميغابايت"
+    "png_jpg_max_2mb": "PNG أو JPG، بحد أقصى 2 ميغابايت",
+    "toast_key_copiada": "تم نسخ مفتاح API",
+    "toast_key_revocada": "تم إلغاء مفتاح API",
+    "toast_contrasena": "تم تحديث كلمة المرور",
+    "toast_rep_costos": "جارٍ إنشاء تقرير التكاليف...",
+    "toast_rep_entregas": "جارٍ إنشاء تقرير التوصيلات...",
+    "toast_rep_rendimiento": "جارٍ إنشاء تقرير الأداء...",
+    "toast_rep_financiero": "جارٍ إنشاء التقرير المالي...",
+    "toast_info_guardada": "تم حفظ المعلومات",
+    "toast_invitacion": "تم إرسال الدعوة",
+    "toast_key_nueva": "تم إنشاء مفتاح API جديد",
+    "toast_perfil": "تم تحديث الملف الشخصي",
+    "toast_planes": "جارٍ التحويل إلى الخطط...",
+    "toast_reporte": "تم إنشاء التقرير",
+    "toast_tarifas": "تم تحديث الأسعار",
+    "toast_vehiculo": "تم حفظ المركبة"
   },
   "onboarding": {
     "page_title": "إنشاء شركتي",
@@ -2534,7 +2550,8 @@
   },
   "landing": {
     "img_mapa": "خريطة التوصيل في الوقت الفعلي",
-    "img_flotilla": "أسطول مركبات التوصيل"
+    "img_flotilla": "أسطول مركبات التوصيل",
+    "titulo": "Last Mile Delivery - منصة SaaS للتوصيل في المكسيك"
   },
   "ops": {
     "error_cargando_dashboard": "خطأ في تحميل لوحة المعلومات",

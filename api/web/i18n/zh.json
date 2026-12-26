@@ -696,7 +696,8 @@
     "envio_se_marca_pagado_cuanto": "银行或 OXXO 确认付款后，您的寄件即标记为已付款。",
     "donde_recogemos_paquete_calle_numero": "取件地址（街道、门牌号、街区）",
     "last_mile_portal_cliente": "Last Mile - 客户门户",
-    "badge_prueba": "测试"
+    "badge_prueba": "测试",
+    "generando": "正在生成..."
   },
   "tenant": {
     "title_panel": "租户面板 - 综合系统",
@@ -1040,7 +1041,22 @@
     "toast_chofer_guardado": "司机已保存",
     "toast_descargando_pdf": "正在下载 PDF...",
     "toast_envio_creado": "货件已创建",
-    "png_jpg_max_2mb": "PNG 或 JPG，最大 2 MB"
+    "png_jpg_max_2mb": "PNG 或 JPG，最大 2 MB",
+    "toast_key_copiada": "API 密钥已复制",
+    "toast_key_revocada": "API 密钥已撤销",
+    "toast_contrasena": "密码已更新",
+    "toast_rep_costos": "正在生成成本报表...",
+    "toast_rep_entregas": "正在生成配送报表...",
+    "toast_rep_rendimiento": "正在生成绩效报表...",
+    "toast_rep_financiero": "正在生成财务报表...",
+    "toast_info_guardada": "信息已保存",
+    "toast_invitacion": "邀请已发送",
+    "toast_key_nueva": "已生成新的 API 密钥",
+    "toast_perfil": "个人资料已更新",
+    "toast_planes": "正在跳转到套餐...",
+    "toast_reporte": "报表已生成",
+    "toast_tarifas": "费率已更新",
+    "toast_vehiculo": "车辆已保存"
   },
   "onboarding": {
     "page_title": "创建我的公司",
@@ -2534,7 +2550,8 @@
   },
   "landing": {
     "img_mapa": "实时配送地图",
-    "img_flotilla": "配送车队"
+    "img_flotilla": "配送车队",
+    "titulo": "Last Mile Delivery - 面向墨西哥的配送 SaaS 平台"
   },
   "ops": {
     "error_cargando_dashboard": "加载仪表板失败",
