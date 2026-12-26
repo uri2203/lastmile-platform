@@ -337,6 +337,19 @@ def test_ciclo_completo_en_cada_idioma(lang, client, buzon, pasarelas, monkeypat
     tok_chofer = r.get_json()['token']
     r = api('post', '/api/auth/login', json_={'user': 'cli%s' % tag.lower(), 'pass': 'Clie1234!xy'})
     tok_cliente = r.get_json()['token']
+    # El operador entra, ve la operacion y no administra usuarios.
+    r = api('post', '/api/auth/login', json_={'user': 'op%s' % tag.lower(), 'pass': 'Oper1234!xy'})
+    assert r.status_code == 200 and r.get_json()['idioma'] == lang, r.get_data(as_text=True)
+    tok_op = r.get_json()['token']
+    assert api('get', '/api/pedidos', tok_op).status_code == 200
+    r = api('post', '/api/usuarios', tok_op, {'usuario': 'y%s' % tag.lower(), 'nombre': 'Y',
+                                              'password': 'Yyyy1234!xy', 'rol': 'chofer'})
+    assert r.status_code == 403, r.get_data(as_text=True)
+    # Las apps del chofer y del cliente registran su dispositivo para push.
+    push_chofer, push_cliente = 'ExponentPushToken[cho-%s]' % tag, 'ExponentPushToken[cli-%s]' % tag
+    for tk, dispositivo in ((tok_chofer, push_chofer), (tok_cliente, push_cliente)):
+        r = api('post', '/api/push/register', tk, {'push_token': dispositivo, 'platform': 'android'})
+        assert r.status_code == 200, r.get_data(as_text=True)
 
     # 5. Aislamiento: otra empresa no ve nada de esta ------------------------
     from tests.billing_fixtures import crear_tenant, token as token_de
@@ -365,9 +378,12 @@ def test_ciclo_completo_en_cada_idioma(lang, client, buzon, pasarelas, monkeypat
     aviso = buzon.correos_a(email_cliente)[-1]
     assert aviso['subject'] == idiomas.t('notif.pedido_creado.asunto', lang, pedido_id='CIC-%s' % tag)
     assert 'lang="%s"' % lang in aviso['html']
-    assert any(m['texto'] == idiomas.t('notif.pedido_creado.sms', lang, pedido_id='CIC-%s' % tag,
-                                       destino='Av. Juarez 100', costo='${:,.2f}'.format(cotizacion))
-               for m in buzon.sms)
+    sms_creado = idiomas.t('notif.pedido_creado.sms', lang, pedido_id='CIC-%s' % tag,
+                           destino='Av. Juarez 100', costo='${:,.2f}'.format(cotizacion))
+    assert any(m['texto'] == sms_creado for m in buzon.sms)
+    # WhatsApp: mismo texto en su idioma y la plantilla aprobada de ese idioma.
+    wa = [m for m in buzon.whatsapp if m['evento'] == 'pedido_creado']
+    assert wa and wa[-1]['idioma'] == lang and wa[-1]['texto'] == sms_creado
 
     # El cliente ve su pedido desde su portal y no puede administrar la cuenta.
     mios = api('get', '/api/pedidos?limite=500', tok_cliente).get_json().get('data') or []
@@ -390,6 +406,11 @@ def test_ciclo_completo_en_cada_idioma(lang, client, buzon, pasarelas, monkeypat
     r = api('post', '/api/pedidos/%s/asignar' % ped_id, tok, {'cho_id': cho_id})
     assert r.status_code == 200, r.get_data(as_text=True)
     assert r.get_json()['message'] == idiomas.t('api.Chofer asignado al pedido', lang)
+    al_chofer = [p for p in buzon.push if push_chofer in p['tokens']]
+    assert al_chofer and al_chofer[-1]['titulo'] == idiomas.t('push.asignado.titulo', lang), \
+        'el push de pedido asignado llega al chofer en su idioma'
+    assert al_chofer[-1]['cuerpo'] == idiomas.t('push.asignado.cuerpo', lang, numero='CIC-%s' % tag,
+                                                destino='Av. Juarez 100')
 
     # 8. GPS del chofer, con la autenticacion del websocket -------------------
     from server import app as flask_app, socketio
@@ -416,8 +437,11 @@ def test_ciclo_completo_en_cada_idioma(lang, client, buzon, pasarelas, monkeypat
     # 9. En ruta, entrega con foto y firma, cobro distinto => incidencia -------
     r = api('put', '/api/deliveries/%s/status' % ped_id, tok_chofer, {'status': 'EN_RUTA'})
     assert r.status_code == 200, r.get_data(as_text=True)
-    push_cliente = [p for p in buzon.push]  # el cliente aun no tiene app: no se le manda nada
-    assert push_cliente == [] or all(p['titulo'] for p in push_cliente)
+    al_cliente = [p for p in buzon.push if push_cliente in p['tokens']]
+    assert al_cliente and al_cliente[-1]['titulo'] == idiomas.t('push.en_ruta.titulo', lang)
+    assert not any(push_cliente in p['tokens'] and push_chofer in p['tokens'] for p in buzon.push)
+    wa = [m for m in buzon.whatsapp if m['evento'] == 'pedido_en_ruta']
+    assert wa and wa[-1]['idioma'] == lang
     r = api('put', '/api/deliveries/%s/status' % ped_id, tok_chofer, {'status': 'ENTREGADO'})
     assert r.status_code == 400 and r.get_json()['code'] == 'COBRO_REQUERIDO'
     assert r.get_json()['error'] == idiomas.t(
@@ -437,6 +461,8 @@ def test_ciclo_completo_en_cada_idioma(lang, client, buzon, pasarelas, monkeypat
     assert any('Fotos:' in (h['HIS_OBSERVACIONES'] or '') for h in hist)
     aviso = buzon.correos_a(email_cliente)[-1]
     assert aviso['subject'] == idiomas.t('notif.pedido_entregado.asunto', lang, pedido_id='CIC-%s' % tag)
+    al_cliente = [p for p in buzon.push if push_cliente in p['tokens']]
+    assert al_cliente[-1]['titulo'] == idiomas.t('push.entregado.titulo', lang)
 
     # 10. Liquidacion parcial y luego completa --------------------------------
     r = api('post', '/api/settlements/generate', tok, {'cho_id': cho_id})
@@ -658,5 +684,69 @@ def test_ciclo_completo_en_cada_idioma(lang, client, buzon, pasarelas, monkeypat
     assert ped_marca
 
     # Ningun mensaje que vio el cliente en este ciclo se quedo sin traducir.
+    faltan = sorted(v for (lg, v) in idiomas.FALTANTES if lg == lang)
+    assert not faltan, 'mensajes sin traducir al %s: %s' % (lang, faltan)
+
+
+# ---------------------------------------------------------------- avisos al panel
+@pytest.mark.parametrize('lang', IDIOMAS)
+def test_avisos_al_panel_en_cada_idioma(lang, client, buzon, monkeypatch):
+    """Lo que el chofer dispara desde su app y le llega al admin/operador por
+    push: percance (con y sin motivo) y baja de la cuenta del chofer. Antes
+    salia siempre en espanol; ahora cada admin lo recibe en su idioma."""
+    import idiomas
+    from tests.billing_fixtures import crear_tenant, token as token_de
+    from security import hash_password
+    idiomas.FALTANTES.clear()
+    t = crear_tenant('PRO')
+    emp, tag = t['emp_id'], uuid.uuid4().hex[:6]
+    execute("UPDATE EMPRESAS SET EMP_IDIOMA=? WHERE EMP_ID=?", [lang, emp])
+    execute("UPDATE USUARIOS SET USU_IDIOMA=? WHERE USU_ID=?", [lang, t['usu_id']])
+    # Un segundo admin en otro idioma: cada quien en el suyo, un aviso por dispositivo.
+    otro = 'en' if lang != 'en' else 'ja'
+    execute("INSERT INTO USUARIOS (USU_EMP_ID, USU_USUARIO, USU_PASS, USU_NOMBRE, USU_EMAIL, USU_ROL, USU_ACTIVO, "
+            "USU_IDIOMA) VALUES (?, ?, ?, 'Operador 2', ?, 'operacion', 'S', ?)",
+            [emp, 'op2%s' % tag, hash_password('Oper1234!xy'), 'op2.%s@ejemplo.mx' % tag, otro])
+    execute("INSERT INTO USUARIOS (USU_EMP_ID, USU_USUARIO, USU_PASS, USU_NOMBRE, USU_EMAIL, USU_ROL, USU_ACTIVO, "
+            "USU_IDIOMA) VALUES (?, ?, ?, 'Chofer', ?, 'chofer', 'S', ?)",
+            [emp, 'ch%s' % tag, hash_password('Chof1234!xy'), 'ch.%s@ejemplo.mx' % tag, lang])
+    usu_cho = query("SELECT USU_ID FROM USUARIOS WHERE USU_USUARIO=?", ['ch%s' % tag])[0]['USU_ID']
+    execute("INSERT INTO CHOFERES (EMP_ID, CHO_NOMBRE, CHO_APELLIDO, CHO_EMAIL, CHO_USU_ID) VALUES (?, 'Sam', 'Ruiz', ?, ?)",
+            [emp, 'ch.%s@ejemplo.mx' % tag, usu_cho])
+    cho = query("SELECT CHO_ID FROM CHOFERES WHERE CHO_USU_ID=?", [usu_cho])[0]['CHO_ID']
+
+    api = Api(client, lang)
+    tok_admin = token_de(t)
+    r = api('post', '/api/auth/login', json_={'user': 'op2%s' % tag, 'pass': 'Oper1234!xy'})
+    tok_op2 = r.get_json()['token']
+    r = api('post', '/api/auth/login', json_={'user': 'ch%s' % tag, 'pass': 'Chof1234!xy'})
+    tok_cho = r.get_json()['token']
+    disp_admin, disp_op2 = 'ExponentPushToken[adm-%s]' % tag, 'ExponentPushToken[op2-%s]' % tag
+    assert api('post', '/api/push/register', tok_admin, {'push_token': disp_admin}).status_code == 200
+    assert api('post', '/api/push/register', tok_op2, {'push_token': disp_op2}).status_code == 200
+
+    def ultimo(disp):
+        return [p for p in buzon.push if disp in p['tokens']][-1]
+
+    # Percance con motivo: la respuesta al chofer y el push al panel en su idioma.
+    r = api('post', '/api/choferes/%s/percance' % cho, tok_cho, {'motivo': 'Llanta ponchada'})
+    assert r.status_code == 200, r.get_data(as_text=True)
+    assert r.get_json()['message'] == idiomas.t('api.Percance reportado, operacion fue notificada', lang)
+    p = ultimo(disp_admin)
+    assert p['titulo'] == idiomas.t('push.percance.titulo', lang)
+    assert p['cuerpo'] == idiomas.t('push.percance.cuerpo', lang, chofer='Sam Ruiz', motivo='Llanta ponchada', n=0)
+    assert ultimo(disp_op2)['titulo'] == idiomas.t('push.percance.titulo', otro)
+    assert not any(disp_admin in x['tokens'] and disp_op2 in x['tokens'] and lang != otro for x in buzon.push)
+
+    # Sin motivo: no se mete una frase en espanol dentro del aviso traducido.
+    api('post', '/api/choferes/%s/percance' % cho, tok_cho, {})
+    assert ultimo(disp_admin)['cuerpo'] == idiomas.t('push.percance_sin_motivo.cuerpo', lang, chofer='Sam Ruiz', n=0)
+
+    # El chofer elimina su cuenta desde la app: el panel se entera en su idioma.
+    r = api('delete', '/api/mobile/account', tok_cho, {'password': 'Chof1234!xy'})
+    assert r.status_code == 200, r.get_data(as_text=True)
+    assert ultimo(disp_admin)['titulo'] == idiomas.t('push.baja_chofer.titulo', lang)
+    assert ultimo(disp_op2)['cuerpo'] == idiomas.t('push.baja_chofer.cuerpo', otro)
+
     faltan = sorted(v for (lg, v) in idiomas.FALTANTES if lg == lang)
     assert not faltan, 'mensajes sin traducir al %s: %s' % (lang, faltan)
