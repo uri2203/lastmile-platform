@@ -2343,5 +2343,9 @@
     "OPERACION": "オペレーション",
     "CHOFER": "ドライバー",
     "CLIENTE": "顧客"
+  },
+  "landing": {
+    "img_mapa": "リアルタイム配送マップ",
+    "img_flotilla": "配送車両のフリート"
   }
 }

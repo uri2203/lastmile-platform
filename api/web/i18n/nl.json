@@ -2343,5 +2343,9 @@
     "OPERACION": "Operaties",
     "CHOFER": "Chauffeur",
     "CLIENTE": "Klant"
+  },
+  "landing": {
+    "img_mapa": "Realtime bezorgkaart",
+    "img_flotilla": "Vloot bezorgvoertuigen"
   }
 }

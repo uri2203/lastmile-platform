@@ -2343,5 +2343,9 @@
     "OPERACION": "Disposition",
     "CHOFER": "Fahrer",
     "CLIENTE": "Kunde"
+  },
+  "landing": {
+    "img_mapa": "Lieferkarte in Echtzeit",
+    "img_flotilla": "Flotte von Lieferfahrzeugen"
   }
 }

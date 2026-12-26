@@ -2343,5 +2343,9 @@
     "OPERACION": "Operazioni",
     "CHOFER": "Autista",
     "CLIENTE": "Cliente"
+  },
+  "landing": {
+    "img_mapa": "Mappa delle consegne in tempo reale",
+    "img_flotilla": "Flotta di veicoli per le consegne"
   }
 }

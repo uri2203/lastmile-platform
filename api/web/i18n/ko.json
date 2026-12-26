@@ -2343,5 +2343,9 @@
     "OPERACION": "운영",
     "CHOFER": "기사",
     "CLIENTE": "고객"
+  },
+  "landing": {
+    "img_mapa": "실시간 배송 지도",
+    "img_flotilla": "배송 차량 플릿"
   }
 }

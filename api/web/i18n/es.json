@@ -2343,5 +2343,9 @@
     "OPERACION": "Operación",
     "CHOFER": "Chofer",
     "CLIENTE": "Cliente"
+  },
+  "landing": {
+    "img_mapa": "Mapa de delivery en tiempo real",
+    "img_flotilla": "Flotilla de unidades de delivery"
   }
 }

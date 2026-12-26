@@ -2343,5 +2343,9 @@
     "OPERACION": "Operations",
     "CHOFER": "Driver",
     "CLIENTE": "Customer"
+  },
+  "landing": {
+    "img_mapa": "Real-time delivery map",
+    "img_flotilla": "Delivery vehicle fleet"
   }
 }
