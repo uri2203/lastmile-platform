@@ -32,7 +32,7 @@ import json
 import io
 import logging
 from logging.handlers import RotatingFileHandler
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 import hmac as _hmac
 import yaml
 
@@ -5095,6 +5095,55 @@ def eliminar_incidencia(inc_id):
 def get_tracking(cho_id):
     emp_id = get_emp_id()
     return jsonify({'success': True, 'data': query('SELECT * FROM TRACKING WHERE CHO_ID = ? AND EMP_ID = ? ORDER BY TRK_FECHA DESC LIMIT 10', [cho_id, emp_id])})
+
+
+@app.route('/api/tracking/<int:cho_id>/recorrido', methods=['GET'])
+@requiere_rol('admin', 'operacion', 'superadmin')
+def get_recorrido(cho_id):
+    """Historial de ruta de un chofer en un dia del negocio, en orden, para
+    dibujarlo y reproducirlo en el mapa (la web promete "Historial de rutas y
+    reproduccion"; antes solo se veian los ultimos 10 puntos)."""
+    emp_id = get_emp_id()
+    if not query('SELECT CHO_ID FROM CHOFERES WHERE CHO_ID=? AND EMP_ID=?', [cho_id, emp_id]):
+        return jsonify({'success': False, 'error': 'Chofer no encontrado'}), 404
+    from fechas import hoy, zona
+    texto = (request.args.get('fecha') or '').strip()
+    try:
+        dia = datetime.strptime(texto, '%Y-%m-%d').date() if texto else hoy()
+    except ValueError:
+        return jsonify({'success': False, 'error': 'Fecha invalida (AAAA-MM-DD)'}), 400
+    # TRK_FECHA se guarda en UTC: el dia del negocio se traduce a su rango UTC.
+    try:
+        from zoneinfo import ZoneInfo
+        tz = ZoneInfo(zona())
+    except Exception:
+        tz = timezone(timedelta(hours=-6))
+    ini = datetime(dia.year, dia.month, dia.day, tzinfo=tz).astimezone(timezone.utc).replace(tzinfo=None)
+    fin = ini + timedelta(days=1)
+    filas = query('SELECT TRK_LATITUD, TRK_LONGITUD, TRK_VELOCIDAD, TRK_FECHA FROM TRACKING '
+                  'WHERE CHO_ID=? AND EMP_ID=? AND TRK_FECHA >= ? AND TRK_FECHA < ? '
+                  'AND TRK_LATITUD IS NOT NULL AND TRK_LONGITUD IS NOT NULL ORDER BY TRK_FECHA, TRK_ID LIMIT 5000',
+                  [cho_id, emp_id, ini.strftime('%Y-%m-%d %H:%M:%S'), fin.strftime('%Y-%m-%d %H:%M:%S')])
+    puntos, km = [], 0.0
+    import math
+    for f in filas:
+        try:
+            lat, lng = float(f['TRK_LATITUD']), float(f['TRK_LONGITUD'])
+        except (TypeError, ValueError):
+            continue
+        if not (-90 <= lat <= 90 and -180 <= lng <= 180) or (lat == 0 and lng == 0):
+            continue
+        if puntos:
+            p0 = puntos[-1]
+            dlat, dlng = math.radians(lat - p0['lat']), math.radians(lng - p0['lng'])
+            a = (math.sin(dlat / 2) ** 2 + math.cos(math.radians(p0['lat'])) * math.cos(math.radians(lat))
+                 * math.sin(dlng / 2) ** 2)
+            km += 6371.0 * 2 * math.asin(min(1.0, math.sqrt(a)))
+        fecha = f.get('TRK_FECHA')
+        puntos.append({'lat': lat, 'lng': lng, 'velocidad': f.get('TRK_VELOCIDAD'),
+                       'fecha': fecha.strftime('%Y-%m-%d %H:%M:%S') if hasattr(fecha, 'strftime') else str(fecha or '')})
+    return jsonify({'success': True, 'data': {'fecha': dia.isoformat(), 'puntos': puntos, 'km': round(km, 2),
+                                              'zona_horaria': zona()}})
 
 
 @app.route('/api/tracking', methods=['POST'])

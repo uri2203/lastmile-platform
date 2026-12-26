@@ -2179,7 +2179,12 @@
     "np_sin_zona": "Sans zone (montant manuel)",
     "np_servicio": "Service",
     "np_sin_tarifa": "Cette zone n'a pas de tarif pour ce service",
-    "np_incluye_urgente": "inclut un supplément urgent de {monto}"
+    "np_incluye_urgente": "inclut un supplément urgent de {monto}",
+    "recorrido_titulo": "Trajet du chauffeur",
+    "recorrido_reproducir": "Lire",
+    "recorrido_resumen": "{puntos} points · {km} km",
+    "recorrido_sin_datos": "Aucune position enregistrée ce jour-là",
+    "recorrido_hora": "Heure d'enregistrement : {hora}"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "Aucune activité sur la période précédente",

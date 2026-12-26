@@ -2179,7 +2179,12 @@
     "np_sin_zona": "无区域（手动填写金额）",
     "np_servicio": "服务",
     "np_sin_tarifa": "该区域没有此服务的价格",
-    "np_incluye_urgente": "含加急附加费 {monto}"
+    "np_incluye_urgente": "含加急附加费 {monto}",
+    "recorrido_titulo": "司机行驶路线",
+    "recorrido_reproducir": "回放",
+    "recorrido_resumen": "{puntos} 个点 · {km} 公里",
+    "recorrido_sin_datos": "当天没有位置记录",
+    "recorrido_hora": "记录时间：{hora}"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "上一周期无变动",

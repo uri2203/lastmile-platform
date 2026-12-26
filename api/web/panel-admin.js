@@ -404,6 +404,7 @@ function renderChoferes(){
         '<td>'+statusBadge(estado.toLowerCase())+'</td>'+
         '<td><div style="display:flex;gap:4px;">'+
           '<button class="btn btn-ghost btn-sm" onclick="editarChofer('+Number(id)+')" title="'+_t('common.edit')+'"><i class="fas fa-pen" style="font-size:10px;"></i></button>'+
+          '<button class="btn btn-ghost btn-sm" onclick="abrirRecorrido('+Number(id)+','+jsArg(full)+')" title="'+_t('admin.recorrido_titulo')+'"><i class="fas fa-route" style="font-size:10px;"></i></button>'+
           '<button class="btn btn-ghost btn-sm" onclick="abrirLinkUsuario('+Number(id)+')" title="'+(vinculado?_t('ajs.cambiar_cuenta_acceso'):_t('ajs.vincular_cuenta_acceso'))+'"><i class="fas fa-link" style="font-size:10px;"></i></button>'+
           '<button class="btn btn-ghost btn-sm" onclick="eliminarChofer('+Number(id)+','+jsArg(full)+')" title="'+_t('common.delete')+'" style="color:var(--danger,#ef4444);"><i class="fas fa-trash" style="font-size:10px;"></i></button>'+
         '</div></td></tr>';
@@ -2715,4 +2716,73 @@ async function confirmarBajaEmpresa() {
     pintarBajaMsg(_t('ajs.no_hay_conexion_intenta_nuevo'), 'err');
     btn.disabled = false;
   }
+}
+
+/* ==========================================
+   HISTORIAL DE RUTAS Y REPRODUCCION (GET /api/tracking/<cho>/recorrido)
+   ========================================== */
+let recMapa=null, recLinea=null, recMarca=null, recPuntos=[], recTimer=null, recChofer=null;
+function hoyNegocio(){
+  try{return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Mexico_City',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());}
+  catch(e){return new Date().toISOString().slice(0,10);}
+}
+function abrirRecorrido(choId,nombre){
+  recChofer=choId;
+  document.getElementById('rec-chofer').textContent=nombre||'';
+  document.getElementById('rec-fecha').value=hoyNegocio();
+  openModal('modalRecorrido');
+  setTimeout(()=>{
+    if(!recMapa){
+      recMapa=L.map('rec-mapa').setView([19.4326,-99.1332],12);
+      L.tileLayer(getTheme()==='dark'?'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png':'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{attribution:''}).addTo(recMapa);
+    }
+    recMapa.invalidateSize();
+    cargarRecorrido();
+  },200);
+}
+function cerrarRecorrido(){pararRecorrido();closeModal('modalRecorrido');}
+function pararRecorrido(){if(recTimer){clearInterval(recTimer);recTimer=null;}}
+function cargarRecorrido(){
+  pararRecorrido();
+  const fecha=document.getElementById('rec-fecha').value||hoyNegocio();
+  apiGet('/api/tracking/'+Number(recChofer)+'/recorrido?fecha='+encodeURIComponent(fecha)).then(res=>{
+    const d=(res&&res.success&&res.data)||{puntos:[],km:0};
+    recPuntos=d.puntos||[];
+    if(recLinea){recMapa.removeLayer(recLinea);recLinea=null;}
+    if(recMarca){recMapa.removeLayer(recMarca);recMarca=null;}
+    const slider=document.getElementById('rec-slider');
+    slider.max=Math.max(0,recPuntos.length-1);slider.value=0;
+    document.getElementById('rec-resumen').textContent=recPuntos.length
+      ?_t('admin.recorrido_resumen',{puntos:window.i18n.formatNumber(recPuntos.length),km:window.i18n.formatNumber(d.km||0)})
+      :_t('admin.recorrido_sin_datos');
+    document.getElementById('rec-hora').textContent='';
+    if(!recPuntos.length||!recMapa)return;
+    const ll=recPuntos.map(p=>[p.lat,p.lng]);
+    recLinea=L.polyline(ll,{color:'#6366f1',weight:4,opacity:.8}).addTo(recMapa);
+    recMarca=L.circleMarker(ll[0],{radius:7,color:'#fff',weight:2,fillColor:'#10b981',fillOpacity:1}).addTo(recMapa);
+    try{recMapa.fitBounds(recLinea.getBounds().pad(0.15));}catch(e){}
+    moverRecorrido(0);
+  });
+}
+function moverRecorrido(i){
+  i=Number(i)||0;
+  const p=recPuntos[i];if(!p)return;
+  if(recMarca)recMarca.setLatLng([p.lat,p.lng]);
+  document.getElementById('rec-slider').value=i;
+  // TRK_FECHA llega en UTC: se muestra en la hora del negocio y el idioma activo.
+  let hora=p.fecha||'';
+  try{const d=new Date(String(p.fecha).replace(' ','T')+'Z');if(!isNaN(d))hora=d.toLocaleString(window.i18n.getLanguage(),{timeZone:'America/Mexico_City',hour:'2-digit',minute:'2-digit',second:'2-digit',day:'2-digit',month:'short'});}catch(e){}
+  document.getElementById('rec-hora').textContent=_t('admin.recorrido_hora',{hora:hora})+
+    (p.velocidad?' · '+window.i18n.formatNumber(Math.round(Number(p.velocidad)))+' km/h':'');
+}
+function reproducirRecorrido(){
+  if(recTimer){pararRecorrido();return;}
+  if(!recPuntos.length)return;
+  let i=Number(document.getElementById('rec-slider').value)||0;
+  if(i>=recPuntos.length-1)i=0;
+  const paso=Math.max(1,Math.round(recPuntos.length/300));
+  recTimer=setInterval(()=>{
+    i=Math.min(recPuntos.length-1,i+paso);moverRecorrido(i);
+    if(i>=recPuntos.length-1)pararRecorrido();
+  },60);
 }

@@ -2179,7 +2179,12 @@
     "np_sin_zona": "कोई ज़ोन नहीं (राशि खुद लिखें)",
     "np_servicio": "सेवा",
     "np_sin_tarifa": "इस ज़ोन में उस सेवा की कोई दर नहीं है",
-    "np_incluye_urgente": "इसमें {monto} का अर्जेंट शुल्क शामिल है"
+    "np_incluye_urgente": "इसमें {monto} का अर्जेंट शुल्क शामिल है",
+    "recorrido_titulo": "ड्राइवर का रूट",
+    "recorrido_reproducir": "चलाएँ",
+    "recorrido_resumen": "{puntos} पॉइंट · {km} किमी",
+    "recorrido_sin_datos": "उस दिन कोई लोकेशन दर्ज नहीं है",
+    "recorrido_hora": "दर्ज होने का समय: {hora}"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "पिछली अवधि में कोई गतिविधि नहीं",

@@ -2179,7 +2179,12 @@
     "np_sin_zona": "Sem zona (valor manual)",
     "np_servicio": "Serviço",
     "np_sin_tarifa": "Esta zona não tem tarifa para esse serviço",
-    "np_incluye_urgente": "inclui acréscimo urgente de {monto}"
+    "np_incluye_urgente": "inclui acréscimo urgente de {monto}",
+    "recorrido_titulo": "Trajeto do motorista",
+    "recorrido_reproducir": "Reproduzir",
+    "recorrido_resumen": "{puntos} pontos · {km} km",
+    "recorrido_sin_datos": "Nenhuma localização registrada nesse dia",
+    "recorrido_hora": "Horário do registro: {hora}"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "Sem movimento no período anterior",

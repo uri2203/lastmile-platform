@@ -743,4 +743,5 @@ API = {
     'Llave no encontrada': '未找到密钥',
     'Llave revocada': '密钥已撤销',
     'Ya tienes 10 llaves activas: revoca una antes de generar otra': '您已有 10 个有效密钥：请先撤销一个再生成新的',
+    'Fecha invalida (AAAA-MM-DD)': '日期无效（YYYY-MM-DD）',
 }

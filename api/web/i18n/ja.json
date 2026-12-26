@@ -2179,7 +2179,12 @@
     "np_sin_zona": "ゾーンなし（金額を手入力）",
     "np_servicio": "サービス",
     "np_sin_tarifa": "このゾーンにはそのサービスの料金がありません",
-    "np_incluye_urgente": "至急料金 {monto} を含む"
+    "np_incluye_urgente": "至急料金 {monto} を含む",
+    "recorrido_titulo": "ドライバーの走行ルート",
+    "recorrido_reproducir": "再生",
+    "recorrido_resumen": "{puntos} 地点 · {km} km",
+    "recorrido_sin_datos": "その日の位置情報はありません",
+    "recorrido_hora": "記録時刻：{hora}"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "前期間の動きなし",

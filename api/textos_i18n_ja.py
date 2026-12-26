@@ -758,4 +758,5 @@ API = {
     'Llave no encontrada': 'キーが見つかりません',
     'Llave revocada': 'キーを無効にしました',
     'Ya tienes 10 llaves activas: revoca una antes de generar otra': '有効なキーがすでに10個あります。新しく発行する前に1つ無効にしてください',
+    'Fecha invalida (AAAA-MM-DD)': '日付が無効です（YYYY-MM-DD）',
 }

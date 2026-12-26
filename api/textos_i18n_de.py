@@ -772,4 +772,5 @@ API = {
     'Llave no encontrada': 'Schlüssel nicht gefunden',
     'Llave revocada': 'Schlüssel widerrufen',
     'Ya tienes 10 llaves activas: revoca una antes de generar otra': 'Du hast bereits 10 aktive Schlüssel: Widerrufe einen, bevor du einen neuen erzeugst',
+    'Fecha invalida (AAAA-MM-DD)': 'Ungültiges Datum (JJJJ-MM-TT)',
 }

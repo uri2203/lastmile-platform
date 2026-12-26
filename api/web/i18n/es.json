@@ -2179,7 +2179,12 @@
     "np_sin_zona": "Sin zona (monto manual)",
     "np_servicio": "Servicio",
     "np_sin_tarifa": "Esta zona no tiene tarifa para ese servicio",
-    "np_incluye_urgente": "incluye recargo urgente de {monto}"
+    "np_incluye_urgente": "incluye recargo urgente de {monto}",
+    "recorrido_titulo": "Recorrido del chofer",
+    "recorrido_reproducir": "Reproducir",
+    "recorrido_resumen": "{puntos} puntos · {km} km",
+    "recorrido_sin_datos": "Sin ubicaciones registradas ese día",
+    "recorrido_hora": "Hora del registro: {hora}"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "Sin movimiento en el periodo anterior",

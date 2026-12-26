@@ -758,4 +758,5 @@ API = {
     'Llave no encontrada': '키를 찾을 수 없습니다',
     'Llave revocada': '키를 폐기했습니다',
     'Ya tienes 10 llaves activas: revoca una antes de generar otra': '활성 키가 이미 10개 있습니다. 새로 만들기 전에 하나를 폐기하세요',
+    'Fecha invalida (AAAA-MM-DD)': '날짜가 올바르지 않습니다(YYYY-MM-DD)',
 }

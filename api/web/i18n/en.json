@@ -2179,7 +2179,12 @@
     "np_sin_zona": "No zone (manual amount)",
     "np_servicio": "Service",
     "np_sin_tarifa": "This zone has no rate for that service",
-    "np_incluye_urgente": "includes an urgent surcharge of {monto}"
+    "np_incluye_urgente": "includes an urgent surcharge of {monto}",
+    "recorrido_titulo": "Driver's route",
+    "recorrido_reproducir": "Play",
+    "recorrido_resumen": "{puntos} points · {km} km",
+    "recorrido_sin_datos": "No locations recorded that day",
+    "recorrido_hora": "Recorded at: {hora}"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "No activity in the previous period",

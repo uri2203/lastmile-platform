@@ -2179,7 +2179,12 @@
     "np_sin_zona": "구역 없음(금액 직접 입력)",
     "np_servicio": "서비스",
     "np_sin_tarifa": "이 구역에는 해당 서비스 요금이 없습니다",
-    "np_incluye_urgente": "긴급 추가 요금 {monto} 포함"
+    "np_incluye_urgente": "긴급 추가 요금 {monto} 포함",
+    "recorrido_titulo": "기사 이동 경로",
+    "recorrido_reproducir": "재생",
+    "recorrido_resumen": "{puntos}개 지점 · {km}km",
+    "recorrido_sin_datos": "그날 기록된 위치가 없습니다",
+    "recorrido_hora": "기록 시각: {hora}"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "이전 기간 활동 없음",

@@ -2179,7 +2179,12 @@
     "np_sin_zona": "Nessuna zona (importo manuale)",
     "np_servicio": "Servizio",
     "np_sin_tarifa": "Questa zona non ha una tariffa per quel servizio",
-    "np_incluye_urgente": "include un supplemento urgente di {monto}"
+    "np_incluye_urgente": "include un supplemento urgente di {monto}",
+    "recorrido_titulo": "Percorso dell'autista",
+    "recorrido_reproducir": "Riproduci",
+    "recorrido_resumen": "{puntos} punti · {km} km",
+    "recorrido_sin_datos": "Nessuna posizione registrata quel giorno",
+    "recorrido_hora": "Ora di registrazione: {hora}"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "Nessun movimento nel periodo precedente",

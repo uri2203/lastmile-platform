@@ -778,4 +778,5 @@ API = {
     'Llave no encontrada': 'Sleutel niet gevonden',
     'Llave revocada': 'Sleutel ingetrokken',
     'Ya tienes 10 llaves activas: revoca una antes de generar otra': 'Je hebt al 10 actieve sleutels: trek er een in voordat je een nieuwe maakt',
+    'Fecha invalida (AAAA-MM-DD)': 'Ongeldige datum (JJJJ-MM-DD)',
 }

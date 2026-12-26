@@ -2179,7 +2179,12 @@
     "np_sin_zona": "Keine Zone (Betrag manuell)",
     "np_servicio": "Service",
     "np_sin_tarifa": "Für diesen Service gibt es in dieser Zone keinen Tarif",
-    "np_incluye_urgente": "inkl. Eilzuschlag von {monto}"
+    "np_incluye_urgente": "inkl. Eilzuschlag von {monto}",
+    "recorrido_titulo": "Route des Fahrers",
+    "recorrido_reproducir": "Abspielen",
+    "recorrido_resumen": "{puntos} Punkte · {km} km",
+    "recorrido_sin_datos": "An diesem Tag wurden keine Standorte erfasst",
+    "recorrido_hora": "Erfasst um: {hora}"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "Keine Aktivität im Vorzeitraum",

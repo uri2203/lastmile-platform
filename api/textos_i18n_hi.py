@@ -761,4 +761,5 @@ API = {
     'Llave no encontrada': 'कुंजी नहीं मिली',
     'Llave revocada': 'कुंजी रद्द कर दी गई',
     'Ya tienes 10 llaves activas: revoca una antes de generar otra': 'आपके पास पहले से 10 सक्रिय कुंजियाँ हैं: नई बनाने से पहले एक रद्द करें',
+    'Fecha invalida (AAAA-MM-DD)': 'तारीख़ अमान्य है (YYYY-MM-DD)',
 }

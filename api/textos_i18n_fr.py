@@ -773,4 +773,5 @@ API = {
     'Llave no encontrada': 'Clé introuvable',
     'Llave revocada': 'Clé révoquée',
     'Ya tienes 10 llaves activas: revoca una antes de generar otra': "Vous avez déjà 10 clés actives : révoquez-en une avant d'en générer une autre",
+    'Fecha invalida (AAAA-MM-DD)': 'Date invalide (AAAA-MM-JJ)',
 }
