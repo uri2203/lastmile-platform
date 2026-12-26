@@ -1,6 +1,7 @@
 import * as TaskManager from 'expo-task-manager';
 import * as Location from 'expo-location';
 import * as SecureStore from 'expo-secure-store';
+import { t } from '../shared/i18n-core';
 
 const BACKGROUND_TASK_NAME = 'background-location-task';
 
@@ -124,7 +125,7 @@ export async function startBackgroundLocation() {
       showsBackgroundLocationIndicator: true,
       foregroundService: {
         notificationTitle: 'Last Mile Delivery',
-        notificationBody: 'Rastreando ubicación para entrega',
+        notificationBody: t('gps.notificationBody'),
         notificationColor: '#6366f1',
       },
     });

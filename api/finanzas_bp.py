@@ -153,6 +153,29 @@ def timbrar_factura(fac_id):
     return jsonify(body), status
 
 
+@finanzas_bp.route('/api/cfdi/facturas/<int:fac_id>/pago', methods=['POST'])
+@requiere_rol(*ADMIN)
+def registrar_pago_factura(fac_id):
+    """Cobro de una factura PPD con su CFDI de pago (complemento de pagos)."""
+    from complemento_pago import registrar_pago
+    body, status = registrar_pago(_emp(), fac_id, request.get_json(silent=True) or {})
+    if body.get('success'):
+        _audit('cfdi_pago', 'fac=%s rep=%s saldo_insoluto=%s' % (fac_id, body.get('fac_id'), body.get('saldo_insoluto')),
+               'CFDI_FACTURAS', fac_id)
+    return jsonify(body), status
+
+
+@finanzas_bp.route('/api/cfdi/facturas/<int:fac_id>/pagos', methods=['GET'])
+@requiere_rol(*ADMIN)
+def pagos_factura(fac_id):
+    from cfdi_service import _factura
+    from complemento_pago import resumen
+    fac = _factura(_emp(), fac_id)
+    if not fac:
+        return jsonify({'success': False, 'error': 'Factura no encontrada'}), 404
+    return jsonify({'success': True, 'data': resumen(_emp(), fac)})
+
+
 @finanzas_bp.route('/api/cfdi/facturas/<int:fac_id>/cancelar', methods=['POST'])
 @requiere_rol(*ADMIN)
 def cancelar_factura(fac_id):
@@ -223,7 +246,8 @@ def representacion_factura(fac_id):
     if not _cliente_puede_factura(fac_id) or not _cliente_ve_timbrada(fac_id):
         return jsonify({'success': False, 'error': 'Factura no encontrada'}), 404
     from cfdi_service import cfdi_service
-    html = cfdi_service.representacion_html(_emp(), fac_id)
+    # Etiquetas en el idioma del emisor; ?lang= pide otro (los datos del SAT no cambian).
+    html = cfdi_service.representacion_html(_emp(), fac_id, lang=request.args.get('lang'))
     if html is None:
         return jsonify({'success': False, 'error': 'Factura no encontrada'}), 404
     return Response(html, mimetype='text/html',
@@ -336,12 +360,20 @@ def update_empresa_fiscal():
             FISC_CLAVE_PROD_SERV, FISC_CLAVE_UNIDAD, FISC_DESCRIPCION_SERVICIO, FISC_TIPO_PERSONA, EMP_ID)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)''', campos + [f.get('tipoPersona', 'M'), emp_id])
     execute('UPDATE CFDI_EMPRESA_FISCAL SET FISC_CLAVE_PROD_CP=? WHERE EMP_ID=?', [clave_cp or None, emp_id])
+    # Con los datos fiscales completos la empresa ya queda con su serie A
+    # (si no tiene ninguna): la primera factura sale sin pasos extra.
+    from cfdi_service import asegurar_serie_inicial
+    asegurar_serie_inicial(emp_id)
     return jsonify({'success': True, 'message': 'Datos fiscales actualizados'})
 
 
 @finanzas_bp.route('/api/cfdi/folios', methods=['GET'])
 @requiere_rol(*ADMIN)
 def get_folios():
+    # Una empresa con datos fiscales y sin ninguna serie ve la serie A lista.
+    if query('SELECT FISC_ID FROM CFDI_EMPRESA_FISCAL WHERE EMP_ID = ?', [_emp()]):
+        from cfdi_service import asegurar_serie_inicial
+        asegurar_serie_inicial(_emp())
     return jsonify({'success': True, 'data': query('SELECT * FROM CFDI_FOLIOS WHERE EMP_ID = ?', [_emp()])})
 
 
@@ -360,8 +392,9 @@ def crear_folio():
     if not serie or len(serie) > 10 or not serie.isalnum():
         return jsonify({'success': False, 'error': 'La serie es de 1 a 10 letras o numeros'}), 400
     try:
-        inicio = int(f.get('inicio') or 1)
-        final = int(f.get('final') or 100000)
+        # 0 es un folio invalido, no "vacio": antes `0 or 1` lo volvia 1.
+        inicio = int(f.get('inicio') if f.get('inicio') not in (None, '') else 1)
+        final = int(f.get('final') if f.get('final') not in (None, '') else 100000)
     except (TypeError, ValueError):
         return jsonify({'success': False, 'error': 'El folio inicial y el final son numeros'}), 400
     if inicio < 1 or final <= inicio:

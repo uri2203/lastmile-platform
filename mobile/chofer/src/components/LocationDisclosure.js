@@ -2,6 +2,7 @@ import React from 'react';
 import { Modal, View, Text, StyleSheet, ScrollView, TouchableOpacity, Linking } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { API_URL } from '../shared/config';
+import { useI18n } from '../shared/i18n';
 
 /**
  * Divulgacion destacada de ubicacion en segundo plano (requisito de Google
@@ -9,6 +10,7 @@ import { API_URL } from '../shared/config';
  * lenguaje claro que se recopila, cuando, para que y con quien se comparte.
  */
 export default function LocationDisclosure({ visible, onAccept, onDecline }) {
+  const { t } = useI18n();
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onDecline}>
       <View style={styles.container}>
@@ -16,35 +18,32 @@ export default function LocationDisclosure({ visible, onAccept, onDecline }) {
           <View style={styles.iconWrap}>
             <Ionicons name="location" size={40} color="#6366f1" />
           </View>
-          <Text style={styles.title}>Uso de tu ubicación</Text>
-          <Text style={styles.lead}>
-            Last Mile Chofer recopila tu ubicación, incluso cuando la app está cerrada o no la estás usando,
-            para rastrear en tiempo real las entregas que tienes asignadas.
-          </Text>
+          <Text style={styles.title}>{t('disclosure.title')}</Text>
+          <Text style={styles.lead}>{t('disclosure.lead')}</Text>
 
-          <Text style={styles.subtitle}>Qué hacemos con ella</Text>
-          <Bullet text="Mostrar a tu empresa y al cliente dónde va su envío mientras estás en ruta." />
-          <Bullet text="Calcular tiempos estimados de llegada y optimizar tus rutas." />
-          <Bullet text="Guardar el recorrido de cada entrega como respaldo ante aclaraciones." />
+          <Text style={styles.subtitle}>{t('disclosure.whatTitle')}</Text>
+          <Bullet text={t('disclosure.what1')} />
+          <Bullet text={t('disclosure.what2')} />
+          <Bullet text={t('disclosure.what3')} />
 
-          <Text style={styles.subtitle}>Cuándo se recopila</Text>
-          <Bullet text="Solo mientras tienes la sesión iniciada y el rastreo GPS activado. Verás una notificación fija mientras esté activo." />
-          <Bullet text="Puedes apagarlo en Perfil > Rastreo GPS o cerrando sesión." />
+          <Text style={styles.subtitle}>{t('disclosure.whenTitle')}</Text>
+          <Bullet text={t('disclosure.when1')} />
+          <Bullet text={t('disclosure.when2')} />
 
-          <Text style={styles.subtitle}>Con quién se comparte</Text>
-          <Bullet text="Con la empresa de logística para la que trabajas y con el destinatario del pedido en curso. No la vendemos ni la usamos para publicidad." />
+          <Text style={styles.subtitle}>{t('disclosure.shareTitle')}</Text>
+          <Bullet text={t('disclosure.share1')} />
 
           <TouchableOpacity onPress={() => Linking.openURL(`${API_URL}/legal/aviso-privacidad.html`)}>
-            <Text style={styles.link}>Leer el Aviso de Privacidad</Text>
+            <Text style={styles.link}>{t('disclosure.readPrivacy')}</Text>
           </TouchableOpacity>
         </ScrollView>
 
         <View style={styles.actions}>
           <TouchableOpacity style={[styles.btn, styles.btnGhost]} onPress={onDecline}>
-            <Text style={[styles.btnText, styles.btnGhostText]}>Ahora no</Text>
+            <Text style={[styles.btnText, styles.btnGhostText]}>{t('disclosure.decline')}</Text>
           </TouchableOpacity>
           <TouchableOpacity style={[styles.btn, styles.btnPrimary]} onPress={onAccept}>
-            <Text style={[styles.btnText, styles.btnPrimaryText]}>Aceptar y continuar</Text>
+            <Text style={[styles.btnText, styles.btnPrimaryText]}>{t('disclosure.accept')}</Text>
           </TouchableOpacity>
         </View>
       </View>

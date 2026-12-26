@@ -18,8 +18,132 @@ document.querySelectorAll('.nav-item[data-section]').forEach(item=>{
     document.getElementById('section-'+sec).classList.add('active');
     this.classList.add('active');
     if(sec==='rutas') setTimeout(initRutasMap,100);
+    if(sec==='cuenta') cargarMiCuenta();
+    if(sec==='soporte') cargarEstadoServicio();
   });
 });
+
+/* Abre una seccion por su nombre (tambien desde #seccion en la URL: el viejo
+   panel-tenant manda aqui sus enlaces). */
+function irASeccion(sec){
+  const nav=document.querySelector('.nav-item[data-section="'+sec+'"]');
+  if(nav){nav.click();if(sec==='billing')loadBilling();return true;}
+  return false;
+}
+(function abrirSeccionDelHash(){
+  const sec=(window.location.hash||'').replace(/^#/,'');
+  if(!sec||sec==='billing'||!/^[a-z-]+$/.test(sec))return;
+  const ir=()=>{
+    if(sec==='nuevo-pedido'){irASeccion('pedidos');try{abrirNuevoPedido();}catch(e){}return;}
+    irASeccion(sec);
+  };
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ir);else setTimeout(ir,0);
+})();
+
+/* ==========================================
+   MI CUENTA (perfil, contrasena, plan, llaves de API)
+   ========================================== */
+function cargarMiCuenta(){
+  const set=(id,v)=>{const el=document.getElementById(id);if(el)el.value=v||'';};
+  const txt=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=v;};
+  apiGet('/api/auth/perfil').then(res=>{
+    if(!res||!res.success||!res.data)return;
+    const d=res.data;
+    set('cta-nombre',d.USU_NOMBRE);set('cta-email',d.USU_EMAIL);set('cta-telefono',d.USU_TELEFONO);set('cta-cargo',d.USU_CARGO);
+    txt('cta-usuario',d.USU_USUARIO||'-');
+    const roles={admin:_t('tenant.rol_admin'),operacion:_t('tenant.rol_operador'),superadmin:'Superadmin'};
+    txt('cta-rol',roles[d.USU_ROL]||d.USU_ROL||'-');
+  });
+  apiGet('/api/billing/estado').then(res=>{
+    if(!res||!res.success||!res.data)return;
+    const b=res.data;
+    const lim=v=>(v===null||v===undefined)?'∞':window.i18n.formatNumber(v);
+    txt('cta-plan-nombre',b.plan_nombre||'-');
+    txt('cta-plan-precio',formatCurrency(b.precio_mensual||0)+_t('ui.por_mes'));
+    const est={ACTIVA:_t('saas.estado_activo'),TRIAL:_t('ajs.prueba_gratis'),EN_MORA:_t('ajs.pago_pendiente'),
+      SUSPENDIDA:_t('ajs.pausada_falta_pago'),CANCELADA:_t('orders.statuses.cancelled')};
+    txt('cta-plan-estado',est[b.estado_suscripcion]||_t('ajs.sin_suscripcion'));
+    txt('cta-uso-pedidos',window.i18n.formatNumber(b.pedidos_usados||0)+' / '+lim(b.limite_pedidos_mes));
+    txt('cta-uso-choferes',window.i18n.formatNumber(b.choferes||0)+' / '+lim(b.limite_choferes));
+    txt('cta-uso-usuarios',window.i18n.formatNumber(b.usuarios||0)+' / '+lim(b.limite_usuarios));
+  });
+  apiGet('/api/billing/pagos').then(res=>{
+    const tb=document.getElementById('cta-pagos');if(!tb)return;
+    const filas=((res&&res.data)||[]).slice(0,6);
+    if(!filas.length){tb.innerHTML='<tr><td colspan="3" style="text-align:center;color:var(--text-muted);padding:14px;">'+_t('admin.sin_pagos_registrados')+'</td></tr>';return;}
+    tb.innerHTML=filas.map(p=>'<tr><td>'+escHtml(p.TRP_FECHA_REGISTRO||p.COB_FECHA_COBRO||'-')+'</td><td>'+formatCurrency(p.TRP_MONTO||p.COB_MONTO||0)+
+      '</td><td>'+statusBadge(String(p.TRP_ESTATUS||p.COB_ESTATUS||'PENDIENTE').toLowerCase())+'</td></tr>').join('');
+  });
+  cargarApiKeys();
+}
+
+function guardarPerfil(){
+  const v=id=>(document.getElementById(id).value||'').trim();
+  if(!v('cta-nombre')){showToast(_t('admin.cuenta_nombre_obligatorio'),'error');return;}
+  apiPut('/api/auth/perfil',{nombre:v('cta-nombre'),email:v('cta-email'),telefono:v('cta-telefono'),cargo:v('cta-cargo')}).then(res=>{
+    if(res&&res.success){showToast(_t('tenant.toast_perfil'),'success');cargarMiCuenta();}
+    else showToast(_srv(res&&res.error,'ajs.error_guardar'),'error');
+  });
+}
+
+function cambiarContrasena(){
+  const v=id=>document.getElementById(id).value||'';
+  const actual=v('cta-pass-actual'),nueva=v('cta-pass-nueva'),conf=v('cta-pass-confirmar');
+  if(!actual||!nueva){showToast(_t('admin.cuenta_pass_requeridas'),'error');return;}
+  if(nueva!==conf){showToast(_t('admin.cuenta_pass_no_coinciden'),'error');return;}
+  apiPost('/api/auth/change-password',{current_password:actual,new_password:nueva}).then(res=>{
+    if(res&&res.success){
+      ['cta-pass-actual','cta-pass-nueva','cta-pass-confirmar'].forEach(id=>{document.getElementById(id).value='';});
+      showToast(_t('tenant.toast_contrasena'),'success');
+      // El servidor cerro todas las sesiones: se vuelve a entrar con la nueva.
+      setTimeout(()=>{if(window.LMAuth&&LMAuth.logout)LMAuth.logout();else window.location.href='index.html';},1500);
+    }else showToast(_srv(res&&res.error,'ajs.error_guardar'),'error');
+  });
+}
+
+function cargarApiKeys(){
+  apiGet('/api/empresa/api-keys').then(res=>{
+    const cont=document.getElementById('cta-keys');if(!cont)return;
+    const aviso=document.getElementById('cta-key-plan');
+    const btn=document.getElementById('cta-key-generar');
+    if(aviso)aviso.style.display=(res&&res.success&&!res.permitida)?'':'none';
+    if(btn)btn.disabled=!!(res&&res.success&&!res.permitida);
+    const llaves=(res&&res.data)||[];
+    if(!llaves.length){cont.innerHTML='<div style="font-size:12px;color:var(--text-muted);padding:6px 0;">'+_t('admin.api_keys_ninguna')+'</div>';return;}
+    cont.innerHTML=llaves.map(k=>'<div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--border-primary);font-size:12px;">'+
+      '<div style="flex:1;min-width:0;"><div style="font-weight:500;">'+escHtml(k.KEY_NOMBRE||'API')+'</div>'+
+      '<div style="font-family:monospace;color:var(--text-muted);font-size:11px;">'+escHtml(k.KEY_PREFIJO)+'…</div>'+
+      '<div style="color:var(--text-muted);font-size:10px;">'+_t('admin.api_key_ultimo_uso')+' '+escHtml(k.KEY_ULTIMO_USO||_t('admin.api_key_nunca'))+'</div></div>'+
+      '<button class="btn btn-ghost btn-sm" style="color:var(--danger,#ef4444);" onclick="revocarApiKey('+Number(k.KEY_ID)+')" title="'+_t('admin.api_key_revocar')+'"><i class="fas fa-trash" style="font-size:10px;"></i></button></div>').join('');
+  });
+}
+
+function generarApiKey(){
+  const nombre=(document.getElementById('cta-key-nombre').value||'').trim();
+  apiPost('/api/empresa/api-keys',{nombre:nombre}).then(res=>{
+    if(!res||!res.success){showToast(_srv(res&&res.error,'ajs.error_guardar'),'error');cargarApiKeys();return;}
+    document.getElementById('cta-key-valor').value=res.data.llave;
+    document.getElementById('cta-key-nueva').style.display='';
+    document.getElementById('cta-key-nombre').value='';
+    showToast(_t('tenant.toast_key_nueva'),'success');
+    cargarApiKeys();
+  });
+}
+
+function copiarApiKey(){
+  const el=document.getElementById('cta-key-valor');
+  const listo=()=>showToast(_t('tenant.toast_key_copiada'),'success');
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(el.value).then(listo,()=>{el.select();document.execCommand('copy');listo();});
+  else{el.select();document.execCommand('copy');listo();}
+}
+
+function revocarApiKey(id){
+  if(!confirm(_t('admin.api_key_confirmar_revocar')))return;
+  apiDelete('/api/empresa/api-keys/'+id).then(res=>{
+    if(res&&res.success){showToast(_t('tenant.toast_key_revocada'),'success');document.getElementById('cta-key-nueva').style.display='none';cargarApiKeys();}
+    else showToast(_srv(res&&res.error,'ajs.error_eliminar'),'error');
+  });
+}
 
 /* Sidebar toggle */
 function toggleSidebar(){
@@ -42,11 +166,12 @@ function filterPedidos(status){
    ========================================== */
 function statusBadge(s){
   const c={pendiente:'badge-warning',transito:'badge-info',en_ruta:'badge-info',asignado:'badge-info',entregado:'badge-success',cancelado:'badge-danger',fallido:'badge-danger',activo:'badge-success',inactivo:'badge-gray',mantenimiento:'badge-warning',timbrada:'badge-success',completado:'badge-success',fallido_pago:'badge-danger',timbrando:'badge-info',borrador:'badge-gray'};
-  return '<span class="badge '+(c[s]||'badge-gray')+'">'+escHtml(s)+'</span>';
+  return '<span class="badge '+(c[s]||'badge-gray')+'">'+escHtml(_estado(s))+'</span>';
 }
 function planBadge(p){
   const c={Starter:'badge-gray',Pro:'badge-info',Enterprise:'badge-warning',admin:'badge-warning',operacion:'badge-info',chofer:'badge-success',cliente:'badge-gray'};
-  return '<span class="badge '+(c[p]||'badge-gray')+'">'+escHtml(p)+'</span>';
+  const lbl=(c[p]&&/^[a-z]/.test(String(p)))?_estado(p):p;  // roles traducidos; planes son marca
+  return '<span class="badge '+(c[p]||'badge-gray')+'">'+escHtml(lbl)+'</span>';
 }
 function safeColor(c,def){return /^#[0-9a-fA-F]{3,8}$/.test(String(c||''))?c:(def||'#6366f1');}
 function parseFecha(v){
@@ -58,7 +183,7 @@ function parseFecha(v){
 }
 function fechaLocalISO(v){const d=parseFecha(v);if(!d)return '';const z=new Date(d.getTime()-d.getTimezoneOffset()*60000);return z.toISOString().slice(0,10);}
 function jsArg(v){return escHtml(JSON.stringify(String(v==null?'':v)));}
-function formatCurrency(v){return '$'+(parseFloat(v)||0).toLocaleString('es-MX',{minimumFractionDigits:0,maximumFractionDigits:0})}
+function formatCurrency(v){return window.i18n.formatMoney(v)}
 function getTheme(){try{return typeof ThemeManager!=='undefined'?ThemeManager.get():'dark';}catch(e){return 'dark';}}
 function openModal(id){const m=document.getElementById(id);if(m)m.classList.add('show')}
 function closeModal(id){const m=document.getElementById(id);if(m)m.classList.remove('show')}
@@ -81,13 +206,41 @@ function apiDelete(path){return fetch(API_BASE+path,{method:'DELETE',headers:HEA
    ========================================== */
 function deltaTxt(act,ant,sufijo){
   act=Number(act||0);ant=Number(ant||0);
-  if(!ant&&!act)return {txt:'Sin movimiento en el periodo anterior',cls:'var(--text-muted)'};
-  if(!ant)return {txt:'Nuevo vs periodo anterior',cls:'var(--success)'};
+  if(!ant&&!act)return {txt:_t('ajs.sin_movimiento_periodo_anterior'),cls:'var(--text-muted)'};
+  if(!ant)return {txt:_t('ajs.nuevo_vs_periodo_anterior'),cls:'var(--success)'};
   const pct=Math.round((act-ant)*100/ant);
-  return {txt:(pct>=0?'+':'')+pct+'% vs periodo anterior'+(sufijo||''),cls:pct>=0?'var(--success)':'var(--danger)'};
+  return {txt:(pct>=0?'+':'')+pct+_t('ajs.vs_periodo_anterior')+(sufijo||''),cls:pct>=0?'var(--success)':'var(--danger)'};
 }
 function setSub(id,txt,color){const e=document.getElementById(id);if(e){e.textContent=txt;e.style.color=color||'var(--text-muted)';}}
+/* Datos de muestra del alta: aviso con su conteo y borrado de un clic. */
+function cargarDatosMuestra(){
+  const ban=document.getElementById('muestra-banner');
+  if(!ban)return;
+  apiGet('/api/empresa/datos-muestra').then(res=>{
+    const d=(res&&res.success&&res.data)||{};
+    if(!d.total){ban.style.display='none';return;}
+    document.getElementById('muestra-detalle').textContent=_t('admin.muestra_conteo')
+      .replace('{clientes}',window.i18n.formatNumber(d.clientes||0))
+      .replace('{choferes}',window.i18n.formatNumber(d.choferes||0))
+      .replace('{pedidos}',window.i18n.formatNumber(d.pedidos||0));
+    ban.style.display='flex';
+  });
+}
+function borrarDatosMuestra(){
+  if(!confirm(_t('admin.muestra_confirmar')))return;
+  const btn=document.getElementById('muestra-borrar');if(btn)btn.disabled=true;
+  apiDelete('/api/empresa/datos-muestra').then(res=>{
+    if(btn)btn.disabled=false;
+    if(!res||!res.success){showToast(_srv(res&&res.error,'admin.muestra_error'),'error');return;}
+    const c=(res.data&&res.data.conservados)||{};
+    const kept=(c.clientes||0)+(c.choferes||0)+(c.pedidos||0);
+    showToast(kept?_t('admin.muestra_borrados_conservados').replace('{n}',kept):_t('admin.muestra_borrados'),'success');
+    cargarDatosMuestra();loadDashboard();
+    try{renderPedidos();}catch(e){}try{renderChoferes();}catch(e){}try{renderClientes();}catch(e){}
+  });
+}
 function loadDashboard(){
+  cargarDatosMuestra();
   const periodo=(document.getElementById('dash-periodo')||{}).value||'hoy';
   apiGet(`/api/dashboard/${HEADERS['X-Emp-Id']}?periodo=${encodeURIComponent(periodo)}`).then(res=>{
     if(!res.success||!res.data)return;
@@ -101,14 +254,14 @@ function loadDashboard(){
     if(el('kpi-tiempo'))el('kpi-tiempo').textContent=(d.TIEMPO_PROMEDIO_MIN!=null)?Math.round(d.TIEMPO_PROMEDIO_MIN)+'m':'--';
     let x=deltaTxt(d.PEDIDOS_PERIODO,d.PEDIDOS_PERIODO_ANTERIOR);setSub('kpi-pedidos-sub',x.txt,x.cls);
     const intentos=(d.ENTREGAS_PERIODO||0)+(d.FALLIDOS_PERIODO||0);
-    setSub('kpi-entregas-sub',intentos?(d.TASA_EXITO_PERIODO+'% exitosa'):'Sin intentos de entrega',intentos?'var(--success)':'');
-    setSub('kpi-fallidos-sub',intentos?(Math.round((d.FALLIDOS_PERIODO||0)*1000/intentos)/10+'% fallo'):'Sin fallos registrados',intentos&&d.FALLIDOS_PERIODO?'var(--danger)':'');
+    setSub('kpi-entregas-sub',intentos?(d.TASA_EXITO_PERIODO+'% exitosa'):_t('ajs.sin_intentos_entrega'),intentos?'var(--success)':'');
+    setSub('kpi-fallidos-sub',intentos?_t('ajs.pct_fallo',{pct:window.i18n.formatNumber(Math.round((d.FALLIDOS_PERIODO||0)*1000/intentos)/10)}):_t('ajs.sin_fallos_registrados'),intentos&&d.FALLIDOS_PERIODO?'var(--danger)':'');
     x=deltaTxt(d.INGRESOS_PERIODO,d.INGRESOS_PERIODO_ANTERIOR);setSub('kpi-revenue-sub',x.txt,x.cls);
-    setSub('kpi-choferes-sub','de '+(d.CHOFERES_TOTAL||0)+' registrados','var(--text-secondary)');
+    setSub('kpi-choferes-sub',_t('ajs.de_n_registrados',{n:d.CHOFERES_TOTAL||0}),'var(--text-secondary)');
     if(d.TIEMPO_PROMEDIO_MIN!=null&&d.TIEMPO_PROMEDIO_MIN_ANTERIOR!=null){
       const diff=Math.round(d.TIEMPO_PROMEDIO_MIN-d.TIEMPO_PROMEDIO_MIN_ANTERIOR);
-      setSub('kpi-tiempo-sub',(diff>0?'+':'')+diff+' min vs periodo anterior',diff<=0?'var(--success)':'var(--danger)');
-    }else setSub('kpi-tiempo-sub',d.TIEMPO_PROMEDIO_MIN!=null?'Recoleccion a entrega':'Sin entregas con tiempo registrado');
+      setSub('kpi-tiempo-sub',(diff>0?'+':'')+diff+' '+_t('ajs.min_vs_periodo_anterior')+'',diff<=0?'var(--success)':'var(--danger)');
+    }else setSub('kpi-tiempo-sub',d.TIEMPO_PROMEDIO_MIN!=null?_t('ajs.recoleccion_entrega'):_t('ajs.sin_entregas_tiempo_registrado'));
   }).catch(()=>{});
 
   // Contadores de la seccion Pedidos
@@ -128,7 +281,8 @@ function loadDashboard(){
    PEDIDOS
    ========================================== */
 function renderPedidos(){
-  apiGet('/api/pedidos?limite=500').then(res=>{
+  const sucF=(document.getElementById('pedSucursalFilter')||{}).value||'';
+  apiGet('/api/pedidos?limite=500'+(sucF?'&sucursal='+encodeURIComponent(sucF):'')).then(res=>{
     if(!res.data)return;
     DB_PEDIDOS=res.data;
     const st=p=>(p.PED_ESTADO||'').toUpperCase();
@@ -150,7 +304,7 @@ function renderPedidos(){
     if(countEl)countEl.textContent=filtered.length+' registros';
     const tbody=document.getElementById('pedidosTableBody');
     if(!tbody)return;
-    if(!filtered.length){tbody.innerHTML='<tr><td colspan="8" style="text-align:center;padding:24px;color:var(--text-muted);font-size:12px;">No hay pedidos con estos filtros</td></tr>';return;}
+    if(!filtered.length){tbody.innerHTML='<tr><td colspan="8" style="text-align:center;padding:24px;color:var(--text-muted);font-size:12px;">'+_t('ajs.no_hay_pedidos_estos_filtros')+'</td></tr>';return;}
     tbody.innerHTML=filtered.slice(0,100).map(p=>{
       const id=Number(p.PED_ID||p.id);
       const folio=escHtml(p.PED_NUMERO||'PED-'+id);
@@ -158,7 +312,7 @@ function renderPedidos(){
       const destino=escHtml(p.PED_DESTINO_DIR||'-');
       const chofer=escHtml(p.CHOFER_ASIGNADO||'-');
       const estado=(p.PED_ESTADO||'pendiente').toLowerCase();
-      const fd=parseFecha(p.PED_FECHA_PEDIDO);const fecha=fd?fd.toLocaleDateString():'-';
+      const fd=parseFecha(p.PED_FECHA_PEDIDO);const fecha=fd?_fmtDate(fd):'-';
       const total=p.PED_COSTO_TOTAL||0;
       const cancelable=['ENTREGADO','CANCELADO','ELIMINADO'].indexOf(st(p))===-1;
       return '<tr>'+
@@ -170,13 +324,13 @@ function renderPedidos(){
         '<td>'+fecha+'</td>'+
         '<td style="font-weight:500;">'+formatCurrency(total)+'</td>'+
         '<td><div style="display:flex;gap:4px;">'+
-          '<button class="btn btn-ghost btn-sm" onclick="verPedido('+id+')" title="Ver"><i class="fas fa-eye" style="font-size:10px;"></i></button>'+
-          '<button class="btn btn-ghost btn-sm" onclick="generarTrackingLink('+id+')" title="Link de seguimiento para el cliente"><i class="fas fa-link" style="font-size:10px;"></i></button>'+
-          (cancelable?'<button class="btn btn-ghost btn-sm" onclick="abrirCancelarPedido('+id+')" title="Cancelar" style="color:var(--warning);"><i class="fas fa-ban" style="font-size:10px;"></i></button>':'')+
-          '<button class="btn btn-ghost btn-sm" onclick="eliminarPedido('+id+')" title="Eliminar" style="color:var(--danger,#ef4444);"><i class="fas fa-trash" style="font-size:10px;"></i></button>'+
+          '<button class="btn btn-ghost btn-sm" onclick="verPedido('+id+')" title="'+_t('common.view')+'"><i class="fas fa-eye" style="font-size:10px;"></i></button>'+
+          '<button class="btn btn-ghost btn-sm" onclick="generarTrackingLink('+id+')" title="'+_t('ajs.link_seguimiento_cliente')+'"><i class="fas fa-link" style="font-size:10px;"></i></button>'+
+          (cancelable?'<button class="btn btn-ghost btn-sm" onclick="abrirCancelarPedido('+id+')" title="'+_t('common.cancel')+'" style="color:var(--warning);"><i class="fas fa-ban" style="font-size:10px;"></i></button>':'')+
+          '<button class="btn btn-ghost btn-sm" onclick="eliminarPedido('+id+')" title="'+_t('common.delete')+'" style="color:var(--danger,#ef4444);"><i class="fas fa-trash" style="font-size:10px;"></i></button>'+
         '</div></td></tr>';
     }).join('');
-  }).catch(()=>showToast('Error cargando pedidos','error'));
+  }).catch(()=>showToast(_t('ajs.error_cargando_pedidos'),'error'));
 }
 
 function verPedido(id){
@@ -186,37 +340,37 @@ function verPedido(id){
   if(!el)return;
   el.innerHTML=
     '<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">'+
-    '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">Folio</label><div style="font-size:14px;font-weight:600;color:var(--accent);">'+escHtml(p.PED_NUMERO||'PED-'+p.PED_ID)+'</div></div>'+
-    '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">Estado</label><div>'+statusBadge((p.PED_ESTADO||'pendiente').toLowerCase())+'</div></div>'+
-    '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">Cliente</label><div style="font-size:14px;">'+escHtml(p.PED_CLIENTE_NOMBRE||'-')+'</div></div>'+
-    '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">Telefono</label><div style="font-size:14px;">'+escHtml(p.PED_CLIENTE_TELEFONO||'-')+'</div></div>'+
-    '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">Origen</label><div style="font-size:14px;">'+escHtml(p.PED_ORIGEN_DIR||'-')+'</div></div>'+
-    '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">Destino</label><div style="font-size:14px;">'+escHtml(p.PED_DESTINO_DIR||'-')+'</div></div>'+
-    '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">Colonia Destino</label><div style="font-size:14px;">'+escHtml(p.PED_DESTINO_COL||'-')+'</div></div>'+
-    '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">CP Destino</label><div style="font-size:14px;">'+escHtml(p.PED_DESTINO_CP||'-')+'</div></div>'+
-    '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">Ciudad</label><div style="font-size:14px;">'+escHtml(p.PED_DESTINO_CIUDAD||'-')+'</div></div>'+
-    '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">Estado Destino</label><div style="font-size:14px;">'+escHtml(p.PED_DESTINO_ESTADO||'-')+'</div></div>'+
-    '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">Chofer</label><div style="font-size:14px;">'+escHtml(p.CHOFER_ASIGNADO||'Sin asignar')+'</div></div>'+
-    '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">Vehiculo</label><div style="font-size:14px;">'+escHtml(p.UNIDAD_ASIGNADA||'-')+'</div></div>'+
-    '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">Bultos</label><div style="font-size:14px;">'+escHtml(p.PED_BULTOS||1)+'</div></div>'+
+    '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">'+_t('orders.folio')+'</label><div style="font-size:14px;font-weight:600;color:var(--accent);">'+escHtml(p.PED_NUMERO||'PED-'+p.PED_ID)+'</div></div>'+
+    '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">'+_t('common.status')+'</label><div>'+statusBadge((p.PED_ESTADO||'pendiente').toLowerCase())+'</div></div>'+
+    '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">'+_t('common.client')+'</label><div style="font-size:14px;">'+escHtml(p.PED_CLIENTE_NOMBRE||'-')+'</div></div>'+
+    '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">'+_t('common.phone')+'</label><div style="font-size:14px;">'+escHtml(p.PED_CLIENTE_TELEFONO||'-')+'</div></div>'+
+    '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">'+_t('admin.origen')+'</label><div style="font-size:14px;">'+escHtml(p.PED_ORIGEN_DIR||'-')+'</div></div>'+
+    '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">'+_t('saas.col_destino')+'</label><div style="font-size:14px;">'+escHtml(p.PED_DESTINO_DIR||'-')+'</div></div>'+
+    '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">'+_t('ajs.colonia_destino')+'</label><div style="font-size:14px;">'+escHtml(p.PED_DESTINO_COL||'-')+'</div></div>'+
+    '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">'+_t('ajs.cp_destino')+'</label><div style="font-size:14px;">'+escHtml(p.PED_DESTINO_CP||'-')+'</div></div>'+
+    '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">'+_t('register.city')+'</label><div style="font-size:14px;">'+escHtml(p.PED_DESTINO_CIUDAD||'-')+'</div></div>'+
+    '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">'+_t('ajs.estado_destino')+'</label><div style="font-size:14px;">'+escHtml(p.PED_DESTINO_ESTADO||'-')+'</div></div>'+
+    '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">'+_t('common.driver')+'</label><div style="font-size:14px;">'+escHtml(p.CHOFER_ASIGNADO||_t('tenant.sin_asignar'))+'</div></div>'+
+    '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">'+_t('common.vehicle')+'</label><div style="font-size:14px;">'+escHtml(p.UNIDAD_ASIGNADA||'-')+'</div></div>'+
+    '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">'+_t('chofer.bultos')+'</label><div style="font-size:14px;">'+escHtml(p.PED_BULTOS||1)+'</div></div>'+
     '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">Peso (kg)</label><div style="font-size:14px;">'+escHtml(p.PED_PESO_KG||0)+'</div></div>'+
-    '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">Costo Envio</label><div style="font-size:14px;font-weight:600;">'+formatCurrency(p.PED_COSTO_ENVIO||0)+'</div></div>'+
-    '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">Costo Total</label><div style="font-size:14px;font-weight:600;">'+formatCurrency(p.PED_COSTO_TOTAL||0)+'</div></div>'+
-    '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">Forma de Pago</label><div style="font-size:14px;">'+escHtml(p.PED_FORMA_PAGO||'-')+'</div></div>'+
-    '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">Prioridad</label><div style="font-size:14px;">'+escHtml(p.PED_PRIORIDAD||'NORMAL')+'</div></div>'+
-    '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">Fecha Pedido</label><div style="font-size:14px;">'+(p.PED_FECHA_PEDIDO?new Date(p.PED_FECHA_PEDIDO).toLocaleString():'-')+'</div></div>'+
-    '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">Referencia</label><div style="font-size:14px;">'+escHtml(p.PED_REFERENCIA||'-')+'</div></div>'+
-    '<div style="grid-column:span 2;"><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">Descripcion</label><div style="font-size:14px;">'+escHtml(p.PED_DESCRIPCION||p.PED_INSTRUCCIONES||'Sin descripcion')+'</div></div>'+
-    '<div style="grid-column:span 2;display:flex;gap:8px;margin-top:8px;"><button class="btn btn-ghost btn-sm" onclick="generarTrackingLink('+Number(p.PED_ID)+')"><i class="fas fa-link"></i> Link de seguimiento</button></div>'+
+    '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">'+_t('ajs.costo_envio')+'</label><div style="font-size:14px;font-weight:600;">'+formatCurrency(p.PED_COSTO_ENVIO||0)+'</div></div>'+
+    '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">'+_t('ajs.costo_total')+'</label><div style="font-size:14px;font-weight:600;">'+formatCurrency(p.PED_COSTO_TOTAL||0)+'</div></div>'+
+    '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">'+_t('admin.forma_pago')+'</label><div style="font-size:14px;">'+escHtml(p.PED_FORMA_PAGO||'-')+'</div></div>'+
+    '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">'+_t('common.priority')+'</label><div style="font-size:14px;">'+escHtml(p.PED_PRIORIDAD||'NORMAL')+'</div></div>'+
+    '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">'+_t('tracking.order_date')+'</label><div style="font-size:14px;">'+(p.PED_FECHA_PEDIDO?_fmtDateTime(p.PED_FECHA_PEDIDO):'-')+'</div></div>'+
+    '<div><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">'+_t('billing.reference')+'</label><div style="font-size:14px;">'+escHtml(p.PED_REFERENCIA||'-')+'</div></div>'+
+    '<div style="grid-column:span 2;"><label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">'+_t('tenant.th_descripcion')+'</label><div style="font-size:14px;">'+escHtml(p.PED_DESCRIPCION||p.PED_INSTRUCCIONES||_t('ajs.sin_descripcion'))+'</div></div>'+
+    '<div style="grid-column:span 2;display:flex;gap:8px;margin-top:8px;"><button class="btn btn-ghost btn-sm" onclick="generarTrackingLink('+Number(p.PED_ID)+')"><i class="fas fa-link"></i> '+_t('ajs.link_seguimiento')+'</button></div>'+
     '</div>';
   openModal('modalDetallePedido');
 }
 
 function eliminarPedido(id){
-  if(!confirm('Eliminar pedido #'+id+'?'))return;
+  if(!confirm(_t('ajs.eliminar_pedido')+id+'?'))return;
   apiDelete('/api/pedidos/'+id).then(res=>{
-    if(res.success){showToast('Pedido eliminado','success');renderPedidos();}
-    else showToast(res.error||'Error al eliminar','error');
+    if(res.success){showToast(_t('ajs.pedido_eliminado'),'success');renderPedidos();}
+    else showToast(_srv(res.error,'ajs.error_eliminar'),'error');
   });
 }
 
@@ -246,38 +400,39 @@ function renderChoferes(){
       const estado=(c.CHO_ESTATUS||c.CHF_ESTADO||c.estado||'ACTIVO');
       const vinculado=!!c.CHO_USU_ID;
       return '<tr>'+
-        '<td style="font-weight:500;">'+escHtml(full)+(vinculado?' <i class="fas fa-user-check" title="Con cuenta de acceso" style="font-size:10px;color:var(--success);"></i>':'')+'</td>'+
+        '<td style="font-weight:500;">'+escHtml(full)+(vinculado?' <i class="fas fa-user-check" title="'+_t('ajs.cuenta_acceso')+'" style="font-size:10px;color:var(--success);"></i>':'')+'</td>'+
         '<td>'+escHtml(tel)+'</td>'+
         '<td>'+escHtml(veh)+'</td>'+
         '<td>'+statusBadge(estado.toLowerCase())+'</td>'+
         '<td><div style="display:flex;gap:4px;">'+
-          '<button class="btn btn-ghost btn-sm" onclick="editarChofer('+Number(id)+')" title="Editar"><i class="fas fa-pen" style="font-size:10px;"></i></button>'+
-          '<button class="btn btn-ghost btn-sm" onclick="abrirLinkUsuario('+Number(id)+')" title="'+(vinculado?'Cambiar cuenta de acceso':'Vincular cuenta de acceso')+'"><i class="fas fa-link" style="font-size:10px;"></i></button>'+
-          '<button class="btn btn-ghost btn-sm" onclick="eliminarChofer('+Number(id)+','+jsArg(full)+')" title="Eliminar" style="color:var(--danger,#ef4444);"><i class="fas fa-trash" style="font-size:10px;"></i></button>'+
+          '<button class="btn btn-ghost btn-sm" onclick="editarChofer('+Number(id)+')" title="'+_t('common.edit')+'"><i class="fas fa-pen" style="font-size:10px;"></i></button>'+
+          '<button class="btn btn-ghost btn-sm" onclick="abrirRecorrido('+Number(id)+','+jsArg(full)+')" title="'+_t('admin.recorrido_titulo')+'"><i class="fas fa-route" style="font-size:10px;"></i></button>'+
+          '<button class="btn btn-ghost btn-sm" onclick="abrirLinkUsuario('+Number(id)+')" title="'+(vinculado?_t('ajs.cambiar_cuenta_acceso'):_t('ajs.vincular_cuenta_acceso'))+'"><i class="fas fa-link" style="font-size:10px;"></i></button>'+
+          '<button class="btn btn-ghost btn-sm" onclick="eliminarChofer('+Number(id)+','+jsArg(full)+')" title="'+_t('common.delete')+'" style="color:var(--danger,#ef4444);"><i class="fas fa-trash" style="font-size:10px;"></i></button>'+
         '</div></td></tr>';
     }).join('');
-  }).catch(()=>showToast('Error cargando choferes','error'));
+  }).catch(()=>showToast(_t('ajs.error_cargando_choferes'),'error'));
 }
 
 function editarChofer(id){
   const c=DB_CHOFERES.find(x=>(x.CHO_ID||x.CHF_ID||x.id)==id);
-  if(!c)return showToast('Chofer no encontrado','error');
+  if(!c)return showToast(_t('ajs.chofer_no_encontrado'),'error');
   const modal=document.getElementById('modalNuevoChofer');
-  if(!modal)return showToast('Modal no encontrado','error');
+  if(!modal)return showToast(_t('ajs.modal_no_encontrado'),'error');
   const inputs=modal.querySelectorAll('input,select');
   llenarSelectVehiculos(c.CHO_VEH_ID);
   inputs[0].value=c.CHO_NOMBRE||'';
   inputs[1].value=c.CHO_TELEFONO||'';
   inputs[2].value=c.CHO_LICENCIA||'';
   inputs[4].value=c.CHO_EMAIL||'';
-  inputs[5].value=(c.CHO_ESTATUS||'ACTIVO')==='ACTIVO'?'Activo':'Inactivo';
+  inputs[5].value=(c.CHO_ESTATUS||'ACTIVO')==='ACTIVO'?_t('tenant.status_activo'):_t('tenant.status_inactivo');
   const rfcEl=document.getElementById('choRfc');
   if(rfcEl)rfcEl.value=c.CHO_RFC||'';
   modal.setAttribute('data-editing',id);
   const hdr=modal.querySelector('.modal-header h3');
-  if(hdr)hdr.textContent='Editar Chofer';
+  if(hdr)hdr.textContent=_t('ajs.editar_chofer');
   const btn=modal.querySelector('.modal-footer .btn-primary');
-  if(btn)btn.innerHTML='<i class="fas fa-save" style="font-size:10px;"></i> Actualizar';
+  if(btn)btn.innerHTML='<i class="fas fa-save" style="font-size:10px;"></i> '+_t('common.refresh')+'';
   openModal('modalNuevoChofer');
 }
 
@@ -290,7 +445,7 @@ function saveChofer(){
   const licencia=inputs[2].value.trim();
   const email=inputs[4].value.trim();
   const estatus=inputs[5].value==='Activo'?'ACTIVO':'INACTIVO';
-  if(!nombre){showToast('Nombre requerido','error');return;}
+  if(!nombre){showToast(_t('ajs.nombre_requerido'),'error');return;}
   const vehSel=document.getElementById('cho-vehiculo');
   const rfcEl=document.getElementById('choRfc');
   const data={nombre:nombre,telefono:telefono,licencia:licencia,email:email,estatus:estatus,
@@ -298,21 +453,26 @@ function saveChofer(){
   const editingId=modal.getAttribute('data-editing');
   const isEdit=editingId&&editingId!=='';
   const promise=isEdit?apiPut('/api/choferes/'+editingId,data):apiPost('/api/choferes',data);
+  const sucSel=document.getElementById('cho-sucursal');
+  if(sucSel&&!isEdit)data.sucId=sucSel.value?Number(sucSel.value):null;
   promise.then(res=>{
-    if(res.success){showToast(isEdit?'Chofer actualizado':'Chofer creado','success');closeModal('modalNuevoChofer');modal.removeAttribute('data-editing');renderChoferes();}
-    else showToast(res.error||'Error al guardar','error');
+    if(res.success){
+      // Al editar, la sucursal se asigna aparte (multi-sucursal).
+      if(isEdit&&sucSel&&(DB_SUCURSALES||[]).length)apiPost('/api/sucursales/asignar',{cho_id:Number(editingId),suc_id:sucSel.value||null});
+      showToast(isEdit?_t('ajs.chofer_actualizado'):_t('ajs.chofer_creado'),'success');closeModal('modalNuevoChofer');modal.removeAttribute('data-editing');renderChoferes();}
+    else showToast(_srv(res.error,'ajs.error_guardar'),'error');
   });
 }
 function llenarSelectVehiculos(sel){
   const s=document.getElementById('cho-vehiculo');if(!s)return;
-  s.innerHTML='<option value="">Sin asignar</option>'+DB_VEHICULOS.map(v=>'<option value="'+Number(v.VEH_ID)+'">'+escHtml((v.VEH_UNIDAD||'')+' '+(v.VEH_PLACAS&&v.VEH_PLACAS!==v.VEH_UNIDAD?v.VEH_PLACAS:'')+' '+(v.VEH_TIPO||''))+'</option>').join('');
+  s.innerHTML='<option value="">'+_t('tenant.sin_asignar')+'</option>'+DB_VEHICULOS.map(v=>'<option value="'+Number(v.VEH_ID)+'">'+escHtml((v.VEH_UNIDAD||'')+' '+(v.VEH_PLACAS&&v.VEH_PLACAS!==v.VEH_UNIDAD?v.VEH_PLACAS:'')+' '+(v.VEH_TIPO||''))+'</option>').join('');
   s.value=sel?String(sel):'';
 }
 function eliminarChofer(id,nombre){
-  if(!confirm('Eliminar chofer "'+nombre+'"'))return;
+  if(!confirm(_t('ajs.eliminar_chofer')+nombre+'"'))return;
   apiDelete('/api/choferes/'+id).then(res=>{
-    if(res.success){showToast('Chofer eliminado','success');renderChoferes();}
-    else showToast(res.error||'Error al eliminar','error');
+    if(res.success){showToast(_t('ajs.chofer_eliminado'),'success');renderChoferes();}
+    else showToast(_srv(res.error,'ajs.error_eliminar'),'error');
   });
 }
 
@@ -320,6 +480,7 @@ function eliminarChofer(id,nombre){
    VEHICULOS
    ========================================== */
 function renderVehiculos(){
+  cargarMantenimiento();
   apiGet('/api/vehiculos').then(res=>{
     if(!res.data)return;
     DB_VEHICULOS=res.data;
@@ -341,14 +502,14 @@ function renderVehiculos(){
         '<td>'+escHtml(placa)+'</td>'+
         '<td>'+escHtml(tipo)+'</td>'+
         '<td>'+escHtml(marca+' '+modelo)+'</td>'+
-        '<td>'+Number(km||0).toLocaleString()+'</td>'+
+        '<td>'+Number(km||0).toLocaleString(_loc())+'</td>'+
         '<td>'+statusBadge(estado.toLowerCase())+'</td>'+
         '<td><div style="display:flex;gap:4px;">'+
-          '<button class="btn btn-ghost btn-sm" onclick="editarVehiculo('+Number(id)+')" title="Editar"><i class="fas fa-pen" style="font-size:10px;"></i></button>'+
+          '<button class="btn btn-ghost btn-sm" onclick="editarVehiculo('+Number(id)+')" title="'+_t('common.edit')+'"><i class="fas fa-pen" style="font-size:10px;"></i></button>'+
         '</div></td></tr>';
     }).join('');
     if(DB_CHOFERES.some(c=>c.CHO_VEH_ID))renderChoferes();
-  }).catch(()=>showToast('Error cargando vehiculos','error'));
+  }).catch(()=>showToast(_t('ajs.error_cargando_vehiculos'),'error'));
 }
 
 /* ==========================================
@@ -371,7 +532,7 @@ function llenarSelectCP(id,mapa,vacio){
   const sel=document.getElementById(id);
   if(!sel||!mapa)return;
   const actual=sel.value;
-  sel.innerHTML='<option value="">'+escHtml(vacio||'Sin especificar')+'</option>'+
+  sel.innerHTML='<option value="">'+escHtml(vacio||_t('ajs.sin_especificar'))+'</option>'+
     Object.keys(mapa).map(k=>'<option value="'+escHtml(k)+'">'+escHtml(k+' - '+mapa[k])+'</option>').join('');
   if(actual)sel.value=actual;
 }
@@ -402,15 +563,15 @@ function abrirCartaPorte(){
     .then(([peds,vehs,chos])=>{
       CP_PEDIDOS=(peds&&peds.data)||[];
       pon('cpPedido',CP_PEDIDOS.length
-        ?'<option value="">Selecciona el pedido...</option>'+CP_PEDIDOS.map(p=>'<option value="'+Number(p.PED_ID)+'">'+
+        ?'<option value="">'+_t('ajs.selecciona_pedido')+'</option>'+CP_PEDIDOS.map(p=>'<option value="'+Number(p.PED_ID)+'">'+
             escHtml((p.PED_NUMERO||('#'+p.PED_ID))+' - '+(p.PED_CLIENTE_NOMBRE||'')+' - '+(p.PED_DESTINO_DIR||''))+'</option>').join('')
-        :'<option value="">No hay pedidos sin Carta Porte</option>');
-      pon('cpVehiculo','<option value="">Selecciona el vehiculo...</option>'+((vehs&&vehs.data)||[]).map(v=>
+        :'<option value="">'+_t('ajs.no_hay_pedidos_sin_carta')+'</option>');
+      pon('cpVehiculo','<option value="">'+_t('ajs.selecciona_vehiculo')+'</option>'+((vehs&&vehs.data)||[]).map(v=>
         '<option value="'+Number(v.VEH_ID)+'">'+escHtml((v.VEH_UNIDAD||'')+' '+(v.VEH_PLACAS||''))+'</option>').join(''));
-      pon('cpChofer','<option value="">Selecciona el chofer...</option>'+((chos&&chos.data)||[]).map(c=>
+      pon('cpChofer','<option value="">'+_t('ajs.selecciona_chofer')+'</option>'+((chos&&chos.data)||[]).map(c=>
         '<option value="'+Number(c.CHO_ID)+'">'+escHtml(((c.CHO_NOMBRE||'')+' '+(c.CHO_APELLIDO||'')).trim())+'</option>').join(''));
       openModal('modalCartaPorte');
-    }).catch(()=>showToast('No se pudo cargar la informacion del traslado','error'));
+    }).catch(()=>showToast(_t('ajs.no_se_pudo_cargar_informacion'),'error'));
 }
 
 function datosCartaPorte(){
@@ -431,31 +592,31 @@ function previewCartaPorte(){
   apiPost('/api/cfdi/carta-porte/preview',d).then(res=>{
     if(!res.success){
       out.innerHTML='<div style="padding:10px 12px;border-left:3px solid var(--danger);background:var(--bg-card-hover);border-radius:6px;">'+
-        escHtml(res.error||'Faltan datos')+'</div>';
+        escHtml(_srv(res.error,'ajs.faltan_datos'))+'</div>';
       return;
     }
     const c=res.carta_porte||{};
     const fila=(k,v)=>'<div style="display:flex;justify-content:space-between;padding:3px 0;"><span style="color:var(--text-muted);">'+
       escHtml(k)+'</span><strong>'+escHtml(v==null?'':String(v))+'</strong></div>';
     out.innerHTML='<div style="padding:12px;border-left:3px solid var(--success);background:var(--bg-card-hover);border-radius:6px;">'+
-      '<div style="font-weight:600;margin-bottom:6px;">Listo para timbrar</div>'+
-      fila('Folio del complemento (IdCCP)',c.idccp)+fila('Distancia',(c.distancia_km||0)+' km')+
-      fila('Peso',(c.peso_kg||0)+' kg')+fila('De CP / a CP',(c.origen_cp||'')+' -> '+(c.destino_cp||''))+
-      fila('Placa',c.placa)+fila('Permiso SCT',c.permiso)+fila('Operador',c.operador)+'</div>';
+      '<div style="font-weight:600;margin-bottom:6px;">'+_t('ajs.listo_timbrar')+'</div>'+
+      fila(_t('ajs.folio_complemento_idccp'),c.idccp)+fila(_t('ajs.distancia'),(c.distancia_km||0)+' km')+
+      fila(_t('operacion.peso'),(c.peso_kg||0)+' kg')+fila(_t('ajs.cp_cp'),(c.origen_cp||'')+' -> '+(c.destino_cp||''))+
+      fila(_t('drivers.plate'),c.placa)+fila(_t('cp.permiso'),c.permiso)+fila(_t('tenant.rol_operador'),c.operador)+'</div>';
   });
 }
 
 function emitirCartaPorte(timbrar){
   const d=datosCartaPorte();
-  if(!d.pedId){showToast('Elige el pedido que se traslada','error');return;}
+  if(!d.pedId){showToast(_t('ajs.elige_pedido_se_traslada'),'error');return;}
   d.timbrar=!!timbrar;
   apiPost('/api/cfdi/carta-porte',d).then(res=>{
     if(res.success){
-      showToast(escHtml(res.message||'Carta Porte emitida'),'success');
+      showToast(escHtml(_srv(res.message, 'ajs.carta_porte_emitida')),'success');
       closeModal('modalCartaPorte');
       renderCFDI();renderCartaPorte();
     }else{
-      showToast(escHtml(res.error||'No se pudo emitir'),'error');
+      showToast(escHtml(_srv(res.error,'ajs.no_se_pudo_emitir')),'error');
       previewCartaPorte();
     }
   });
@@ -466,7 +627,7 @@ function renderCartaPorte(){
   if(!el)return;
   apiGet('/api/cfdi/facturas').then(res=>{
     const cps=((res&&res.data)||[]).filter(f=>f.FAC_CARTA_PORTE==='S');
-    if(!cps.length){el.textContent='Todavia no has emitido ninguna Carta Porte.';return;}
+    if(!cps.length){el.textContent=_t('ajs.todavia_no_has_emitido_ninguna');return;}
     el.innerHTML=cps.slice(0,5).map(f=>'<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--border-primary);">'+
       '<span><strong>'+escHtml((f.FAC_SERIE||'')+'-'+(f.FAC_FOLIO||''))+'</strong> '+escHtml(f.FAC_IDCCP||'')+'</span>'+
       '<span>'+escHtml(f.FAC_ESTATUS||'')+'</span></div>').join('');
@@ -480,16 +641,16 @@ function nuevoVehiculo(){
   const inputs=modal.querySelectorAll('input,select');
   for(let i=0;i<6;i++){if(inputs[i]&&inputs[i].tagName==='INPUT')inputs[i].value='';}
   const hdr=modal.querySelector('.modal-header h3');
-  if(hdr)hdr.textContent='Nuevo Vehiculo';
+  if(hdr)hdr.textContent=_t('drivers.newVehicle');
   const btn=modal.querySelector('.modal-footer .btn-primary');
-  if(btn)btn.innerHTML='<i class="fas fa-save" style="font-size:10px;"></i> Crear';
+  if(btn)btn.innerHTML='<i class="fas fa-save" style="font-size:10px;"></i> '+_t('admin.crear')+'';
   pintarCPVehiculo(null);
   openModal('modalNuevoVehiculo');
 }
 
 function editarVehiculo(id){
   const v=DB_VEHICULOS.find(x=>(x.VEH_ID||x.id)==id);
-  if(!v)return showToast('Vehiculo no encontrado','error');
+  if(!v)return showToast(_t('ajs.vehiculo_no_encontrado'),'error');
   const modal=document.getElementById('modalNuevoVehiculo');
   if(!modal)return;
   const inputs=modal.querySelectorAll('input,select');
@@ -498,13 +659,13 @@ function editarVehiculo(id){
   inputs[2].value=v.VEH_MARCA||'';
   inputs[3].value=v.VEH_MODELO||'';
   inputs[4].value=v.VEH_ANIO||'';
-  inputs[5].value=(v.VEH_ESTATUS||'DISPONIBLE')==='DISPONIBLE'?'Activo':'Mantenimiento';
+  inputs[5].value=(v.VEH_ESTATUS||'DISPONIBLE')==='DISPONIBLE'?_t('tenant.status_activo'):_t('drivers.maintenance');
   pintarCPVehiculo(v);
   modal.setAttribute('data-editing',id);
   const hdr=modal.querySelector('.modal-header h3');
-  if(hdr)hdr.textContent='Editar Vehiculo';
+  if(hdr)hdr.textContent=_t('ajs.editar_vehiculo');
   const btn=modal.querySelector('.modal-footer .btn-primary');
-  if(btn)btn.innerHTML='<i class="fas fa-save" style="font-size:10px;"></i> Actualizar';
+  if(btn)btn.innerHTML='<i class="fas fa-save" style="font-size:10px;"></i> '+_t('common.refresh')+'';
   openModal('modalNuevoVehiculo');
 }
 
@@ -518,15 +679,15 @@ function saveVehiculo(){
   const modelo=inputs[3].value.trim();
   const anio=inputs[4].value.trim();
   const estatus=inputs[5].value==='Activo'?'DISPONIBLE':'MANTENIMIENTO';
-  if(!placas){showToast('Placas requeridas','error');return;}
+  if(!placas){showToast(_t('ajs.placas_requeridas'),'error');return;}
   const data=Object.assign({unidad:placas,placas:placas,tipo:tipo,marca:marca,modelo:modelo,anio:anio,estatus:estatus},
                            camposCPVehiculo());
   const editingId=modal.getAttribute('data-editing');
   const isEdit=editingId&&editingId!=='';
   const promise=isEdit?apiPut('/api/vehiculos/'+editingId,data):apiPost('/api/vehiculos',data);
   promise.then(res=>{
-    if(res.success){showToast(isEdit?'Vehiculo actualizado':'Vehiculo creado','success');closeModal('modalNuevoVehiculo');modal.removeAttribute('data-editing');renderVehiculos();}
-    else showToast(res.error||'Error al guardar','error');
+    if(res.success){showToast(isEdit?_t('ajs.vehiculo_actualizado'):_t('ajs.vehiculo_creado'),'success');closeModal('modalNuevoVehiculo');modal.removeAttribute('data-editing');renderVehiculos();}
+    else showToast(_srv(res.error,'ajs.error_guardar'),'error');
   });
 }
 
@@ -554,16 +715,16 @@ function renderClientes(){
         '<td>'+tel+'</td>'+
         '<td>'+statusBadge(estado.toLowerCase())+'</td>'+
         '<td><div style="display:flex;gap:4px;">'+
-          '<button class="btn btn-ghost btn-sm" onclick="editarCliente('+Number(id)+')" title="Editar"><i class="fas fa-pen" style="font-size:10px;"></i></button>'+
-          '<button class="btn btn-ghost btn-sm" onclick="eliminarCliente('+Number(id)+','+jsArg(c.CLI_RAZON_SOCIAL||c.CLI_NOMBRE||'')+')" title="Eliminar" style="color:var(--danger,#ef4444);"><i class="fas fa-trash" style="font-size:10px;"></i></button>'+
+          '<button class="btn btn-ghost btn-sm" onclick="editarCliente('+Number(id)+')" title="'+_t('common.edit')+'"><i class="fas fa-pen" style="font-size:10px;"></i></button>'+
+          '<button class="btn btn-ghost btn-sm" onclick="eliminarCliente('+Number(id)+','+jsArg(c.CLI_RAZON_SOCIAL||c.CLI_NOMBRE||'')+')" title="'+_t('common.delete')+'" style="color:var(--danger,#ef4444);"><i class="fas fa-trash" style="font-size:10px;"></i></button>'+
         '</div></td></tr>';
     }).join('');
-  }).catch(()=>showToast('Error cargando clientes','error'));
+  }).catch(()=>showToast(_t('ajs.error_cargando_clientes'),'error'));
 }
 
 function editarCliente(id){
   const c=DB_CLIENTES.find(x=>(x.CLI_ID||x.id)==id);
-  if(!c)return showToast('Cliente no encontrado','error');
+  if(!c)return showToast(_t('ajs.cliente_no_encontrado'),'error');
   const modal=document.getElementById('modalNuevoCliente');
   if(!modal)return;
   const inputs=modal.querySelectorAll('input,select');
@@ -579,9 +740,9 @@ function editarCliente(id){
   set('cliUsoCfdi',c.CLI_USO_CFDI);
   modal.setAttribute('data-editing',id);
   const hdr=modal.querySelector('.modal-header h3');
-  if(hdr)hdr.textContent='Editar Cliente';
+  if(hdr)hdr.textContent=_t('ajs.editar_cliente');
   const btn=modal.querySelector('.modal-footer .btn-primary');
-  if(btn)btn.innerHTML='<i class="fas fa-save" style="font-size:10px;"></i> Actualizar';
+  if(btn)btn.innerHTML='<i class="fas fa-save" style="font-size:10px;"></i> '+_t('common.refresh')+'';
   openModal('modalNuevoCliente');
 }
 
@@ -594,49 +755,49 @@ function saveCliente(){
   const contacto=inputs[2].value.trim();
   const email=inputs[3].value.trim();
   const telefono=inputs[4].value.trim();
-  if(!razon){showToast('Razon social requerida','error');return;}
+  if(!razon){showToast(_t('ajs.razon_social_requerida'),'error');return;}
   const val=id=>{const el=document.getElementById(id);return el?el.value.trim():'';};
   const cp=val('cliCp');
-  if(cp&&!/^[0-9]{5}$/.test(cp)){showToast('El codigo postal son 5 digitos','error');return;}
+  if(cp&&!/^[0-9]{5}$/.test(cp)){showToast(_t('ajs.codigo_postal_son_5_digitos'),'error');return;}
   // Con RFC pero sin regimen ni CP, el SAT rechaza su factura al timbrarla.
   if(rfc&&!['XAXX010101000','XAXX010101010'].includes(rfc.toUpperCase())&&(!val('cliRegimen')||!cp)){
-    showToast('Para facturarle necesitas su regimen fiscal y su codigo postal','error');return;}
+    showToast(_t('ajs.facturarle_necesitas_regimen_fiscal_codi'),'error');return;}
   const data={razon_social:razon,rfc:rfc,contacto:contacto,email:email,telefono:telefono,
     cp:cp,regimen_fiscal:val('cliRegimen'),uso_cfdi:val('cliUsoCfdi')};
   const editingId=modal.getAttribute('data-editing');
   const isEdit=editingId&&editingId!=='';
   const promise=isEdit?apiPut('/api/clientes/'+editingId,data):apiPost('/api/clientes',data);
   promise.then(res=>{
-    if(res.success){showToast(isEdit?'Cliente actualizado':'Cliente creado','success');closeModal('modalNuevoCliente');modal.removeAttribute('data-editing');renderClientes();}
-    else showToast(res.error||'Error al guardar','error');
+    if(res.success){showToast(isEdit?_t('ajs.cliente_actualizado'):_t('ajs.cliente_creado'),'success');closeModal('modalNuevoCliente');modal.removeAttribute('data-editing');renderClientes();}
+    else showToast(_srv(res.error,'ajs.error_guardar'),'error');
   });
 }
 function eliminarCliente(id,nombre){
-  if(!confirm('Eliminar cliente "'+nombre+'"'))return;
+  if(!confirm(_t('ajs.eliminar_cliente')+nombre+'"'))return;
   apiDelete('/api/clientes/'+id).then(res=>{
-    if(res.success){showToast('Cliente eliminado','success');renderClientes();}
-    else showToast(res.error||'Error al eliminar','error');
+    if(res.success){showToast(_t('ajs.cliente_eliminado'),'success');renderClientes();}
+    else showToast(_srv(res.error,'ajs.error_eliminar'),'error');
   });
 }
 
 /* ==========================================
    FACTURAS CFDI  (campos reales del API: FAC_*)
    ========================================== */
-function cfdiMoney(v){return '$'+(parseFloat(v)||0).toLocaleString('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function cfdiMoney(v){return window.i18n.formatCurrency(v)}
 function cfdiBadge(estado,modo){
   const e=(estado||'PENDIENTE').toUpperCase();
   const c={PENDIENTE:'badge-warning',TIMBRADA:'badge-success',CANCELADA:'badge-danger',CANCELACION_PENDIENTE:'badge-info',POR_CONFIRMAR:'badge-warning'};
-  const txt={CANCELACION_PENDIENTE:'cancelacion pendiente',POR_CONFIRMAR:'por confirmar'}[e]||e.toLowerCase();
+  const txt={CANCELACION_PENDIENTE:_t('ajs.cancelacion_pendiente'),POR_CONFIRMAR:_t('ajs.confirmar')}[e]||_estado(e);
   let h='<span class="badge '+(c[e]||'badge-gray')+'">'+escHtml(txt)+'</span>';
-  if(modo==='PRUEBA'||modo==='SANDBOX')h+=' <span class="badge badge-danger" title="Sin validez fiscal">PRUEBA</span>';
+  if(modo==='PRUEBA'||modo==='SANDBOX')h+=' <span class="badge badge-danger" title="'+_t('ajs.sin_validez_fiscal')+'">'+_t('cliente.badge_prueba')+'</span>';
   return h;
 }
 function cfdiDescargar(id,fmt){
   fetch(API_BASE+'/api/cfdi/facturas/'+id+'/'+fmt).then(r=>{
     if(!r.ok)return r.json().catch(()=>({})).then(j=>{
       // Sin archivo del PAC: se dice por que y se ofrece la representacion impresa.
-      if(j.representacion){showToast(escHtml(j.error||'No disponible'),'error');verFacturaCFDI(id);return null;}
-      throw new Error(j.error||'No disponible');
+      if(j.representacion){showToast(escHtml(_srv(j.error,'ajs.no_disponible')),'error');verFacturaCFDI(id);return null;}
+      throw new Error(_srv(j.error,'ajs.no_disponible'));
     });
     const cd=r.headers.get('Content-Disposition')||'';const m=cd.match(/filename="([^"]+)"/);
     return r.blob().then(b=>({b:b,n:m?m[1]:('factura-'+id+'.'+fmt)}));
@@ -648,18 +809,18 @@ function cfdiDescargar(id,fmt){
    abre en el clic para que el navegador no la bloquee y se llena al llegar. */
 function verFacturaCFDI(id){
   const w=window.open('','_blank');
-  if(!w){showToast('El navegador bloqueo la ventana; permite las ventanas emergentes','error');return;}
-  w.document.write('<p style="font-family:Arial,sans-serif">Cargando factura...</p>');
+  if(!w){showToast(_t('ajs.navegador_bloqueo_ventana_permite_ventan'),'error');return;}
+  w.document.write('<p style="font-family:Arial,sans-serif">'+_t('ajs.cargando_factura')+'</p>');
   fetch(API_BASE+'/api/cfdi/facturas/'+parseInt(id,10)+'/representacion').then(r=>{
-    if(!r.ok)return r.json().catch(()=>({})).then(j=>{throw new Error(j.error||'No se pudo abrir la factura');});
+    if(!r.ok)return r.json().catch(()=>({})).then(j=>{throw new Error(_srv(j.error,'ajs.no_se_pudo_abrir_factura'));});
     return r.text();
   }).then(html=>{
     w.document.open();w.document.write(html);w.document.close();
     try{w.opener=null;}catch(e){}
-  }).catch(e=>{try{w.close();}catch(_){}showToast(escHtml(e.message||'No se pudo abrir la factura'),'error');});
+  }).catch(e=>{try{w.close();}catch(_){}showToast(escHtml(_srv(e.message,'ajs.no_se_pudo_abrir_factura')),'error');});
 }
 function exportarXMLCFDI(){
-  fetch(API_BASE+'/api/cfdi/facturas/export-xml').then(r=>{if(!r.ok)throw new Error('No se pudo exportar');return r.blob();})
+  fetch(API_BASE+'/api/cfdi/facturas/export-xml').then(r=>{if(!r.ok)throw new Error(_t('ajs.no_se_pudo_exportar'));return r.blob();})
     .then(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='facturas-cfdi.zip';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);})
     .catch(e=>showToast(e.message,'error'));
 }
@@ -668,9 +829,9 @@ function renderCFDIModo(){
   apiGet('/api/cfdi/status').then(res=>{
     const d=(res&&res.data)||{};
     if(!res.success){el.innerHTML='';return;}
-    if(d.mode==='mock'){el.innerHTML='<div class="card" style="border-left:3px solid var(--danger);padding:12px 16px;margin-bottom:16px;font-size:13px;"><strong style="color:var(--danger);">Modo PRUEBA:</strong> no hay llave de FacturAPI. Las facturas que timbres aqui NO se envian al SAT y no tienen validez fiscal. Configura tu llave en <a href="fiscal-onboarding.html" style="color:var(--accent);text-decoration:underline;">Configuracion fiscal</a> (te lleva paso a paso).</div>';}
-    else if(d.mode==='test'){el.innerHTML='<div class="card" style="border-left:3px solid var(--warning);padding:12px 16px;margin-bottom:16px;font-size:13px;"><strong style="color:var(--warning);">Llave de pruebas de FacturAPI:</strong> se timbra con certificados de prueba (sin validez fiscal).'+(d.ok?'':' '+escHtml(d.message||''))+'</div>';}
-    else if(d.ok===false){el.innerHTML='<div class="card" style="border-left:3px solid var(--danger);padding:12px 16px;margin-bottom:16px;font-size:13px;">FacturAPI: '+escHtml(d.message||'error de conexion')+'</div>';}
+    if(d.mode==='mock'){el.innerHTML='<div class="card" style="border-left:3px solid var(--danger);padding:12px 16px;margin-bottom:16px;font-size:13px;"><strong style="color:var(--danger);">'+_t('ajs.modo_prueba')+'</strong> '+_t('ajs.no_hay_llave_facturapi_facturas')+' <a href="fiscal-onboarding.html" style="color:var(--accent);text-decoration:underline;">'+_t('ajs.configuracion_fiscal')+'</a> '+_t('ajs.te_lleva_paso_a_paso')+'</div>';}
+    else if(d.mode==='test'){el.innerHTML='<div class="card" style="border-left:3px solid var(--warning);padding:12px 16px;margin-bottom:16px;font-size:13px;"><strong style="color:var(--warning);">'+_t('ajs.llave_pruebas_facturapi')+'</strong> '+_t('ajs.se_timbra_certificados_prueba_sin')+''+(d.ok?'':' '+escHtml(d.message||''))+'</div>';}
+    else if(d.ok===false){el.innerHTML='<div class="card" style="border-left:3px solid var(--danger);padding:12px 16px;margin-bottom:16px;font-size:13px;">FacturAPI: '+escHtml(_srv(d.message,'tracking.connection_error'))+'</div>';}
     else{el.innerHTML='';}
   });
 }
@@ -689,27 +850,29 @@ function renderCFDI(){
     // Total facturado: solo timbradas con validez fiscal (las de PRUEBA no suman)
     if(el('cfdi-total'))el('cfdi-total').textContent=cfdiMoney(reales.filter(f=>est(f)==='TIMBRADA').reduce((a,f)=>a+parseFloat(f.FAC_TOTAL||0),0));
     if(!tbody)return;
-    if(!DB_FACTURAS.length){tbody.innerHTML='<tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:24px;">Sin facturas. Usa "Nueva factura".</td></tr>';return;}
+    if(!DB_FACTURAS.length){tbody.innerHTML='<tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:24px;">'+_t('ajs.sin_facturas_usa_nueva_factura')+'</td></tr>';return;}
     tbody.innerHTML=DB_FACTURAS.slice(0,50).map(f=>{
       const id=parseInt(f.FAC_ID,10);
       const e=est(f);
       const folio=(f.FAC_SERIE||'')+'-'+(f.FAC_FOLIO||id);
       const uuid=(f.FAC_UUID||'').substring(0,8);
-      const fecha=String(f.FAC_FECHA_TIMBRADO||f.FAC_FECHA_EMISION||'-').substring(0,16);
+      const fecha=(f.FAC_FECHA_TIMBRADO||f.FAC_FECHA_EMISION)?_fmtDateTime(f.FAC_FECHA_TIMBRADO||f.FAC_FECHA_EMISION):'-';
       const msg=f.FAC_MENSAJE_PAC&&e==='PENDIENTE'?'<div style="font-size:10px;color:var(--danger);max-width:220px;">'+escHtml(f.FAC_MENSAJE_PAC)+'</div>':'';
       let acc='';
-      if(e==='PENDIENTE')acc+='<button class="btn btn-success btn-sm" onclick="timbrarCFDI('+id+')" title="Timbrar"><i class="fas fa-stamp" style="font-size:10px;"></i></button>';
-      if(e==='POR_CONFIRMAR')acc+='<button class="btn btn-ghost btn-sm" onclick="timbrarCFDI('+id+',true)" title="Reintentar timbrado (verifica antes en FacturAPI)"><i class="fas fa-redo" style="font-size:10px;"></i></button>';
-      acc+='<button class="btn btn-ghost btn-sm" onclick="verFacturaCFDI('+id+')" title="Ver o imprimir"><i class="fas fa-print" style="font-size:10px;"></i></button>';
+      if(e==='PENDIENTE')acc+='<button class="btn btn-success btn-sm" onclick="timbrarCFDI('+id+')" title="'+_t('ajs.timbrar')+'"><i class="fas fa-stamp" style="font-size:10px;"></i></button>';
+      if(e==='POR_CONFIRMAR')acc+='<button class="btn btn-ghost btn-sm" onclick="timbrarCFDI('+id+',true)" title="'+_t('ajs.reintentar_timbrado_verifica_antes_factu')+'"><i class="fas fa-redo" style="font-size:10px;"></i></button>';
+      acc+='<button class="btn btn-ghost btn-sm" onclick="verFacturaCFDI('+id+')" title="'+_t('ajs.ver_o_imprimir')+'"><i class="fas fa-print" style="font-size:10px;"></i></button>';
+      if(e==='TIMBRADA'&&String(f.FAC_METODO_PAGO||'').toUpperCase()==='PPD'&&(f.FAC_TIPO||'I')==='I')
+        acc+='<button class="btn btn-ghost btn-sm" onclick="registrarPagoCFDI('+id+')" title="'+_t('admin.cfdi_registrar_pago')+'"><i class="fas fa-hand-holding-usd" style="font-size:10px;"></i></button>';
       if(['TIMBRADA','CANCELADA','CANCELACION_PENDIENTE'].includes(e)){
         acc+='<button class="btn btn-ghost btn-sm" onclick="cfdiDescargar('+id+',\'pdf\')" title="PDF"><i class="fas fa-file-pdf" style="font-size:10px;"></i></button>';
         acc+='<button class="btn btn-ghost btn-sm" onclick="cfdiDescargar('+id+',\'xml\')" title="XML"><i class="fas fa-file-code" style="font-size:10px;"></i></button>';
       }
-      if(e==='TIMBRADA')acc+='<button class="btn btn-danger btn-sm" onclick="cancelarCFDI('+id+')" title="Cancelar"><i class="fas fa-ban" style="font-size:10px;"></i></button>';
-      if(e==='CANCELACION_PENDIENTE')acc+='<button class="btn btn-ghost btn-sm" onclick="refrescarCFDI('+id+')" title="Consultar estado de la cancelacion"><i class="fas fa-sync" style="font-size:10px;"></i></button>';
+      if(e==='TIMBRADA')acc+='<button class="btn btn-danger btn-sm" onclick="cancelarCFDI('+id+')" title="'+_t('common.cancel')+'"><i class="fas fa-ban" style="font-size:10px;"></i></button>';
+      if(e==='CANCELACION_PENDIENTE')acc+='<button class="btn btn-ghost btn-sm" onclick="refrescarCFDI('+id+')" title="'+_t('ajs.consultar_estado_cancelacion')+'"><i class="fas fa-sync" style="font-size:10px;"></i></button>';
       return '<tr>'+
         '<td style="font-weight:500;color:var(--accent);">'+escHtml(folio)+'</td>'+
-        '<td style="font-size:11px;font-family:monospace;">'+escHtml(uuid||'Sin timbrar')+'</td>'+
+        '<td style="font-size:11px;font-family:monospace;">'+escHtml(uuid||_t('ajs.sin_timbrar'))+'</td>'+
         '<td>'+escHtml(f.FAC_RECEPTOR_RAZON||'-')+msg+'</td>'+
         '<td>'+escHtml(f.FAC_RECEPTOR_RFC||'-')+'</td>'+
         '<td style="font-weight:500;">'+cfdiMoney(f.FAC_TOTAL)+'</td>'+
@@ -717,7 +880,7 @@ function renderCFDI(){
         '<td>'+cfdiBadge(e,f.FAC_MODO)+'</td>'+
         '<td><div style="display:flex;gap:4px;">'+acc+'</div></td></tr>';
     }).join('');
-  }).catch(()=>showToast('Error cargando facturas','error'));
+  }).catch(()=>showToast(_t('ajs.error_cargando_facturas'),'error'));
 }
 
 /* Catalogos del SAT: se piden al servidor para no copiar las claves a mano. */
@@ -743,8 +906,8 @@ function renderEmpresaFiscal(){
   cargarCatalogosSAT().then(cat=>{
     if(cat){
       llenarSelectSAT('fiscRegimen',cat.regimenes,'Selecciona...');
-      llenarSelectSAT('cliRegimen',cat.regimenes,'Sin datos fiscales');
-      llenarSelectSAT('cliUsoCfdi',cat.usos_cfdi,'G03 por defecto');
+      llenarSelectSAT('cliRegimen',cat.regimenes,_t('ajs.sin_datos_fiscales'));
+      llenarSelectSAT('cliUsoCfdi',cat.usos_cfdi,_t('ajs.g03_defecto'));
     }
     return apiGet('/api/cfdi/empresa-fiscal');
   }).then(res=>{
@@ -759,7 +922,7 @@ function renderEmpresaFiscal(){
     set('fiscClaveCp',d.FISC_CLAVE_PROD_CP||'');
     // El estado va con la clave del SAT: el domicilio del origen de la Carta Porte lo exige.
     cargarCatalogosCP().then(cat=>{
-      if(cat)llenarSelectCP('fiscEstado',cat.estados,'Sin especificar');
+      if(cat)llenarSelectCP('fiscEstado',cat.estados,_t('ajs.sin_especificar'));
       const el=document.getElementById('fiscEstado');
       if(el)el.value=d.FISC_ESTADO||'';
     });
@@ -772,9 +935,9 @@ function saveEmpresaFiscal(){
   const val=id=>{const el=document.getElementById(id);return el?el.value.trim():'';};
   const rfc=val('fiscRfc').toUpperCase(), razon=val('fiscRazon');
   const regimen=val('fiscRegimen'), cp=val('fiscCp');
-  if(!rfc||!razon){showToast('RFC y razon social son obligatorios','error');return;}
-  if(!regimen){showToast('Elige tu regimen fiscal, tal como aparece en tu constancia','error');return;}
-  if(!/^[0-9]{5}$/.test(cp)){showToast('El codigo postal son 5 digitos','error');return;}
+  if(!rfc||!razon){showToast(_t('ajs.rfc_razon_social_son_obligatorios'),'error');return;}
+  if(!regimen){showToast(_t('ajs.elige_regimen_fiscal_tal_como'),'error');return;}
+  if(!/^[0-9]{5}$/.test(cp)){showToast(_t('ajs.codigo_postal_son_5_digitos'),'error');return;}
   const d=CFDI_EMISOR||{};
   apiPut('/api/cfdi/empresa-fiscal',{rfc:rfc,razonSocial:razon,regimenFiscal:regimen,
     codigoPostal:cp,email:val('fiscEmail'),
@@ -786,16 +949,16 @@ function saveEmpresaFiscal(){
     colonia:d.FISC_COLONIA,calle:d.FISC_CALLE,numeroExterior:d.FISC_NUMERO_EXTERIOR,municipio:d.FISC_MUNICIPIO,
     estado:d.FISC_ESTADO,telefono:d.FISC_TELEFONO,
     tipoPersona:rfc.length===12?'M':'F'}).then(res=>{
-    if(res.success){showToast('Datos fiscales guardados; ya puedes timbrar','success');renderEmpresaFiscal();}
-    else showToast(escHtml(res.error||'Error al guardar'),'error');
+    if(res.success){showToast(_t('ajs.datos_fiscales_guardados_ya_puedes'),'success');renderEmpresaFiscal();}
+    else showToast(escHtml(_srv(res.error,'ajs.error_guardar')),'error');
   });
 }
 
 function timbrarCFDI(id,forzar){
-  if(forzar&&!confirm('El PAC no confirmo el timbrado anterior. Verificaste en FacturAPI que no existe? Reintentar?'))return;
+  if(forzar&&!confirm(_t('ajs.pac_no_confirmo_timbrado_anterior')))return;
   apiPost('/api/cfdi/facturas/'+id+'/timbrar',forzar?{forzar:true}:{}).then(res=>{
-    if(res.success){showToast(escHtml(res.message||'Factura timbrada'),res.mode==='mock'||res.mode==='test'?'info':'success');renderCFDI();}
-    else{showToast(escHtml(res.error||'Error al timbrar'),'error');renderCFDI();}
+    if(res.success){showToast(escHtml(_srv(res.message,'admin.factura_timbrada')),res.mode==='mock'||res.mode==='test'?'info':'success');renderCFDI();}
+    else{showToast(escHtml(_srv(res.error,'ajs.error_timbrar')),'error');renderCFDI();}
   });
 }
 function cancelarCFDI(id){
@@ -803,7 +966,7 @@ function cancelarCFDI(id){
   m.setAttribute('data-fac',id);
   const sel=document.getElementById('cfdiCancelMotivo');if(sel)sel.value='02';
   const sus=document.getElementById('cfdiCancelSustituye');
-  if(sus){sus.innerHTML='<option value="">Selecciona la factura que la sustituye...</option>'+DB_FACTURAS.filter(f=>(f.FAC_ESTATUS||'')==='TIMBRADA'&&parseInt(f.FAC_ID,10)!==id).map(f=>'<option value="'+parseInt(f.FAC_ID,10)+'">'+escHtml((f.FAC_SERIE||'')+'-'+(f.FAC_FOLIO||'')+' '+(f.FAC_RECEPTOR_RAZON||''))+'</option>').join('');}
+  if(sus){sus.innerHTML='<option value="">'+_t('ajs.selecciona_factura_sustituye')+'</option>'+DB_FACTURAS.filter(f=>(f.FAC_ESTATUS||'')==='TIMBRADA'&&parseInt(f.FAC_ID,10)!==id).map(f=>'<option value="'+parseInt(f.FAC_ID,10)+'">'+escHtml((f.FAC_SERIE||'')+'-'+(f.FAC_FOLIO||'')+' '+(f.FAC_RECEPTOR_RAZON||''))+'</option>').join('');}
   cfdiMotivoCambio();openModal('modalCancelarCFDI');
 }
 function cfdiMotivoCambio(){
@@ -814,15 +977,15 @@ function confirmarCancelarCFDI(){
   const m=document.getElementById('modalCancelarCFDI');const id=parseInt(m.getAttribute('data-fac'),10);
   const motivo=document.getElementById('cfdiCancelMotivo').value;
   const body={motivo:motivo};
-  if(motivo==='01'){const s=document.getElementById('cfdiCancelSustituye').value;if(!s){showToast('El motivo 01 requiere la factura que la sustituye','error');return;}body.sustituyeFacId=parseInt(s,10);}
+  if(motivo==='01'){const s=document.getElementById('cfdiCancelSustituye').value;if(!s){showToast(_t('ajs.motivo_01_requiere_factura_sustituye'),'error');return;}body.sustituyeFacId=parseInt(s,10);}
   apiPost('/api/cfdi/facturas/'+id+'/cancelar',body).then(res=>{
-    if(res.success||res.estatus){showToast(escHtml(res.message||'Solicitud enviada'),res.success?'success':'error');closeModal('modalCancelarCFDI');renderCFDI();}
-    else showToast(escHtml(res.error||'Error al cancelar'),'error');
+    if(res.success||res.estatus){showToast(escHtml(_srv(res.message, 'ajs.solicitud_enviada')),res.success?'success':'error');closeModal('modalCancelarCFDI');renderCFDI();}
+    else showToast(escHtml(_srv(res.error,'ajs.error_cancelar')),'error');
   });
 }
 function refrescarCFDI(id){
   apiPost('/api/cfdi/facturas/'+id+'/estado',{}).then(res=>{
-    if(res.success){showToast('Estado: '+escHtml(res.estatus),'info');renderCFDI();}else showToast(escHtml(res.error||'Error'),'error');
+    if(res.success){showToast(''+_t('common.status')+' '+escHtml(res.estatus),'info');renderCFDI();}else showToast(escHtml(_srv(res.error,'common.error')),'error');
   });
 }
 /* --- Datos fiscales del emisor: una sola tarjeta (renderEmpresaFiscal / saveEmpresaFiscal) --- */
@@ -841,11 +1004,11 @@ function saveFolios(){
   const val=id=>{const el=document.getElementById(id);return el?String(el.value).trim():'';};
   const serie=val('folSerie').toUpperCase();
   const inicio=parseInt(val('folSiguiente')||'1',10);
-  if(!serie){showToast('Escribe la serie (por ejemplo A)','error');return;}
-  if(!(inicio>=1)){showToast('El folio inicial es un numero mayor a cero','error');return;}
+  if(!serie){showToast(_t('ajs.escribe_serie_ejemplo'),'error');return;}
+  if(!(inicio>=1)){showToast(_t('ajs.folio_inicial_es_numero_mayor'),'error');return;}
   apiPost('/api/cfdi/folios',{serie:serie,inicio:inicio}).then(res=>{
-    if(res.success){showToast(escHtml(res.message||'Serie guardada'),'success');renderFolios();}
-    else showToast(escHtml(res.error||'Error al guardar la serie'),'error');
+    if(res.success){showToast(escHtml(_srv(res.message,'ajs.serie_guardada')),'success');renderFolios();}
+    else showToast(escHtml(_srv(res.error,'ajs.error_guardar_serie')),'error');
   });
 }
 
@@ -861,27 +1024,27 @@ function nuevaFacturaCFDI(){
   const u=document.getElementById('cfdiUso');if(u)u.value='';
   cargarCatalogosSAT().then(cat=>{
     if(!cat)return;
-    llenarSelectSAT('cfdiRegimen',cat.regimenes,'Del cliente del pedido');
-    llenarSelectSAT('cfdiUso',cat.usos_cfdi,'Del cliente del pedido');
+    llenarSelectSAT('cfdiRegimen',cat.regimenes,_t('admin.cliente_pedido'));
+    llenarSelectSAT('cfdiUso',cat.usos_cfdi,_t('admin.cliente_pedido'));
   });
   // Forma y metodo "segun el pedido": pagado -> PUE con su forma; sin pagar -> PPD con forma 99.
   const mp=document.getElementById('cfdiMetodoPago');if(mp)mp.value='';
   const fp=document.getElementById('cfdiFormaPago');if(fp)fp.value='';
   document.getElementById('cfdiOrigen').value='pedido';cfdiOrigenCambio();cfdiRfcCambio();
   const sel=document.getElementById('cfdiPedido');
-  sel.innerHTML='<option value="">Cargando pedidos entregados...</option>';
+  sel.innerHTML='<option value="">'+_t('ajs.cargando_pedidos_entregados')+'</option>';
   CFDI_FACTURABLES=[];cfdiPreviewPedido();
   // El servidor da los entregados, con importe y sin factura viva, con la vista
   // previa calculada con las mismas reglas con que se factura.
   apiGet('/api/cfdi/pedidos-facturables').then(res=>{
     CFDI_FACTURABLES=(res&&res.data)||[];
-    sel.innerHTML=CFDI_FACTURABLES.length?'<option value="">Selecciona un pedido...</option>'+CFDI_FACTURABLES.map(p=>{
+    sel.innerHTML=CFDI_FACTURABLES.length?'<option value="">'+_t('ajs.selecciona_pedido_2')+'</option>'+CFDI_FACTURABLES.map(p=>{
       const rec=((p.VISTA||{}).receptor)||{};
-      const quien=rec.publico_general?(p.PED_CLIENTE_NOMBRE||'Publico en general'):(rec.nombre||p.PED_CLIENTE_NOMBRE||'');
+      const quien=rec.publico_general?(p.PED_CLIENTE_NOMBRE||_t('ajs.publico_general')):(rec.nombre||p.PED_CLIENTE_NOMBRE||'');
       return '<option value="'+parseInt(p.PED_ID,10)+'">'+escHtml((p.PED_NUMERO||('#'+p.PED_ID))+' - '+quien+' - '+cfdiMoney(p.PED_COSTO_TOTAL))+'</option>';
-    }).join(''):'<option value="">No hay pedidos entregados sin factura</option>';
+    }).join(''):'<option value="">'+_t('ajs.no_hay_pedidos_entregados_sin')+'</option>';
     cfdiPreviewPedido();
-  }).catch(()=>{sel.innerHTML='<option value="">Error cargando pedidos</option>';});
+  }).catch(()=>{sel.innerHTML='<option value="">'+_t('ajs.error_cargando_pedidos')+'</option>';});
   cfdiAgregarConcepto();
   openModal('modalNuevaFacturaCFDI');
 }
@@ -891,7 +1054,7 @@ function cfdiOrigenCambio(){
   document.getElementById('cfdiConceptosWrap').style.display=manual?'block':'none';
   const pv=document.getElementById('cfdiPedidoPreview');if(pv)pv.style.display=manual?'none':'block';
   const mp=document.getElementById('cfdiMetodoPago');
-  if(mp&&mp.options.length&&mp.options[0].value==='')mp.options[0].textContent=manual?'PUE si no eliges':'Segun el pedido';
+  if(mp&&mp.options.length&&mp.options[0].value==='')mp.options[0].textContent=manual?_t('ajs.pue_si_no_eliges'):_t('admin.segun_pedido');
 }
 /* Vista previa de la factura del pedido: a quien, importe con IVA, forma y
    metodo de pago y avisos. La calcula el servidor (pedidos-facturables). */
@@ -906,15 +1069,15 @@ function cfdiPreviewPedido(){
   const p=CFDI_FACTURABLES.find(x=>String(x.PED_ID)===String(sel.value));
   if(!p||!p.VISTA){pv.innerHTML='';return;}
   const v=p.VISTA;const rec=v.receptor||{};
-  const quien=rec.publico_general?'Publico en general ('+escHtml(rec.rfc||'')+')':escHtml(rec.nombre||'')+' ('+escHtml(rec.rfc||'')+')';
-  const forma=v.forma_pago?escHtml(v.forma_pago+' '+(v.forma_pago_desc||'')):'sin reconocer';
-  const metodo=v.metodo_pago==='PPD'?'PPD (pendiente de pago)':(v.metodo_pago==='PUE'?'PUE (pagado)':'-');
-  let h='<b>Se factura a:</b> '+quien+'<br>';
-  if(!rec.publico_general)h+='<b>Regimen:</b> '+escHtml(cfdiDescSAT('regimenes',rec.regimen)||'sin capturar')+' &middot; <b>Uso:</b> '+escHtml(cfdiDescSAT('usos_cfdi',rec.uso_cfdi)||'-')+' &middot; <b>CP:</b> '+escHtml(rec.cp||'sin capturar')+'<br>';
-  h+='<b>Importe:</b> '+cfdiMoney(v.total)+' (subtotal '+cfdiMoney(v.subtotal)+' + IVA 16% '+cfdiMoney(v.iva)+')<br>'+
-    '<b>Pago:</b> '+forma+' &middot; '+metodo;
-  (v.avisos||[]).forEach(a=>{h+='<br><span style="color:var(--warning,#f59e0b);">'+escHtml(a)+'</span>';});
-  h+='<div style="font-size:11px;color:var(--text-muted);margin-top:4px;">Si capturas un RFC abajo, se factura a ese receptor en lugar del cliente del pedido.</div>';
+  const quien=rec.publico_general?_t('ajs.publico_general_2')+escHtml(rec.rfc||'')+')':escHtml(rec.nombre||'')+' ('+escHtml(rec.rfc||'')+')';
+  const forma=v.forma_pago?escHtml(v.forma_pago+' '+(v.forma_pago_desc||'')):_t('ajs.sin_reconocer');
+  const metodo=v.metodo_pago==='PPD'?_t('ajs.ppd_pendiente_pago'):(v.metodo_pago==='PUE'?_t('ajs.pue_pagado'):'-');
+  let h='<b>'+_t('ajs.se_factura')+'</b> '+quien+'<br>';
+  if(!rec.publico_general)h+='<b>'+_t('ajs.regimen')+'</b> '+escHtml(cfdiDescSAT('regimenes',rec.regimen)||_t('ajs.sin_capturar'))+' &middot; <b>'+_t('ajs.uso_cfdi_corto')+'</b> '+escHtml(cfdiDescSAT('usos_cfdi',rec.uso_cfdi)||'-')+' &middot; <b>'+_t('ajs.cp_corto')+'</b> '+escHtml(rec.cp||_t('ajs.sin_capturar'))+'<br>';
+  h+='<b>'+_t('fiscal.amount')+'</b> '+cfdiMoney(v.total)+' ('+_t('ajs.subtotal_iva',{subtotal:cfdiMoney(v.subtotal),iva:cfdiMoney(v.iva)})+')<br>'+
+    '<b>'+_t('ajs.pago')+'</b> '+forma+' &middot; '+metodo;
+  (v.avisos||[]).forEach(a=>{h+='<br><span style="color:var(--warning,#f59e0b);">'+escHtml(_srv(a))+'</span>';});
+  h+='<div style="font-size:11px;color:var(--text-muted);margin-top:4px;">'+_t('ajs.si_capturas_rfc_abajo_se')+'</div>';
   pv.innerHTML=h;
 }
 function cfdiRfcCambio(){
@@ -925,7 +1088,7 @@ function cfdiRfcCambio(){
 function cfdiAgregarConcepto(){
   const body=document.getElementById('cfdiConceptosBody');if(!body)return;
   const tr=document.createElement('tr');
-  tr.innerHTML='<td><input class="input cfdi-c-desc" placeholder="Descripcion"></td><td><input class="input cfdi-c-cant" type="number" min="0.01" step="0.01" value="1" style="width:70px"></td><td><input class="input cfdi-c-precio" type="number" min="0.01" step="0.01" placeholder="0.00" style="width:100px"></td><td><select class="input cfdi-c-iva" style="width:80px"><option value="0.16">16%</option><option value="0.08">8%</option><option value="0">0%</option></select></td><td><button class="btn btn-ghost btn-sm" onclick="this.closest(\'tr\').remove()"><i class="fas fa-times"></i></button></td>';
+  tr.innerHTML='<td><input class="input cfdi-c-desc" placeholder="'+_t('tenant.th_descripcion')+'"></td><td><input class="input cfdi-c-cant" type="number" min="0.01" step="0.01" value="1" style="width:70px"></td><td><input class="input cfdi-c-precio" type="number" min="0.01" step="0.01" placeholder="0.00" style="width:100px"></td><td><select class="input cfdi-c-iva" style="width:80px"><option value="0.16">16%</option><option value="0.08">8%</option><option value="0">0%</option></select></td><td><button class="btn btn-ghost btn-sm" onclick="this.closest(\'tr\').remove()"><i class="fas fa-times"></i></button></td>';
   body.appendChild(tr);
 }
 function guardarFacturaCFDI(timbrar){
@@ -935,24 +1098,24 @@ function guardarFacturaCFDI(timbrar){
   const conRfc=!!data.receptorRfc&&!/^X[AE]XX/.test(data.receptorRfc);
   if(conRfc){
     // Receptor capturado a mano: su regimen y su uso los elige quien factura, no se inventan.
-    if(!data.receptorRegimen){showToast('Elige el regimen fiscal del receptor, como viene en su constancia','error');return;}
-    if(!data.receptorUsoCfdi){showToast('Elige el uso de CFDI del receptor','error');return;}
+    if(!data.receptorRegimen){showToast(_t('ajs.elige_regimen_fiscal_receptor_como'),'error');return;}
+    if(!data.receptorUsoCfdi){showToast(_t('ajs.elige_uso_cfdi_receptor'),'error');return;}
   }
   if(origen==='pedido'){
-    const p=v('cfdiPedido');if(!p){showToast('Selecciona un pedido','error');return;}
+    const p=v('cfdiPedido');if(!p){showToast(_t('ajs.selecciona_pedido_2'),'error');return;}
     data.pedId=parseInt(p,10);
     // Sin RFC capturado el receptor es el cliente del pedido, con SU regimen, uso y CP.
     if(!data.receptorRfc){delete data.receptorRfc;delete data.receptorRazon;delete data.receptorRegimen;delete data.receptorUsoCfdi;delete data.receptorCp;}
   }else{
     data.ivaIncluido=document.getElementById('cfdiIvaIncluido').checked;
     data.conceptos=[...document.querySelectorAll('#cfdiConceptosBody tr')].map(tr=>({descripcion:tr.querySelector('.cfdi-c-desc').value.trim(),cantidad:parseFloat(tr.querySelector('.cfdi-c-cant').value),precioUnitario:parseFloat(tr.querySelector('.cfdi-c-precio').value),tasaIva:parseFloat(tr.querySelector('.cfdi-c-iva').value)}));
-    if(!data.conceptos.length){showToast('Agrega al menos un concepto','error');return;}
+    if(!data.conceptos.length){showToast(_t('ajs.agrega_menos_concepto'),'error');return;}
   }
   ['formaPago','metodoPago','receptorRegimen','receptorUsoCfdi','receptorEmail'].forEach(k=>{if(!data[k])delete data[k];});
   apiPost('/api/cfdi/facturas',data).then(res=>{
-    if(!res.success){showToast(escHtml(res.error||'No se pudo crear la factura'),'error');return;}
+    if(!res.success){showToast(escHtml(_srv(res.error,'ajs.no_se_pudo_crear_factura')),'error');return;}
     closeModal('modalNuevaFacturaCFDI');
-    showToast(escHtml(res.message+' - total '+cfdiMoney(res.total)),'success');
+    showToast(escHtml(_srv(res.message,'ajs.factura_creada')+' - '+_t('common.total')+' '+cfdiMoney(res.total)),'success');
     if(timbrar&&res.fac_id)timbrarCFDI(res.fac_id);else renderCFDI();
   });
 }
@@ -979,7 +1142,7 @@ function renderPagos(){
       const monto=p.TRP_MONTO||p.PAG_MONTO||p.monto||0;
       const metodo=p.TRP_METODO||p.PAG_METODO||p.metodo||'-';
       const ref=p.TRP_NUM_REFERENCIA||p.PAG_REFERENCIA||p.referencia||'-';
-      const fecha=p.TRP_FECHA_REGISTRO||p.PAG_FECHA||p.fecha||'-';
+      const fecha=(p.TRP_FECHA_REGISTRO||p.PAG_FECHA||p.fecha)?_fmtDateTime(p.TRP_FECHA_REGISTRO||p.PAG_FECHA||p.fecha):'-';
       const estado=(p.TRP_ESTATUS||p.PAG_ESTADO||p.estado||'PENDIENTE');
       return '<tr>'+
         '<td>#'+id+'</td>'+
@@ -989,17 +1152,17 @@ function renderPagos(){
         '<td style="font-family:monospace;font-size:11px;">'+ref+'</td>'+
         '<td>'+fecha+'</td>'+
         '<td>'+statusBadge(estado.toLowerCase())+'</td>'+
-        '<td><button class="btn btn-ghost btn-sm" onclick="eliminarPago('+id+')" title="Eliminar" style="color:var(--danger,#ef4444);"><i class="fas fa-trash" style="font-size:10px;"></i></button></td>'+
+        '<td><button class="btn btn-ghost btn-sm" onclick="eliminarPago('+id+')" title="'+_t('common.delete')+'" style="color:var(--danger,#ef4444);"><i class="fas fa-trash" style="font-size:10px;"></i></button></td>'+
         '</tr>';
     }).join('');
-  }).catch(()=>showToast('Error cargando pagos','error'));
+  }).catch(()=>showToast(_t('ajs.error_cargando_pagos'),'error'));
 }
 
 function eliminarPago(id){
-  if(!confirm('Eliminar pago #'+id+'?'))return;
+  if(!confirm(_t('ajs.eliminar_pago')+id+'?'))return;
   apiDelete('/api/pagos/transacciones/'+id).then(res=>{
-    if(res.success){showToast('Pago eliminado','success');renderPagos();}
-    else showToast(res.error||'Error al eliminar','error');
+    if(res.success){showToast(_t('ajs.pago_eliminado'),'success');renderPagos();}
+    else showToast(_srv(res.error,'ajs.error_eliminar'),'error');
   });
 }
 
@@ -1026,22 +1189,22 @@ function loadBilling() {
     const usoUsuarios = document.getElementById('billing-uso-usuarios');
 
     if (planName) planName.textContent = billingData.plan_nombre || 'Starter';
-    if (planPrice) planPrice.textContent = formatCurrency(billingData.precio_mensual || 999) + ' MXN/mes';
+    if (planPrice) planPrice.textContent = formatCurrency(billingData.precio_mensual || 999) + _t('ui.por_mes');
 
-    const estados = {ACTIVA: ['Activa', 'var(--success)'], TRIAL: ['Prueba gratis', 'var(--accent)'],
-      EN_MORA: ['Pago pendiente', 'var(--warning)'], SUSPENDIDA: ['Pausada por falta de pago', 'var(--danger)'],
-      CANCELADA: ['Cancelada', 'var(--danger)']};
-    const est = estados[billingData.estado_suscripcion] || ['Sin suscripcion', 'var(--warning)'];
+    const estados = {ACTIVA: [_t('saas.estado_activo'), 'var(--success)'], TRIAL: [_t('ajs.prueba_gratis'), 'var(--accent)'],
+      EN_MORA: [_t('ajs.pago_pendiente'), 'var(--warning)'], SUSPENDIDA: [_t('ajs.pausada_falta_pago'), 'var(--danger)'],
+      CANCELADA: [_t('orders.statuses.cancelled'), 'var(--danger)']};
+    const est = estados[billingData.estado_suscripcion] || [_t('ajs.sin_suscripcion'), 'var(--warning)'];
     let estTxt = est[0];
-    if (billingData.cancelar_al_fin && billingData.estado_suscripcion === 'ACTIVA') estTxt = 'Activa (no se renovara)';
+    if (billingData.cancelar_al_fin && billingData.estado_suscripcion === 'ACTIVA') estTxt = _t('ajs.activa_no_se_renovara');
     if (statusDot) statusDot.style.background = est[1];
     if (statusText) statusText.textContent = estTxt;
 
     const metodo = billingData.metodo_pago ? ' · ' + billingData.metodo_pago : '';
-    if (fechaInicio) fechaInicio.textContent = 'Vigente hasta: ' + (billingData.fecha_fin || '--') + metodo;
+    if (fechaInicio) fechaInicio.textContent = ''+_t('ajs.vigente_hasta')+' ' + (billingData.fecha_fin || '--') + metodo;
     if (proximoCobro) proximoCobro.textContent = billingData.renovacion_automatica
-      ? 'Proximo cobro automatico: ' + (billingData.proximo_cobro || '--')
-      : 'Total pagado: ' + formatCurrency(billingData.monto_completado || 0);
+      ? ''+_t('ajs.proximo_cobro_automatico')+' ' + (billingData.proximo_cobro || '--')
+      : ''+_t('ajs.total_pagado')+' ' + formatCurrency(billingData.monto_completado || 0);
 
     const btnPortal = document.getElementById('billing-btn-portal');
     if (btnPortal) btnPortal.style.display = billingData.tarjeta_registrada ? '' : 'none';
@@ -1053,10 +1216,10 @@ function loadBilling() {
     if (alerta) {
       if (!lic.ok && lic.mensaje) {
         alerta.style.display = '';
-        alerta.textContent = lic.mensaje + (lic.pagable ? ' Usa "Pagar ahora" para reactivar tu cuenta al momento.' : '');
+        alerta.textContent = _srv(lic.mensaje) + (lic.pagable ? ' '+_t('ajs.usa_pagar_ahora_reactivar_cuenta')+'' : '');
       } else if (billingData.estado_suscripcion === 'EN_MORA') {
         alerta.style.display = '';
-        alerta.textContent = 'No pudimos cobrar tu plan. Reintentaremos en los proximos dias; actualiza tu tarjeta para evitar la pausa de tu cuenta.';
+        alerta.textContent = _t('ajs.no_pudimos_cobrar_plan_reintentaremos');
       } else {
         alerta.style.display = 'none';
       }
@@ -1076,7 +1239,7 @@ function loadBilling() {
     if (!tbody) return;
 
     if (res.data.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:24px;">Sin pagos registrados</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:24px;">'+_t('admin.sin_pagos_registrados')+'</td></tr>';
       return;
     }
 
@@ -1109,32 +1272,32 @@ function renderPlanesBilling(planes) {
   const el = document.getElementById('billing-planes');
   if (!el) return;
   const t = v => (typeof escHtml === 'function') ? escHtml(String(v)) : String(v).replace(/[<>&"']/g, '');
-  const n = v => (v === null || v === undefined) ? 'Ilimitados' : Number(v).toLocaleString('es-MX');
+  const n = v => (v === null || v === undefined) ? _t('ajs.ilimitados') : Number(v).toLocaleString(_loc());
   const actual = billingData && billingData.plan_actual;
   el.innerHTML = planes.map(p => {
     const esActual = p.id === actual;
     return '<div class="plan-card' + (esActual ? ' featured' : '') + '">' +
       '<h3 style="font-size:15px;font-weight:600;margin-bottom:4px;">' + t(p.name) + '</h3>' +
       '<div style="font-size:28px;font-weight:600;">' + formatCurrency(p.price_mxn) +
-      '<span style="font-size:12px;color:var(--text-muted);font-weight:400;">/mes</span></div>' +
+      '<span style="font-size:12px;color:var(--text-muted);font-weight:400;">'+_t('ui.por_mes')+'</span></div>' +
       '<div style="text-align:left;font-size:12px;color:var(--text-secondary);line-height:2.2;margin-top:12px;">' +
-      '<div>' + n(p.max_pedidos_mes) + ' pedidos/mes</div>' +
-      '<div>' + n(p.max_choferes) + ' choferes</div>' +
-      '<div>' + n(p.max_usuarios) + ' usuarios</div></div>' +
+      '<div>' + n(p.max_pedidos_mes) + ' '+_t('ajs.pedidos_mes')+'</div>' +
+      '<div>' + n(p.max_choferes) + ' '+_t('nav.drivers')+'</div>' +
+      '<div>' + n(p.max_usuarios) + ' '+_t('saas.nav_usuarios')+'</div></div>' +
       '<div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border-primary);">' +
       '<button class="btn ' + (esActual ? 'btn-ghost' : 'btn-primary') + '" style="width:100%;" onclick="selectPlan(\'' + t(p.id) + '\')">' +
-      (esActual ? 'Pagar / renovar' : 'Seleccionar') + '</button></div></div>';
+      (esActual ? _t('ajs.pagar_renovar') : _t('admin.seleccionar')) + '</button></div></div>';
   }).join('');
 }
 
 /* Elige como pagar y abre el checkout real. La suscripcion se activa sola
    cuando la pasarela confirma el pago (webhook). */
 function elegirMetodoPago() {
-  const opcion = prompt('Como quieres pagar?\n' +
-    '1 = Tarjeta (se renueva sola cada mes)\n' +
-    '2 = OXXO (pago en efectivo de 1 mes)\n' +
-    '3 = Mercado Pago (pago de 1 mes)\n' +
-    '4 = Mercado Pago (se renueva sola cada mes)', '1');
+  const opcion = prompt(_t('ajs.como_quieres_pagar') +
+    _t('ajs.1_tarjeta_se_renueva_sola') +
+    _t('ajs.2_oxxo_pago_efectivo_1') +
+    _t('ajs.3_mercado_pago_pago_1') +
+    _t('ajs.4_mercado_pago_se_renueva'), '1');
   const mapa = {
     '1': {provider: 'stripe', metodo: 'card'},
     '2': {provider: 'stripe', metodo: 'oxxo'},
@@ -1148,25 +1311,25 @@ function iniciarCheckout(planName) {
   const metodo = elegirMetodoPago();
   if (!metodo) return;
   apiPost('/api/billing/checkout', Object.assign({ plan: planName }, metodo)).then(res => {
-    if (!res.success) { showToast(res.error || 'No se pudo iniciar el pago', 'error'); return; }
+    if (!res.success) { showToast(_srv(res.error,'ajs.no_se_pudo_iniciar_pago'), 'error'); return; }
     if (res.checkout_url) { window.location.href = res.checkout_url; return; }
-    showToast(res.message || 'Plan actualizado', 'success');
+    showToast(_srv(res.message,'ajs.plan_actualizado'), 'success');
     loadBilling();
-  }).catch(() => showToast('Error de conexion', 'error'));
+  }).catch(() => showToast(_t('tracking.connection_error'), 'error'));
 }
 
 function abrirPortalPago() {
   apiPost('/api/billing/portal', {}).then(res => {
     if (res.success && res.portal_url) window.location.href = res.portal_url;
-    else showToast(res.error || 'No se pudo abrir el portal de pago', 'error');
-  }).catch(() => showToast('Error de conexion', 'error'));
+    else showToast(_srv(res.error,'ajs.no_se_pudo_abrir_portal'), 'error');
+  }).catch(() => showToast(_t('tracking.connection_error'), 'error'));
 }
 
 function reanudarSuscripcion() {
   apiPost('/api/billing/reanudar', {}).then(res => {
-    showToast(res.success ? (res.message || 'Renovacion reactivada') : (res.error || 'Error'), res.success ? 'success' : 'error');
+    showToast(res.success ? (_srv(res.message, 'ajs.renovacion_reactivada')) : (_srv(res.error,'common.error')), res.success ? 'success' : 'error');
     loadBilling();
-  }).catch(() => showToast('Error de conexion', 'error'));
+  }).catch(() => showToast(_t('tracking.connection_error'), 'error'));
 }
 
 /* Cuenta vencida o pausada por falta de pago: el login manda aqui (#billing). */
@@ -1178,34 +1341,34 @@ function reanudarSuscripcion() {
     const nav = document.querySelector('.nav-item[data-section="billing"]');
     if (nav) nav.click();
     loadBilling();
-    if (params.get('billing') === 'success') showToast('Pago enviado. Tu plan se activa en cuanto la pasarela lo confirme.', 'success');
-    if (params.get('billing') === 'cancel') showToast('Pago cancelado', 'info');
+    if (params.get('billing') === 'success') showToast(_t('ajs.pago_enviado_plan_se_activa'), 'success');
+    if (params.get('billing') === 'cancel') showToast(_t('ajs.pago_cancelado'), 'info');
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ir); else setTimeout(ir, 0);
 })();
 
 function selectPlan(planName) {
-  if (!confirm('Deseas contratar o cambiar al plan ' + planName + '?')) return;
+  if (!confirm(''+_t('ajs.deseas_contratar_o_cambiar_plan')+' ' + planName + '?')) return;
   iniciarCheckout(planName);
 }
 
 function cancelarSuscripcion() {
-  if (!confirm('Seguro que deseas cancelar la renovacion? Tu plan sigue activo hasta el final del periodo pagado.')) return;
+  if (!confirm(_t('ajs.seguro_deseas_cancelar_renovacion_plan'))) return;
 
   apiPost('/api/billing/cancelar', {}).then(res => {
     if (res.success) {
-      showToast(res.message || 'Renovacion cancelada', 'success');
+      showToast(_srv(res.message, 'ajs.renovacion_cancelada'), 'success');
       loadBilling();
     } else {
-      showToast(res.error || 'Error cancelando', 'error');
+      showToast(_srv(res.error,'ajs.error_cancelando'), 'error');
     }
-  }).catch(() => showToast('Error de conexion', 'error'));
+  }).catch(() => showToast(_t('tracking.connection_error'), 'error'));
 }
 
 function openUpgradeModal() {
   const el = document.getElementById('billing-planes');
   if (el) el.scrollIntoView({ behavior: 'smooth' });
-  showToast('Elige un plan de la lista', 'info');
+  showToast(_t('ajs.elige_plan_lista'), 'info');
 }
 
 /* Pagar la mensualidad del plan actual (tambien reactiva una cuenta pausada). */
@@ -1229,8 +1392,8 @@ function initBillingCharts() {
     ? DB_SAAS.pagos.slice(-6).map(p => p.monto || 0)
     : [DB_SAAS?.precio_mensual || 0];
   const revenueLabels = DB_SAAS?.pagos?.length > 0
-    ? DB_SAAS.pagos.slice(-6).map(p => { const d = new Date(p.fecha); return d.toLocaleString('es-MX',{month:'short'}); })
-    : ['Actual'];
+    ? DB_SAAS.pagos.slice(-6).map(p => { const d = new Date(p.fecha); return d.toLocaleString(_loc(),{month:'short'}); })
+    : [_t('ajs.actual')];
 
   // Usage chart
   const usageCtx = document.getElementById('chartUsageBilling');
@@ -1239,7 +1402,7 @@ function initBillingCharts() {
     window._usageBillingChart = new Chart(usageCtx, {
       type: 'doughnut',
       data: {
-        labels: ['Pedidos', 'Choferes', 'Usuarios'],
+        labels: [_t('common.orders'), _t('nav.drivers'), _t('saas.nav_usuarios')],
         datasets: [{
           data: usageData,
           backgroundColor: ['var(--accent)', 'var(--success)', 'var(--warning)'],
@@ -1262,7 +1425,7 @@ function initBillingCharts() {
       data: {
         labels: revenueLabels,
         datasets: [{
-          label: 'Ingresos',
+          label: _t('reports.revenue'),
           data: revenueData,
           backgroundColor: 'var(--accent)',
           borderRadius: 4
@@ -1305,16 +1468,16 @@ function renderUsuarios(){
         '<td>'+escHtml(email)+'</td>'+
         '<td>'+(activo==='S'?statusBadge('activo'):statusBadge('inactivo'))+'</td>'+
         '<td><div style="display:flex;gap:4px;">'+
-          '<button class="btn btn-ghost btn-sm" onclick="editarUsuario('+Number(id)+')" title="Editar"><i class="fas fa-pen" style="font-size:10px;"></i></button>'+
-          '<button class="btn btn-ghost btn-sm" onclick="eliminarUsuario('+Number(id)+','+jsArg(nombre)+')" title="Eliminar" style="color:var(--danger,#ef4444);"><i class="fas fa-trash" style="font-size:10px;"></i></button>'+
+          '<button class="btn btn-ghost btn-sm" onclick="editarUsuario('+Number(id)+')" title="'+_t('common.edit')+'"><i class="fas fa-pen" style="font-size:10px;"></i></button>'+
+          '<button class="btn btn-ghost btn-sm" onclick="eliminarUsuario('+Number(id)+','+jsArg(nombre)+')" title="'+_t('common.delete')+'" style="color:var(--danger,#ef4444);"><i class="fas fa-trash" style="font-size:10px;"></i></button>'+
         '</div></td></tr>';
     }).join('');
-  }).catch(()=>showToast('Error cargando usuarios','error'));
+  }).catch(()=>showToast(_t('ajs.error_cargando_usuarios'),'error'));
 }
 
 function editarUsuario(id){
   const u=DB_USUARIOS.find(x=>(x.USU_ID||x.id)==id);
-  if(!u)return showToast('Usuario no encontrado','error');
+  if(!u)return showToast(_t('ajs.usuario_no_encontrado'),'error');
   const modal=document.getElementById('modalNuevoUsuario');
   if(!modal)return;
   const inputs=modal.querySelectorAll('input,select');
@@ -1325,9 +1488,9 @@ function editarUsuario(id){
   inputs[5].value='';
   modal.setAttribute('data-editing',id);
   const hdr=modal.querySelector('.modal-header h3');
-  if(hdr)hdr.textContent='Editar Usuario';
+  if(hdr)hdr.textContent=_t('ajs.editar_usuario');
   const btn=modal.querySelector('.modal-footer .btn-primary');
-  if(btn)btn.innerHTML='<i class="fas fa-save" style="font-size:10px;"></i> Actualizar';
+  if(btn)btn.innerHTML='<i class="fas fa-save" style="font-size:10px;"></i> '+_t('common.refresh')+'';
   openModal('modalNuevoUsuario');
 }
 
@@ -1340,24 +1503,24 @@ function saveUsuario(){
   const rol=inputs[2].value.toLowerCase();
   const password=inputs[4].value;
   const confirm=inputs[5].value;
-  if(!nombre){showToast('Nombre requerido','error');return;}
+  if(!nombre){showToast(_t('ajs.nombre_requerido'),'error');return;}
   const editingId=modal.getAttribute('data-editing');
   const isEdit=editingId&&editingId!=='';
-  if(!isEdit&&!password){showToast('Password requerido','error');return;}
-  if(!isEdit&&password!==confirm){showToast('Passwords no coinciden','error');return;}
+  if(!isEdit&&!password){showToast(_t('ajs.password_requerido'),'error');return;}
+  if(!isEdit&&password!==confirm){showToast(_t('ajs.passwords_no_coinciden'),'error');return;}
   const data={nombre:nombre,email:email,rol:rol};
   if(password)data.password=password;
   const promise=isEdit?apiPut('/api/usuarios/'+editingId,data):apiPost('/api/usuarios',data);
   promise.then(res=>{
-    if(res.success){showToast(isEdit?'Usuario actualizado':'Usuario creado','success');closeModal('modalNuevoUsuario');modal.removeAttribute('data-editing');renderUsuarios();}
-    else showToast(res.error||'Error al guardar','error');
+    if(res.success){showToast(isEdit?_t('ajs.usuario_actualizado'):_t('ajs.usuario_creado'),'success');closeModal('modalNuevoUsuario');modal.removeAttribute('data-editing');renderUsuarios();}
+    else showToast(_srv(res.error,'ajs.error_guardar'),'error');
   });
 }
 function eliminarUsuario(id,nombre){
-  if(!confirm('Eliminar usuario "'+nombre+'"'))return;
+  if(!confirm(_t('ajs.eliminar_usuario')+nombre+'"'))return;
   apiDelete('/api/usuarios/'+id).then(res=>{
-    if(res.success){showToast('Usuario eliminado','success');renderUsuarios();}
-    else showToast(res.error||'Error al eliminar','error');
+    if(res.success){showToast(_t('ajs.usuario_eliminado'),'success');renderUsuarios();}
+    else showToast(_srv(res.error,'ajs.error_eliminar'),'error');
   });
 }
 
@@ -1393,7 +1556,7 @@ function filterAudit(){
   if (user) filtered = filtered.filter(a => (a.AUD_USUARIO||'') === user);
   if (date) filtered = filtered.filter(a => a.AUD_FECHA && a.AUD_FECHA.startsWith(date));
   tbody.innerHTML = filtered.slice(0,50).map(a=>{
-    const ts=a.AUD_FECHA||a.timestamp||'-';
+    const ts=(a.AUD_FECHA||a.timestamp)?_fmtDateTime(a.AUD_FECHA||a.timestamp):'-';
     const usuario=a.AUD_USUARIO||a.usuario||'-';
     const accion=a.AUD_ACCION||a.accion||'-';
     const entidad=a.AUD_TABLA||a.AUD_ENTIDAD||a.entidad||'-';
@@ -1412,7 +1575,7 @@ function filterAudit(){
 
 function exportAudit(){
   if (!allAuditData.length) return;
-  const header = 'Timestamp,Usuario,Accion,Entidad,Detalle,IP\n';
+  const header = _t('ajs.timestamp_usuario_accion_entidad_detalle');
   const rows = allAuditData.map(a => `"${a.AUD_FECHA||''}","${a.AUD_USUARIO||''}","${a.AUD_ACCION||''}","${a.AUD_TABLA||''}","${(a.AUD_DETALLE||'').replace(/"/g,'""')}","${a.AUD_IP||''}"`).join('\n');
   const blob = new Blob([header + rows], { type: 'text/csv' });
   const url = URL.createObjectURL(blob);
@@ -1432,10 +1595,10 @@ function initCharts(){
   const tickC=t==='dark'?'#4a4a5a':'#6b7280';
 
   const renderCharts=(labels,pedData,revData)=>{
-    pedidosChart=new Chart(document.getElementById('chartPedidos'),{type:'line',data:{labels:labels,datasets:[{label:'Pedidos',data:pedData,borderColor:'#6366f1',backgroundColor:'rgba(99,102,241,0.05)',fill:true,tension:.4,pointRadius:3,pointBackgroundColor:'#6366f1',borderWidth:2}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{x:{grid:{color:gridC},ticks:{color:tickC,font:{size:10}}},y:{beginAtZero:true,grid:{color:gridC},ticks:{color:tickC,font:{size:10},precision:0}}}}});
-    revenueChart=new Chart(document.getElementById('chartRevenue'),{type:'bar',data:{labels:labels,datasets:[{label:'Ingresos',data:revData,backgroundColor:'rgba(245,158,11,0.15)',borderColor:'rgba(245,158,11,0.4)',borderWidth:1,borderRadius:4}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{color:tickC,font:{size:10}}},y:{beginAtZero:true,grid:{color:gridC},ticks:{color:tickC,font:{size:10},callback:v=>v>=1000?'$'+(v/1000)+'k':'$'+v}}}}});
+    pedidosChart=new Chart(document.getElementById('chartPedidos'),{type:'line',data:{labels:labels,datasets:[{label:_t('common.orders'),data:pedData,borderColor:'#6366f1',backgroundColor:'rgba(99,102,241,0.05)',fill:true,tension:.4,pointRadius:3,pointBackgroundColor:'#6366f1',borderWidth:2}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{x:{grid:{color:gridC},ticks:{color:tickC,font:{size:10}}},y:{beginAtZero:true,grid:{color:gridC},ticks:{color:tickC,font:{size:10},precision:0}}}}});
+    revenueChart=new Chart(document.getElementById('chartRevenue'),{type:'bar',data:{labels:labels,datasets:[{label:_t('reports.revenue'),data:revData,backgroundColor:'rgba(245,158,11,0.15)',borderColor:'rgba(245,158,11,0.4)',borderWidth:1,borderRadius:4}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{color:tickC,font:{size:10}}},y:{beginAtZero:true,grid:{color:gridC},ticks:{color:tickC,font:{size:10},callback:v=>v>=1000?'$'+(v/1000)+'k':'$'+v}}}}});
   };
-  const diaCorto=iso=>{const d=new Date(iso+'T12:00:00');return isNaN(d)?iso:d.toLocaleDateString(undefined,{weekday:'short',day:'numeric'});};
+  const diaCorto=iso=>{const d=new Date(iso+'T12:00:00');return isNaN(d)?iso:d.toLocaleDateString(_loc(),{weekday:'short',day:'numeric'});};
 
   apiGet(`/api/dashboard/${HEADERS['X-Emp-Id']}/charts`).then(res=>{
     const d=(res&&res.success&&res.data)||{};
@@ -1452,9 +1615,9 @@ function renderCancelaciones(d){
   const gridC=t==='dark'?'rgba(26,26,34,0.8)':'rgba(200,200,210,0.3)';
   const tickC=t==='dark'?'#4a4a5a':'#6b7280';
   const meses=(d.cancelaciones_mes||[]);
-  const nombres=meses.map(m=>{const x=new Date(m.mes+'-15T12:00:00');return isNaN(x)?m.mes:x.toLocaleDateString(undefined,{month:'short'});});
+  const nombres=meses.map(m=>{const x=new Date(m.mes+'-15T12:00:00');return isNaN(x)?m.mes:x.toLocaleDateString(_loc(),{month:'short'});});
   const el=document.getElementById('chartCancelaciones');
-  if(el)cancelChart=new Chart(el,{type:'bar',data:{labels:nombres,datasets:[{label:'Cancelaciones',data:meses.map(m=>m.total),backgroundColor:'rgba(239,68,68,0.15)',borderColor:'rgba(239,68,68,0.4)',borderWidth:1,borderRadius:4}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{color:tickC,font:{size:10}}},y:{beginAtZero:true,grid:{color:gridC},ticks:{color:tickC,font:{size:10},precision:0}}}}});
+  if(el)cancelChart=new Chart(el,{type:'bar',data:{labels:nombres,datasets:[{label:_t('ajs.cancelaciones'),data:meses.map(m=>m.total),backgroundColor:'rgba(239,68,68,0.15)',borderColor:'rgba(239,68,68,0.4)',borderWidth:1,borderRadius:4}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{color:tickC,font:{size:10}}},y:{beginAtZero:true,grid:{color:gridC},ticks:{color:tickC,font:{size:10},precision:0}}}}});
   const r=d.cancelaciones_resumen||{};
   const c=document.getElementById('pol-cancelados-mes');if(c)c.textContent=r.mes||0;
   const p=document.getElementById('pol-penalizaciones');if(p)p.textContent=formatCurrency(r.penalizaciones||0);
@@ -1482,7 +1645,7 @@ function initDashboardMapFromChofres(){
     if(!pts.length){
       // Estado vacio honesto: sin choferes reportando GPS no se inventan posiciones.
       const box=document.getElementById('dashboardMap');
-      if(box&&!box.querySelector('.map-empty')){const m=document.createElement('div');m.className='map-empty';m.style.cssText='position:absolute;inset:auto 0 8px 0;text-align:center;font-size:11px;color:var(--text-muted);z-index:500;pointer-events:none;';m.textContent='Ningun chofer esta reportando GPS en este momento';box.appendChild(m);}
+      if(box&&!box.querySelector('.map-empty')){const m=document.createElement('div');m.className='map-empty';m.style.cssText='position:absolute;inset:auto 0 8px 0;text-align:center;font-size:11px;color:var(--text-muted);z-index:500;pointer-events:none;';m.textContent=_t('ajs.ningun_chofer_esta_reportando_gps');box.appendChild(m);}
       return;
     }
     pts.forEach(d=>{
@@ -1497,17 +1660,18 @@ function initDashboardMapFromChofres(){
   }).catch(()=>{});
 }
 
-const ESTADO_TXT={PENDIENTE:'creado',ASIGNADO:'asignado',EN_RUTA:'en ruta',RECOGIDO:'recogido',ENTREGADO:'entregado',NO_ENTREGADO:'no entregado',CANCELADO:'cancelado',ELIMINADO:'eliminado',FALLIDO:'fallido'};
+// Estado del pedido en el idioma activo (PENDIENTE de la bitacora = recien creado).
+function estadoActividad(est){return _estado(est==='PENDIENTE'?'CREADO':est);}
 function renderActividad(items){
   const el=document.getElementById('activityFeed');
   if(!el)return;
-  if(!items.length){el.innerHTML='<div style="text-align:center;padding:24px;color:var(--text-muted);font-size:12px;">Aun no hay actividad registrada</div>';return;}
+  if(!items.length){el.innerHTML='<div style="text-align:center;padding:24px;color:var(--text-muted);font-size:12px;">'+_t('ajs.aun_no_hay_actividad_registrada')+'</div>';return;}
   const dot={ENTREGADO:'green',EN_RUTA:'yellow',CANCELADO:'red',NO_ENTREGADO:'red',FALLIDO:'red'};
   el.innerHTML=items.map(a=>{
     const est=String(a.estado||'').toUpperCase();
-    const txt='Pedido '+(a.pedido||'')+' '+(ESTADO_TXT[est]||est.toLowerCase())+(a.usuario&&a.usuario!=='SYSTEM'?' por '+a.usuario:'');
+    const txt=(a.usuario&&a.usuario!=='SYSTEM')?_t('ajs.actividad_pedido_por',{pedido:a.pedido||'',estado:estadoActividad(est),usuario:a.usuario}):_t('ajs.actividad_pedido',{pedido:a.pedido||'',estado:estadoActividad(est)});
     const f=parseFecha(a.fecha);
-    return '<div style="display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--border-primary);"><div class="activity-dot '+(dot[est]||'')+'"></div><div style="flex:1;"><div style="font-size:12px;font-weight:400;">'+escHtml(txt)+'</div><div style="font-size:10px;color:var(--text-muted);margin-top:2px;">'+escHtml(f?f.toLocaleString():'')+'</div></div></div>';
+    return '<div style="display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--border-primary);"><div class="activity-dot '+(dot[est]||'')+'"></div><div style="flex:1;"><div style="font-size:12px;font-weight:400;">'+escHtml(txt)+'</div><div style="font-size:10px;color:var(--text-muted);margin-top:2px;">'+escHtml(f?_fmtDateTime(f):'')+'</div></div></div>';
   }).join('');
 }
 function initActivityFeed(){/* se llena con datos reales en initCharts -> renderActividad */}
@@ -1540,7 +1704,7 @@ function calcularEjemploTarifa(serv){
   const costo=vals.monto_base+(peso*vals.monto_por_kg)+(km*vals.monto_por_km);
   const total=Math.max(costo,vals.monto_minimo);
   const el=document.getElementById('ejemplo-'+serv);
-  if(el)el.textContent='$'+total.toFixed(2);
+  if(el)el.textContent=window.i18n.formatCurrency(total);
 }
 
 function calcularEjemplo(){
@@ -1564,24 +1728,29 @@ function calcularEjemplo(){
   const seguro=valor*(vals.seguro_pct||0)/100;
   const total=Math.max(subtotal+seguro,vals.monto_minimo);
   document.getElementById('res-peso-real').textContent=peso+' kg';
-  document.getElementById('res-peso-vol').textContent=pesoVol.toFixed(2)+' kg';
-  document.getElementById('res-base').textContent='$'+costoBase.toFixed(2);
-  document.getElementById('res-peso').textContent='$'+costoKg.toFixed(2);
-  document.getElementById('res-km').textContent='$'+costoKm.toFixed(2);
-  document.getElementById('res-vol').textContent='$'+costoVol.toFixed(2);
-  document.getElementById('res-seguro').textContent='$'+seguro.toFixed(2);
-  document.getElementById('res-total').textContent='$'+total.toFixed(2);
+  document.getElementById('res-peso-vol').textContent=window.i18n.formatNumber(Math.round(pesoVol*100)/100)+' kg';
+  document.getElementById('res-base').textContent=window.i18n.formatCurrency(costoBase);
+  document.getElementById('res-peso').textContent=window.i18n.formatCurrency(costoKg);
+  document.getElementById('res-km').textContent=window.i18n.formatCurrency(costoKm);
+  document.getElementById('res-vol').textContent=window.i18n.formatCurrency(costoVol);
+  document.getElementById('res-seguro').textContent=window.i18n.formatCurrency(seguro);
+  document.getElementById('res-total').textContent=window.i18n.formatCurrency(total);
   document.getElementById('cotizador-resultado').style.display='block';
 }
 
 function guardarNuevaZona(){
   const nombre=document.getElementById('zon-nombre').value.trim();
-  if(!nombre){showToast('El nombre de la zona es requerido','error');return;}
+  if(!nombre){showToast(_t('ajs.nombre_zona_es_requerido'),'error');return;}
   const tarifas=['EXPRESS','ESTANDAR','ECONOMICO'].map(serv=>{
     const inputs=document.querySelectorAll('.tarifa-input[data-serv="'+serv+'"]');
     const vals={};
     inputs.forEach(inp=>{vals[inp.getAttribute('data-field')]=parseFloat(inp.value)||0;});
-    vals.servicio=serv;return vals;
+    vals.servicio=serv;
+    // Al editar se manda el id de la tarifa: se actualiza en vez de duplicarla.
+    const zEd=(DB_ZONAS||[]).find(z=>String(z.ZON_ID)===String(document.getElementById('modalNuevaZona').getAttribute('data-editing')||''));
+    const tEd=zEd&&(zEd.tarifas||[]).find(x=>x.ZTA_SERVICIO===serv);
+    if(tEd&&tEd.ZTA_ID)vals.id=tEd.ZTA_ID;
+    return vals;
   });
   const payload={
     nombre:nombre,descripcion:document.getElementById('zon-descripcion').value.trim(),
@@ -1597,10 +1766,10 @@ function guardarNuevaZona(){
   const method=isEdit?apiPut:apiPost;
   method(url,payload).then(res=>{
     if(res.success){
-      showToast(isEdit?'Zona actualizada':'Zona "'+nombre+'" creada con 3 tarifas','success');
+      showToast(isEdit?_t('ajs.zona_actualizada'):_t('ajs.zona')+nombre+_t('ajs.creada_3_tarifas'),'success');
       closeModal('modalNuevaZona');resetModalZona();loadZonas();
-    }else showToast(res.error||'Error al guardar zona','error');
-  }).catch(()=>showToast('Error de conexion','error'));
+    }else showToast(_srv(res.error,'ajs.error_guardar_zona'),'error');
+  }).catch(()=>showToast(_t('tracking.connection_error'),'error'));
 }
 
 function loadZonas(){
@@ -1627,14 +1796,14 @@ function renderZonasMap(){
     const color=safeColor(z.ZON_COLOR);
     const tarifaBase=(z.tarifas&&z.tarifas.length>0)?z.tarifas.find(t=>t.ZTA_SERVICIO==='ESTANDAR')||z.tarifas[0]:null;
     const precio=tarifaBase?'$'+parseFloat(tarifaBase.ZTA_MONTO_BASE||0).toFixed(0):'-';
-    L.circle([lat,lng],{radius:radio*1000,color:color,fillColor:color,fillOpacity:0.1,weight:2}).addTo(rutasMap).bindPopup('<b>'+escHtml(z.ZON_NOMBRE)+'</b><br>Radio: '+radio+'km<br>Tarifa base: '+precio);
+    L.circle([lat,lng],{radius:radio*1000,color:color,fillColor:color,fillOpacity:0.1,weight:2}).addTo(rutasMap).bindPopup('<b>'+escHtml(z.ZON_NOMBRE)+'</b><br>'+_t('ajs.radio')+' '+radio+'km<br>'+_t('ajs.tarifa_base')+' '+precio);
   });
 }
 
 function renderZonasList(){
   const container=document.getElementById('zonasList');
   if(!container)return;
-  if(DB_ZONAS.length===0){container.innerHTML='<div style="text-align:center;padding:20px;color:var(--text-muted);font-size:12px;">No hay zonas configuradas</div>';return;}
+  if(DB_ZONAS.length===0){container.innerHTML='<div style="text-align:center;padding:20px;color:var(--text-muted);font-size:12px;">'+_t('ajs.no_hay_zonas_configuradas')+'</div>';return;}
   container.innerHTML=DB_ZONAS.map(z=>{
     const tarifa=(z.tarifas&&z.tarifas.length>0)?z.tarifas.find(t=>t.ZTA_SERVICIO==='ESTANDAR')||z.tarifas[0]:null;
     const precio=tarifa?'$'+parseFloat(tarifa.ZTA_MONTO_BASE||0).toFixed(0):'-';
@@ -1644,15 +1813,15 @@ function renderZonasList(){
         '<div style="width:10px;height:10px;border-radius:50%;background:'+safeColor(z.ZON_COLOR)+';flex-shrink:0;"></div>'+
         '<div style="min-width:0;">'+
           '<div style="font-size:12px;font-weight:500;">'+escHtml(z.ZON_NOMBRE)+'</div>'+
-          '<div style="font-size:10px;color:var(--text-muted);">Radio: '+escHtml(z.ZON_RADIO_KM)+'km</div>'+
+          '<div style="font-size:10px;color:var(--text-muted);">'+_t('ajs.radio')+' '+escHtml(z.ZON_RADIO_KM)+'km</div>'+
           '<div style="margin-top:4px;display:flex;gap:4px;flex-wrap:wrap;">'+servicios+'</div>'+
         '</div>'+
       '</div>'+
       '<div style="text-align:right;display:flex;align-items:center;gap:12px;">'+
-        '<div><div style="font-size:14px;font-weight:600;color:var(--text-primary);">'+precio+'</div><div style="font-size:9px;color:var(--text-muted);">base envio</div></div>'+
+        '<div><div style="font-size:14px;font-weight:600;color:var(--text-primary);">'+precio+'</div><div style="font-size:9px;color:var(--text-muted);">'+_t('ajs.base_envio')+'</div></div>'+
         '<div style="display:flex;gap:4px;">'+
-          '<button class="btn btn-ghost btn-sm" onclick="editarZona('+Number(z.ZON_ID)+')" title="Editar" style="padding:4px 8px;"><i class="fas fa-pen" style="font-size:10px;"></i></button>'+
-          '<button class="btn btn-ghost btn-sm" onclick="eliminarZona('+Number(z.ZON_ID)+','+jsArg(z.ZON_NOMBRE)+')" title="Eliminar" style="padding:4px 8px;color:var(--danger,#ef4444);"><i class="fas fa-trash" style="font-size:10px;"></i></button>'+
+          '<button class="btn btn-ghost btn-sm" onclick="editarZona('+Number(z.ZON_ID)+')" title="'+_t('common.edit')+'" style="padding:4px 8px;"><i class="fas fa-pen" style="font-size:10px;"></i></button>'+
+          '<button class="btn btn-ghost btn-sm" onclick="eliminarZona('+Number(z.ZON_ID)+','+jsArg(z.ZON_NOMBRE)+')" title="'+_t('common.delete')+'" style="padding:4px 8px;color:var(--danger,#ef4444);"><i class="fas fa-trash" style="font-size:10px;"></i></button>'+
         '</div>'+
       '</div></div>';
   }).join('');
@@ -1660,24 +1829,27 @@ function renderZonasList(){
 
 function editarZona(zonId){
   const zona=DB_ZONAS.find(z=>z.ZON_ID==zonId);
-  if(!zona){showToast('Zona no encontrada','error');return;}
+  if(!zona){showToast(_t('ajs.zona_no_encontrada'),'error');return;}
   document.getElementById('zon-nombre').value=zona.ZON_NOMBRE||'';
   document.getElementById('zon-descripcion').value=zona.ZON_DESCRIPCION||'';
   document.getElementById('zon-color').value=zona.ZON_COLOR||'#6366f1';
   document.getElementById('zon-color-hex').textContent=zona.ZON_COLOR||'#6366f1';
   ['EXPRESS','ESTANDAR','ECONOMICO'].forEach(serv=>{
     const t=(zona.tarifas||[]).find(x=>x.ZTA_SERVICIO===serv);
+    // Las filas vienen como ZTA_MONTO_BASE...; antes se buscaba "monto_base" y
+    // el formulario de edicion nunca mostraba lo guardado.
     document.querySelectorAll('.tarifa-input[data-serv="'+serv+'"]').forEach(inp=>{
       const field=inp.getAttribute('data-field');
-      if(t&&t[field]!==undefined&&t[field]!==null)inp.value=t[field];
+      const v=t?(t['ZTA_'+field.toUpperCase()]!==undefined?t['ZTA_'+field.toUpperCase()]:t[field]):undefined;
+      if(v!==undefined&&v!==null)inp.value=v;
     });
     calcularEjemploTarifa(serv);
   });
   document.getElementById('modalNuevaZona').setAttribute('data-editing',zonId);
   const hdr=document.querySelector('#modalNuevaZona .modal-header h3');
-  if(hdr)hdr.innerHTML='<i class="fas fa-edit" style="margin-right:8px;color:var(--accent);"></i> Editar Zona: '+escHtml(zona.ZON_NOMBRE);
+  if(hdr)hdr.innerHTML='<i class="fas fa-edit" style="margin-right:8px;color:var(--accent);"></i> '+_t('ajs.editar_zona')+' '+escHtml(zona.ZON_NOMBRE);
   const btn=document.querySelector('#modalNuevaZona .modal-footer .btn-primary');
-  if(btn)btn.innerHTML='<i class="fas fa-save" style="font-size:10px;"></i> Actualizar Zona';
+  if(btn)btn.innerHTML='<i class="fas fa-save" style="font-size:10px;"></i> '+_t('ajs.actualizar_zona')+'';
   switchServicioTab('EXPRESS');
   openModal('modalNuevaZona');
   setTimeout(()=>{
@@ -1693,19 +1865,19 @@ function editarZona(zonId){
 }
 
 function eliminarZona(zonId,nombre){
-  if(!confirm('Eliminar la zona "'+nombre+'"?\n\nSe eliminaran todas sus tarifas.'))return;
+  if(!confirm(_t('ajs.eliminar_zona')+nombre+_t('ajs.se_eliminaran_todas_sus_tarifas')))return;
   apiDelete('/api/zonas/'+zonId).then(res=>{
-    if(res.success){showToast('Zona "'+nombre+'" eliminada','success');loadZonas();}
-    else showToast(res.error||'Error al eliminar','error');
-  }).catch(()=>showToast('Error de conexion','error'));
+    if(res.success){showToast(_t('ajs.zona')+nombre+'" eliminada','success');loadZonas();}
+    else showToast(_srv(res.error,'ajs.error_eliminar'),'error');
+  }).catch(()=>showToast(_t('tracking.connection_error'),'error'));
 }
 
 function resetModalZona(){
   document.getElementById('modalNuevaZona').removeAttribute('data-editing');
   const hdr=document.querySelector('#modalNuevaZona .modal-header h3');
-  if(hdr)hdr.innerHTML='<i class="fas fa-map-marked-alt" style="margin-right:8px;color:var(--accent);"></i> Nueva Zona de Cobertura';
+  if(hdr)hdr.innerHTML='<i class="fas fa-map-marked-alt" style="margin-right:8px;color:var(--accent);"></i> '+_t('ajs.nueva_zona_cobertura')+'';
   const btn=document.querySelector('#modalNuevaZona .modal-footer .btn-primary');
-  if(btn)btn.innerHTML='<i class="fas fa-save" style="font-size:10px;"></i> Guardar Zona';
+  if(btn)btn.innerHTML='<i class="fas fa-save" style="font-size:10px;"></i> '+_t('ajs.guardar_zona')+'';
   document.getElementById('zon-nombre').value='';
   document.getElementById('zon-descripcion').value='';
   document.getElementById('zon-color').value='#6366f1';
@@ -1773,29 +1945,29 @@ function reverseGeocode(lat,lng){
 
 function buscarDireccion(){
   const query=document.getElementById('zon-direccion').value.trim();
-  if(!query){showToast('Escribe una direccion para buscar','error');return;}
+  if(!query){showToast(_t('ajs.escribe_direccion_buscar'),'error');return;}
   fetch('https://nominatim.openstreetmap.org/search?format=json&q='+encodeURIComponent(query)+'&limit=1&accept-language=es',{headers:{'User-Agent':'LastMilePlatform/1.0'}})
   .then(r=>r.json()).then(results=>{
-    if(results.length===0){showToast('Direccion no encontrada. Intenta con mas detalle.','error');return;}
+    if(results.length===0){showToast(_t('ajs.direccion_no_encontrada_intenta_mas'),'error');return;}
     const r=results[0];const lat=parseFloat(r.lat);const lng=parseFloat(r.lon);
     zonaPickerMap.setView([lat,lng],15);zonaPickerMarker.setLatLng([lat,lng]);
     actualizarUbicacionZona(lat,lng);
     document.getElementById('zon-direccion-resultado').textContent=r.display_name;
     document.getElementById('zon-direccion-resultado').style.display='block';
-    showToast('Direccion encontrada','success');
-  }).catch(()=>showToast('Error al buscar direccion','error'));
+    showToast(_t('ajs.direccion_encontrada'),'success');
+  }).catch(()=>showToast(_t('ajs.error_buscar_direccion'),'error'));
 }
 
 /* ==========================================
    REFRESH ALL
    ========================================== */
 function refreshData(){
-  showToast('Actualizando datos...','info');
+  showToast(_t('ajs.actualizando_datos'),'info');
   setTimeout(()=>{
     loadDashboard();renderPedidos();renderChoferes();renderVehiculos();
-    renderClientes();renderCFDI();renderCartaPorte();renderEmpresaFiscal();renderFolios();renderPagos();loadBilling();renderUsuarios();renderAudit();
+    renderClientes();renderCFDI();renderCartaPorte();renderEmpresaFiscal();renderFolios();renderPagos();loadBilling();renderUsuarios();renderAudit();cargarSucursales();
     renderReferidos();loadNotifications();
-    showToast('Datos actualizados','success');
+    showToast(_t('ajs.datos_actualizados'),'success');
   },800);
 }
 
@@ -1813,26 +1985,26 @@ async function renderReferidos(){
     document.getElementById('refActiveReferrals').textContent=data.active_referrals||0;
     const tbody=document.getElementById('refTableBody');
     if(!data.referrals||data.referrals.length===0){
-      tbody.innerHTML='<tr><td colspan="4" style="text-align:center;padding:24px;color:var(--text-muted);font-size:13px;">Aún no tienes referidos. ¡Comparte tu código!</td></tr>';
+      tbody.innerHTML='<tr><td colspan="4" style="text-align:center;padding:24px;color:var(--text-muted);font-size:13px;">'+_t('ajs.aun_no_tienes_referidos_comparte')+'</td></tr>';
       return;
     }
     tbody.innerHTML=data.referrals.map(r=>`<tr style="border-bottom:1px solid var(--border-primary);">
       <td style="padding:10px 12px;font-size:13px;">${escHtml(r.REFREFERRED_NAME||'N/A')}</td>
       <td style="padding:10px 12px;font-size:12px;color:var(--text-muted);">${escHtml(r.REFREFERRED_EMAIL||'N/A')}</td>
-      <td style="padding:10px 12px;font-size:12px;color:var(--text-muted);">${new Date(r.REF_FECHA).toLocaleDateString('es-MX')}</td>
-      <td style="padding:10px 12px;"><span style="padding:3px 10px;border-radius:12px;font-size:11px;font-weight:500;background:${r.REF_STATUS==='ACTIVE'?'var(--success-bg)':'var(--danger-bg)'};color:${r.REF_STATUS==='ACTIVE'?'var(--success)':'var(--danger)'};">${r.REF_STATUS==='ACTIVE'?'Activo':'Inactivo'}</span></td>
+      <td style="padding:10px 12px;font-size:12px;color:var(--text-muted);">${_fmtDate(r.REF_FECHA)}</td>
+      <td style="padding:10px 12px;"><span style="padding:3px 10px;border-radius:12px;font-size:11px;font-weight:500;background:${r.REF_STATUS==='ACTIVE'?'var(--success-bg)':'var(--danger-bg)'};color:${r.REF_STATUS==='ACTIVE'?'var(--success)':'var(--danger)'};">${r.REF_STATUS==='ACTIVE'?_t('tenant.status_activo'):_t('tenant.status_inactivo')}</span></td>
     </tr>`).join('');
   }catch(e){console.error('Error loading referrals:',e);}
 }
-function copyRefCode(){navigator.clipboard.writeText(document.getElementById('refMyCode').value).then(()=>showToast('Código copiado','success'));}
-function copyRefLink(){navigator.clipboard.writeText(document.getElementById('refMyLink').value).then(()=>showToast('Link copiado','success'));}
+function copyRefCode(){navigator.clipboard.writeText(document.getElementById('refMyCode').value).then(()=>showToast(_t('ajs.codigo_copiado'),'success'));}
+function copyRefLink(){navigator.clipboard.writeText(document.getElementById('refMyLink').value).then(()=>showToast(_t('ajs.link_copiado'),'success'));}
 
 /* ==========================================
    INIT
    ========================================== */
 window.addEventListener('load',()=>{
   loadDashboard();renderPedidos();renderChoferes();renderVehiculos();
-  renderClientes();renderCFDI();renderCartaPorte();renderEmpresaFiscal();renderFolios();renderPagos();loadBilling();renderUsuarios();renderAudit();
+  renderClientes();renderCFDI();renderCartaPorte();renderEmpresaFiscal();renderFolios();renderPagos();loadBilling();renderUsuarios();renderAudit();cargarSucursales();
   renderReferidos();
   initCharts();initCancelChart();initActivityFeed();loadNotifications();
   setTimeout(()=>{initDashboardMap();initDashboardMapFromChofres();},500);
@@ -1900,7 +2072,7 @@ async function loadNotifications(){
   const list=document.getElementById('notif-list');
   const empty=document.getElementById('notif-empty');
   if(!list)return;
-  list.innerHTML='<div style="padding:16px;text-align:center;font-size:12px;color:var(--text-muted);">Cargando...</div>';
+  list.innerHTML='<div style="padding:16px;text-align:center;font-size:12px;color:var(--text-muted);">'+_t('common.loading')+'</div>';
   empty.style.display='none';
   const notifs=[];
   try{
@@ -1911,16 +2083,16 @@ async function loadNotifications(){
     ]);
     if(statsRes&&statsRes.data){
       const d=statsRes.data;
-      if(d.pendientes>0)notifs.push({icon:'fa-box',color:'var(--warning)',text:d.pendientes+' pedidos pendientes',section:'pedidos'});
-      if(d.cancelados>0)notifs.push({icon:'fa-times-circle',color:'var(--danger)',text:d.cancelados+' pedidos cancelados',section:'pedidos'});
+      if(d.pendientes>0)notifs.push({icon:'fa-box',color:'var(--warning)',text:d.pendientes+' '+_t('ajs.pedidos_pendientes')+'',section:'pedidos'});
+      if(d.cancelados>0)notifs.push({icon:'fa-times-circle',color:'var(--danger)',text:d.cancelados+' '+_t('ajs.pedidos_cancelados')+'',section:'pedidos'});
     }
     if(pagosRes&&pagosRes.data){
       const pend=pagosRes.data.filter(p=>(p.TRP_ESTATUS||p.PAG_ESTADO||'').toUpperCase()==='PENDIENTE');
-      if(pend.length>0)notifs.push({icon:'fa-dollar-sign',color:'var(--warning)',text:pend.length+' pagos pendientes de cobro',section:'pagos'});
+      if(pend.length>0)notifs.push({icon:'fa-dollar-sign',color:'var(--warning)',text:pend.length+' '+_t('ajs.pagos_pendientes_cobro')+'',section:'pagos'});
     }
     if(chofRes&&chofRes.data){
       const inact=chofRes.data.filter(c=>(c.CHO_ESTATUS||'').toUpperCase()==='INACTIVO');
-      if(inact.length>0)notifs.push({icon:'fa-user-xmark',color:'var(--danger)',text:inact.length+' choferes inactivos',section:'choferes'});
+      if(inact.length>0)notifs.push({icon:'fa-user-xmark',color:'var(--danger)',text:inact.length+' '+_t('ajs.choferes_inactivos')+'',section:_t('nav.drivers')});
     }
   }catch(e){console.warn('notif error',e);}
 
@@ -1962,7 +2134,7 @@ async function loadMultiCountryAnalytics(){
       // Un tenant solo ve SUS numeros: en lugar de "Tenants Totales" (dato global
       // de la plataforma) la tarjeta muestra los pedidos de su empresa.
       mcT.textContent=d.total_orders||0;
-      if(mcT.nextElementSibling)mcT.nextElementSibling.textContent='Pedidos de tu empresa'+(d.tenant_country?' ('+d.tenant_country+')':'');
+      if(mcT.nextElementSibling)mcT.nextElementSibling.textContent=_t('ajs.pedidos_empresa')+(d.tenant_country?' ('+d.tenant_country+')':'');
     }else{
       mcT.textContent=d.total_tenants||0;
     }
@@ -1976,14 +2148,14 @@ async function loadMultiCountryAnalytics(){
       const flags={MX:'🇲🇽',BR:'🇧🇷',CO:'🇨🇴',AR:'🇦🇷',CL:'🇨🇱',PE:'🇵🇪',UY:'🇺🇾',EC:'🇪🇨'};
       fiscalGrid.innerHTML=d.fiscal_configured.map(x=>`<div style="padding:6px 12px;border-radius:8px;background:var(--accent-bg);font-size:12px;"><strong>${flags[x.country]||''} ${escHtml(x.country)}</strong> <span style="color:var(--text-muted);">${Number(x.tenants)||0} tenant(s)</span></div>`).join('');
     }else if(fiscalGrid){
-      fiscalGrid.innerHTML='<span style="font-size:12px;color:var(--text-muted);">Aun no hay configuracion fiscal</span>';
+      fiscalGrid.innerHTML='<span style="font-size:12px;color:var(--text-muted);">'+_t('ajs.aun_no_hay_configuracion_fiscal')+'</span>';
     }
     const payGrid=document.getElementById('mc-payment-grid');
     if(payGrid&&(d.payment_methods||[]).length){
       const flags={MX:'🇲🇽',BR:'🇧🇷',CO:'🇨🇴',AR:'🇦🇷',CL:'🇨🇱',PE:'🇵🇪',UY:'🇺🇾',EC:'🇪🇨'};
       payGrid.innerHTML=d.payment_methods.map(x=>`<div style="padding:6px 12px;border-radius:8px;background:var(--success-bg);font-size:12px;"><strong>${flags[x.country]||''} ${escHtml(x.country)}</strong> <span style="color:var(--text-muted);">${Number(x.methods)||0} metodo(s)</span></div>`).join('');
     }else if(payGrid){
-      payGrid.innerHTML='<span style="font-size:12px;color:var(--text-muted);">Sin metodos de pago configurados</span>';
+      payGrid.innerHTML='<span style="font-size:12px;color:var(--text-muted);">'+_t('ajs.sin_metodos_pago_configurados')+'</span>';
     }
   }catch(e){console.error('Multi-country analytics:',e);}
 }
@@ -2051,7 +2223,7 @@ async function loadTickets() {
 
     if (!tbody) return;
     if (tickets.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:24px;color:var(--text-muted);">No hay tickets</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:24px;color:var(--text-muted);">'+_t('ajs.no_hay_tickets')+'</td></tr>';
       return;
     }
     const prioridadColors = { ALTA: 'var(--danger)', MEDIA: 'var(--warning)', BAJA: 'var(--success)' };
@@ -2064,7 +2236,7 @@ async function loadTickets() {
         <td><span style="font-size:10px;padding:2px 8px;border-radius:10px;background:${prioridadColors[t.TICKET_PRIORIDAD] || 'var(--text-muted)'}22;color:${prioridadColors[t.TICKET_PRIORIDAD] || 'var(--text-muted)'};">${escHtml(t.TICKET_PRIORIDAD || '')}</span></td>
         <td><span style="font-size:10px;padding:2px 8px;border-radius:10px;background:${estadoColors[t.TICKET_ESTADO] || 'var(--text-muted)'}22;color:${estadoColors[t.TICKET_ESTADO] || 'var(--text-muted)'};">${escHtml(t.TICKET_ESTADO || '')}</span></td>
         <td style="font-size:11px;">${escHtml(t.TICKET_ASIGNADO_A || '-')}</td>
-        <td style="font-size:10px;color:var(--text-muted);">${t.TICKET_FECHA_CREACION ? new Date(t.TICKET_FECHA_CREACION).toLocaleDateString() : ''}</td>
+        <td style="font-size:10px;color:var(--text-muted);">${t.TICKET_FECHA_CREACION ? _fmtDate(t.TICKET_FECHA_CREACION) : ''}</td>
         <td><button class="btn btn-ghost btn-sm" onclick="viewTicket(${Number(t.TICKET_ID)})" style="font-size:10px;"><i class="fas fa-eye"></i></button></td>
       </tr>
     `).join('');
@@ -2077,7 +2249,7 @@ async function viewTicket(id) {
     const data = await r.json();
     if (!data.success) return;
     const t = data.ticket;
-    alert(`Ticket ${t.TICKET_NUM}\nAsunto: ${t.TICKET_ASUNTO}\nEstado: ${t.TICKET_ESTADO}\nPrioridad: ${t.TICKET_PRIORIDAD}\nDescripcion: ${t.TICKET_DESCRIPCION || '-'}\nRespuesta: ${t.TICKET_RESPUESTA || '-'}`);
+    alert(`${_t('ajs.ticket')} ${t.TICKET_NUM}${_t('ayuda.asunto')} ${t.TICKET_ASUNTO}${_t('common.status')} ${t.TICKET_ESTADO}${_t('common.priority')} ${t.TICKET_PRIORIDAD}${_t('tenant.th_descripcion')} ${t.TICKET_DESCRIPCION || '-'}${_t('ajs.respuesta')} ${t.TICKET_RESPUESTA || '-'}`);
   } catch(e) { console.warn('Ticket detail error:', e); }
 }
 
@@ -2086,7 +2258,7 @@ async function createTicket() {
   const desc = document.getElementById('ticket-descripcion')?.value || '';
   const prioridad = document.getElementById('ticket-prioridad')?.value || 'MEDIA';
   const categoria = document.getElementById('ticket-categoria')?.value || 'GENERAL';
-  if (!asunto) return alert('Asunto requerido');
+  if (!asunto) return alert(_t('ajs.asunto_requerido'));
   try {
     const r = await fetch(API_BASE + '/api/tickets', {
       method: 'POST', headers: HEADERS,
@@ -2094,7 +2266,7 @@ async function createTicket() {
     });
     const data = await r.json();
     if (data.success) {
-      if (typeof showToast === 'function') showToast('Ticket ' + data.ticket_num + ' creado', 'success');
+      if (typeof showToast === 'function') showToast(''+_t('ajs.ticket')+' ' + data.ticket_num + ' creado', 'success');
       loadTickets();
       if (typeof closeModal === 'function') closeModal('modalNuevoTicket');
     }
@@ -2120,8 +2292,14 @@ async function saveAdminConfig() {
   const config={};
   document.querySelectorAll('#section-config [data-cfg]').forEach(el=>{config[el.getAttribute('data-cfg')]=leerCampoCfg(el);});
   const result = await apiPost('/api/tenant/config', config);
-  if (result && result.success) showToast('Configuracion guardada', 'success');
-  else showToast((result&&result.error)||'Error al guardar', 'error');
+  // El idioma de la empresa (12 idiomas) se guarda donde lo leen correos,
+  // facturas impresas y avisos: EMPRESAS.EMP_IDIOMA.
+  if (result && result.success && config.idioma) {
+    const r2 = await apiPut('/api/empresa/idioma', {idioma: config.idioma});
+    if (!r2 || !r2.success) { showToast(_srv(r2&&r2.error, 'ajs.error_guardar'), 'error'); return; }
+  }
+  if (result && result.success) showToast(_t('ajs.configuracion_guardada'), 'success');
+  else showToast(_srv(result&&result.error, 'ajs.error_guardar'), 'error');
 }
 
 let TENANT_CFG={};
@@ -2132,6 +2310,7 @@ async function loadAdminConfig() {
     const body = await res.json();
     TENANT_CFG = (body && body.data) || {};
     document.querySelectorAll('#section-config [data-cfg]').forEach(el=>ponerCampoCfg(el,TENANT_CFG[el.getAttribute('data-cfg')]));
+    apiGet('/api/empresa/idioma').then(r=>{const sel=document.querySelector('#section-config [data-cfg="idioma"]');if(sel&&r&&r.success&&r.idioma)sel.value=r.idioma;});
     const can=TENANT_CFG.notif_canales||{}, ev=TENANT_CFG.notif_eventos||{};
     document.querySelectorAll('[data-notif]').forEach(el=>{
       const [tipo,k]=el.getAttribute('data-notif').split(':');
@@ -2156,22 +2335,22 @@ function generarCobroPedido(){
   const ped=parseInt(document.getElementById('cobroPedidoId').value,10);
   const metodo=document.getElementById('cobroMetodo').value;
   const out=document.getElementById('cobroResultado');
-  if(!ped){showToast('Captura el numero (ID) del pedido','error');return;}
-  out.innerHTML='<div style="color:var(--text-muted);font-size:12px;">Generando con Stripe...</div>';
+  if(!ped){showToast(_t('ajs.captura_numero_id_pedido'),'error');return;}
+  out.innerHTML='<div style="color:var(--text-muted);font-size:12px;">'+_t('ajs.generando_stripe')+'</div>';
   apiPost('/api/pedidos/'+ped+'/pago/'+metodo,{}).then(res=>{
-    if(!res.success){out.innerHTML='<div style="color:var(--danger);font-size:13px;">'+escHtml(res.error||'No se pudo generar')+'</div>';return;}
+    if(!res.success){out.innerHTML='<div style="color:var(--danger);font-size:13px;">'+escHtml(_srv(res.error,'ajs.no_se_pudo_generar'))+'</div>';return;}
     let h='<div class="card" style="padding:14px;font-size:13px;line-height:1.9;">';
-    h+='<div><strong>Monto:</strong> '+cfdiMoney(res.monto)+' MXN'+(res.reutilizada?' <span class="badge badge-info">referencia vigente</span>':'')+'</div>';
+    h+='<div><strong>'+_t('billing.amount')+'</strong> '+cfdiMoney(res.monto)+' MXN'+(res.reutilizada?' <span class="badge badge-info">'+_t('ajs.referencia_vigente')+'</span>':'')+'</div>';
     if(res.tipo==='OXXO'){
-      h+='<div><strong>Referencia OXXO:</strong> <span style="font-family:monospace;">'+escHtml(res.referencia)+'</span></div>';
-      if(res.expira)h+='<div><strong>Vence:</strong> '+escHtml(new Date(res.expira*1000).toLocaleString('es-MX'))+'</div>';
-      if(res.voucher_url&&/^https:\/\//.test(res.voucher_url))h+='<div><a href="'+escHtml(res.voucher_url)+'" target="_blank" rel="noopener">Abrir ficha de pago</a></div>';
+      h+='<div><strong>'+_t('ajs.referencia_oxxo')+'</strong> <span style="font-family:monospace;">'+escHtml(res.referencia)+'</span></div>';
+      if(res.expira)h+='<div><strong>'+_t('ajs.vence')+'</strong> '+escHtml(_fmtDateTime(new Date(res.expira*1000)))+'</div>';
+      if(res.voucher_url&&/^https:\/\//.test(res.voucher_url))h+='<div><a href="'+escHtml(res.voucher_url)+'" target="_blank" rel="noopener">'+_t('ajs.abrir_ficha_pago')+'</a></div>';
     }else{
       h+='<div><strong>CLABE:</strong> <span style="font-family:monospace;">'+escHtml(res.clabe||'-')+'</span> ('+escHtml(res.banco||'')+')</div>';
-      h+='<div><strong>Referencia:</strong> <span style="font-family:monospace;">'+escHtml(res.referencia||'-')+'</span></div>';
-      if(res.instrucciones_url&&/^https:\/\//.test(res.instrucciones_url))h+='<div><a href="'+escHtml(res.instrucciones_url)+'" target="_blank" rel="noopener">Ver instrucciones</a></div>';
+      h+='<div><strong>'+_t('billing.reference')+'</strong> <span style="font-family:monospace;">'+escHtml(res.referencia||'-')+'</span></div>';
+      if(res.instrucciones_url&&/^https:\/\//.test(res.instrucciones_url))h+='<div><a href="'+escHtml(res.instrucciones_url)+'" target="_blank" rel="noopener">'+_t('ajs.ver_instrucciones')+'</a></div>';
     }
-    h+='<div style="color:var(--text-muted);font-size:11px;">El pago se confirma solo cuando Stripe avisa (webhook); entonces el pedido queda pagado y conciliado.</div></div>';
+    h+='<div style="color:var(--text-muted);font-size:11px;">'+_t('ajs.pago_se_confirma_solo_cuando')+'</div></div>';
     out.innerHTML=h;
     if(typeof renderPagos==='function')renderPagos();
   });
@@ -2183,7 +2362,7 @@ function abrirConciliacion(){
 }
 function subirEstadoCuenta(){
   const f=document.getElementById('concArchivo');
-  if(!f||!f.files||!f.files[0]){showToast('Selecciona el archivo CSV del banco','error');return;}
+  if(!f||!f.files||!f.files[0]){showToast(_t('ajs.selecciona_archivo_csv_banco'),'error');return;}
   const cols={};
   [['fecha','concColFecha'],['monto','concColMonto'],['referencia','concColRef'],['concepto','concColConcepto']].forEach(([k,id])=>{const v=(document.getElementById(id).value||'').trim();if(v)cols[k]=v;});
   const fd=new FormData();
@@ -2193,30 +2372,30 @@ function subirEstadoCuenta(){
   const out=document.getElementById('concResultados');
   out.innerHTML='<div style="color:var(--text-muted);font-size:12px;">Conciliando...</div>';
   fetch(API_BASE+'/api/pagos/conciliacion/estado-cuenta',{method:'POST',body:fd}).then(r=>r.json()).then(res=>{
-    if(!res.success){out.innerHTML='<div style="color:var(--danger);font-size:13px;">'+escHtml(res.error||'Error')+'</div>';return;}
+    if(!res.success){out.innerHTML='<div style="color:var(--danger);font-size:13px;">'+escHtml(_srv(res.error,'common.error'))+'</div>';return;}
     pintarConciliacion(res.data);
     if(typeof renderPagos==='function')renderPagos();
-  }).catch(()=>{out.innerHTML='<div style="color:var(--danger);">Error de red</div>';});
+  }).catch(()=>{out.innerHTML='<div style="color:var(--danger);">'+_t('ajs.error_red')+'</div>';});
 }
 function pintarConciliacion(d){
   const out=document.getElementById('concResultados');
   const fila=m=>'<td>'+escHtml(m.fecha)+'</td><td>'+cfdiMoney(m.monto)+'</td><td style="font-family:monospace;font-size:11px;">'+escHtml(m.referencia||'')+'</td><td style="font-size:11px;">'+escHtml(m.concepto||'')+'</td>';
   let h='<div style="display:flex;gap:12px;margin:8px 0 12px;font-size:12px;flex-wrap:wrap;">'+
-    '<span class="badge badge-success">Conciliados: '+d.conciliados.length+'</span>'+
-    '<span class="badge badge-warning">Dudosos: '+d.dudosos.length+'</span>'+
-    '<span class="badge badge-gray">Sin coincidencia: '+d.sin_coincidencia.length+'</span>'+
-    (d.duplicados?'<span class="badge badge-info">Ya cargados: '+d.duplicados+'</span>':'')+
-    (d.filas_con_error&&d.filas_con_error.length?'<span class="badge badge-danger">Filas ilegibles: '+d.filas_con_error.length+'</span>':'')+'</div>';
-  if(d.conciliados.length)h+='<h4 style="font-size:12px;margin:8px 0;">Conciliados</h4><table><thead><tr><th>Fecha</th><th>Monto</th><th>Referencia</th><th>Concepto</th><th>Pago</th><th>Criterio</th></tr></thead><tbody>'+d.conciliados.map(m=>'<tr>'+fila(m)+'<td>#'+parseInt(m.pago.trp_id,10)+' '+escHtml(m.pago.metodo||'')+'</td><td>'+escHtml(m.criterio==='REFERENCIA'?'referencia':'monto y fecha')+'</td></tr>').join('')+'</tbody></table>';
-  if(d.dudosos.length)h+='<h4 style="font-size:12px;margin:12px 0 8px;">Dudosos (elige el pago correcto)</h4><table><thead><tr><th>Fecha</th><th>Monto</th><th>Referencia</th><th>Concepto</th><th>Candidatos</th></tr></thead><tbody>'+d.dudosos.map(m=>'<tr>'+fila(m)+'<td>'+m.candidatos.map(c=>'<button class="btn btn-ghost btn-sm" style="margin:2px;" onclick="conciliarManual('+parseInt(m.mov_id,10)+','+parseInt(c.trp_id,10)+',this)">#'+parseInt(c.trp_id,10)+' '+escHtml((c.metodo||'')+' '+cfdiMoney(c.monto)+' '+(c.fecha||'').substring(0,10))+'</button>').join('')+'</td></tr>').join('')+'</tbody></table>';
-  if(d.sin_coincidencia.length)h+='<h4 style="font-size:12px;margin:12px 0 8px;">Sin coincidencia</h4><table><thead><tr><th>Fecha</th><th>Monto</th><th>Referencia</th><th>Concepto</th><th>Conciliar con pago #</th></tr></thead><tbody>'+d.sin_coincidencia.map(m=>'<tr>'+fila(m)+'<td><input class="input" type="number" style="width:90px;display:inline-block;" id="concManual'+parseInt(m.mov_id,10)+'"> <button class="btn btn-ghost btn-sm" onclick="conciliarManual('+parseInt(m.mov_id,10)+',parseInt(document.getElementById(\'concManual'+parseInt(m.mov_id,10)+'\').value,10),this)">OK</button></td></tr>').join('')+'</tbody></table>';
+    '<span class="badge badge-success">'+_t('ajs.conciliados')+' '+d.conciliados.length+'</span>'+
+    '<span class="badge badge-warning">'+_t('ajs.dudosos')+' '+d.dudosos.length+'</span>'+
+    '<span class="badge badge-gray">'+_t('ajs.sin_coincidencia')+' '+d.sin_coincidencia.length+'</span>'+
+    (d.duplicados?'<span class="badge badge-info">'+_t('ajs.ya_cargados')+' '+d.duplicados+'</span>':'')+
+    (d.filas_con_error&&d.filas_con_error.length?'<span class="badge badge-danger">'+_t('ajs.filas_ilegibles')+' '+d.filas_con_error.length+'</span>':'')+'</div>';
+  if(d.conciliados.length)h+='<h4 style="font-size:12px;margin:8px 0;">'+_t('ajs.conciliados')+'</h4><table><thead><tr><th>'+_t('common.date')+'</th><th>'+_t('billing.amount')+'</th><th>'+_t('billing.reference')+'</th><th>'+_t('saas.col_concepto')+'</th><th>'+_t('ajs.pago')+'</th><th>'+_t('ajs.criterio')+'</th></tr></thead><tbody>'+d.conciliados.map(m=>'<tr>'+fila(m)+'<td>#'+parseInt(m.pago.trp_id,10)+' '+escHtml(m.pago.metodo||'')+'</td><td>'+escHtml(m.criterio==='REFERENCIA'?'referencia':_t('ajs.monto_fecha'))+'</td></tr>').join('')+'</tbody></table>';
+  if(d.dudosos.length)h+='<h4 style="font-size:12px;margin:12px 0 8px;">'+_t('ajs.dudosos_elige_pago_correcto')+'</h4><table><thead><tr><th>'+_t('common.date')+'</th><th>'+_t('billing.amount')+'</th><th>'+_t('billing.reference')+'</th><th>'+_t('saas.col_concepto')+'</th><th>'+_t('ajs.candidatos')+'</th></tr></thead><tbody>'+d.dudosos.map(m=>'<tr>'+fila(m)+'<td>'+m.candidatos.map(c=>'<button class="btn btn-ghost btn-sm" style="margin:2px;" onclick="conciliarManual('+parseInt(m.mov_id,10)+','+parseInt(c.trp_id,10)+',this)">#'+parseInt(c.trp_id,10)+' '+escHtml((c.metodo||'')+' '+cfdiMoney(c.monto)+' '+(c.fecha||'').substring(0,10))+'</button>').join('')+'</td></tr>').join('')+'</tbody></table>';
+  if(d.sin_coincidencia.length)h+='<h4 style="font-size:12px;margin:12px 0 8px;">'+_t('ajs.sin_coincidencia')+'</h4><table><thead><tr><th>'+_t('common.date')+'</th><th>'+_t('billing.amount')+'</th><th>'+_t('billing.reference')+'</th><th>'+_t('saas.col_concepto')+'</th><th>'+_t('ajs.conciliar_pago')+'</th></tr></thead><tbody>'+d.sin_coincidencia.map(m=>'<tr>'+fila(m)+'<td><input class="input" type="number" style="width:90px;display:inline-block;" id="concManual'+parseInt(m.mov_id,10)+'"> <button class="btn btn-ghost btn-sm" onclick="conciliarManual('+parseInt(m.mov_id,10)+',parseInt(document.getElementById(\'concManual'+parseInt(m.mov_id,10)+'\').value,10),this)">OK</button></td></tr>').join('')+'</tbody></table>';
   out.innerHTML=h;
 }
 function conciliarManual(movId,trpId,btn){
-  if(!trpId){showToast('Indica el ID del pago','error');return;}
+  if(!trpId){showToast(_t('ajs.indica_id_pago'),'error');return;}
   apiPost('/api/pagos/conciliacion/'+movId+'/conciliar',{trp_id:trpId}).then(res=>{
-    if(res.success){showToast('Movimiento conciliado con el pago #'+trpId,'success');const tr=btn&&btn.closest('tr');if(tr)tr.style.opacity='0.4';if(typeof renderPagos==='function')renderPagos();}
-    else showToast(escHtml(res.error||'No se pudo conciliar'),'error');
+    if(res.success){showToast(_t('ajs.movimiento_conciliado_pago')+trpId,'success');const tr=btn&&btn.closest('tr');if(tr)tr.style.opacity='0.4';if(typeof renderPagos==='function')renderPagos();}
+    else showToast(escHtml(_srv(res.error,'ajs.no_se_pudo_conciliar')),'error');
   });
 }
 async function guardarNotificaciones(){
@@ -2226,8 +2405,8 @@ async function guardarNotificaciones(){
     (tipo==='canal'?notif_canales:notif_eventos)[k]=el.classList.contains('active');
   });
   const r=await apiPost('/api/tenant/config',{notif_canales,notif_eventos});
-  if(r&&r.success){TENANT_CFG.notif_canales=notif_canales;TENANT_CFG.notif_eventos=notif_eventos;showToast('Preferencias de notificacion guardadas','success');}
-  else showToast((r&&r.error)||'Error al guardar','error');
+  if(r&&r.success){TENANT_CFG.notif_canales=notif_canales;TENANT_CFG.notif_eventos=notif_eventos;showToast(_t('ajs.preferencias_notificacion_guardadas'),'success');}
+  else showToast(_srv(r&&r.error, 'ajs.error_guardar'),'error');
 }
 
 /* ==========================================
@@ -2238,7 +2417,7 @@ function politicaActual(){
   return {
     ventana_horas: p.ventana_horas!=null?Number(p.ventana_horas):2,
     penalizacion_pct: p.penalizacion_pct!=null?Number(p.penalizacion_pct):15,
-    motivos: (p.motivos&&p.motivos.length)?p.motivos:['Cliente no disponible','Direccion incorrecta','Chofer en ruta','Solicitud del cliente','Clima adverso','Direccion no encontrada','Otro']
+    motivos: (p.motivos&&p.motivos.length)?p.motivos:[_t('ajs.cliente_no_disponible'),_t('ajs.direccion_incorrecta'),_t('ajs.chofer_ruta'),_t('ajs.solicitud_cliente'),_t('ajs.clima_adverso'),_t('ajs.direccion_no_encontrada'),_t('ayuda.asunto_op5')]
   };
 }
 function loadPoliticaCancelacion(){
@@ -2254,34 +2433,34 @@ async function guardarPoliticaCancelacion(){
     motivos: document.getElementById('pol-motivos').value.split('\n').map(x=>x.trim()).filter(Boolean)
   };
   const r=await apiPost('/api/tenant/config',{cancel_policy});
-  if(r&&r.success){TENANT_CFG.cancel_policy=cancel_policy;showToast('Politica actualizada','success');initCharts();}
-  else showToast((r&&r.error)||'Error al guardar','error');
+  if(r&&r.success){TENANT_CFG.cancel_policy=cancel_policy;showToast(_t('ajs.politica_actualizada'),'success');initCharts();}
+  else showToast(_srv(r&&r.error, 'ajs.error_guardar'),'error');
 }
 let pedidoACancelar=null;
 function abrirCancelarPedido(id){
   const p=DB_PEDIDOS.find(x=>Number(x.PED_ID)===Number(id));
-  if(!p){showToast('Pedido no encontrado','error');return;}
+  if(!p){showToast(_t('operacion.not_found'),'error');return;}
   pedidoACancelar=p;
   const pol=politicaActual();
   const fp=parseFecha(p.PED_FECHA_PEDIDO);
   const dentro=fp&&((Date.now()-fp.getTime())<=pol.ventana_horas*3600000);
   const monto=dentro?(Number(p.PED_COSTO_TOTAL||0)*pol.penalizacion_pct/100):0;
-  document.getElementById('penaltyWindowText').textContent=dentro?'Este pedido esta dentro de la ventana de cancelacion ('+pol.ventana_horas+' h).':'Este pedido esta fuera de la ventana de cancelacion: sin penalizacion.';
+  document.getElementById('penaltyWindowText').textContent=dentro?_t('ajs.este_pedido_esta_dentro_ventana')+pol.ventana_horas+' h).':_t('ajs.este_pedido_esta_fuera_ventana');
   document.getElementById('penaltyPct').textContent=(dentro?pol.penalizacion_pct:0)+'%';
-  document.getElementById('penaltyAmount').textContent=monto.toFixed(2);
+  document.getElementById('penaltyAmount').textContent=window.i18n.formatCurrency(monto);
   const sel=document.getElementById('cancel-motivo');
-  sel.innerHTML='<option value="">Seleccionar...</option>'+pol.motivos.map(m=>'<option>'+escHtml(m)+'</option>').join('');
+  sel.innerHTML='<option value="">'+_t('common.seleccionar')+'</option>'+pol.motivos.map(m=>'<option>'+escHtml(m)+'</option>').join('');
   document.getElementById('cancel-notas').value='';
   openModal('modalCancelarPedido');
 }
 async function confirmarCancelacion(){
   if(!pedidoACancelar)return;
   const motivo=document.getElementById('cancel-motivo').value;
-  if(!motivo){showToast('Selecciona un motivo','error');return;}
+  if(!motivo){showToast(_t('ajs.selecciona_motivo'),'error');return;}
   const notas=document.getElementById('cancel-notas').value.trim();
   const r=await apiPut('/api/pedidos/'+Number(pedidoACancelar.PED_ID)+'/estado',{estado:'CANCELADO',razon:motivo+(notas?' - '+notas:''),usuario:localStorage.getItem('user')||'admin'});
-  if(r&&r.success){showToast('Pedido cancelado','success');closeModal('modalCancelarPedido');pedidoACancelar=null;renderPedidos();loadDashboard();initCharts();}
-  else showToast((r&&r.error)||'No se pudo cancelar','error');
+  if(r&&r.success){showToast(_t('admin.pedido_cancelado'),'success');closeModal('modalCancelarPedido');pedidoACancelar=null;renderPedidos();loadDashboard();initCharts();}
+  else showToast(_srv(r&&r.error, 'ajs.no_se_pudo_cancelar'),'error');
 }
 
 /* ==========================================
@@ -2292,9 +2471,9 @@ async function exportarEntidad(entidad,formato,extra){
   try{
     const resp=await fetch(API_BASE+'/api/export/'+encodeURIComponent(entidad)+'?'+qs.toString(),{headers:{'X-Emp-Id':HEADERS['X-Emp-Id']}});
     if(!resp.ok){
-      let msg='No se pudo exportar';
-      try{const j=await resp.json();msg=j.error||msg;}catch(e){}
-      showToast(resp.status===404?'No hay datos para exportar':msg,'error');return;
+      let msg=_t('ajs.no_se_pudo_exportar');
+      try{const j=await resp.json();msg=j.error?_srv(j.error,'ajs.no_se_pudo_exportar'):msg;}catch(e){}
+      showToast(resp.status===404?_t('ajs.no_hay_datos_exportar'):msg,'error');return;
     }
     const blob=await resp.blob();
     const cd=resp.headers.get('Content-Disposition')||'';
@@ -2303,14 +2482,14 @@ async function exportarEntidad(entidad,formato,extra){
     const url=URL.createObjectURL(blob);
     const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
     setTimeout(()=>URL.revokeObjectURL(url),1000);
-    showToast('Descargado: '+name,'success');
-  }catch(e){showToast('Error de conexion al exportar','error');}
+    showToast(''+_t('ajs.descargado')+' '+name,'success');
+  }catch(e){showToast(_t('ajs.error_conexion_exportar'),'error');}
 }
 function generarReporte(formato){
   const entidad=(document.getElementById('rep-entidad')||{}).value||'pedidos';
   const desde=(document.getElementById('rep-desde')||{}).value||'';
   const hasta=(document.getElementById('rep-hasta')||{}).value||'';
-  if(desde&&hasta&&desde>hasta){showToast('La fecha inicio es posterior a la fecha fin','error');return;}
+  if(desde&&hasta&&desde>hasta){showToast(_t('ajs.fecha_inicio_es_posterior_fecha'),'error');return;}
   const extra={};if(desde)extra.desde=desde;if(hasta)extra.hasta=hasta;
   exportarEntidad(entidad,formato,extra);
 }
@@ -2326,15 +2505,45 @@ document.addEventListener('DOMContentLoaded',()=>{
    ========================================== */
 function abrirNuevoPedido(){
   const cli=document.getElementById('np-cliente');
-  cli.innerHTML='<option value="">Sin cliente registrado</option>'+DB_CLIENTES.filter(c=>(c.CLI_ESTATUS||'ACTIVO')!=='INACTIVO').map(c=>'<option value="'+Number(c.CLI_ID)+'">'+escHtml(c.CLI_RAZON_SOCIAL||c.CLI_NOMBRE||('Cliente '+c.CLI_ID))+'</option>').join('');
+  cli.innerHTML='<option value="">'+_t('admin.sin_cliente_registrado')+'</option>'+DB_CLIENTES.filter(c=>(c.CLI_ESTATUS||'ACTIVO')!=='INACTIVO').map(c=>'<option value="'+Number(c.CLI_ID)+'">'+escHtml(c.CLI_RAZON_SOCIAL||c.CLI_NOMBRE||(''+_t('common.client')+' '+c.CLI_ID))+'</option>').join('');
   const ch=document.getElementById('np-chofer');
-  ch.innerHTML='<option value="">Sin asignar</option>'+DB_CHOFERES.filter(c=>(c.CHO_ESTATUS||'ACTIVO')==='ACTIVO').map(c=>'<option value="'+Number(c.CHO_ID)+'">'+escHtml(((c.CHO_NOMBRE||'')+' '+(c.CHO_APELLIDO||'')).trim())+'</option>').join('');
+  ch.innerHTML='<option value="">'+_t('tenant.sin_asignar')+'</option>'+DB_CHOFERES.filter(c=>(c.CHO_ESTATUS||'ACTIVO')==='ACTIVO').map(c=>'<option value="'+Number(c.CHO_ID)+'">'+escHtml(((c.CHO_NOMBRE||'')+' '+(c.CHO_APELLIDO||'')).trim())+'</option>').join('');
   ['np-destinatario','np-telefono','np-email','np-origen','np-destino','np-colonia','np-ciudad','np-cp','np-fecha','np-notas'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});
   // El estado va con la clave del SAT: sin el no se puede timbrar una Carta Porte.
-  cargarCatalogosCP().then(cat=>{if(cat)llenarSelectCP('np-estado',cat.estados,'Sin especificar');});
+  cargarCatalogosCP().then(cat=>{if(cat)llenarSelectCP('np-estado',cat.estados,_t('ajs.sin_especificar'));});
   document.getElementById('np-bultos').value=1;document.getElementById('np-peso').value=1;document.getElementById('np-monto').value=0;
   document.getElementById('np-prioridad').value='NORMAL';document.getElementById('np-pago').value='EFECTIVO';
+  // Cotizacion con las tarifas de la zona (lo que hacia "Nuevo envio" del panel-tenant).
+  ['np-dim','np-descripcion','np-referencia'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});
+  document.getElementById('np-valor').value=0;document.getElementById('np-servicio').value='ESTANDAR';
+  const zs=document.getElementById('np-zona');
+  const pintarZonas=()=>{zs.innerHTML='<option value="">'+_t('admin.np_sin_zona')+'</option>'+(DB_ZONAS||[]).map(z=>'<option value="'+Number(z.ZON_ID)+'">'+escHtml(z.ZON_NOMBRE)+'</option>').join('');};
+  pintarZonas();
+  if(!(DB_ZONAS||[]).length)apiGet('/api/zonas').then(res=>{if(res&&res.success){DB_ZONAS=res.data||[];pintarZonas();}});
+  const cot=document.getElementById('np-cotizacion');cot.style.display='none';cot.textContent='';
   openModal('modalNuevoPedido');
+}
+let npCotizacionSeq=0;
+function npCotizar(){
+  const v=id=>(document.getElementById(id).value||'').trim();
+  const cot=document.getElementById('np-cotizacion');
+  const zona=v('np-zona');
+  if(!zona){cot.style.display='none';return;}
+  const cuerpo={zona_id:Number(zona),servicio:v('np-servicio')||'ESTANDAR',prioridad:v('np-prioridad')||'NORMAL',
+    peso_kg:parseFloat(v('np-peso'))||1,valor_declarado:parseFloat(v('np-valor'))||0};
+  const m=v('np-dim').toLowerCase().match(/(\d+(?:[.,]\d+)?)\s*[x*]\s*(\d+(?:[.,]\d+)?)\s*[x*]\s*(\d+(?:[.,]\d+)?)/);
+  if(m){const n=x=>parseFloat(x.replace(',','.'))||0;cuerpo.largo_cm=n(m[1]);cuerpo.ancho_cm=n(m[2]);cuerpo.alto_cm=n(m[3]);}
+  const seq=++npCotizacionSeq;
+  apiPost('/api/zonas/cotizar',cuerpo).then(res=>{
+    if(seq!==npCotizacionSeq)return;
+    cot.style.display='';
+    if(!res||!res.success){cot.style.color='var(--warning)';cot.textContent=_srv(res&&res.error,'admin.np_sin_tarifa');return;}
+    const d=res.data;
+    document.getElementById('np-monto').value=d.total;
+    cot.style.color='var(--text-secondary)';
+    cot.textContent=_t('tenant.costo_estimado')+' '+formatCurrency(d.total)+
+      (d.recargo_urgente?' · '+_t('admin.np_incluye_urgente',{monto:formatCurrency(d.recargo_urgente)}):'');
+  });
 }
 function npClienteCambio(){
   const id=document.getElementById('np-cliente').value;
@@ -2347,7 +2556,7 @@ function npClienteCambio(){
 async function crearPedidoAdmin(){
   const v=id=>(document.getElementById(id).value||'').trim();
   const destinatario=v('np-destinatario'), destino=v('np-destino');
-  if(!destinatario||!destino){showToast('Destinatario y destino son obligatorios','error');return;}
+  if(!destinatario||!destino){showToast(_t('ajs.destinatario_destino_son_obligatorios'),'error');return;}
   const btn=document.getElementById('np-guardar');btn.disabled=true;
   const body={
     cliId:v('np-cliente')?Number(v('np-cliente')):null, clienteNombre:destinatario, clienteTelefono:v('np-telefono'),
@@ -2356,17 +2565,19 @@ async function crearPedidoAdmin(){
     prioridad:v('np-prioridad')||'NORMAL',
     fechaEntregaEst:v('np-fecha')?v('np-fecha')+' 23:59:00':'', bultos:Math.max(1,parseInt(v('np-bultos'))||1),
     pesoKg:parseFloat(v('np-peso'))||0, costoTotal:parseFloat(v('np-monto'))||0, formaPago:v('np-pago')||'EFECTIVO',
-    instrucciones:v('np-notas')
+    instrucciones:v('np-notas'), tipoEnvio:v('np-servicio')||'ESTANDAR', referencia:v('np-referencia'),
+    descripcion:v('np-descripcion'), valorDeclarado:parseFloat(v('np-valor'))||0,
+    sucId:v('np-sucursal')?Number(v('np-sucursal')):null
   };
   try{
     const r=await apiPost('/api/pedidos',body);
-    if(!r||!r.success){showToast((r&&r.error)||'No se pudo crear el pedido','error');return;}
+    if(!r||!r.success){showToast(_srv(r&&r.error, 'ajs.no_se_pudo_crear_pedido'),'error');return;}
     const cho=v('np-chofer');
     if(cho&&r.ped_id){
       const a=await apiPost('/api/pedidos/'+Number(r.ped_id)+'/asignar',{cho_id:Number(cho),usuario:localStorage.getItem('user')||'admin'});
-      if(!a||!a.success)showToast('Pedido creado, pero no se pudo asignar el chofer: '+((a&&a.error)||''),'error');
+      if(!a||!a.success)showToast(_t('ajs.pedido_creado_pero_no_se')+' '+_srv(a&&a.error,'common.error'),'error');
     }
-    showToast('Pedido creado','success');closeModal('modalNuevoPedido');renderPedidos();loadDashboard();initCharts();
+    showToast(_t('ajs.pedido_creado'),'success');closeModal('modalNuevoPedido');renderPedidos();loadDashboard();initCharts();
   }finally{btn.disabled=false;}
 }
 
@@ -2382,16 +2593,16 @@ async function abrirLinkUsuario(choId){
   const opciones=DB_USUARIOS.filter(u=>(u.USU_ROL||'')==='chofer'&&!usados.has(String(u.USU_ID)));
   document.getElementById('link-chofer-nombre').textContent=((c.CHO_NOMBRE||'')+' '+(c.CHO_APELLIDO||'')).trim();
   const sel=document.getElementById('link-usuario-select');
-  sel.innerHTML=opciones.length?opciones.map(u=>'<option value="'+Number(u.USU_ID)+'">'+escHtml((u.USU_NOMBRE||'')+' ('+(u.USU_USUARIO||'')+')')+'</option>').join(''):'<option value="">No hay usuarios con rol chofer disponibles</option>';
+  sel.innerHTML=opciones.length?opciones.map(u=>'<option value="'+Number(u.USU_ID)+'">'+escHtml((u.USU_NOMBRE||'')+' ('+(u.USU_USUARIO||'')+')')+'</option>').join(''):'<option value="">'+_t('ajs.no_hay_usuarios_rol_chofer')+'</option>';
   if(c.CHO_USU_ID)sel.value=String(c.CHO_USU_ID);
   openModal('modalLinkUsuario');
 }
 async function guardarLinkUsuario(){
   const usu=document.getElementById('link-usuario-select').value;
-  if(!usu||!choferAVincular){showToast('Selecciona un usuario con rol chofer','error');return;}
+  if(!usu||!choferAVincular){showToast(_t('ajs.selecciona_usuario_rol_chofer'),'error');return;}
   const r=await apiPut('/api/choferes/'+Number(choferAVincular.CHO_ID)+'/link-usuario',{usu_id:Number(usu)});
-  if(r&&r.success){showToast('Chofer vinculado a su cuenta de acceso','success');closeModal('modalLinkUsuario');renderChoferes();}
-  else showToast((r&&r.error)||'No se pudo vincular','error');
+  if(r&&r.success){showToast(_t('ajs.chofer_vinculado_cuenta_acceso'),'success');closeModal('modalLinkUsuario');renderChoferes();}
+  else showToast(_srv(r&&r.error, 'ajs.no_se_pudo_vincular'),'error');
 }
 
 /* ==========================================
@@ -2399,19 +2610,19 @@ async function guardarLinkUsuario(){
    ========================================== */
 async function generarTrackingLink(pedId){
   const r=await apiPost('/api/cliente-final',{pedId:Number(pedId)});
-  if(!r||!r.success||!r.url){showToast((r&&r.error)||'No se pudo generar el link','error');return;}
+  if(!r||!r.success||!r.url){showToast(_srv(r&&r.error, 'ajs.no_se_pudo_generar_link'),'error');return;}
   document.getElementById('tl-pedido').textContent=r.pedido||('#'+pedId);
   document.getElementById('tl-url').value=r.url;
   document.getElementById('tl-abrir').href=r.url;
   const p=DB_PEDIDOS.find(x=>Number(x.PED_ID)===Number(pedId));
   const tel=p&&p.PED_CLIENTE_TELEFONO?String(p.PED_CLIENTE_TELEFONO).replace(/\D/g,''):'';
-  const texto='Sigue tu pedido '+(r.pedido||'')+' aqui: '+r.url;
+  const texto=''+_t('ajs.sigue_pedido')+' '+(r.pedido||'')+' aqui: '+r.url;
   document.getElementById('tl-whatsapp').href='https://wa.me/'+(tel?(tel.length===10?'52'+tel:tel):'')+'?text='+encodeURIComponent(texto);
   openModal('modalTrackingLink');
 }
 function copiarTrackingLink(){
   const v=document.getElementById('tl-url').value;
-  (navigator.clipboard?navigator.clipboard.writeText(v):Promise.reject()).then(()=>showToast('Link copiado','success')).catch(()=>{document.getElementById('tl-url').select();document.execCommand('copy');showToast('Link copiado','success');});
+  (navigator.clipboard?navigator.clipboard.writeText(v):Promise.reject()).then(()=>showToast(_t('ajs.link_copiado'),'success')).catch(()=>{document.getElementById('tl-url').select();document.execCommand('copy');showToast(_t('ajs.link_copiado'),'success');});
 }
 
 /* ==========================================
@@ -2437,13 +2648,13 @@ function previewMarca(){
   head.style.background=safeColor(g('wl-color-primary'),'#4F46E5');
   document.getElementById('wl-prev-body').style.background=safeColor(g('wl-color-bg'),'#F9FAFB');
   document.getElementById('wl-prev-btn').style.background=safeColor(g('wl-color-secondary'),'#7C3AED');
-  document.getElementById('wl-prev-nombre').textContent=g('wl-nombre')||'Tu empresa';
+  document.getElementById('wl-prev-nombre').textContent=g('wl-nombre')||_t('onboarding.tu_empresa');
   const logo=g('wl-logo'), img=document.getElementById('wl-prev-logo');
   if(/^https:\/\//.test(logo)||/^data:image\//.test(logo)){img.src=logo;img.style.display='';}else{img.removeAttribute('src');img.style.display='none';}
 }
 function cargarLogoArchivo(input){
   const f=input.files&&input.files[0];if(!f)return;
-  if(f.size>200*1024){showToast('El logo debe pesar maximo 200 KB','error');input.value='';return;}
+  if(f.size>200*1024){showToast(_t('ajs.logo_debe_pesar_maximo_200'),'error');input.value='';return;}
   const rd=new FileReader();
   rd.onload=()=>{document.getElementById('wl-logo').value=rd.result;previewMarca();};
   rd.readAsDataURL(f);
@@ -2451,21 +2662,21 @@ function cargarLogoArchivo(input){
 function actualizarCname(){
   const box=document.getElementById('wl-cname');if(!box)return;
   const dom=((document.getElementById('wl-dominio')||{}).value||'').trim().toLowerCase().replace(/^https?:\/\//,'').split('/')[0];
-  if(!dom){box.textContent='Opcional: usa tu propio dominio (p. ej. envios.tuempresa.com) para el login y el seguimiento de tus clientes.';return;}
-  box.innerHTML='<strong>Pasos para activar '+escHtml(dom)+':</strong><br>'+
-    '1. En el DNS de tu dominio crea un registro <code>CNAME</code>: <code>'+escHtml(dom)+'</code> &rarr; <code>'+escHtml(CNAME_TARGET||window.location.hostname)+'</code>.<br>'+
-    '2. Guarda la marca aqui y abre un ticket en Soporte pidiendo activar el dominio (lo damos de alta en el servidor y se emite el certificado HTTPS).<br>'+
-    '3. Cuando el DNS propague (minutos a 24 h), tus clientes veran tu marca en '+escHtml(dom)+'.';
+  if(!dom){box.textContent=_t('ajs.opcional_usa_propio_dominio_p');return;}
+  box.innerHTML='<strong>'+_t('ajs.pasos_activar')+' '+escHtml(dom)+':</strong><br>'+
+    ''+_t('ajs.1_dns_dominio_crea_registro')+' <code>CNAME</code>: <code>'+escHtml(dom)+'</code> &rarr; <code>'+escHtml(CNAME_TARGET||window.location.hostname)+'</code>.<br>'+
+    ''+_t('ajs.2_guarda_marca_aqui_abre')+'<br>'+
+    ''+_t('ajs.3_cuando_dns_propague_minutos')+' '+escHtml(dom)+'.';
 }
 async function guardarMarca(){
   const g=id=>((document.getElementById(id)||{}).value||'').trim();
   const body={nombre:g('wl-nombre'),logo_url:g('wl-logo'),color_primary:g('wl-color-primary'),color_secondary:g('wl-color-secondary'),
     color_bg:g('wl-color-bg'),footer_text:g('wl-footer'),dominio:g('wl-dominio')};
   const r=await apiPost('/api/whitelabel/config',body);
-  if(!r||!r.success){showToast((r&&r.error)||'No se pudo guardar la marca','error');return;}
+  if(!r||!r.success){showToast(_srv(r&&r.error, 'ajs.no_se_pudo_guardar_marca'),'error');return;}
   const tel=document.getElementById('wl-tel-chofer');
   await apiPost('/api/tenant/config',{tracking_mostrar_telefono_chofer:!!(tel&&tel.classList.contains('active'))});
-  showToast('Marca guardada','success');
+  showToast(_t('ajs.marca_guardada'),'success');
   loadMarca();
 }
 document.addEventListener('DOMContentLoaded',()=>{setTimeout(loadMarca,300);});
@@ -2486,7 +2697,7 @@ async function abrirBajaEmpresa() {
     try {
       const r = await apiGet('/api/whitelabel/' + encodeURIComponent(HEADERS['X-Emp-Id']));
       const nombre = (r && r.data && (r.data.EMP_NOMBRE || (r.data.branding || {}).nombre)) || '';
-      if (nombre) hint.textContent = 'Tal cual: ' + nombre;
+      if (nombre) hint.textContent = ''+_t('ajs.tal_cual')+' ' + nombre;
     } catch (e) { /* sin el dato igual se puede escribir el nombre */ }
   }
 }
@@ -2505,7 +2716,7 @@ async function confirmarBajaEmpresa() {
   const confirmacion = (document.getElementById('bajaNombre') || {}).value || '';
   const password = (document.getElementById('bajaPassword') || {}).value || '';
   if (!confirmacion.trim() || !password) {
-    pintarBajaMsg('Escribe el nombre de tu empresa y tu contrasena.', 'err');
+    pintarBajaMsg(_t('ajs.escribe_nombre_empresa_contrasena'), 'err');
     return;
   }
   btn.disabled = true;
@@ -2513,14 +2724,190 @@ async function confirmarBajaEmpresa() {
     const r = await apiPost('/api/empresa/baja', { confirmacion: confirmacion, password: password });
     if (r && r.success) {
       // Ya no hay sesion que valga: se avisa y se sale.
-      pintarBajaMsg(r.message + ' ' + (r.conservado || ''), 'ok');
+      pintarBajaMsg(_srv(r.message, 'srv.baja_ok') + ' ' + _srv(r.conservado || ''), 'ok');
       setTimeout(function () { window.location.href = '/login'; }, 4000);
     } else {
-      pintarBajaMsg((r && r.error) || 'No se pudo cerrar la cuenta.', 'err');
+      pintarBajaMsg(_srv(r && r.error, 'ajs.no_se_pudo_cerrar_cuenta'), 'err');
       btn.disabled = false;
     }
   } catch (e) {
-    pintarBajaMsg('No hay conexion. Intenta de nuevo.', 'err');
+    pintarBajaMsg(_t('ajs.no_hay_conexion_intenta_nuevo'), 'err');
     btn.disabled = false;
   }
+}
+
+/* ==========================================
+   HISTORIAL DE RUTAS Y REPRODUCCION (GET /api/tracking/<cho>/recorrido)
+   ========================================== */
+let recMapa=null, recLinea=null, recMarca=null, recPuntos=[], recTimer=null, recChofer=null;
+function hoyNegocio(){
+  try{return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Mexico_City',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());}
+  catch(e){return new Date().toISOString().slice(0,10);}
+}
+function abrirRecorrido(choId,nombre){
+  recChofer=choId;
+  document.getElementById('rec-chofer').textContent=nombre||'';
+  document.getElementById('rec-fecha').value=hoyNegocio();
+  openModal('modalRecorrido');
+  setTimeout(()=>{
+    if(!recMapa){
+      recMapa=L.map('rec-mapa').setView([19.4326,-99.1332],12);
+      L.tileLayer(getTheme()==='dark'?'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png':'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{attribution:''}).addTo(recMapa);
+    }
+    recMapa.invalidateSize();
+    cargarRecorrido();
+  },200);
+}
+function cerrarRecorrido(){pararRecorrido();closeModal('modalRecorrido');}
+function pararRecorrido(){if(recTimer){clearInterval(recTimer);recTimer=null;}}
+function cargarRecorrido(){
+  pararRecorrido();
+  const fecha=document.getElementById('rec-fecha').value||hoyNegocio();
+  apiGet('/api/tracking/'+Number(recChofer)+'/recorrido?fecha='+encodeURIComponent(fecha)).then(res=>{
+    const d=(res&&res.success&&res.data)||{puntos:[],km:0};
+    recPuntos=d.puntos||[];
+    if(recLinea){recMapa.removeLayer(recLinea);recLinea=null;}
+    if(recMarca){recMapa.removeLayer(recMarca);recMarca=null;}
+    const slider=document.getElementById('rec-slider');
+    slider.max=Math.max(0,recPuntos.length-1);slider.value=0;
+    document.getElementById('rec-resumen').textContent=recPuntos.length
+      ?_t('admin.recorrido_resumen',{puntos:window.i18n.formatNumber(recPuntos.length),km:window.i18n.formatNumber(d.km||0)})
+      :_t('admin.recorrido_sin_datos');
+    document.getElementById('rec-hora').textContent='';
+    if(!recPuntos.length||!recMapa)return;
+    const ll=recPuntos.map(p=>[p.lat,p.lng]);
+    recLinea=L.polyline(ll,{color:'#6366f1',weight:4,opacity:.8}).addTo(recMapa);
+    recMarca=L.circleMarker(ll[0],{radius:7,color:'#fff',weight:2,fillColor:'#10b981',fillOpacity:1}).addTo(recMapa);
+    try{recMapa.fitBounds(recLinea.getBounds().pad(0.15));}catch(e){}
+    moverRecorrido(0);
+  });
+}
+function moverRecorrido(i){
+  i=Number(i)||0;
+  const p=recPuntos[i];if(!p)return;
+  if(recMarca)recMarca.setLatLng([p.lat,p.lng]);
+  document.getElementById('rec-slider').value=i;
+  // TRK_FECHA llega en UTC: se muestra en la hora del negocio y el idioma activo.
+  let hora=p.fecha||'';
+  try{const d=new Date(String(p.fecha).replace(' ','T')+'Z');if(!isNaN(d))hora=d.toLocaleString(window.i18n.getLanguage(),{timeZone:'America/Mexico_City',hour:'2-digit',minute:'2-digit',second:'2-digit',day:'2-digit',month:'short'});}catch(e){}
+  document.getElementById('rec-hora').textContent=_t('admin.recorrido_hora',{hora:hora})+
+    (p.velocidad?' · '+window.i18n.formatNumber(Math.round(Number(p.velocidad)))+' km/h':'');
+}
+function reproducirRecorrido(){
+  if(recTimer){pararRecorrido();return;}
+  if(!recPuntos.length)return;
+  let i=Number(document.getElementById('rec-slider').value)||0;
+  if(i>=recPuntos.length-1)i=0;
+  const paso=Math.max(1,Math.round(recPuntos.length/300));
+  recTimer=setInterval(()=>{
+    i=Math.min(recPuntos.length-1,i+paso);moverRecorrido(i);
+    if(i>=recPuntos.length-1)pararRecorrido();
+  },60);
+}
+
+/* Estado del servicio en tiempo real (sla.html lo promete en la plataforma). */
+function cargarEstadoServicio(){
+  fetch(API_BASE+'/api/health').then(r=>r.json().then(j=>({ok:r.ok,j}))).then(({ok,j})=>{
+    const bien=ok&&j&&j.status==='OK'&&(!j.database||j.database.status==='OK');
+    document.getElementById('estado-servicio-punto').style.background=bien?'var(--success)':'var(--danger)';
+    document.getElementById('estado-servicio-texto').textContent=bien?_t('admin.estado_servicio_ok'):_t('admin.estado_servicio_falla');
+    document.getElementById('estado-servicio-hora').textContent='· '+new Date().toLocaleTimeString(window.i18n.getLanguage());
+  }).catch(()=>{
+    document.getElementById('estado-servicio-punto').style.background='var(--danger)';
+    document.getElementById('estado-servicio-texto').textContent=_t('admin.estado_servicio_falla');
+  });
+}
+
+/* ==========================================
+   MULTI-SUCURSAL (plan Enterprise)
+   ========================================== */
+let DB_SUCURSALES=[];
+function cargarSucursales(){
+  apiGet('/api/sucursales').then(res=>{
+    if(!res||!res.success)return;
+    DB_SUCURSALES=res.data||[];
+    const opciones=DB_SUCURSALES.map(x=>'<option value="'+Number(x.SUC_ID)+'">'+escHtml(x.SUC_NOMBRE)+'</option>').join('');
+    const hay=DB_SUCURSALES.length>0;
+    [['pedSucursalFilter','admin.sucursal_todas'],['np-sucursal','admin.sucursal_ninguna'],['cho-sucursal','admin.sucursal_ninguna']].forEach(([id,k])=>{
+      const el=document.getElementById(id);if(!el)return;
+      const val=el.value;el.innerHTML='<option value="">'+_t(k)+'</option>'+opciones;el.value=val;
+    });
+    const f=document.getElementById('pedSucursalFilter');if(f)f.style.display=hay?'':'none';
+    ['np-sucursal-box','cho-sucursal-box'].forEach(id=>{const b=document.getElementById(id);if(b)b.style.display=hay?'':'none';});
+    const lista=document.getElementById('suc-lista');
+    if(lista)lista.innerHTML=hay?DB_SUCURSALES.map(x=>'<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border-primary);font-size:12px;">'+
+      '<div><b>'+escHtml(x.SUC_NOMBRE)+'</b> <span style="color:var(--text-muted);">'+escHtml(x.SUC_DIRECCION||'')+'</span>'+
+      '<div style="font-size:11px;color:var(--text-muted);">'+_t('admin.sucursal_conteo',{choferes:window.i18n.formatNumber(x.CHOFERES||0),pedidos:window.i18n.formatNumber(x.PEDIDOS||0)})+'</div></div>'+
+      '<button class="btn btn-ghost btn-sm" style="color:var(--danger,#ef4444);" onclick="bajaSucursal('+Number(x.SUC_ID)+','+jsArg(x.SUC_NOMBRE)+')" title="'+_t('common.delete')+'"><i class="fas fa-trash" style="font-size:10px;"></i></button></div>').join('')
+      :'<div style="font-size:12px;color:var(--text-muted);">'+_t('admin.sucursal_sin')+'</div>';
+    const plan=document.getElementById('suc-plan');if(plan)plan.style.display=res.permitida?'none':'';
+    const btn=document.getElementById('suc-agregar');if(btn)btn.disabled=!res.permitida;
+  });
+}
+function agregarSucursal(){
+  const v=id=>(document.getElementById(id).value||'').trim();
+  if(!v('suc-nombre')){showToast(_t('admin.sucursal_nombre_obligatorio'),'error');return;}
+  apiPost('/api/sucursales',{nombre:v('suc-nombre'),direccion:v('suc-direccion'),telefono:v('suc-telefono')}).then(res=>{
+    if(res&&res.success){['suc-nombre','suc-direccion','suc-telefono'].forEach(id=>{document.getElementById(id).value='';});showToast(_t('admin.sucursal_creada'),'success');cargarSucursales();}
+    else showToast(_srv(res&&res.error,'ajs.error_guardar'),'error');
+  });
+}
+function bajaSucursal(id,nombre){
+  if(!confirm(_t('admin.sucursal_confirmar_baja',{nombre:nombre})))return;
+  apiDelete('/api/sucursales/'+id).then(res=>{
+    if(res&&res.success){showToast(_t('admin.sucursal_baja'),'success');cargarSucursales();renderPedidos();}
+    else showToast(_srv(res&&res.error,'ajs.error_eliminar'),'error');
+  });
+}
+
+/* ==========================================
+   MANTENIMIENTO PREVENTIVO (odometro, servicios y ordenes reales)
+   ========================================== */
+function cargarMantenimiento(){
+  const tb=document.getElementById('manttoTableBody');if(!tb)return;
+  const n=v=>window.i18n.formatNumber(Math.round(Number(v)||0));
+  apiGet('/api/mantenimiento/unidades').then(res=>{
+    if(!res||!res.success)return;
+    const aj=res.ajustes||{};
+    document.getElementById('mantto-ajustes').textContent=_t('admin.mantto_ajustes',{intervalo:n(aj.intervalo_km),alerta:n(aj.alerta_km)});
+    const est={AL_CORRIENTE:['admin.mantto_al_corriente','var(--success)'],PROXIMO:['admin.mantto_proximo_estado','var(--warning)'],VENCIDO:['admin.mantto_vencido','var(--danger)']};
+    const filas=res.data||[];
+    tb.innerHTML=filas.length?filas.map(u=>{const e=est[u.estado]||est.AL_CORRIENTE;return '<tr><td>'+escHtml(u.VEH_UNIDAD||u.VEH_PLACAS||('#'+u.VEH_ID))+'</td><td>'+n(u.km)+'</td><td>'+n(u.proximo_servicio_km)+'</td><td>'+n(u.faltan_km)+'</td>'+
+      '<td><span style="color:'+e[1]+';font-weight:600;">'+_t(e[0])+'</span></td><td><div style="display:flex;gap:4px;">'+
+      '<button class="btn btn-ghost btn-sm" onclick="actualizarKmVehiculo('+Number(u.VEH_ID)+','+Number(u.km||0)+')" title="'+_t('admin.mantto_actualizar_km')+'"><i class="fas fa-tachometer-alt" style="font-size:10px;"></i></button>'+
+      '<button class="btn btn-ghost btn-sm" onclick="registrarServicioVehiculo('+Number(u.VEH_ID)+','+Number(u.km||0)+')" title="'+_t('admin.mantto_registrar')+'"><i class="fas fa-wrench" style="font-size:10px;"></i></button></div></td></tr>';}).join('')
+      :'<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:14px;">'+_t('admin.mantto_sin_unidades')+'</td></tr>';
+  });
+  apiGet('/api/mantenimiento/ots').then(res=>{
+    const ob=document.getElementById('manttoOtsBody');if(!ob)return;
+    const filas=((res&&res.data)||[]).slice(0,10);
+    ob.innerHTML=filas.length?filas.map(o=>'<tr><td>'+escHtml(o.OT_FECHA||'')+'</td><td>'+escHtml(o.VEH_UNIDAD||o.VEH_PLACAS||'')+'</td><td>'+_t(o.OT_TIPO==='REVISION'?'admin.mantto_revision':'admin.mantto_servicio')+'</td><td>'+n(o.OT_KM)+'</td><td>'+statusBadge(String(o.OT_ESTADO||'').toLowerCase())+'</td></tr>').join('')
+      :'<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:14px;">'+_t('admin.mantto_sin_ordenes')+'</td></tr>';
+  });
+}
+function actualizarKmVehiculo(id,actual){
+  const v=prompt(_t('admin.mantto_prompt_km'),String(actual||0));if(v===null)return;
+  apiPost('/api/mantenimiento/unidades/'+id+'/km',{km:parseFloat(String(v).replace(',','.'))}).then(res=>{
+    if(res&&res.success){showToast(_t('admin.mantto_km_ok'),'success');cargarMantenimiento();}
+    else showToast(_srv(res&&res.error,'ajs.error_guardar'),'error');
+  });
+}
+function registrarServicioVehiculo(id,actual){
+  const v=prompt(_t('admin.mantto_prompt_servicio'),String(actual||0));if(v===null)return;
+  apiPost('/api/mantenimiento/unidades/'+id+'/servicio',{km:parseFloat(String(v).replace(',','.'))}).then(res=>{
+    if(res&&res.success){showToast(_t('admin.mantto_servicio_ok'),'success');cargarMantenimiento();}
+    else showToast(_srv(res&&res.error,'ajs.error_guardar'),'error');
+  });
+}
+
+/* Complemento de pagos: cobro de una factura PPD con su CFDI tipo P. */
+async function registrarPagoCFDI(id){
+  const r=await apiGet('/api/cfdi/facturas/'+id+'/pagos');
+  const saldo=(r&&r.success&&r.data)?r.data.saldo:0;
+  if(!(saldo>0)){showToast(_t('admin.cfdi_ya_pagada'),'info');return;}
+  const monto=prompt(_t('admin.cfdi_prompt_monto',{saldo:formatCurrency(saldo)}),String(saldo));if(monto===null)return;
+  const forma=prompt(_t('admin.cfdi_prompt_forma'),'03');if(forma===null)return;
+  const res=await apiPost('/api/cfdi/facturas/'+id+'/pago',{monto:parseFloat(String(monto).replace(',','.')),formaPago:String(forma).trim()});
+  if(res&&res.success){showToast(_srv(res.message,'admin.cfdi_pago_ok'),'success');renderCFDI();}
+  else showToast(_srv(res&&res.error,'ajs.error_guardar'),'error');
 }

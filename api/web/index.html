@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Last Mile Delivery - Login</title>
+  <title data-i18n="login.last_mile_delivery_login">Last Mile Delivery - Login</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
   <link rel="stylesheet" href="css/design-system.css">
@@ -219,12 +219,12 @@
 
       <div class="login-footer">
         <div style="margin-bottom:8px;">
-          <a href="/legal/terminos-condiciones.html" target="_blank">Términos y Condiciones</a> &middot;
-          <a href="/legal/aviso-privacidad.html" target="_blank">Aviso de Privacidad</a> &middot;
-          <a href="/legal/politica-cookies.html" target="_blank">Política de Cookies</a> &middot;
+          <a href="/legal/terminos-condiciones.html" target="_blank"><span data-i18n="legal.terminos">Términos y Condiciones</span></a> &middot;
+          <a href="/legal/aviso-privacidad.html" target="_blank"><span data-i18n="legal.privacidad">Aviso de Privacidad</span></a> &middot;
+          <a href="/legal/politica-cookies.html" target="_blank"><span data-i18n="legal.cookies">Política de Cookies</span></a> &middot;
           <a href="/eliminar-cuenta.html" data-i18n="baja.enlace">Eliminar mi cuenta</a> &middot;
-          <a href="/legal/politica-cobros-reembolsos.html" target="_blank">Política de Cobros y Reembolsos</a> &middot;
-          <a href="/legal/politica-ia.html" target="_blank">Política de IA</a>
+          <a href="/legal/politica-cobros-reembolsos.html" target="_blank"><span data-i18n="ui.legal_cobros_reembolsos">Política de Cobros y Reembolsos</span></a> &middot;
+          <a href="/legal/politica-ia.html" target="_blank"><span data-i18n="ui.legal_ia">Política de IA</span></a>
         </div>
         <span data-i18n="login.v3">v3.0.0</span> &middot; <a href="/register" data-i18n="login.crear_cuenta">Crear cuenta</a>
       </div>
@@ -235,6 +235,15 @@
     window.i18n.init().then(() => {
       const sel = document.getElementById('lang-select');
       if (sel) sel.value = window.i18n.lang;
+      // Llega del enlace del correo de verificacion (/api/auth/verify-email).
+      const ver = new URLSearchParams(location.search).get('verificado');
+      if (ver === '1' || ver === '0') {
+        const box = document.getElementById('login-error');
+        document.getElementById('login-error-text').textContent =
+          window.i18n.t(ver === '1' ? 'srv.email_verificado' : 'srv.token_invalido');
+        if (ver === '1') box.style.borderColor = '#22c55e';
+        box.style.display = 'block';
+      }
     });
 
     // El correo por verificar se guarda aqui: el boton de reenvio lo necesita.
@@ -264,7 +273,7 @@
       .then(r => r.json())
       .then(data => {
         document.getElementById('login-error-text').textContent =
-          data.message || window.i18n.t('login.reenviado');
+          window.i18n.srv(data.message, 'login.reenviado');
         btn.style.display = 'none';
       })
       .catch(() => {
@@ -308,7 +317,7 @@
           localStorage.setItem('empNombre', data.data.empresa || '');
           localStorage.setItem('user', data.data.usuario || user);
           localStorage.setItem('rol', data.data.rol || 'admin');
-          alert(data.error || 'Tu cuenta necesita un pago para seguir operando.');
+          alert(window.i18n.srv(data.error, 'login.pago_requerido'));
           window.location.href = data.billing_url || 'panel-admin.html#billing';
           return;
         }
@@ -343,7 +352,7 @@
           const redirect = panels[d.rol] || 'panel-operacion.html';
           window.location.href = redirect;
         } else {
-          showError(data.error || window.i18n.t('login.error_creds'),
+          showError(window.i18n.srv(data.error, 'login.error_creds'),
                     data.email_verification_required ? (data.email || user) : '');
           btn.disabled = false;
           btn.innerHTML = '<i class="fas fa-arrow-right-to-bracket"></i> ' + window.i18n.t('login.btn_entrar');

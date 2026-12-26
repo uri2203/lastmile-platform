@@ -48,6 +48,7 @@ const Utils = {
     try { return (window.i18n && window.i18n._getLocale && window.i18n._getLocale()) || 'es-MX'; } catch(e) { return 'es-MX'; }
   },
   $(amount) {
+    if (window.i18n && window.i18n.formatCurrency) return window.i18n.formatCurrency(amount);
     return '$' + Number(amount || 0).toLocaleString(this._locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   },
   date(d) {
@@ -86,7 +87,8 @@ const Utils = {
       'EN LINEA': 'success', 'OFFLINE': 'danger',
     };
     const variant = map[status] || 'neutral';
-    return '<span class="badge badge-' + variant + '">' + String(status == null ? '' : status).replace(/[&<>"']/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }) + '</span>';
+    const etiqueta = (window.i18n && window.i18n.estado) ? window.i18n.estado(status) : status;
+    return '<span class="badge badge-' + variant + '">' + String(etiqueta == null ? '' : etiqueta).replace(/[&<>"']/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }) + '</span>';
   },
   planBadge(plan) {
     const map = { 'STARTER': 'neutral', 'PRO': 'accent', 'ENTERPRISE': 'warning' };

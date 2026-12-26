@@ -1,0 +1,7 @@
+{
+  "NSCameraUsageDescription": "Last Mile Chofer는 각 배송의 증빙 사진을 찍기 위해 카메라 접근 권한이 필요합니다.",
+  "NSPhotoLibraryUsageDescription": "Last Mile Chofer는 배송 증빙을 위해 사진 접근 권한이 필요합니다.",
+  "NSLocationWhenInUseUsageDescription": "Last Mile Chofer는 배송을 실시간으로 추적하고 경로를 보여 주기 위해 위치 정보가 필요합니다.",
+  "NSLocationAlwaysAndWhenInUseUsageDescription": "Last Mile Chofer는 배정된 배송을 계속 추적하기 위해 백그라운드 위치 정보가 필요합니다.",
+  "NSLocationAlwaysUsageDescription": "Last Mile Chofer는 배정된 배송을 계속 추적하기 위해 백그라운드 위치 정보가 필요합니다."
+}

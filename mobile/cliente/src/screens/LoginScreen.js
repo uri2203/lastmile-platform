@@ -22,11 +22,15 @@ import { API_BASE_URL } from '../shared/constants';
 import { formatRFC } from '../shared/formatters';
 import { validateEmail, validatePassword, validateRequired, validateRFC } from '../shared/validators';
 import { colors, typography, spacing, borderRadius, shadows } from '../shared/theme';
+import { useI18n } from '../shared/i18n';
+import { localizedError } from '../shared/errors';
+import LanguagePicker from '../components/LanguagePicker';
 
 const { width, height } = Dimensions.get('window');
 
 export default function LoginScreen() {
   const { login, isLoading } = useAuth();
+  const { t } = useI18n();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [emailError, setEmailError] = useState('');
@@ -73,14 +77,14 @@ export default function LoginScreen() {
     setLoginError('');
 
     if (!email || !email.trim()) {
-      setEmailError('El usuario es requerido');
+      setEmailError(t('login.userRequired'));
       valid = false;
     } else {
       setEmailError('');
     }
 
     if (!password || password.length < 4) {
-      setPasswordError('La contraseña es requerida');
+      setPasswordError(t('val.passwordRequired'));
       valid = false;
     } else {
       setPasswordError('');
@@ -97,11 +101,11 @@ export default function LoginScreen() {
     try {
       await login(email.trim(), password);
     } catch (error) {
-      const message =
-        error?.data?.message ||
-        error?.message ||
-        'Error al iniciar sesión. Verifica tus credenciales.';
-      setLoginError(message);
+      if (error?.data?.email_verification_required) {
+        setLoginError(t('register.verifyEmail'));
+      } else {
+        setLoginError(localizedError(error, 'login.genericError'));
+      }
     } finally {
       setLoginLoading(false);
     }
@@ -116,7 +120,7 @@ export default function LoginScreen() {
 
   const validateRegister = () => {
     const errors = {};
-    const nameCheck = validateRequired(registerName, 'El nombre');
+    const nameCheck = validateRequired(registerName, t('register.nameField'));
     if (!nameCheck.valid) errors.name = nameCheck.error;
     const emailCheck = validateEmail(registerEmail);
     if (!emailCheck.valid) errors.email = emailCheck.error;
@@ -147,7 +151,9 @@ export default function LoginScreen() {
       );
 
       if (response?.success === false) {
-        throw new Error(response.error || 'No se pudo crear la cuenta.');
+        const failure = new Error(response.error || t('register.createError'));
+        failure.data = response;
+        throw failure;
       }
 
       try {
@@ -155,23 +161,17 @@ export default function LoginScreen() {
       } catch (loginErr) {
         if (loginErr?.data?.email_verification_required || loginErr?.status === 403) {
           setShowRegister(false);
-          setLoginError('Cuenta creada. Verifica tu correo antes de iniciar sesión.');
+          setLoginError(t('register.createdVerify'));
           return;
         }
         throw loginErr;
       }
     } catch (error) {
+      const message = localizedError(error, 'register.error');
       if (!error?.status && !error?.data?.email_verification_required) {
-        Alert.alert(
-          'Registro',
-          error?.message || 'No se pudo completar el registro. Intenta de nuevo.'
-        );
+        Alert.alert(t('register.title'), message);
       }
-      setRegisterError(
-        error?.data?.message ||
-          error?.message ||
-          'No se pudo completar el registro. Intenta de nuevo.'
-      );
+      setRegisterError(message);
     } finally {
       setRegisterLoading(false);
     }
@@ -210,15 +210,13 @@ export default function LoginScreen() {
                   <Ionicons name="cube" size={40} color="#ffffff" />
                 </View>
                 <Text style={styles.appName}>Last Mile</Text>
-                <Text style={styles.appSubtitle}>Tu plataforma de delivery</Text>
+                <Text style={styles.appSubtitle}>{t('login.clientSubtitle')}</Text>
               </Animated.View>
 
               {!showRegister ? (
                 <View style={styles.formCard}>
-                  <Text style={styles.formTitle}>Iniciar Sesión</Text>
-                  <Text style={styles.formSubtitle}>
-                    Ingresa tus credenciales para continuar
-                  </Text>
+                  <Text style={styles.formTitle}>{t('login.title')}</Text>
+                  <Text style={styles.formSubtitle}>{t('login.subtitle')}</Text>
 
                   {loginError ? (
                     <View style={styles.errorBanner}>
@@ -228,14 +226,14 @@ export default function LoginScreen() {
                   ) : null}
 
                   <Input
-                    label="Usuario"
+                    label={t('login.user')}
                     value={email}
                     onChangeText={(text) => {
                       setEmail(text);
                       if (emailError) setEmailError('');
                       if (loginError) setLoginError('');
                     }}
-                    placeholder="Tu usuario"
+                    placeholder={t('login.userPlaceholder')}
                     error={emailError}
                     autoCapitalize="none"
                     autoCorrect={false}
@@ -244,14 +242,14 @@ export default function LoginScreen() {
                   />
 
                   <Input
-                    label="Contraseña"
+                    label={t('login.password')}
                     value={password}
                     onChangeText={(text) => {
                       setPassword(text);
                       if (passwordError) setPasswordError('');
                       if (loginError) setLoginError('');
                     }}
-                    placeholder="Ingresa tu contraseña"
+                    placeholder={t('login.passwordPlaceholder')}
                     error={passwordError}
                     secureTextEntry={!showPassword}
                     icon={<Ionicons name="lock-closed-outline" size={20} color={colors.neutral[400]} />}
@@ -268,7 +266,7 @@ export default function LoginScreen() {
                   />
 
                   <Button
-                    title="Iniciar Sesión"
+                    title={t('login.submit')}
                     onPress={handleLogin}
                     loading={loginLoading}
                     disabled={loginLoading}
@@ -278,17 +276,15 @@ export default function LoginScreen() {
 
                   <TouchableOpacity style={styles.createAccountLink} onPress={handleCreateAccount}>
                     <Text style={styles.createAccountText}>
-                      ¿No tienes cuenta?{' '}
-                      <Text style={styles.createAccountBold}>Crear cuenta</Text>
+                      {t('register.noAccount')}{' '}
+                      <Text style={styles.createAccountBold}>{t('register.title')}</Text>
                     </Text>
                   </TouchableOpacity>
                 </View>
               ) : (
                 <View style={styles.formCard}>
-                  <Text style={styles.formTitle}>Crear cuenta</Text>
-                  <Text style={styles.formSubtitle}>
-                    Regístrate para comenzar a enviar paquetes
-                  </Text>
+                  <Text style={styles.formTitle}>{t('register.title')}</Text>
+                  <Text style={styles.formSubtitle}>{t('register.subtitle')}</Text>
 
                   {registerError ? (
                     <View style={styles.errorBanner}>
@@ -298,26 +294,26 @@ export default function LoginScreen() {
                   ) : null}
 
                   <Input
-                    label="Nombre"
+                    label={t('register.name')}
                     value={registerName}
                     onChangeText={(text) => {
                       setRegisterName(text);
                       setRegisterErrors((prev) => ({ ...prev, name: '' }));
                     }}
-                    placeholder="Nombre completo o empresa"
+                    placeholder={t('register.namePlaceholder')}
                     error={registerErrors.name}
                     icon={<Ionicons name="person-outline" size={20} color={colors.neutral[400]} />}
                     required
                   />
 
                   <Input
-                    label="Email"
+                    label={t('register.email')}
                     value={registerEmail}
                     onChangeText={(text) => {
                       setRegisterEmail(text);
                       setRegisterErrors((prev) => ({ ...prev, email: '' }));
                     }}
-                    placeholder="correo@ejemplo.com"
+                    placeholder={t('register.emailPlaceholder')}
                     error={registerErrors.email}
                     keyboardType="email-address"
                     autoCapitalize="none"
@@ -327,13 +323,13 @@ export default function LoginScreen() {
                   />
 
                   <Input
-                    label="RFC"
+                    label={t('profile.rfc')}
                     value={registerRfc}
                     onChangeText={(text) => {
                       setRegisterRfc(text);
                       setRegisterErrors((prev) => ({ ...prev, rfc: '' }));
                     }}
-                    placeholder="RFC de la empresa"
+                    placeholder={t('register.rfcPlaceholder')}
                     error={registerErrors.rfc}
                     autoCapitalize="characters"
                     icon={<Ionicons name="document-text-outline" size={20} color={colors.neutral[400]} />}
@@ -341,13 +337,13 @@ export default function LoginScreen() {
                   />
 
                   <Input
-                    label="Contraseña"
+                    label={t('login.password')}
                     value={registerPassword}
                     onChangeText={(text) => {
                       setRegisterPassword(text);
                       setRegisterErrors((prev) => ({ ...prev, password: '' }));
                     }}
-                    placeholder="Mínimo 8 caracteres, mayúscula y número"
+                    placeholder={t('register.passwordPlaceholder')}
                     error={registerErrors.password}
                     secureTextEntry={!showPassword}
                     icon={<Ionicons name="lock-closed-outline" size={20} color={colors.neutral[400]} />}
@@ -364,7 +360,7 @@ export default function LoginScreen() {
                   />
 
                   <Button
-                    title="Crear cuenta"
+                    title={t('register.title')}
                     onPress={handleRegister}
                     loading={registerLoading}
                     disabled={registerLoading}
@@ -381,8 +377,8 @@ export default function LoginScreen() {
                     }}
                   >
                     <Text style={styles.createAccountText}>
-                      ¿Ya tienes cuenta?{' '}
-                      <Text style={styles.createAccountBold}>Inicia sesión</Text>
+                      {t('register.haveAccount')}{' '}
+                      <Text style={styles.createAccountBold}>{t('register.signIn')}</Text>
                     </Text>
                   </TouchableOpacity>
                 </View>
@@ -390,16 +386,15 @@ export default function LoginScreen() {
 
               <View style={styles.footer}>
                 <Ionicons name="shield-checkmark" size={16} color="rgba(255,255,255,0.6)" />
-                <Text style={styles.footerText}>
-                  Conexión segura con Last Mile Platform
-                </Text>
+                <Text style={styles.footerText}>{t('login.secure')}</Text>
               </View>
               <TouchableOpacity
                 onPress={() => Linking.openURL(`${API_BASE_URL}/legal/aviso-privacidad.html`)}
                 style={styles.privacyLink}
               >
-                <Text style={styles.privacyText}>Aviso de Privacidad</Text>
+                <Text style={styles.privacyText}>{t('common.privacy')}</Text>
               </TouchableOpacity>
+              <LanguagePicker variant="light" />
             </Animated.View>
           </ScrollView>
         </KeyboardAvoidingView>

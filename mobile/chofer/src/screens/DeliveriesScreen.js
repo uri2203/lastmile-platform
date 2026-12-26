@@ -20,13 +20,11 @@ import { formatCurrency, formatRelativeTime, formatPhone } from '../shared/forma
 import { colors, typography, spacing, borderRadius, shadows } from '../shared/theme';
 import useAuth from '../hooks/useAuth';
 import useTracking from '../shared/hooks/useTracking';
+import { useI18n } from '../shared/i18n';
+import { flushOfflineQueue, useOfflineQueueCount } from '../services/offlineSync';
 
-const FILTER_TABS = [
-  { key: 'ALL', label: 'Todas' },
-  { key: 'PENDIENTE', label: 'Pendientes' },
-  { key: 'EN_RUTA', label: 'En Ruta' },
-  { key: 'ENTREGADO', label: 'Entregadas' },
-];
+// Etiquetas en deliveries.filter.<key> (12 idiomas).
+const FILTER_TABS = ['ALL', 'PENDIENTE', 'EN_RUTA', 'ENTREGADO'];
 
 const STATUS_ICONS = {
   PENDIENTE: 'time-outline',
@@ -40,6 +38,8 @@ const STATUS_ICONS = {
 export default function DeliveriesScreen({ navigation }) {
   const { user } = useAuth();
   const { theme } = useTheme();
+  const { t } = useI18n();
+  const pendingCount = useOfflineQueueCount();
   const insets = useSafeAreaInsets();
 
   const [deliveries, setDeliveries] = useState([]);
@@ -71,7 +71,10 @@ export default function DeliveriesScreen({ navigation }) {
 
   const onRefresh = useCallback(() => {
     setRefreshing(true);
-    fetchDeliveries();
+    // Al jalar para actualizar tambien se manda lo guardado sin conexion.
+    flushOfflineQueue({ silent: true })
+      .catch(() => {})
+      .finally(fetchDeliveries);
   }, [fetchDeliveries]);
 
   const filteredDeliveries =
@@ -109,7 +112,7 @@ export default function DeliveriesScreen({ navigation }) {
           </View>
           <View style={styles.cardHeaderText}>
             <Text style={[styles.clientName, { color: theme.text }]}>
-              {item.cliente_nombre || item.client_name || 'Cliente'}
+              {item.cliente_nombre || item.client_name || t('common.client')}
             </Text>
             <Text style={[styles.deliveryId, { color: theme.textSecondary }]}>
               #{item.id || item._id || '---'}
@@ -123,7 +126,7 @@ export default function DeliveriesScreen({ navigation }) {
         <View style={styles.infoRow}>
           <Ionicons name="location-outline" size={16} color={theme.textSecondary} />
           <Text style={[styles.infoText, { color: theme.textSecondary }]} numberOfLines={1}>
-            {item.direccion || item.address || 'Sin dirección'}
+            {item.direccion || item.address || t('common.noAddress')}
           </Text>
         </View>
         <View style={styles.infoRow}>
@@ -147,7 +150,7 @@ export default function DeliveriesScreen({ navigation }) {
     return (
       <View style={[styles.loadingContainer, { backgroundColor: theme.background }]}>
         <ActivityIndicator size="large" color={theme.primary} />
-        <Text style={[styles.loadingText, { color: theme.textSecondary }]}>Cargando entregas...</Text>
+        <Text style={[styles.loadingText, { color: theme.textSecondary }]}>{t('deliveries.loading')}</Text>
       </View>
     );
   }
@@ -156,15 +159,15 @@ export default function DeliveriesScreen({ navigation }) {
     <View style={[styles.container, { backgroundColor: theme.background, paddingTop: insets.top }]}>
       <View style={[styles.header, { backgroundColor: theme.surface, borderBottomColor: theme.border }]}>
         <View style={styles.headerLeft}>
-          <Avatar name={user?.nombre || 'Chofer'} size="md" online={gpsEnabled} />
+          <Avatar name={user?.nombre || t('login.driverSubtitle')} size="md" online={gpsEnabled} />
           <View style={styles.headerInfo}>
             <Text style={[styles.headerName, { color: theme.text }]}>
-              {user?.nombre || 'Chofer'}
+              {user?.nombre || t('login.driverSubtitle')}
             </Text>
             <View style={styles.statusRow}>
               <View style={[styles.statusDot, { backgroundColor: gpsEnabled ? colors.success[500] : colors.neutral[400] }]} />
               <Text style={[styles.statusText, { color: theme.textSecondary }]}>
-                {gpsEnabled ? 'En línea' : 'Sin conexión'}
+                {gpsEnabled ? t('deliveries.online') : t('deliveries.offline')}
               </Text>
             </View>
           </View>
@@ -180,32 +183,44 @@ export default function DeliveriesScreen({ navigation }) {
       <View style={[styles.statsBar, { backgroundColor: theme.primary }]}>
         <View style={styles.statItem}>
           <Text style={styles.statValue}>{todayStats.deliveries}</Text>
-          <Text style={styles.statLabel}>Hoy: entregas</Text>
+          <Text style={styles.statLabel}>{t('deliveries.todayDeliveries')}</Text>
         </View>
         <View style={styles.statDivider} />
         <View style={styles.statItem}>
           <Text style={styles.statValue}>{formatCurrency(todayStats.collected)}</Text>
-          <Text style={styles.statLabel}>Cobrado</Text>
+          <Text style={styles.statLabel}>{t('deliveries.collected')}</Text>
         </View>
       </View>
 
+      {pendingCount > 0 && (
+        <TouchableOpacity
+          style={[styles.pendingBanner, { backgroundColor: colors.accent[50] }]}
+          onPress={() => flushOfflineQueue().catch(() => {})}
+        >
+          <Ionicons name="cloud-upload-outline" size={18} color={colors.accent[600]} />
+          <Text style={[styles.pendingText, { color: colors.accent[700] }]}>
+            {t('offline.pendingCount', { count: pendingCount })}
+          </Text>
+        </TouchableOpacity>
+      )}
+
       <View style={[styles.filterBar, { backgroundColor: theme.surface }]}>
-        {FILTER_TABS.map((tab) => (
+        {FILTER_TABS.map((key) => (
           <TouchableOpacity
-            key={tab.key}
+            key={key}
             style={[
               styles.filterTab,
-              activeFilter === tab.key && { backgroundColor: theme.primary },
+              activeFilter === key && { backgroundColor: theme.primary },
             ]}
-            onPress={() => setActiveFilter(tab.key)}
+            onPress={() => setActiveFilter(key)}
           >
             <Text
               style={[
                 styles.filterTabText,
-                { color: activeFilter === tab.key ? '#ffffff' : theme.textSecondary },
+                { color: activeFilter === key ? '#ffffff' : theme.textSecondary },
               ]}
             >
-              {tab.label}
+              {t(`deliveries.filter.${key}`)}
             </Text>
           </TouchableOpacity>
         ))}
@@ -222,8 +237,8 @@ export default function DeliveriesScreen({ navigation }) {
         ListEmptyComponent={
           <EmptyState
             icon={<Ionicons name="car-outline" size={64} color={theme.textDisabled} />}
-            title="Sin entregas"
-            subtitle="No hay entregas en esta categoría"
+            title={t('deliveries.emptyTitle')}
+            subtitle={t('deliveries.emptySubtitle')}
           />
         }
       />
@@ -258,6 +273,14 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
+  pendingBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: spacing[4],
+    paddingVertical: spacing[2],
+  },
+  pendingText: { flex: 1, fontSize: typography.fontSize.sm, fontWeight: '600' },
   loadingContainer: {
     flex: 1,
     alignItems: 'center',

@@ -6,6 +6,12 @@ const I18N_LANGS = ['es', 'en', 'pt', 'fr', 'de', 'zh', 'ja', 'ko', 'ar', 'hi', 
 
 class I18n {
     constructor(defaultLang = 'es') {
+        // ?lang=xx manda (lo traen los enlaces de los correos); luego lo guardado.
+        let deUrl = null;
+        try { deUrl = (new URLSearchParams(window.location.search).get('lang') || '').slice(0, 2).toLowerCase(); } catch (e) {}
+        if (I18N_LANGS.includes(deUrl)) {
+            try { localStorage.setItem('lastmile_lang', deUrl); } catch (e) {}
+        }
         const guardado = localStorage.getItem('lastmile_lang');
         this.lang = I18N_LANGS.includes(guardado) ? guardado : defaultLang;
         this.translations = {};
@@ -26,16 +32,57 @@ class I18n {
     }
 
     async init() {
+        if (this._initPromise) { await this._initPromise; this.applyTranslations(); return this; }
+        this._initPromise = this._cargarIniciales();
+        await this._initPromise;
+        this._avisarSW();
+        this.applyTranslations();
+        this.listeners.forEach(fn => { try { fn(this.lang); } catch (e) {} });
+        return this;
+    }
+
+    async _cargarIniciales() {
         // Solo el idioma activo y el espanol (el respaldo de t()): cargar los 12
         // eran 12 descargas en cada carga de pagina. setLanguage pide el resto.
         const langs = this.lang === 'es' ? ['es'] : [this.lang, 'es'];
-        await Promise.all(langs.map(l => this.load(l)));
-        this.applyTranslations();
-        return this;
+        await Promise.all(langs.map(l => this.translations[l] ? true : this.load(l)));
+    }
+
+    // El service worker traduce los avisos push: necesita saber el idioma.
+    _avisarSW() {
+        try {
+            const sw = navigator.serviceWorker;
+            if (sw && sw.controller) sw.controller.postMessage({ type: 'SET_LANG', lang: this.lang });
+        } catch (e) {}
     }
 
     isRTL() {
         return this.rtlLanguages.includes(this.lang);
+    }
+
+    // Idioma activo (lo usan el alta y el onboarding para guardarlo en la cuenta).
+    getLanguage() {
+        return this.lang;
+    }
+
+    // <div data-lang-mount></div> -> selector de los 12 idiomas (paginas que no
+    // traen el suyo: legales, 404, eliminar cuenta).
+    _montarSelectores() {
+        document.querySelectorAll('[data-lang-mount]').forEach(box => {
+            if (box.querySelector('select')) return;
+            const sel = document.createElement('select');
+            sel.setAttribute('data-lang-select', '');
+            sel.setAttribute('aria-label', 'Idioma / Language');
+            sel.style.cssText = 'background:#1a1a24;color:#e8e8ed;border:1px solid rgba(255,255,255,0.15);border-radius:8px;padding:4px 8px;font-size:12px;cursor:pointer;';
+            this.getAvailableLanguages().forEach(l => {
+                const o = document.createElement('option');
+                o.value = l.code; o.textContent = l.flag + ' ' + l.name;
+                sel.appendChild(o);
+            });
+            sel.value = this.lang;
+            sel.addEventListener('change', () => { this.setLanguage(sel.value); location.reload(); });
+            box.appendChild(sel);
+        });
     }
 
     setLanguage(lang) {
@@ -44,6 +91,18 @@ class I18n {
         // Se guarda ANTES de cualquier await: las pantallas hacen
         // setLanguage(...) seguido de location.reload() y la eleccion se perderia.
         localStorage.setItem('lastmile_lang', lang);
+        // Con sesion abierta, el servidor guarda el idioma del usuario: sus
+        // correos, SMS/WhatsApp y push le llegan en el mismo idioma que la pantalla.
+        let token = '';
+        try { token = sessionStorage.getItem('lm_token') || ''; } catch (e) {}
+        if (token) {
+            fetch('/api/auth/idioma', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+                body: JSON.stringify({ idioma: lang })
+            }).catch(() => {});
+        }
+        this._avisarSW();
         if (!this.translations[lang]) {
             this.load(lang).then(() => {
                 this.applyTranslations();
@@ -55,17 +114,52 @@ class I18n {
         this.listeners.forEach(fn => fn(lang));
     }
 
-    t(key) {
-        const keys = key.split('.');
+    // t('ns.clave', {n: 3}) -> sustituye {n} y {{n}}. Sin la clave en el idioma
+    // activo cae al espanol; si ni el espanol esta cargado devuelve '' en vez de
+    // la clave cruda (no se le muestra "tenant.status_activo" a nadie).
+    t(key, vars) {
+        const keys = String(key).split('.');
+        let out = null;
         for (const lang of [this.lang, 'es']) {
             let val = this.translations[lang];
             for (const k of keys) {
                 if (val && typeof val === 'object') val = val[k];
                 else { val = null; break; }
             }
-            if (val) return val;
+            if (typeof val === 'string' && val) { out = val; break; }
         }
-        return key;
+        if (out === null) return this.translations.es ? key : '';
+        if (vars) {
+            out = out.replace(/\{\{?\s*(\w+)\s*\}?\}/g, (m, n) => (vars[n] !== undefined && vars[n] !== null) ? String(vars[n]) : m);
+        }
+        return out;
+    }
+
+    // Mensajes que manda el servidor (error, message...). Llegan ya en el
+    // idioma de la pantalla: cada fetch a /api/ lleva X-Lang y el servidor los
+    // traduce con su catalogo (api/textos_i18n_*.py, una sola fuente para la
+    // web y las apps). Aqui solo se cubre el mensaje vacio con la clave de
+    // respaldo de la pantalla.
+    srv(msg, fallbackKey) {
+        const texto = (msg === undefined || msg === null) ? '' : String(msg).trim();
+        if (!texto) return fallbackKey ? this.t(fallbackKey) : '';
+        return texto;
+    }
+
+    // Codigo de estado del backend (EN_RUTA, pendiente, TIMBRADA, admin...) ->
+    // etiqueta en el idioma activo. Sin traduccion: el codigo legible.
+    estado(code) {
+        if (code === null || code === undefined || code === '') return '';
+        const k = String(code).trim().toUpperCase().replace(/[\s-]+/g, '_');
+        const es = this.translations.es && this.translations.es.estado;
+        if (es && es[k]) return this.t('estado.' + k);
+        return String(code).replace(/_/g, ' ');
+    }
+
+    // Promesa que se resuelve cuando el idioma activo (y el espanol) ya cargaron.
+    ready() {
+        if (!this._ready) this._ready = this.init();
+        return this._ready;
     }
 
     onLanguageChange(fn) {
@@ -73,13 +167,19 @@ class I18n {
     }
 
     applyTranslations() {
+        this._montarSelectores();
         document.querySelectorAll('[data-i18n]').forEach(el => {
             const key = el.getAttribute('data-i18n');
-            const translated = this.t(key);
+            let translated = this.t(key);
+            // <title data-i18n="legal.x" data-i18n-suffix=" - Last Mile">: la marca no se traduce.
+            if (el.hasAttribute('data-i18n-suffix')) translated += el.getAttribute('data-i18n-suffix');
+            // Dentro de un documento legal en espanol (data-legal-es lang="es") la
+            // navegacion traducida declara su propio idioma (lectores de pantalla).
+            if (el.closest && el.closest('[data-legal-es]')) { el.setAttribute('lang', this.lang); el.setAttribute('dir', this.isRTL() ? 'rtl' : 'ltr'); }
             if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
                 el.placeholder = translated;
             } else {
-                el.textContent = translated;
+                this._setText(el, translated);
             }
         });
         document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
@@ -88,30 +188,100 @@ class I18n {
         document.querySelectorAll('[data-i18n-title]').forEach(el => {
             el.title = this.t(el.getAttribute('data-i18n-title'));
         });
+        document.querySelectorAll('[data-i18n-aria-label]').forEach(el => {
+            el.setAttribute('aria-label', this.t(el.getAttribute('data-i18n-aria-label')));
+        });
+        document.querySelectorAll('[data-i18n-alt]').forEach(el => {
+            el.alt = this.t(el.getAttribute('data-i18n-alt'));
+        });
+        document.querySelectorAll('[data-i18n-value]').forEach(el => {
+            el.value = this.t(el.getAttribute('data-i18n-value'));
+        });
+        document.querySelectorAll('[data-i18n-html]').forEach(el => {
+            // Solo para textos propios con marcado basico (<strong>, <a>): vienen
+            // de los JSON del repo, nunca de datos de usuarios.
+            el.innerHTML = this.t(el.getAttribute('data-i18n-html'));
+        });
+        // <span data-mxn="999">$999</span>: precio en pesos con el formato del idioma
+        // ("$999" en es-MX, "MX$999" en ingles; nunca parece dolares o euros).
+        document.querySelectorAll('[data-mxn]').forEach(el => {
+            el.textContent = this.formatMoney(el.getAttribute('data-mxn'));
+        });
+        // Los selectores de idioma de cualquier pantalla quedan en el idioma activo.
+        document.querySelectorAll('select#lang-select, select[data-lang-select]').forEach(sel => {
+            if (sel.value !== this.lang) sel.value = this.lang;
+        });
+        // Legales: el texto vinculante esta en espanol (ley mexicana); en otro
+        // idioma se avisa con una nota traducida arriba del documento.
+        document.querySelectorAll('[data-legal-notice]').forEach(el => {
+            el.hidden = this.lang === 'es';
+        });
         document.documentElement.lang = this.lang;
         document.documentElement.dir = this.isRTL() ? 'rtl' : 'ltr';
     }
 
+    // "2026-12-25" (fecha sin hora) es un dia del calendario, no la medianoche
+    // UTC: con new Date() a secas en Mexico se veia el dia anterior.
+    _toDate(date) {
+        if (date instanceof Date) return date;
+        if (typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date.trim())) {
+            const [y, m, d] = date.trim().split('-').map(Number);
+            return new Date(y, m - 1, d);
+        }
+        return new Date(date);
+    }
+
+    // Cambia solo el texto: un <button data-i18n><i class="fas ..."></i> Guardar</button>
+    // conserva su icono (antes textContent lo borraba).
+    _setText(el, txt) {
+        if (!el.children || el.children.length === 0) { el.textContent = txt; return; }
+        const nodos = Array.prototype.filter.call(el.childNodes, n => n.nodeType === 3 && n.nodeValue.trim());
+        if (nodos.length) {
+            const antes = nodos[0].previousSibling ? ' ' : '';
+            nodos[0].nodeValue = antes + txt;
+            nodos.slice(1).forEach(n => { n.nodeValue = ''; });
+        } else {
+            el.appendChild(document.createTextNode(' ' + txt));
+        }
+    }
+
     formatDate(date, options = {}) {
         const defaults = { year: 'numeric', month: 'short', day: 'numeric' };
-        const locale = this._getLocale();
-        return new Date(date).toLocaleDateString(locale, { ...defaults, ...options });
+        const d = this._toDate(date);
+        if (isNaN(d.getTime())) return String(date || '');
+        return d.toLocaleDateString(this._getLocale(), { ...defaults, ...options });
     }
 
     formatTime(date, options = {}) {
         const defaults = { hour: '2-digit', minute: '2-digit' };
-        const locale = this._getLocale();
-        return new Date(date).toLocaleTimeString(locale, { ...defaults, ...options });
+        const d = this._toDate(date);
+        if (isNaN(d.getTime())) return '';
+        return d.toLocaleTimeString(this._getLocale(), { ...defaults, ...options });
     }
 
     formatDateTime(date) {
-        return `${this.formatDate(date)} ${this.formatTime(date)}`;
+        const d = this._toDate(date);
+        if (isNaN(d.getTime())) return String(date || '');
+        return `${this.formatDate(d)} ${this.formatTime(d)}`;
     }
 
-    formatCurrency(amount, currency) {
+    // Los importes del sistema estan en pesos mexicanos: el idioma cambia el
+    // formato (separadores, simbolo "MX$"), nunca la moneda. Antes un usuario en
+    // ingles veia "$1,234.00" interpretado como dolares y uno en japones "￥".
+    formatCurrency(amount, currency, opts = {}) {
         const locale = this._getLocale();
-        const curr = currency || this._getCurrency();
-        return new Intl.NumberFormat(locale, { style: 'currency', currency: curr }).format(amount);
+        const curr = currency || 'MXN';
+        const n = parseFloat(amount);
+        try {
+            return new Intl.NumberFormat(locale, Object.assign({ style: 'currency', currency: curr }, opts)).format(isNaN(n) ? 0 : n);
+        } catch (e) {
+            return (isNaN(n) ? 0 : n).toFixed(2) + ' ' + curr;
+        }
+    }
+
+    // Monto sin decimales (tableros y KPIs).
+    formatMoney(amount, currency) {
+        return this.formatCurrency(amount, currency, { minimumFractionDigits: 0, maximumFractionDigits: 0 });
     }
 
     formatNumber(num) {
@@ -173,3 +343,36 @@ class I18n {
 }
 
 window.i18n = new I18n();
+
+// Toda llamada a /api lleva el idioma de la pantalla (X-Lang): el servidor
+// contesta sus mensajes en ese idioma.
+(function () {
+    if (typeof window.fetch !== 'function') return;
+    const _fetch = window.fetch.bind(window);
+    window.fetch = function (input, init) {
+        const url = (typeof input === 'string') ? input : (input && input.url) || '';
+        if (url.indexOf('/api/') !== -1 && window.i18n && window.i18n.lang) {
+            init = init || {};
+            const headers = new Headers(init.headers || (typeof input !== 'string' && input.headers) || {});
+            if (!headers.has('X-Lang')) headers.set('X-Lang', window.i18n.lang);
+            init.headers = headers;
+        }
+        return _fetch(input, init);
+    };
+})();
+
+// Atajo global: _t('ns.clave', {var: 1}). No se llama "t" porque varias pantallas
+// ya usan "t" como variable local.
+window._t = function (key, vars) { return window.i18n.t(key, vars); };
+window._srv = function (msg, fallbackKey) { return window.i18n.srv(msg, fallbackKey); };
+window._estado = function (c) { return window.i18n.estado(c); };
+window._loc = function () { return window.i18n._getLocale(); };
+window._fmtMoney = function (v, cur) { return window.i18n.formatMoney(v, cur); };
+window._fmtDate = function (d, o) { return d ? window.i18n.formatDate(d, o) : ''; };
+window._fmtDateTime = function (d) { return d ? window.i18n.formatDateTime(d) : ''; };
+// Aplica el idioma guardado lo antes posible (lang/dir del <html>), antes de que
+// lleguen las traducciones: el arabe no parpadea de izquierda a derecha.
+try {
+    document.documentElement.lang = window.i18n.lang;
+    document.documentElement.dir = window.i18n.isRTL() ? 'rtl' : 'ltr';
+} catch (e) {}

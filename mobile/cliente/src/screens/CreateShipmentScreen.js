@@ -18,48 +18,66 @@ import { get, post } from '../shared/api';
 import { formatCurrency } from '../shared/formatters';
 import { validateRequired, validatePhone } from '../shared/validators';
 import { colors, typography, spacing, borderRadius, shadows } from '../shared/theme';
+import { useI18n, directionalIcon } from '../shared/i18n';
+import { t as translate } from '../shared/i18n-core';
+import { localizedError } from '../shared/errors';
+import { parseLocaleNumber } from '../shared/numbers';
 
-// Respaldo si no se pueden leer los metodos del tenant.
+// Respaldo si no se pueden leer los metodos del tenant (nombres en payment.<CODE>).
 const DEFAULT_PAYMENT_METHODS = [
-  { code: 'EFECTIVO', name: 'Efectivo (contra entrega)' },
-  { code: 'TARJETA', name: 'Tarjeta' },
+  { code: 'EFECTIVO', name: '' },
+  { code: 'TARJETA', name: '' },
 ];
 
-function describeBreakdown(b) {
+/** Nombre de la forma de pago en el idioma activo (el servidor lo manda en espanol). */
+export function paymentMethodName(method) {
+  const code = String(method?.code || '').toUpperCase();
+  const key = code === 'EFECTIVO' ? 'payment.cashOnDelivery' : `payment.${code}`;
+  const text = translate(key);
+  return text !== key ? text : method?.name || code;
+}
+
+/** Desglose del costo en el idioma activo. */
+export function describeBreakdown(b) {
   if (!b) return '';
   const lines = [];
-  if (b.zona) lines.push(`Zona: ${b.zona}`);
-  lines.push(`Base: ${formatCurrency(b.base || 0)}`);
-  if (b.cargo_peso) lines.push(`Peso (${b.peso_kg} kg): ${formatCurrency(b.cargo_peso)}`);
-  if (typeof b.distancia_km === 'number') {
-    lines.push(`Distancia (${b.distancia_km} km): ${formatCurrency(b.cargo_distancia || 0)}`);
+  if (b.zona) lines.push(translate('create.breakdown.zone', { zone: b.zona }));
+  lines.push(translate('create.breakdown.base', { amount: formatCurrency(b.base || 0) }));
+  if (b.cargo_peso) {
+    lines.push(translate('create.breakdown.weight', { kg: b.peso_kg, amount: formatCurrency(b.cargo_peso) }));
   }
-  if (b.seguro) lines.push(`Seguro: ${formatCurrency(b.seguro)}`);
-  if (b.se_aplico_minimo) lines.push(`Se aplicó el mínimo de ${formatCurrency(b.minimo || 0)}`);
-  lines.push(`Total: ${formatCurrency(b.total || 0)}`);
-  if (b.nota) lines.push(`\n${b.nota}`);
+  if (typeof b.distancia_km === 'number') {
+    lines.push(translate('create.breakdown.distance', { km: b.distancia_km, amount: formatCurrency(b.cargo_distancia || 0) }));
+  }
+  if (b.seguro) lines.push(translate('create.breakdown.insurance', { amount: formatCurrency(b.seguro) }));
+  if (b.recargo_urgente) lines.push(translate('create.breakdown.urgent', { amount: formatCurrency(b.recargo_urgente) }));
+  if (b.se_aplico_minimo) lines.push(translate('create.breakdown.minimum', { amount: formatCurrency(b.minimo || 0) }));
+  lines.push(translate('create.breakdown.total', { amount: formatCurrency(b.total || 0) }));
+  if (b.nota_codigo) {
+    lines.push(`\n${translate(`create.breakdown.note.${b.nota_codigo}`)}`);
+  } else if (b.nota) {
+    lines.push(`\n${b.nota}`);
+  }
   return lines.join('\n');
 }
 
+// Nombres en create.service.<id> (12 idiomas); el id es el que guarda el backend.
 const SERVICE_TYPES = [
   {
     id: 'express',
-    name: 'Express',
-    time: '2-4 hrs',
+    hours: '2-4',
     icon: 'flash',
     color: colors.error[500],
   },
   {
     id: 'estandar',
-    name: 'Estándar',
-    time: '24-48 hrs',
+    hours: '24-48',
     icon: 'time',
     color: colors.primary[500],
   },
   {
     id: 'economico',
-    name: 'Económico',
-    time: '48-72 hrs',
+    hours: '48-72',
     icon: 'leaf',
     color: colors.success[500],
   },
@@ -67,6 +85,7 @@ const SERVICE_TYPES = [
 
 export default function CreateShipmentScreen({ navigation }) {
   const { theme } = useTheme();
+  const { t } = useI18n();
   const [loading, setLoading] = useState(false);
   const [showSummary, setShowSummary] = useState(false);
 
@@ -124,22 +143,25 @@ export default function CreateShipmentScreen({ navigation }) {
   const validateForm = () => {
     let valid = true;
 
-    const addr1 = validateRequired(originAddress, 'Dirección de recogida');
+    const addr1 = validateRequired(originAddress, t('create.pickupAddress'));
     if (!addr1.valid) { setOriginAddressError(addr1.error); valid = false; } else { setOriginAddressError(''); }
 
-    const addr2 = validateRequired(destAddress, 'Dirección de entrega');
+    const addr2 = validateRequired(destAddress, t('create.deliveryAddress'));
     if (!addr2.valid) { setDestAddressError(addr2.error); valid = false; } else { setDestAddressError(''); }
 
-    const cnt2 = validateRequired(destContact, 'Contacto de entrega');
+    const cnt2 = validateRequired(destContact, t('create.contactName'));
     if (!cnt2.valid) { setDestContactError(cnt2.error); valid = false; } else { setDestContactError(''); }
 
     const ph2 = validatePhone(destPhone);
     if (!ph2.valid) { setDestPhoneError(ph2.error); valid = false; } else { setDestPhoneError(''); }
 
-    const wgt = validateRequired(weight, 'Peso');
-    if (!wgt.valid) { setWeightError(wgt.error); valid = false; } else { setWeightError(''); }
+    const wgt = validateRequired(weight, t('create.weightField'));
+    const weightValue = parseLocaleNumber(weight, { maxDecimals: 3 });
+    if (!wgt.valid) { setWeightError(wgt.error); valid = false; }
+    else if (!(weightValue > 0)) { setWeightError(t('create.invalidNumber')); valid = false; }
+    else { setWeightError(''); }
 
-    const desc = validateRequired(description, 'Descripción');
+    const desc = validateRequired(description, t('create.descriptionField'));
     if (!desc.valid) { setDescriptionError(desc.error); valid = false; } else { setDescriptionError(''); }
 
     return valid;
@@ -159,9 +181,10 @@ export default function CreateShipmentScreen({ navigation }) {
         destination_address: destAddress,
         destination_contact: destContact,
         destination_phone: destPhone,
-        weight_kg: parseFloat(weight) || 0,
+        // Acepta "2,5" / "1.234,50" / digitos arabes o devanagari (antes parseFloat).
+        weight_kg: parseLocaleNumber(weight, { maxDecimals: 3 }) || 0,
         description,
-        declared_value: parseFloat(declaredValue) || 0,
+        declared_value: parseLocaleNumber(declaredValue, { maxDecimals: 2 }) || 0,
         service_type: serviceType,
         payment_method: paymentMethod,
       };
@@ -170,9 +193,9 @@ export default function CreateShipmentScreen({ navigation }) {
       const shipmentId = created.id ?? created.ped_id ?? created.shipmentId ?? created.PED_ID ?? null;
       const breakdown = describeBreakdown(response?.cost_breakdown);
 
-      Alert.alert('Envío creado', `Tu envío ha sido registrado exitosamente.${breakdown ? `\n\n${breakdown}` : ''}`, [
+      Alert.alert(t('create.createdTitle'), `${t('create.created')}${breakdown ? `\n\n${breakdown}` : ''}`, [
         {
-          text: 'Ver envío',
+          text: t('create.viewShipment'),
           onPress: () => {
             if (shipmentId !== null) {
               navigation.navigate('Rastrear', {
@@ -186,7 +209,7 @@ export default function CreateShipmentScreen({ navigation }) {
         },
       ]);
     } catch (error) {
-      Alert.alert('Error', error?.message || 'No se pudo crear el envío. Intenta de nuevo.');
+      Alert.alert(t('common.error'), localizedError(error, 'create.error'));
     } finally {
       setLoading(false);
     }
@@ -201,9 +224,9 @@ export default function CreateShipmentScreen({ navigation }) {
         {/* Header */}
         <View style={styles.header}>
           <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-            <Ionicons name="arrow-back" size={24} color={theme.text} />
+            <Ionicons name={directionalIcon('arrow-back')} size={24} color={theme.text} />
           </TouchableOpacity>
-          <Text style={[styles.headerTitle, { color: theme.text }]}>Nuevo envío</Text>
+          <Text style={[styles.headerTitle, { color: theme.text }]}>{t('dashboard.newShipment')}</Text>
           <View style={{ width: 40 }} />
         </View>
 
@@ -211,13 +234,13 @@ export default function CreateShipmentScreen({ navigation }) {
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
             <Ionicons name="location" size={20} color={colors.primary[500]} />
-            <Text style={[styles.sectionTitle, { color: theme.text }]}>Origen - Recogida</Text>
+            <Text style={[styles.sectionTitle, { color: theme.text }]}>{t('create.originSection')}</Text>
           </View>
           <Input
-            label="Dirección de recogida"
+            label={t('create.pickupAddress')}
             value={originAddress}
-            onChangeText={(t) => { setOriginAddress(t); if (originAddressError) setOriginAddressError(''); }}
-            placeholder="Calle, número, colonia, ciudad"
+            onChangeText={(v) => { setOriginAddress(v); if (originAddressError) setOriginAddressError(''); }}
+            placeholder={t('create.addressPlaceholder')}
             error={originAddressError}
             icon={<Ionicons name="location-outline" size={20} color={colors.neutral[400]} />}
             required
@@ -228,31 +251,31 @@ export default function CreateShipmentScreen({ navigation }) {
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
             <Ionicons name="flag" size={20} color={colors.success[500]} />
-            <Text style={[styles.sectionTitle, { color: theme.text }]}>Destino - Entrega</Text>
+            <Text style={[styles.sectionTitle, { color: theme.text }]}>{t('create.destinationSection')}</Text>
           </View>
           <Input
-            label="Dirección de entrega"
+            label={t('create.deliveryAddress')}
             value={destAddress}
-            onChangeText={(t) => { setDestAddress(t); if (destAddressError) setDestAddressError(''); }}
-            placeholder="Calle, número, colonia, ciudad"
+            onChangeText={(v) => { setDestAddress(v); if (destAddressError) setDestAddressError(''); }}
+            placeholder={t('create.addressPlaceholder')}
             error={destAddressError}
             icon={<Ionicons name="location-outline" size={20} color={colors.neutral[400]} />}
             required
           />
           <Input
-            label="Nombre del contacto"
+            label={t('create.contactName')}
             value={destContact}
-            onChangeText={(t) => { setDestContact(t); if (destContactError) setDestContactError(''); }}
-            placeholder="Nombre completo"
+            onChangeText={(v) => { setDestContact(v); if (destContactError) setDestContactError(''); }}
+            placeholder={t('create.contactPlaceholder')}
             error={destContactError}
             icon={<Ionicons name="person-outline" size={20} color={colors.neutral[400]} />}
             required
           />
           <Input
-            label="Teléfono del contacto"
+            label={t('create.contactPhone')}
             value={destPhone}
-            onChangeText={(t) => { setDestPhone(t); if (destPhoneError) setDestPhoneError(''); }}
-            placeholder="10 dígitos"
+            onChangeText={(v) => { setDestPhone(v); if (destPhoneError) setDestPhoneError(''); }}
+            placeholder={t('create.phonePlaceholder')}
             error={destPhoneError}
             keyboardType="phone-pad"
             icon={<Ionicons name="call-outline" size={20} color={colors.neutral[400]} />}
@@ -264,12 +287,12 @@ export default function CreateShipmentScreen({ navigation }) {
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
             <Ionicons name="cube" size={20} color={colors.accent[500]} />
-            <Text style={[styles.sectionTitle, { color: theme.text }]}>Detalles del paquete</Text>
+            <Text style={[styles.sectionTitle, { color: theme.text }]}>{t('create.packageSection')}</Text>
           </View>
           <Input
-            label="Peso (kg)"
+            label={t('create.weight')}
             value={weight}
-            onChangeText={(t) => { setWeight(t); if (weightError) setWeightError(''); }}
+            onChangeText={(v) => { setWeight(v); if (weightError) setWeightError(''); }}
             placeholder="0.0"
             error={weightError}
             keyboardType="decimal-pad"
@@ -277,16 +300,16 @@ export default function CreateShipmentScreen({ navigation }) {
             required
           />
           <Input
-            label="Descripción del contenido"
+            label={t('create.description')}
             value={description}
-            onChangeText={(t) => { setDescription(t); if (descriptionError) setDescriptionError(''); }}
-            placeholder="Describe el contenido del paquete"
+            onChangeText={(v) => { setDescription(v); if (descriptionError) setDescriptionError(''); }}
+            placeholder={t('create.descriptionPlaceholder')}
             error={descriptionError}
             icon={<Ionicons name="document-text-outline" size={20} color={colors.neutral[400]} />}
             required
           />
           <Input
-            label="Valor declarado (opcional)"
+            label={t('create.declaredValue')}
             value={declaredValue}
             onChangeText={setDeclaredValue}
             placeholder="$0.00"
@@ -299,7 +322,7 @@ export default function CreateShipmentScreen({ navigation }) {
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
             <Ionicons name="rocket" size={20} color="#7c3aed" />
-            <Text style={[styles.sectionTitle, { color: theme.text }]}>Tipo de servicio</Text>
+            <Text style={[styles.sectionTitle, { color: theme.text }]}>{t('create.serviceSection')}</Text>
           </View>
           <View style={styles.serviceOptions}>
             {SERVICE_TYPES.map((service) => (
@@ -329,10 +352,10 @@ export default function CreateShipmentScreen({ navigation }) {
                     },
                   ]}
                 >
-                  {service.name}
+                  {t(`create.service.${service.id}`)}
                 </Text>
                 <Text style={[styles.serviceTime, { color: theme.textSecondary }]}>
-                  {service.time}
+                  {t('create.serviceHours', { range: service.hours })}
                 </Text>
               </TouchableOpacity>
             ))}
@@ -343,7 +366,7 @@ export default function CreateShipmentScreen({ navigation }) {
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
             <Ionicons name="card" size={20} color={colors.success[600]} />
-            <Text style={[styles.sectionTitle, { color: theme.text }]}>Forma de pago</Text>
+            <Text style={[styles.sectionTitle, { color: theme.text }]}>{t('create.paymentSection')}</Text>
           </View>
           <View style={styles.paymentOptions}>
             {paymentMethods.map((m) => {
@@ -367,7 +390,7 @@ export default function CreateShipmentScreen({ navigation }) {
                     color={active ? colors.primary[500] : theme.textSecondary}
                   />
                   <Text style={[styles.paymentName, { color: theme.text, fontWeight: active ? '700' : '500' }]}>
-                    {m.name}
+                    {paymentMethodName(m)}
                   </Text>
                 </TouchableOpacity>
               );
@@ -379,13 +402,13 @@ export default function CreateShipmentScreen({ navigation }) {
         <View style={[styles.costNoteCard, { backgroundColor: theme.surface }]}>
           <Ionicons name="information-circle-outline" size={18} color={theme.textSecondary} />
           <Text style={[styles.costNoteText, { color: theme.textSecondary }]}>
-            El costo se calcula al registrar el envío según distancia, peso y servicio.
+            {t('create.costNote')}
           </Text>
         </View>
 
         {/* Create Button */}
         <Button
-          title="Crear envío"
+          title={t('create.submit')}
           onPress={handleCreate}
           loading={loading}
           disabled={loading}
@@ -400,17 +423,17 @@ export default function CreateShipmentScreen({ navigation }) {
       <Modal visible={showSummary} transparent animationType="slide">
         <View style={styles.modalOverlay}>
           <View style={[styles.modalContent, { backgroundColor: theme.surface }]}>
-            <Text style={[styles.modalTitle, { color: theme.text }]}>Resumen del envío</Text>
+            <Text style={[styles.modalTitle, { color: theme.text }]}>{t('create.summaryTitle')}</Text>
 
             <View style={styles.summarySection}>
-              <Text style={[styles.summaryLabel, { color: theme.textSecondary }]}>Origen</Text>
+              <Text style={[styles.summaryLabel, { color: theme.textSecondary }]}>{t('shipment.origin')}</Text>
               <Text style={[styles.summaryValue, { color: theme.text }]}>{originAddress}</Text>
             </View>
 
             <View style={styles.summaryDivider} />
 
             <View style={styles.summarySection}>
-              <Text style={[styles.summaryLabel, { color: theme.textSecondary }]}>Destino</Text>
+              <Text style={[styles.summaryLabel, { color: theme.textSecondary }]}>{t('shipment.destination')}</Text>
               <Text style={[styles.summaryValue, { color: theme.text }]}>{destAddress}</Text>
               <Text style={[styles.summaryContact, { color: theme.textSecondary }]}>
                 {destContact} · {destPhone}
@@ -420,30 +443,30 @@ export default function CreateShipmentScreen({ navigation }) {
             <View style={styles.summaryDivider} />
 
             <View style={styles.summaryRow}>
-              <Text style={[styles.summaryLabel, { color: theme.textSecondary }]}>Servicio</Text>
-              <Text style={[styles.summaryValue, { color: theme.text }]}>{selectedService?.name}</Text>
+              <Text style={[styles.summaryLabel, { color: theme.textSecondary }]}>{t('create.service')}</Text>
+              <Text style={[styles.summaryValue, { color: theme.text }]}>{selectedService ? t(`create.service.${selectedService.id}`) : ''}</Text>
             </View>
             <View style={styles.summaryRow}>
-              <Text style={[styles.summaryLabel, { color: theme.textSecondary }]}>Pago</Text>
-              <Text style={[styles.summaryValue, { color: theme.text }]}>{selectedPayment?.name || paymentMethod}</Text>
+              <Text style={[styles.summaryLabel, { color: theme.textSecondary }]}>{t('detail.payment')}</Text>
+              <Text style={[styles.summaryValue, { color: theme.text }]}>{selectedPayment ? paymentMethodName(selectedPayment) : paymentMethod}</Text>
             </View>
             <View style={styles.summaryRow}>
-              <Text style={[styles.summaryLabel, { color: theme.textSecondary }]}>Peso</Text>
-              <Text style={[styles.summaryValue, { color: theme.text }]}>{weight} kg</Text>
+              <Text style={[styles.summaryLabel, { color: theme.textSecondary }]}>{t('create.weightField')}</Text>
+              <Text style={[styles.summaryValue, { color: theme.text }]}>{t('create.weightValue', { kg: weight })}</Text>
             </View>
             <Text style={[styles.summaryContact, { color: theme.textSecondary }]}>
-              El costo final lo determina el sistema al crear el envío.
+              {t('create.finalCostNote')}
             </Text>
 
             <View style={styles.modalActions}>
               <Button
-                title="Cancelar"
+                title={t('common.cancel')}
                 onPress={() => setShowSummary(false)}
                 variant="secondary"
                 style={styles.modalButton}
               />
               <Button
-                title="Confirmar"
+                title={t('common.confirm')}
                 onPress={confirmCreate}
                 loading={loading}
                 style={styles.modalButton}

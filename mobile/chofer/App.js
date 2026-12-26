@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { StatusBar, View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { Alert, StatusBar, View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -11,6 +11,9 @@ import LoginScreen from './src/screens/LoginScreen';
 import MainNavigator from './src/navigation';
 import useAuth from './src/hooks/useAuth';
 import { post } from './src/shared/api';
+import { initI18n, shouldNotifyRestart, useI18n } from './src/shared/i18n';
+import { t } from './src/shared/i18n-core';
+import { offlineQueue, startOfflineSync } from './src/services/offlineSync';
 import LocationDisclosure from './src/components/LocationDisclosure';
 import {
   startBackgroundLocation,
@@ -41,7 +44,13 @@ TaskManager.defineTask(BACKGROUND_TASK_NAME, async ({ data, error }) => {
     try {
       await post('/api/gps/update', { locations });
     } catch (err) {
+      // Sin senal: los puntos se guardan y se mandan al volver la conexion.
       console.error('Failed to report background GPS:', err);
+      try {
+        await offlineQueue.enqueueGpsPoints(locations);
+      } catch (queueError) {
+        console.error('Failed to queue GPS points:', queueError);
+      }
     }
   }
 });
@@ -66,13 +75,13 @@ class ErrorBoundary extends React.Component {
     if (this.state.hasError) {
       return (
         <View style={styles.errorContainer}>
-          <Text style={styles.errorTitle}>Algo salió mal</Text>
+          <Text style={styles.errorTitle}>{t('app.crashTitle')}</Text>
           <Text style={styles.errorMessage}>{String(this.state.error?.message || this.state.error)}</Text>
           <TouchableOpacity
             style={styles.errorButton}
             onPress={() => this.setState({ hasError: false, error: null })}
           >
-            <Text style={styles.errorButtonText}>Reintentar</Text>
+            <Text style={styles.errorButtonText}>{t('common.retry')}</Text>
           </TouchableOpacity>
         </View>
       );
@@ -116,6 +125,9 @@ const styles = StyleSheet.create({
 
 function AppContent() {
   const { isLoading, isAuthenticated } = useAuth();
+  // Idioma: el del telefono (o el elegido en Perfil); re-pinta la app al cambiarlo.
+  useI18n();
+  const [i18nReady, setI18nReady] = useState(false);
   const [isDarkMode, setIsDarkMode] = useState(false);
   const [showDisclosure, setShowDisclosure] = useState(false);
   const disclosureResolver = useRef(null);
@@ -142,6 +154,18 @@ function AppContent() {
   };
 
   useEffect(() => {
+    initI18n()
+      .then(async ({ language, needsRestart }) => {
+        // Telefono en arabe: la direccion derecha-izquierda se aplica al reabrir.
+        if (needsRestart && (await shouldNotifyRestart(language))) {
+          Alert.alert(t('lang.restartTitle'), t('lang.restartBody'));
+        }
+      })
+      .catch((err) => console.error('Failed to init i18n:', err))
+      .finally(() => setI18nReady(true));
+  }, []);
+
+  useEffect(() => {
     loadPushState().catch((err) => console.error('Failed to load push state:', err));
     return setupNotificationListeners(navigationRef);
   }, []);
@@ -154,6 +178,8 @@ function AppContent() {
       loadPushState()
         .then(() => registerForPushNotifications())
         .catch((err) => console.error('Failed to register push:', err));
+      // Reintentos de lo guardado sin conexion (primer plano y cada 30 s).
+      return startOfflineSync();
     } else {
       stopBackgroundLocation().catch((err) =>
         console.error('Failed to stop location:', err)
@@ -204,8 +230,8 @@ function AppContent() {
         },
   };
 
-  if (isLoading) {
-    return <LoadingScreen message="Iniciando..." />;
+  if (isLoading || !i18nReady) {
+    return <LoadingScreen message={t('app.starting')} />;
   }
 
   return (

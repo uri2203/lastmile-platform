@@ -237,6 +237,7 @@ def init_db():
         ZTA_DISTANCIA_MAX_KM REAL DEFAULT 50.0,
         ZTA_MONTO_MINIMO REAL DEFAULT 35.0,
         ZTA_SEGURO_PCT REAL DEFAULT 0,
+        ZTA_RECARGO_URGENTE REAL DEFAULT 50,
         ZTA_ACTIVO TEXT DEFAULT 'S',
         ZTA_CREATED TEXT DEFAULT (datetime('now')),
         FOREIGN KEY (ZTA_ZON_ID) REFERENCES ZONAS(ZON_ID),
@@ -713,6 +714,15 @@ def init_db():
         ('EMPRESAS', 'EMP_EMAIL_VERIFIED', "TEXT DEFAULT 'N'"),
         ('EMPRESAS', 'EMP_VERIFICATION_TOKEN', 'TEXT'),
         ('EMPRESAS', 'EMP_VERIFICATION_EXPIRES', 'TEXT'),
+        # El alta publica las usa (codigo de referido); sin ellas el alta en
+        # SQLite tronaba con "no column named EMP_REFERRAL_CODE".
+        ('EMPRESAS', 'EMP_REFERRAL_CODE', 'TEXT'),
+        ('EMPRESAS', 'EMP_REFERRED_BY', 'INTEGER'),
+        ('EMPRESAS', 'EMP_REFERRAL_BONUS_DAYS', 'INTEGER DEFAULT 0'),
+        # Idioma de la empresa, del usuario y del cliente (ver idiomas.py).
+        ('EMPRESAS', 'EMP_IDIOMA', 'TEXT'),
+        ('USUARIOS', 'USU_IDIOMA', 'TEXT'),
+        ('CLIENTES_LM', 'CLI_IDIOMA', 'TEXT'),
         ('CHOFERES', 'CHO_USU_ID', 'INTEGER'),
         ('CHOFERES', 'CHO_LAT_ACTUAL', 'REAL'),
         ('CHOFERES', 'CHO_LNG_ACTUAL', 'REAL'),

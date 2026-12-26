@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Configuracion Fiscal Multi-Pais | Last Mile Delivery</title>
+    <title data-i18n="fiscal.configuracion_fiscal_multi_pais_last">Configuracion Fiscal Multi-Pais | Last Mile Delivery</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f4f6f9; color: #333; }
@@ -77,15 +77,15 @@
             <h2 data-i18n="fiscal.provider">Proveedor Fiscal</h2>
             <div class="form-group">
                 <label data-i18n="fiscal.api_key">Clave API</label>
-                <input type="text" id="apiKey" placeholder="Ingrese su clave API del proveedor fiscal">
+                <input type="text" id="apiKey" placeholder="Ingrese su clave API del proveedor fiscal" data-i18n-placeholder="fiscal.ingrese_clave_api_proveedor_fiscal">
             </div>
             <div class="form-group">
                 <label data-i18n="fiscal.api_secret">Clave Secreta</label>
-                <input type="password" id="apiSecret" placeholder="Ingrese su clave secreta">
+                <input type="password" id="apiSecret" placeholder="Ingrese su clave secreta" data-i18n-placeholder="fiscal.ingrese_clave_secreta">
             </div>
             <div class="form-group">
                 <label data-i18n="fiscal.base_url">URL Base (opcional)</label>
-                <input type="text" id="baseUrl" placeholder="URL base de la API del proveedor">
+                <input type="text" id="baseUrl" placeholder="URL base de la API del proveedor" data-i18n-placeholder="fiscal.url_base_api_proveedor">
             </div>
             <div class="btn-group">
                 <button class="btn btn-test" onclick="testConnection()" data-i18n="fiscal.test_connection">Probar Conexion</button>
@@ -95,7 +95,7 @@
         </div>
 
         <div class="card hidden" id="paymentSection">
-            <h2>Metodos de Pago Disponibles</h2>
+            <h2><span data-i18n="fiscal.metodos_pago_disponibles">Metodos de Pago Disponibles</span></h2>
             <div class="payment-methods" id="paymentMethods"></div>
         </div>
     </div>
@@ -171,7 +171,7 @@
                         return `<span class="payment-tag ${cls}">${escHtml(m.PMC_METHOD_NAME)}${cls ? ' (' + escHtml(cls) + ')' : ''}</span>`;
                     }).join('');
                 } else {
-                    el.innerHTML = '<span class="payment-tag">No hay metodos configurados</span>';
+                    el.innerHTML = '<span class="payment-tag">'+_t('fiscal.no_hay_metodos_configurados')+'</span>';
                 }
             } catch (e) { console.error('Load payment methods error:', e); }
         }
@@ -188,10 +188,10 @@
                 });
                 const d = await r.json();
                 box.className = d.success ? 'status-box success' : 'status-box error';
-                box.textContent = d.success ? `Conexion exitosa con ${d.provider}` : `Error: ${d.error}`;
+                box.textContent = d.success ? _t('fiscal.conexion_exitosa', { proveedor: d.provider || '' }) : _srv(d.error, 'common.error');
             } catch (e) {
                 box.className = 'status-box error';
-                box.textContent = `Error de red: ${e.message}`;
+                box.textContent = `${_t('ajs.error_red')} ${e.message}`;
             }
         }
 
@@ -209,24 +209,35 @@
                 });
                 const d = await r.json();
                 box.className = d.success ? 'status-box success' : 'status-box error';
-                box.textContent = d.success ? 'Configuracion guardada exitosamente' : `Error: ${d.error}`;
+                box.textContent = d.success ? _t('fiscal.configuracion_guardada_exitosamente') : `${_t('common.error')} ${_srv(d.error, 'common.error')}`;
             } catch (e) {
                 box.className = 'status-box error';
-                box.textContent = `Error: ${e.message}`;
+                box.textContent = `${_t('common.error')} ${e.message}`;
             }
         }
 
+        // Nombre del pais en el idioma activo (Intl) y la pagina traducida al cargar:
+        // antes nunca se llamaba a i18n.init() y la pantalla quedaba en espanol.
+        function nombresDePaises() {
+            countries.forEach(c => { try { c.name = new Intl.DisplayNames([window.i18n.lang], { type: 'region' }).of(c.code) || c.name; } catch (e) {} });
+        }
+        function marcarIdioma() {
+            document.querySelectorAll('.lang-btn').forEach(b => b.classList.toggle('active', b.dataset.lang === window.i18n.lang));
+        }
+        nombresDePaises();
         renderCountries();
-        document.querySelector('.lang-btn[data-lang="es"]').classList.add('active');
+        marcarIdioma();
+        window.i18n.onLanguageChange(() => { nombresDePaises(); renderCountries(); marcarIdioma(); });
+        window.i18n.init();
     </script>
     <script src="js/cookie-consent.js"></script>
     <div style="text-align:center; padding:1rem; color:#666; font-size:0.75rem; border-top:1px solid #eee; margin-top:2rem;">
-      <a href="/legal/terminos-condiciones.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;">Terminos y Condiciones</a> |
-      <a href="/legal/aviso-privacidad.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;">Aviso de Privacidad</a> |
-      <a href="/legal/politica-cookies.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;">Politica de Cookies</a> |
-      <a href="/legal/politica-cobros-reembolsos.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;">Politica de Cobros</a> |
-      <a href="/legal/deslinde-responsabilidades.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;">Deslinde</a> |
-      <a href="/legal/politica-ia.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;">Politica de IA</a>
+      <a href="/legal/terminos-condiciones.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_terminos">Terminos y Condiciones</a> |
+      <a href="/legal/aviso-privacidad.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_privacidad">Aviso de Privacidad</a> |
+      <a href="/legal/politica-cookies.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_cookies">Politica de Cookies</a> |
+      <a href="/legal/politica-cobros-reembolsos.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_cobros">Politica de Cobros</a> |
+      <a href="/legal/deslinde-responsabilidades.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_deslinde">Deslinde</a> |
+      <a href="/legal/politica-ia.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_ia">Politica de IA</a>
     </div>
 </body>
 </html>

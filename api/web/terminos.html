@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Términos y Condiciones - EDGAR APOLONIO AGUILERA (RFC: AOAE781008V98)</title>
+    <title data-i18n="legal.terminos" data-i18n-suffix=" - EDGAR APOLONIO AGUILERA (RFC: AOAE781008V98)">Términos y Condiciones - EDGAR APOLONIO AGUILERA (RFC: AOAE781008V98)</title>
     <link rel="stylesheet" href="css/design-system.css">
     <style>
         body { background: var(--bg-primary); color: var(--text-primary); font-family: 'Inter', sans-serif; line-height: 1.7; }
@@ -27,8 +27,9 @@
 <script src="js/esc.js"></script>
 </head>
 <body>
-    <div class="legal-container">
-        <a href="/" class="back-link">← Volver al inicio</a>
+    <div class="legal-container" data-legal-es lang="es" dir="ltr">
+        <a href="/" class="back-link">← <span data-i18n="ui.volver_inicio">Volver al inicio</span></a>
+        <div class="legal-lang-notice" data-legal-notice hidden style="margin:0 0 20px;padding:10px 14px;border-left:4px solid #6366f1;background:rgba(99,102,241,.08);border-radius:4px;font-size:.9rem;line-height:1.5" data-i18n="legal.aviso_idioma"></div>
         <select id="lang-select" onchange="window.i18n.setLanguage(this.value);location.reload()" style="background-color:var(--bg-secondary);color:var(--text-primary);border:1px solid var(--border-secondary);border-radius:6px;padding:4px 8px;font-size:12px;cursor:pointer;position:fixed;top:16px;right:16px;z-index:100;">
           <option value="es">🇲🇽 ES</option>
           <option value="en">🇺🇸 EN</option>
@@ -115,7 +116,7 @@
                 <li>Los pagos se procesan a través de Stripe o MercadoPago (pasarelas de pago de terceros)</li>
                 <li>El Cliente puede cambiar de plan en cualquier momento; los cambios se aplican en el siguiente ciclo de facturación</li>
                 <li>Los límites del plan se verifican en tiempo real; al alcanzar el límite, se ofrecerá opciones de upgrade</li>
-                <li>Consulte nuestra <a href="/pagos">Política de Pagos y Reembolsos</a> para detalles completos</li>
+                <li>Consulte nuestra <a href="/pagos" data-i18n="ui.legal_cobros_reembolsos">Política de Pagos y Reembolsos</a> para detalles completos</li>
             </ul>
         </div>
 
@@ -342,12 +343,12 @@
 
     <script src="js/cookie-consent.js"></script>
     <div style="text-align:center; padding:1rem; color:#666; font-size:0.75rem; border-top:1px solid #eee; margin-top:2rem;">
-      <a href="/legal/terminos-condiciones.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;">Terminos y Condiciones</a> |
-      <a href="/legal/aviso-privacidad.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;">Aviso de Privacidad</a> |
-      <a href="/legal/politica-cookies.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;">Politica de Cookies</a> |
-      <a href="/legal/politica-cobros-reembolsos.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;">Politica de Cobros</a> |
-      <a href="/legal/deslinde-responsabilidades.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;">Deslinde</a> |
-      <a href="/legal/politica-ia.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;">Politica de IA</a>
+      <a href="/legal/terminos-condiciones.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_terminos">Terminos y Condiciones</a> |
+      <a href="/legal/aviso-privacidad.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_privacidad">Aviso de Privacidad</a> |
+      <a href="/legal/politica-cookies.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_cookies">Politica de Cookies</a> |
+      <a href="/legal/politica-cobros-reembolsos.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_cobros">Politica de Cobros</a> |
+      <a href="/legal/deslinde-responsabilidades.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_deslinde">Deslinde</a> |
+      <a href="/legal/politica-ia.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_ia">Politica de IA</a>
     </div>
     <script>
       if(window.i18n) window.i18n.init().then(() => {

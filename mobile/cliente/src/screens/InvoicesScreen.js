@@ -18,17 +18,15 @@ import EmptyState from '../shared/components/EmptyState';
 import { get } from '../shared/api';
 import { formatCurrency, formatDate } from '../shared/formatters';
 import { colors, typography, spacing, borderRadius, shadows } from '../shared/theme';
+import { useI18n } from '../shared/i18n';
 
-const FILTERS = [
-  { id: 'all', label: 'Todas' },
-  { id: 'pending', label: 'Pendientes' },
-  { id: 'paid', label: 'Pagadas' },
-  { id: 'cancelled', label: 'Canceladas' },
-];
+// Etiquetas en invoices.filter.<id> (12 idiomas).
+const FILTERS = [{ id: 'all' }, { id: 'pending' }, { id: 'paid' }, { id: 'cancelled' }];
 
 export default function InvoicesScreen({ navigation, route }) {
   const highlightId = route?.params?.invoiceId;
   const { theme } = useTheme();
+  const { t } = useI18n();
   const [invoices, setInvoices] = useState([]);
   const [filtered, setFiltered] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -100,26 +98,26 @@ export default function InvoicesScreen({ navigation, route }) {
     if (url) {
       Linking.openURL(url);
     } else {
-      Alert.alert('PDF no disponible', 'El PDF de esta factura aún no está disponible.');
+      Alert.alert(t('invoices.pdfUnavailableTitle'), t('invoices.pdfUnavailable'));
     }
   };
 
   const handleSendEmail = (invoice) => {
     Alert.alert(
-      'Enviar por email',
-      `Se enviará la factura ${invoice.folio || invoice.number || invoice.id} al correo registrado.`,
-      [{ text: 'Entendido' }]
+      t('invoices.emailTitle'),
+      t('invoices.emailBody', { folio: invoice.folio || invoice.number || invoice.id }),
+      [{ text: t('common.understood') }]
     );
   };
 
   const getInvoiceStatus = (status) => {
     const map = {
-      pending: { label: 'Pendiente', color: colors.warning[600], bgColor: colors.warning[50] },
-      PENDING: { label: 'Pendiente', color: colors.warning[600], bgColor: colors.warning[50] },
-      paid: { label: 'Pagada', color: colors.success[600], bgColor: colors.success[50] },
-      PAID: { label: 'Pagada', color: colors.success[600], bgColor: colors.success[50] },
-      cancelled: { label: 'Cancelada', color: colors.error[500], bgColor: colors.error[50] },
-      CANCELLED: { label: 'Cancelada', color: colors.error[500], bgColor: colors.error[50] },
+      pending: { label: t('invoices.status.pending'), color: colors.warning[600], bgColor: colors.warning[50] },
+      PENDING: { label: t('invoices.status.pending'), color: colors.warning[600], bgColor: colors.warning[50] },
+      paid: { label: t('invoices.status.paid'), color: colors.success[600], bgColor: colors.success[50] },
+      PAID: { label: t('invoices.status.paid'), color: colors.success[600], bgColor: colors.success[50] },
+      cancelled: { label: t('invoices.status.cancelled'), color: colors.error[500], bgColor: colors.error[50] },
+      CANCELLED: { label: t('invoices.status.cancelled'), color: colors.error[500], bgColor: colors.error[50] },
     };
     return map[status] || { label: status || '—', color: colors.neutral[500], bgColor: colors.neutral[100] };
   };
@@ -159,7 +157,7 @@ export default function InvoicesScreen({ navigation, route }) {
             onPress={() => handleSendEmail(item)}
           >
             <Ionicons name="mail-outline" size={18} color={theme.primary} />
-            <Text style={[styles.invoiceActionText, { color: theme.primary }]}>Email</Text>
+            <Text style={[styles.invoiceActionText, { color: theme.primary }]}>{t('invoices.email')}</Text>
           </TouchableOpacity>
         </View>
       </Card>
@@ -170,9 +168,9 @@ export default function InvoicesScreen({ navigation, route }) {
     <View style={[styles.container, { backgroundColor: theme.background }]}>
       {/* Header */}
       <View style={styles.header}>
-        <Text style={[styles.headerTitle, { color: theme.text }]}>Facturas</Text>
+        <Text style={[styles.headerTitle, { color: theme.text }]}>{t('invoices.title')}</Text>
         <Text style={[styles.headerSubtitle, { color: theme.textSecondary }]}>
-          Total este mes: {formatCurrency(monthlyTotal)}
+          {t('invoices.monthTotal', { amount: formatCurrency(monthlyTotal) })}
         </Text>
       </View>
 
@@ -198,7 +196,7 @@ export default function InvoicesScreen({ navigation, route }) {
                 },
               ]}
             >
-              {filter.label}
+              {t(`invoices.filter.${filter.id}`)}
             </Text>
           </TouchableOpacity>
         ))}
@@ -212,8 +210,8 @@ export default function InvoicesScreen({ navigation, route }) {
       ) : filtered.length === 0 ? (
         <EmptyState
           icon={<Ionicons name="receipt-outline" size={64} color={theme.textDisabled} />}
-          title="Sin facturas"
-          subtitle="Tus facturas aparecerán aquí"
+          title={t('invoices.emptyTitle')}
+          subtitle={t('invoices.emptySubtitle')}
         />
       ) : (
         <FlatList

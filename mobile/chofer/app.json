@@ -13,13 +13,29 @@
       "backgroundColor": "#6366f1"
     },
     "assetBundlePatterns": ["**/*"],
+    "locales": {
+      "es": "./locales/es.json",
+      "en": "./locales/en.json",
+      "pt": "./locales/pt.json",
+      "fr": "./locales/fr.json",
+      "de": "./locales/de.json",
+      "zh": "./locales/zh.json",
+      "ja": "./locales/ja.json",
+      "ko": "./locales/ko.json",
+      "ar": "./locales/ar.json",
+      "hi": "./locales/hi.json",
+      "it": "./locales/it.json",
+      "nl": "./locales/nl.json"
+    },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.lastmile.chofer",
       "infoPlist": {
-        "NSCameraUsageDescription": "Permiso de cámara para evidencia fotográfica",
-        "NSLocationWhenInUseUsageDescription": "Last Mile Chofer necesita tu ubicación para rastrear entregas en tiempo real.",
-        "NSLocationAlwaysAndWhenInUseUsageDescription": "Last Mile Chofer necesita tu ubicación en segundo plano para rastreo continuo.",
+        "NSCameraUsageDescription": "Last Mile Chofer necesita acceso a la cámara para la foto de evidencia de cada entrega.",
+        "NSPhotoLibraryUsageDescription": "Last Mile Chofer necesita acceso a tus fotos para la evidencia de entrega.",
+        "NSLocationWhenInUseUsageDescription": "Last Mile Chofer necesita tu ubicación para rastrear tus entregas en tiempo real y mostrar rutas.",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "Last Mile Chofer necesita tu ubicación en segundo plano para el rastreo continuo de tus entregas asignadas.",
+        "CFBundleAllowMixedLocalizations": true,
         "UIBackgroundModes": ["location"]
       }
     },
@@ -46,9 +62,9 @@
       [
         "expo-location",
         {
-          "locationAlwaysAndWhenInUsePermission": "Last Mile Chofer necesita tu ubicación para rastrear entregas.",
-          "locationAlwaysPermission": "Last Mile Chofer necesita tu ubicación en segundo plano para rastreo continuo.",
-          "locationWhenInUsePermission": "Last Mile Chofer necesita tu ubicación para mostrar rutas.",
+          "locationAlwaysAndWhenInUsePermission": "Last Mile Chofer necesita tu ubicación en segundo plano para el rastreo continuo de tus entregas asignadas.",
+          "locationAlwaysPermission": "Last Mile Chofer necesita tu ubicación en segundo plano para el rastreo continuo de tus entregas asignadas.",
+          "locationWhenInUsePermission": "Last Mile Chofer necesita tu ubicación para rastrear tus entregas en tiempo real y mostrar rutas.",
           "isAndroidBackgroundLocationEnabled": true,
           "isAndroidForegroundServiceEnabled": true
         }
@@ -70,8 +86,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Last Mile Chofer necesita acceso a tus fotos para evidencia de entrega.",
-          "cameraPermission": "Last Mile Chofer necesita acceso a la cámara para evidencia fotográfica."
+          "photosPermission": "Last Mile Chofer necesita acceso a tus fotos para la evidencia de entrega.",
+          "cameraPermission": "Last Mile Chofer necesita acceso a la cámara para la foto de evidencia de cada entrega."
         }
       ],
       "expo-asset",

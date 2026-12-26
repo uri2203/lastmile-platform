@@ -51,7 +51,7 @@ class AIChat {
               <div class="ai-chat-title">${typeof window.i18n !== 'undefined' ? window.i18n.t('chat.titulo') : 'Asistente Last Mile'}</div>
               <div class="ai-chat-status">
                 <span class="ai-status-dot online"></span>
-                ${typeof window.i18n !== 'undefined' ? window.i18n.t('chat.en_linea') : 'En linea'} · Asistente con IA (no es una persona)
+                ${typeof window.i18n !== 'undefined' ? window.i18n.t('chat.en_linea') : 'En linea'} · ${typeof window.i18n !== 'undefined' ? window.i18n.t('chat.aviso_ia') : 'Asistente con IA (no es una persona)'}
               </div>
             </div>
           </div>
@@ -205,6 +205,7 @@ class AIChat {
         body: JSON.stringify({
           message,
           panel: this.panel,
+          lang: (window.i18n && window.i18n.lang) || 'es',
           chat_history: this.messages.slice(-10).map(m => ({
             role: m.role,
             content: m.content

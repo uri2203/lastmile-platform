@@ -20,6 +20,26 @@ def auth_token(client):
     return r.get_json().get('token', '')
 
 
+@pytest.fixture(autouse=True, scope='module')
+def _pais_fiscal_intacto():
+    """Estas pruebas cambian el pais fiscal de la empresa demo (MX -> BR...).
+    El pais decide el idioma por defecto de la empresa (BR -> portugues), asi
+    que se deja como estaba para no cambiarle el idioma a las demas pruebas."""
+    from db import query, execute
+    try:
+        antes = query("SELECT * FROM TENANT_FISCAL_CONFIG WHERE EMP_ID=1")
+    except Exception:
+        antes = None
+    yield
+    if antes is None:
+        return
+    execute("DELETE FROM TENANT_FISCAL_CONFIG WHERE EMP_ID=1")
+    for fila in antes:
+        cols = [c for c in fila.keys() if c.upper() != 'TFC_ID']
+        execute("INSERT INTO TENANT_FISCAL_CONFIG (%s) VALUES (%s)" % (', '.join(cols), ', '.join('?' * len(cols))),
+                [fila[c] for c in cols])
+
+
 def auth_header(token):
     return {'Authorization': f'Bearer {token}', 'Content-Type': 'application/json'}
 
@@ -117,11 +137,16 @@ class TestFiscalTestConnection:
     def test_test_connection_mx_llave_rechazada(self, client, auth_token, monkeypatch):
         import requests
         monkeypatch.setattr(requests, 'request', lambda *a, **k: _Resp(401, {'message': 'Unauthorized'}))
-        r = client.post('/api/fiscal/test-connection', headers=auth_header(auth_token),
+        # El panel manda el idioma de su pantalla (X-Lang); sin el, la API contesta
+        # en el idioma de la empresa, que aqui puede ser el de otro pais fiscal.
+        r = client.post('/api/fiscal/test-connection', headers=dict(auth_header(auth_token), **{'X-Lang': 'es'}),
                         json={'country_code': 'MX', 'api_key': 'sk_live_mala'})
         d = r.get_json()
         assert d['success'] is False
         assert 'rechazo' in d['error']
+        r = client.post('/api/fiscal/test-connection', headers=dict(auth_header(auth_token), **{'X-Lang': 'pt'}),
+                        json={'country_code': 'MX', 'api_key': 'sk_live_mala'})
+        assert r.get_json()['error'] == 'A FacturAPI rejeitou a chave (não autorizada)'
 
     def test_test_connection_sin_llave_no_finge(self, client, auth_token):
         r = client.post('/api/fiscal/test-connection', headers=auth_header(auth_token),

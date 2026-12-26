@@ -18,12 +18,14 @@ import Avatar from '../shared/components/Avatar';
 import { get } from '../shared/api';
 import { formatCurrency, formatRelativeTime, truncate } from '../shared/formatters';
 import { colors, typography, spacing, borderRadius, shadows } from '../shared/theme';
+import { useI18n, directionalArrow } from '../shared/i18n';
 
 const { width } = Dimensions.get('window');
 const QUICK_ACTION_SIZE = (width - spacing[4] * 2 - spacing[3] * 2) / 2;
 
 export default function DashboardScreen({ navigation }) {
   const { theme } = useTheme();
+  const { t } = useI18n();
   const { user } = useAuth();
   const [refreshing, setRefreshing] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -78,7 +80,7 @@ export default function DashboardScreen({ navigation }) {
   const quickActions = [
     {
       id: 'new',
-      title: 'Nuevo envío',
+      title: t('dashboard.newShipment'),
       icon: 'add-circle',
       color: colors.primary[500],
       bgColor: colors.primary[50],
@@ -86,7 +88,7 @@ export default function DashboardScreen({ navigation }) {
     },
     {
       id: 'track',
-      title: 'Rastrear paquete',
+      title: t('dashboard.trackPackage'),
       icon: 'search',
       color: colors.success[600],
       bgColor: colors.success[50],
@@ -95,7 +97,7 @@ export default function DashboardScreen({ navigation }) {
     },
     {
       id: 'shipments',
-      title: 'Mis envíos',
+      title: t('shipments.title'),
       icon: 'cube',
       color: colors.accent[600],
       bgColor: colors.accent[50],
@@ -104,7 +106,7 @@ export default function DashboardScreen({ navigation }) {
     },
     {
       id: 'invoices',
-      title: 'Facturas',
+      title: t('invoices.title'),
       icon: 'receipt',
       color: '#7c3aed',
       bgColor: '#f3e8ff',
@@ -115,9 +117,9 @@ export default function DashboardScreen({ navigation }) {
 
   const getGreeting = () => {
     const hour = new Date().getHours();
-    if (hour < 12) return 'Buenos días';
-    if (hour < 18) return 'Buenas tardes';
-    return 'Buenas noches';
+    if (hour < 12) return t('dashboard.goodMorning');
+    if (hour < 18) return t('dashboard.goodAfternoon');
+    return t('dashboard.goodEvening');
   };
 
   return (
@@ -132,30 +134,30 @@ export default function DashboardScreen({ navigation }) {
       {/* Header */}
       <View style={styles.header}>
         <View>
-          <Text style={[styles.greeting, { color: theme.textSecondary }]}>{getGreeting()},</Text>
-          <Text style={[styles.userName, { color: theme.text }]}>{user?.nombre || 'Cliente'}</Text>
+          <Text style={[styles.greeting, { color: theme.textSecondary }]}>{t('dashboard.greeting', { greeting: getGreeting() })}</Text>
+          <Text style={[styles.userName, { color: theme.text }]}>{user?.nombre || t('common.client')}</Text>
         </View>
-        <Avatar name={user?.nombre || 'Cliente'} size="lg" />
+        <Avatar name={user?.nombre || t('common.client')} size="lg" />
       </View>
 
       {/* Stats */}
       <View style={styles.statsRow}>
         <Card style={[styles.statCard, { backgroundColor: theme.surface }]}>
           <Text style={[styles.statNumber, { color: theme.primary }]}>{stats.total}</Text>
-          <Text style={[styles.statLabel, { color: theme.textSecondary }]}>Envíos mes</Text>
+          <Text style={[styles.statLabel, { color: theme.textSecondary }]}>{t('dashboard.monthShipments')}</Text>
         </Card>
         <Card style={[styles.statCard, { backgroundColor: theme.surface }]}>
           <Text style={[styles.statNumber, { color: colors.warning[500] }]}>{stats.pendientes}</Text>
-          <Text style={[styles.statLabel, { color: theme.textSecondary }]}>Pendientes</Text>
+          <Text style={[styles.statLabel, { color: theme.textSecondary }]}>{t('deliveries.filter.PENDIENTE')}</Text>
         </Card>
         <Card style={[styles.statCard, { backgroundColor: theme.surface }]}>
           <Text style={[styles.statNumber, { color: colors.success[500] }]}>{stats.entregados}</Text>
-          <Text style={[styles.statLabel, { color: theme.textSecondary }]}>Entregados</Text>
+          <Text style={[styles.statLabel, { color: theme.textSecondary }]}>{t('dashboard.delivered')}</Text>
         </Card>
       </View>
 
       {/* Quick Actions */}
-      <Text style={[styles.sectionTitle, { color: theme.text }]}>Acciones rápidas</Text>
+      <Text style={[styles.sectionTitle, { color: theme.text }]}>{t('dashboard.quickActions')}</Text>
       <View style={styles.quickActionsGrid}>
         {quickActions.map((action) => (
           <TouchableOpacity
@@ -178,9 +180,9 @@ export default function DashboardScreen({ navigation }) {
 
       {/* Recent Shipments */}
       <View style={styles.sectionHeader}>
-        <Text style={[styles.sectionTitle, { color: theme.text }]}>Envíos recientes</Text>
+        <Text style={[styles.sectionTitle, { color: theme.text }]}>{t('dashboard.recent')}</Text>
         <TouchableOpacity onPress={() => navigation.navigate('Envíos')}>
-          <Text style={[styles.seeAll, { color: theme.primary }]}>Ver todos</Text>
+          <Text style={[styles.seeAll, { color: theme.primary }]}>{t('dashboard.seeAll')}</Text>
         </TouchableOpacity>
       </View>
 
@@ -191,12 +193,8 @@ export default function DashboardScreen({ navigation }) {
       ) : recentShipments.length === 0 ? (
         <Card style={[styles.emptyCard, { backgroundColor: theme.surface }]}>
           <Ionicons name="cube-outline" size={48} color={theme.textDisabled} />
-          <Text style={[styles.emptyTitle, { color: theme.textSecondary }]}>
-            Sin envíos recientes
-          </Text>
-          <Text style={[styles.emptySubtitle, { color: theme.textDisabled }]}>
-            Crea tu primer envío para comenzar
-          </Text>
+          <Text style={[styles.emptyTitle, { color: theme.textSecondary }]}>{t('dashboard.emptyTitle')}</Text>
+          <Text style={[styles.emptySubtitle, { color: theme.textDisabled }]}>{t('shipments.emptySubtitle')}</Text>
         </Card>
       ) : (
         recentShipments.map((shipment) => (
@@ -216,7 +214,7 @@ export default function DashboardScreen({ navigation }) {
                   {shipment.tracking_number || shipment.folio || '—'}
                 </Text>
                 <Text style={[styles.shipmentRoute, { color: theme.textSecondary }]}>
-                  {truncate(shipment.origin_address || shipment.origen || '', 20)} →{' '}
+                  {truncate(shipment.origin_address || shipment.origen || '', 20)} {directionalArrow()}{' '}
                   {truncate(shipment.destination_address || shipment.destino || '', 20)}
                 </Text>
               </View>

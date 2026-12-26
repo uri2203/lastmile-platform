@@ -8,6 +8,7 @@
 import * as SecureStore from 'expo-secure-store';
 import { TOKEN_KEY, REFRESH_TOKEN_KEY, USER_KEY } from './auth';
 import { emitSessionExpired } from './session';
+import { t, getLanguage } from './i18n-core';
 import { API_BASE_URL } from './constants';
 
 const BASE_URL = API_BASE_URL;
@@ -23,7 +24,8 @@ export class ApiError extends Error {
 }
 
 async function buildHeaders(authenticated = true) {
-  const headers = { 'Content-Type': 'application/json' };
+  // Accept-Language: el idioma elegido en la app (12 idiomas).
+  const headers = { 'Content-Type': 'application/json', 'Accept-Language': getLanguage() };
   if (authenticated) {
     const token = await SecureStore.getItemAsync(TOKEN_KEY);
     if (token) {
@@ -99,7 +101,7 @@ async function request(endpoint, options = {}, authenticated = true, retryOn401 
         await refreshAccessToken();
         return await request(endpoint, options, authenticated, false);
       } catch {
-        throw new ApiError('Unauthorized', 401);
+        throw new ApiError(t('api.sessionExpired'), 401);
       }
     }
 
@@ -119,7 +121,7 @@ async function request(endpoint, options = {}, authenticated = true, retryOn401 
         emitSessionExpired();
       }
       throw new ApiError(
-        errorData?.error || errorData?.message || `Request failed with status ${response.status}`,
+        errorData?.error || errorData?.message || t('api.requestFailed', { status: response.status }),
         response.status,
         errorData
       );
@@ -131,9 +133,9 @@ async function request(endpoint, options = {}, authenticated = true, retryOn401 
     clearTimeout(timeoutId);
     if (error instanceof ApiError) throw error;
     if (error.name === 'AbortError') {
-      throw new ApiError('Request timed out', 408);
+      throw new ApiError(t('api.timeout'), 408);
     }
-    throw new ApiError('Network error. Please check your connection.', 0);
+    throw new ApiError(t('api.network'), 0);
   }
 }
 

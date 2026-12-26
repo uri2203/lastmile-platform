@@ -8,6 +8,7 @@ en EMPRESAS. Resultado: a un cliente persona fisica o en RESICO, o a un pago con
 tarjeta, el SAT le rechazaba la factura.
 """
 import os
+import re
 import sys
 import uuid
 
@@ -207,7 +208,22 @@ def entorno():
         [emp_id, cli_id, numero, 'EDGAR GOMEZ', 250.0, 'TARJETA', 'PAGADO', 'ENTREGADO'])
     ped_id = query('SELECT PED_ID FROM PEDIDOS WHERE EMP_ID=? AND PED_NUMERO=?',
                    [emp_id, numero])[0]['PED_ID']
-    return {'emp_id': emp_id, 'cli_id': cli_id, 'ped_id': ped_id}
+
+    # Estas pruebas timbran en modo PRUEBA (sin llave de FacturAPI). En una base
+    # que ya se uso (SQLite local) puede quedar la llave de otra prueba en
+    # TENANT_FISCAL_CONFIG: se aparta mientras corre el modulo y se devuelve.
+    import os
+    llave_env = os.environ.pop('FACTURAPI_API_KEY', None)
+    previa = query('SELECT * FROM TENANT_FISCAL_CONFIG WHERE EMP_ID=?', [emp_id])
+    execute('DELETE FROM TENANT_FISCAL_CONFIG WHERE EMP_ID=?', [emp_id])
+    yield {'emp_id': emp_id, 'cli_id': cli_id, 'ped_id': ped_id}
+    if llave_env is not None:
+        os.environ['FACTURAPI_API_KEY'] = llave_env
+    execute('DELETE FROM TENANT_FISCAL_CONFIG WHERE EMP_ID=?', [emp_id])
+    for fila in previa:
+        cols = [c for c in fila.keys() if c.upper() != 'TFC_ID']
+        execute('INSERT INTO TENANT_FISCAL_CONFIG (%s) VALUES (%s)' % (', '.join(cols), ', '.join('?' * len(cols))),
+                [fila[c] for c in cols])
 
 
 def test_factura_de_punta_a_punta_lleva_los_datos_del_cliente(entorno):
@@ -583,9 +599,9 @@ def test_el_panel_no_inventa_regimen_ni_uso():
     assert 'delete data.receptorRegimen' in guardar and 'delete data.receptorUsoCfdi' in guardar
     assert "'metodoPago'" in guardar, 'el metodo vacio (segun el pedido) no se debe mandar como PUE'
     html = open(os.path.join(os.path.dirname(__file__), '..', 'web', 'panel-admin.html'), encoding='utf-8').read()
-    assert '<select class="input" id="cfdiMetodoPago"><option value="">' in html
-    assert '<select class="input" id="cfdiRegimen"><option value="">' in html
-    assert '<select class="input" id="cfdiUso"><option value="">' in html
+    assert re.search(r'<select class="input" id="cfdiMetodoPago"><option value=""[ >]', html)
+    assert re.search(r'<select class="input" id="cfdiRegimen"><option value=""[ >]', html)
+    assert re.search(r'<select class="input" id="cfdiUso"><option value=""[ >]', html)
     assert 'id="cfdiPedidoPreview"' in html
 
 
