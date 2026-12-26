@@ -174,6 +174,16 @@ class I18n {
         return hits >= 2 || (pal.length <= 3 && hits >= 1 && this.lang !== 'pt' && this.lang !== 'it');
     }
 
+    // Codigo de estado del backend (EN_RUTA, pendiente, TIMBRADA, admin...) ->
+    // etiqueta en el idioma activo. Sin traduccion: el codigo legible.
+    estado(code) {
+        if (code === null || code === undefined || code === '') return '';
+        const k = String(code).trim().toUpperCase().replace(/[\s-]+/g, '_');
+        const es = this.translations.es && this.translations.es.estado;
+        if (es && es[k]) return this.t('estado.' + k);
+        return String(code).replace(/_/g, ' ');
+    }
+
     // Promesa que se resuelve cuando el idioma activo (y el espanol) ya cargaron.
     ready() {
         if (!this._ready) this._ready = this.init();
@@ -355,6 +365,7 @@ window.i18n = new I18n();
 // ya usan "t" como variable local.
 window._t = function (key, vars) { return window.i18n.t(key, vars); };
 window._srv = function (msg, fallbackKey) { return window.i18n.srv(msg, fallbackKey); };
+window._estado = function (c) { return window.i18n.estado(c); };
 window._loc = function () { return window.i18n._getLocale(); };
 window._fmtMoney = function (v, cur) { return window.i18n.formatMoney(v, cur); };
 window._fmtDate = function (d, o) { return d ? window.i18n.formatDate(d, o) : ''; };

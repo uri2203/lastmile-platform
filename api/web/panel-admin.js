@@ -42,11 +42,12 @@ function filterPedidos(status){
    ========================================== */
 function statusBadge(s){
   const c={pendiente:'badge-warning',transito:'badge-info',en_ruta:'badge-info',asignado:'badge-info',entregado:'badge-success',cancelado:'badge-danger',fallido:'badge-danger',activo:'badge-success',inactivo:'badge-gray',mantenimiento:'badge-warning',timbrada:'badge-success',completado:'badge-success',fallido_pago:'badge-danger',timbrando:'badge-info',borrador:'badge-gray'};
-  return '<span class="badge '+(c[s]||'badge-gray')+'">'+escHtml(s)+'</span>';
+  return '<span class="badge '+(c[s]||'badge-gray')+'">'+escHtml(_estado(s))+'</span>';
 }
 function planBadge(p){
   const c={Starter:'badge-gray',Pro:'badge-info',Enterprise:'badge-warning',admin:'badge-warning',operacion:'badge-info',chofer:'badge-success',cliente:'badge-gray'};
-  return '<span class="badge '+(c[p]||'badge-gray')+'">'+escHtml(p)+'</span>';
+  const lbl=(c[p]&&/^[a-z]/.test(String(p)))?_estado(p):p;  // roles traducidos; planes son marca
+  return '<span class="badge '+(c[p]||'badge-gray')+'">'+escHtml(lbl)+'</span>';
 }
 function safeColor(c,def){return /^#[0-9a-fA-F]{3,8}$/.test(String(c||''))?c:(def||'#6366f1');}
 function parseFecha(v){

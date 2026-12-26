@@ -87,7 +87,8 @@ const Utils = {
       'EN LINEA': 'success', 'OFFLINE': 'danger',
     };
     const variant = map[status] || 'neutral';
-    return '<span class="badge badge-' + variant + '">' + String(status == null ? '' : status).replace(/[&<>"']/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }) + '</span>';
+    const etiqueta = (window.i18n && window.i18n.estado) ? window.i18n.estado(status) : status;
+    return '<span class="badge badge-' + variant + '">' + String(etiqueta == null ? '' : etiqueta).replace(/[&<>"']/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }) + '</span>';
   },
   planBadge(plan) {
     const map = { 'STARTER': 'neutral', 'PRO': 'accent', 'ENTERPRISE': 'warning' };

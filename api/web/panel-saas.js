@@ -33,7 +33,7 @@ function getTheme(){try{return typeof ThemeManager!=='undefined'?ThemeManager.ge
 function statusBadge(s){
   const c={ACTIVA:'badge-success',PENDIENTE:'badge-warning',COMPLETADO:'badge-success',PAGADO:'badge-success',TRIAL:'badge-info',SUSPENDIDA:'badge-danger',CANCELADA:'badge-danger',EN_RUTA:'badge-info',ENTREGADO:'badge-success',CANCELADO:'badge-danger',admin:'badge-warning',operacion:'badge-info',chofer:'badge-success',cliente:'badge-gray',activo:'badge-success',inactivo:'badge-gray'};
   const labels={ACTIVA:'saas.estado_activo',PENDIENTE:'saas.filtro_pendiente',COMPLETADO:'saas.filtro_entregado',PAGADO:'saas.kpi_cobrado',TRIAL:'saas.kpi_trial',SUSPENDIDA:'saas.estado_suspendida',CANCELADA:'saas.kpi_canceladas',EN_RUTA:'saas.filtro_en_ruta',ENTREGADO:'saas.filtro_entregado',CANCELADO:'saas.filtro_cancelado',admin:'col_rol',operacion:'col_rol',chofer:'col_rol',cliente:'col_rol',activo:'saas.kpi_activos',inactivo:'saas.kpi_suspendidos'};
-  const lbl=window.i18n&&window.i18n.t?window.i18n.t(labels[s]||''):s;
+  const lbl=labels[s]&&labels[s]!=='col_rol'?window.i18n.t(labels[s]):window.i18n.estado(s);
   return '<span class="badge '+(c[s]||'badge-gray')+'">'+escHtml(lbl||s)+'</span>';
 }
 function planBadge(p){
