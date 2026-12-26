@@ -1,7 +1,7 @@
 """Limites de plan: una sola fuente (SAAS_PLANES), aplicados antes de cada alta
 con 402 + plan sugerido, y Enterprise ilimitado de verdad (NULL = sin tope)."""
 import uuid
-from datetime import date
+from fechas import hoy as hoy_negocio
 
 import pytest
 
@@ -91,7 +91,7 @@ def test_mobile_shipments_respeta_el_tope(client, plan_mini):
     h = headers(generate_token(usu_id, t['emp_id'], 'cliente', usuario))
     for _ in range(2):
         execute("INSERT INTO PEDIDOS (EMP_ID, PED_CLIENTE_NOMBRE, PED_ESTADO, PED_FECHA_PEDIDO) "
-                "VALUES (?, 'x', 'PENDIENTE', ?)", [t['emp_id'], date.today().isoformat() + ' 10:00:00'])
+                "VALUES (?, 'x', 'PENDIENTE', ?)", [t['emp_id'], hoy_negocio().isoformat() + ' 10:00:00'])
     r = client.post('/api/shipments', headers=h, json={'destination_address': 'Calle 2', 'dest_lat': 19.4,
                                                        'dest_lng': -99.1})
     assert r.status_code == 402 and r.get_json()['code'] == 'LIMITE_PLAN'
@@ -111,7 +111,7 @@ def test_usuarios_del_panel_cuentan_choferes_no(client, plan_mini):
 def test_enterprise_ilimitado_de_verdad(client):
     from saas_billing import verificar_limite, activar_periodo, sumar_meses
     t = crear_tenant('STARTER')
-    activar_periodo(t['emp_id'], 'ENTERPRISE', 'MANUAL', sumar_meses(date.today(), 1))
+    activar_periodo(t['emp_id'], 'ENTERPRISE', 'MANUAL', sumar_meses(hoy_negocio(), 1))
     emp = query("SELECT EMP_PLAN, EMP_MAX_CHOFERES, EMP_MAX_PEDIDOS_MES, EMP_MAX_USUARIOS FROM EMPRESAS "
                 "WHERE EMP_ID=?", [t['emp_id']])[0]
     assert emp['EMP_PLAN'] == 'ENTERPRISE'
