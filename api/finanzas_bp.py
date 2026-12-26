@@ -337,12 +337,20 @@ def update_empresa_fiscal():
             FISC_CLAVE_PROD_SERV, FISC_CLAVE_UNIDAD, FISC_DESCRIPCION_SERVICIO, FISC_TIPO_PERSONA, EMP_ID)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)''', campos + [f.get('tipoPersona', 'M'), emp_id])
     execute('UPDATE CFDI_EMPRESA_FISCAL SET FISC_CLAVE_PROD_CP=? WHERE EMP_ID=?', [clave_cp or None, emp_id])
+    # Con los datos fiscales completos la empresa ya queda con su serie A
+    # (si no tiene ninguna): la primera factura sale sin pasos extra.
+    from cfdi_service import asegurar_serie_inicial
+    asegurar_serie_inicial(emp_id)
     return jsonify({'success': True, 'message': 'Datos fiscales actualizados'})
 
 
 @finanzas_bp.route('/api/cfdi/folios', methods=['GET'])
 @requiere_rol(*ADMIN)
 def get_folios():
+    # Una empresa con datos fiscales y sin ninguna serie ve la serie A lista.
+    if query('SELECT FISC_ID FROM CFDI_EMPRESA_FISCAL WHERE EMP_ID = ?', [_emp()]):
+        from cfdi_service import asegurar_serie_inicial
+        asegurar_serie_inicial(_emp())
     return jsonify({'success': True, 'data': query('SELECT * FROM CFDI_FOLIOS WHERE EMP_ID = ?', [_emp()])})
 
 
@@ -361,8 +369,9 @@ def crear_folio():
     if not serie or len(serie) > 10 or not serie.isalnum():
         return jsonify({'success': False, 'error': 'La serie es de 1 a 10 letras o numeros'}), 400
     try:
-        inicio = int(f.get('inicio') or 1)
-        final = int(f.get('final') or 100000)
+        # 0 es un folio invalido, no "vacio": antes `0 or 1` lo volvia 1.
+        inicio = int(f.get('inicio') if f.get('inicio') not in (None, '') else 1)
+        final = int(f.get('final') if f.get('final') not in (None, '') else 100000)
     except (TypeError, ValueError):
         return jsonify({'success': False, 'error': 'El folio inicial y el final son numeros'}), 400
     if inicio < 1 or final <= inicio:

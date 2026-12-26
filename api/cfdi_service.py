@@ -509,7 +509,47 @@ def _log_timbrado(fac_id, pac, request_obj, response_obj, codigo, mensaje, exito
         logger.warning(f'[CFDI] log de timbrado omitido: {e}')
 
 
+SERIE_INICIAL = 'A'
+
+
+def asegurar_serie_inicial(emp_id):
+    """Deja a la empresa lista para facturar sin pasos extra.
+
+    Una empresa nueva no tenia ninguna serie y su primera factura respondia
+    "No hay folios disponibles" hasta que alguien la daba de alta a mano. Si la
+    empresa no tiene NINGUNA serie (ni activa ni inactiva) se crea la serie A,
+    activa, desde el folio siguiente al mayor ya emitido en esa serie (1 si no
+    hay ninguno), con la misma proteccion del alta manual: nunca por debajo de
+    un folio ya usado. Si la empresa desactivo sus series a proposito, no se
+    toca nada. Devuelve True si creo la serie.
+    """
+    try:
+        if query("SELECT FOL_ID FROM CFDI_FOLIOS WHERE EMP_ID=? LIMIT 1", [emp_id]):
+            return False
+        mayor = 0
+        for fila in query("SELECT FAC_FOLIO FROM CFDI_FACTURAS WHERE EMP_ID=? AND FAC_SERIE=?",
+                          [emp_id, SERIE_INICIAL]):
+            try:
+                mayor = max(mayor, int(str(fila.get('FAC_FOLIO') or '').strip()))
+            except (TypeError, ValueError):
+                continue
+        execute("INSERT INTO CFDI_FOLIOS (EMP_ID, FOL_SERIE, FOL_SIGUIENTE, FOL_FINAL, FOL_ESTATUS) "
+                "VALUES (?,?,?,?,'ACTIVO')", [emp_id, SERIE_INICIAL, mayor + 1, 100000 + mayor])
+        # Dos timbrados simultaneos de una empresa nueva podrian crear dos
+        # series A: se queda la primera y la otra se borra.
+        filas = query("SELECT FOL_ID FROM CFDI_FOLIOS WHERE EMP_ID=? AND FOL_SERIE=? ORDER BY FOL_ID",
+                      [emp_id, SERIE_INICIAL])
+        for extra in filas[1:]:
+            execute("DELETE FROM CFDI_FOLIOS WHERE FOL_ID=?", [extra['FOL_ID']])
+        logger.info(f'[CFDI] serie {SERIE_INICIAL} creada para emp {emp_id} desde el folio {mayor + 1}')
+        return True
+    except Exception as e:
+        logger.warning(f'[CFDI] no se pudo crear la serie inicial de emp {emp_id}: {e}')
+        return False
+
+
 def _asignar_folio(emp_id):
+    asegurar_serie_inicial(emp_id)
     for _ in range(5):
         rows = query("SELECT FOL_ID, FOL_SERIE, FOL_SIGUIENTE, FOL_FINAL FROM CFDI_FOLIOS "
                      "WHERE EMP_ID=? AND FOL_ESTATUS='ACTIVO' ORDER BY FOL_ID LIMIT 1", [emp_id])
