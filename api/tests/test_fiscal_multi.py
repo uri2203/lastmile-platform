@@ -20,6 +20,26 @@ def auth_token(client):
     return r.get_json().get('token', '')
 
 
+@pytest.fixture(autouse=True, scope='module')
+def _pais_fiscal_intacto():
+    """Estas pruebas cambian el pais fiscal de la empresa demo (MX -> BR...).
+    El pais decide el idioma por defecto de la empresa (BR -> portugues), asi
+    que se deja como estaba para no cambiarle el idioma a las demas pruebas."""
+    from db import query, execute
+    try:
+        antes = query("SELECT * FROM TENANT_FISCAL_CONFIG WHERE EMP_ID=1")
+    except Exception:
+        antes = None
+    yield
+    if antes is None:
+        return
+    execute("DELETE FROM TENANT_FISCAL_CONFIG WHERE EMP_ID=1")
+    for fila in antes:
+        cols = [c for c in fila.keys() if c.upper() != 'TFC_ID']
+        execute("INSERT INTO TENANT_FISCAL_CONFIG (%s) VALUES (%s)" % (', '.join(cols), ', '.join('?' * len(cols))),
+                [fila[c] for c in cols])
+
+
 def auth_header(token):
     return {'Authorization': f'Bearer {token}', 'Content-Type': 'application/json'}
 
