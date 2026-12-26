@@ -137,7 +137,8 @@ def _geocode_cached(direccion):
 
 
 def _cotizar_envio(emp_id, service, peso_kg, valor_declarado,
-                   dest_lat, dest_lon, dest_text='', origin_lat=None, origin_lon=None):
+                   dest_lat, dest_lon, dest_text='', origin_lat=None, origin_lon=None,
+                   prioridad=None):
     """Costo del envio calculado SOLO en el servidor (ignora estimated_cost del
     cliente) y su desglose.
 
@@ -149,7 +150,12 @@ def _cotizar_envio(emp_id, service, peso_kg, valor_declarado,
     1) Si el tenant tiene ZONAS/ZONA_TARIFAS activas para el servicio, se aplica
        la tarifa de la zona del destino: base + por kg + por km + seguro, con el
        monto minimo configurado. 2) Sin tarifas configuradas, regla general:
-       max(35, 85 + 2*kg + 8.5*km)."""
+       max(35, 85 + 2*kg + 8.5*km).
+
+    Prioridad URGENTE: se suma el recargo de la tarifa (Zonas y tarifas; $50
+    si no hay tarifa), encima del minimo, como promete la web."""
+    from tarifas import es_urgente, recargo_urgente_de_tarifa, RECARGO_URGENTE_DEFAULT
+    urgente = es_urgente(prioridad)
     distancia_km = _haversine_km(origin_lat, origin_lon, dest_lat, dest_lon)
     if distancia_km is not None:
         distancia_km = round(distancia_km, 2)
@@ -205,13 +211,15 @@ def _cotizar_envio(emp_id, service, peso_kg, valor_declarado,
             seguro = (valor_declarado * float(t.get('ZTA_SEGURO_PCT') or 0) / 100.0) if valor_declarado > 0 else 0
             minimo = float(t.get('ZTA_MONTO_MINIMO') or 0)
             subtotal = base + cargo_peso + cargo_dist + seguro
-            total = round(max(subtotal, minimo), 2)
+            recargo = recargo_urgente_de_tarifa(t) if urgente else 0.0
+            total = round(max(subtotal, minimo) + recargo, 2)
             desglose.update({
                 'metodo': 'tarifa_zona', 'zona': zona.get('ZON_NOMBRE'),
                 'base': round(base, 2), 'por_kg': por_kg, 'cargo_peso': round(cargo_peso, 2),
                 'por_km': por_km, 'cargo_distancia': round(cargo_dist, 2),
                 'seguro': round(seguro, 2), 'minimo': minimo,
-                'se_aplico_minimo': subtotal < minimo, 'total': total,
+                'se_aplico_minimo': subtotal < minimo,
+                'urgente': urgente, 'recargo_urgente': round(recargo, 2), 'total': total,
             })
             if distancia_km is None:
                 desglose['nota'] = ('No se pudo calcular la distancia origen-destino: se aplico la tarifa '
@@ -222,12 +230,14 @@ def _cotizar_envio(emp_id, service, peso_kg, valor_declarado,
     cargo_peso = por_kg * peso_kg
     cargo_dist = por_km * (distancia_km or 0)
     subtotal = base + cargo_peso + cargo_dist
-    total = round(max(minimo, subtotal), 2)
+    recargo = RECARGO_URGENTE_DEFAULT if urgente else 0.0
+    total = round(max(minimo, subtotal) + recargo, 2)
     desglose.update({
         'metodo': 'regla_general', 'zona': None,
         'base': base, 'por_kg': por_kg, 'cargo_peso': round(cargo_peso, 2),
         'por_km': por_km, 'cargo_distancia': round(cargo_dist, 2),
-        'seguro': 0.0, 'minimo': minimo, 'se_aplico_minimo': subtotal < minimo, 'total': total,
+        'seguro': 0.0, 'minimo': minimo, 'se_aplico_minimo': subtotal < minimo,
+        'urgente': urgente, 'recargo_urgente': round(recargo, 2), 'total': total,
     })
     if distancia_km is None:
         desglose['nota'] = ('No se pudo calcular la distancia origen-destino: se cobro la base y el peso, '
@@ -1259,7 +1269,7 @@ def mobile_shipment_create():
     # real origen->destino; el valor que envio la app se ignora por completo.
     cotizacion = _cotizar_envio(
         emp_id, service, peso_kg, valor_declarado, destino_lat, destino_lon, dest_dir,
-        origen_lat, origen_lon,
+        origen_lat, origen_lon, prioridad=prioridad,
     )
     costo_total = cotizacion['total']
 

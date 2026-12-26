@@ -37,6 +37,7 @@
   "create.breakdown.note.SIN_DISTANCIA_GENERAL": "تعذّر حساب المسافة بين نقطة الانطلاق والوجهة: تم احتساب الرسوم الأساسية والوزن دون رسوم لكل كيلومتر.",
   "create.breakdown.note.SIN_DISTANCIA_ZONA": "تعذّر حساب المسافة بين نقطة الانطلاق والوجهة: تم تطبيق سعر المنطقة دون رسوم لكل كيلومتر.",
   "create.breakdown.total": "الإجمالي: {amount}",
+  "create.breakdown.urgent": "رسوم الاستعجال: {amount}",
   "create.breakdown.weight": "الوزن ({kg} كغ): {amount}",
   "create.breakdown.zone": "المنطقة: {zone}",
   "create.contactName": "اسم جهة الاتصال",

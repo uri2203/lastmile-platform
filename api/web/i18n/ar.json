@@ -2147,7 +2147,9 @@
     "col_monto": "عمود المبلغ",
     "col_referencia": "عمود المرجع",
     "col_concepto": "عمود البيان",
-    "conciliar": "مطابقة"
+    "conciliar": "مطابقة",
+    "recargo_urgente": "رسوم الاستعجال ($)",
+    "recargo_urgente_ayuda": "يُضاف إلى الشحنة عندما تكون الأولوية عاجلة"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "لا يوجد نشاط في الفترة السابقة",

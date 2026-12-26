@@ -2147,7 +2147,9 @@
     "col_monto": "金額列",
     "col_referencia": "参照列",
     "col_concepto": "摘要列",
-    "conciliar": "照合"
+    "conciliar": "照合",
+    "recargo_urgente": "至急料金（$）",
+    "recargo_urgente_ayuda": "優先度が「至急」のときに配送料に加算されます"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "前期間の動きなし",

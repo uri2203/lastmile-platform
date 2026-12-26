@@ -37,6 +37,7 @@
   "create.breakdown.note.SIN_DISTANCIA_GENERAL": "No se pudo calcular la distancia origen-destino: se cobró la base y el peso, sin cargo por kilómetro.",
   "create.breakdown.note.SIN_DISTANCIA_ZONA": "No se pudo calcular la distancia origen-destino: se aplicó la tarifa de la zona sin cargo por kilómetro.",
   "create.breakdown.total": "Total: {amount}",
+  "create.breakdown.urgent": "Recargo urgente: {amount}",
   "create.breakdown.weight": "Peso ({kg} kg): {amount}",
   "create.breakdown.zone": "Zona: {zone}",
   "create.contactName": "Nombre del contacto",

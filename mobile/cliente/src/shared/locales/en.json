@@ -37,6 +37,7 @@
   "create.breakdown.note.SIN_DISTANCIA_GENERAL": "The origin-destination distance could not be calculated: the base fee and weight were charged, with no per-kilometer charge.",
   "create.breakdown.note.SIN_DISTANCIA_ZONA": "The origin-destination distance could not be calculated: the zone rate was applied with no per-kilometer charge.",
   "create.breakdown.total": "Total: {amount}",
+  "create.breakdown.urgent": "Urgent surcharge: {amount}",
   "create.breakdown.weight": "Weight ({kg} kg): {amount}",
   "create.breakdown.zone": "Zone: {zone}",
   "create.contactName": "Contact name",

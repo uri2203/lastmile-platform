@@ -37,6 +37,7 @@
   "create.breakdown.note.SIN_DISTANCIA_GENERAL": "Die Entfernung zwischen Start und Ziel konnte nicht berechnet werden: Grundpreis und Gewicht wurden berechnet, ohne Kilometerpreis.",
   "create.breakdown.note.SIN_DISTANCIA_ZONA": "Die Entfernung zwischen Start und Ziel konnte nicht berechnet werden: Es wurde der Zonentarif ohne Kilometerpreis angewendet.",
   "create.breakdown.total": "Gesamt: {amount}",
+  "create.breakdown.urgent": "Eilzuschlag: {amount}",
   "create.breakdown.weight": "Gewicht ({kg} kg): {amount}",
   "create.breakdown.zone": "Zone: {zone}",
   "create.contactName": "Name des Kontakts",

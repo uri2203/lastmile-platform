@@ -3295,6 +3295,7 @@ def setup_zonas():
                 ZTA_DISTANCIA_MAX_KM REAL DEFAULT 50.0,
                 ZTA_MONTO_MINIMO REAL DEFAULT 35.0,
                 ZTA_SEGURO_PCT REAL DEFAULT 0,
+                ZTA_RECARGO_URGENTE REAL DEFAULT 50,
                 ZTA_ACTIVO TEXT DEFAULT 'S',
                 ZTA_CREATED TEXT DEFAULT (datetime('now'))
             )
@@ -3346,6 +3347,13 @@ def setup_zonas():
 # ========================================
 # CRUD: ZONAS DE COBERTURA
 # ========================================
+def _recargo_urgente_de(t):
+    """Recargo por prioridad URGENTE que captura Zonas y tarifas (sin dato: el
+    que promete la web, +$50; nunca negativo)."""
+    from tarifas import recargo_urgente_de_entrada
+    return recargo_urgente_de_entrada(t.get('recargo_urgente'))
+
+
 @app.route('/api/zonas', methods=['GET'])
 def get_zonas():
     emp_id = get_emp_id()
@@ -3373,11 +3381,12 @@ def create_zona():
         zon_id = rows[0]['ZON_ID'] if rows else None
 
         for t in data.get('tarifas', []):
-            execute("INSERT INTO ZONA_TARIFAS (ZTA_ZON_ID, ZTA_EMP_ID, ZTA_SERVICIO, ZTA_MONTO_BASE, ZTA_MONTO_POR_KG, ZTA_MONTO_POR_KM, ZTA_MONTO_POR_M3, ZTA_PESO_MIN_KG, ZTA_PESO_MAX_KG, ZTA_DISTANCIA_MAX_KM, ZTA_MONTO_MINIMO, ZTA_SEGURO_PCT) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+            execute("INSERT INTO ZONA_TARIFAS (ZTA_ZON_ID, ZTA_EMP_ID, ZTA_SERVICIO, ZTA_MONTO_BASE, ZTA_MONTO_POR_KG, ZTA_MONTO_POR_KM, ZTA_MONTO_POR_M3, ZTA_PESO_MIN_KG, ZTA_PESO_MAX_KG, ZTA_DISTANCIA_MAX_KM, ZTA_MONTO_MINIMO, ZTA_SEGURO_PCT, ZTA_RECARGO_URGENTE) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
                     [zon_id, emp_id, t.get('servicio', 'ESTANDAR'),
                      t.get('monto_base', 0), t.get('monto_por_kg', 0), t.get('monto_por_km', 0),
                      t.get('monto_por_m3', 0), t.get('peso_min_kg', 0.5), t.get('peso_max_kg', 30.0),
-                     t.get('distancia_max_km', 50.0), t.get('monto_minimo', 35.0), t.get('seguro_pct', 0)])
+                     t.get('distancia_max_km', 50.0), t.get('monto_minimo', 35.0), t.get('seguro_pct', 0),
+                     _recargo_urgente_de(t)])
 
         return jsonify({'success': True, 'message': f'Zona "{nombre}" creada', 'zon_id': zon_id})
     except Exception as e:
@@ -3409,18 +3418,26 @@ def update_zona(zon_id):
 
         for t in data.get('tarifas', []):
             zta_id = t.get('id')
+            if not zta_id:
+                # El panel edita las tarifas por servicio: si ya hay una activa
+                # de ese servicio en la zona se ACTUALIZA. Antes cada edicion
+                # insertaba otra fila y la cotizacion seguia tomando la vieja.
+                previa = query("SELECT ZTA_ID FROM ZONA_TARIFAS WHERE ZTA_ZON_ID=? AND ZTA_EMP_ID=? "
+                               "AND ZTA_SERVICIO=? AND COALESCE(ZTA_ACTIVO,'S')='S' ORDER BY ZTA_ID LIMIT 1",
+                               [zon_id, emp_id, t.get('servicio', 'ESTANDAR')])
+                zta_id = previa[0]['ZTA_ID'] if previa else None
             if zta_id:
-                execute("UPDATE ZONA_TARIFAS SET ZTA_SERVICIO=?, ZTA_MONTO_BASE=?, ZTA_MONTO_POR_KG=?, ZTA_MONTO_POR_KM=?, ZTA_MONTO_POR_M3=?, ZTA_PESO_MIN_KG=?, ZTA_PESO_MAX_KG=?, ZTA_DISTANCIA_MAX_KM=?, ZTA_MONTO_MINIMO=?, ZTA_SEGURO_PCT=? WHERE ZTA_ID=? AND ZTA_EMP_ID=?",
+                execute("UPDATE ZONA_TARIFAS SET ZTA_SERVICIO=?, ZTA_MONTO_BASE=?, ZTA_MONTO_POR_KG=?, ZTA_MONTO_POR_KM=?, ZTA_MONTO_POR_M3=?, ZTA_PESO_MIN_KG=?, ZTA_PESO_MAX_KG=?, ZTA_DISTANCIA_MAX_KM=?, ZTA_MONTO_MINIMO=?, ZTA_SEGURO_PCT=?, ZTA_RECARGO_URGENTE=? WHERE ZTA_ID=? AND ZTA_EMP_ID=? AND ZTA_ZON_ID=?",
                         [t.get('servicio', 'ESTANDAR'), t.get('monto_base', 0), t.get('monto_por_kg', 0),
                          t.get('monto_por_km', 0), t.get('monto_por_m3', 0), t.get('peso_min_kg', 0.5),
                          t.get('peso_max_kg', 30.0), t.get('distancia_max_km', 50.0), t.get('monto_minimo', 35.0),
-                         t.get('seguro_pct', 0), zta_id, emp_id])
+                         t.get('seguro_pct', 0), _recargo_urgente_de(t), zta_id, emp_id, zon_id])
             else:
-                execute("INSERT INTO ZONA_TARIFAS (ZTA_ZON_ID, ZTA_EMP_ID, ZTA_SERVICIO, ZTA_MONTO_BASE, ZTA_MONTO_POR_KG, ZTA_MONTO_POR_KM, ZTA_MONTO_POR_M3, ZTA_PESO_MIN_KG, ZTA_PESO_MAX_KG, ZTA_DISTANCIA_MAX_KM, ZTA_MONTO_MINIMO, ZTA_SEGURO_PCT) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                execute("INSERT INTO ZONA_TARIFAS (ZTA_ZON_ID, ZTA_EMP_ID, ZTA_SERVICIO, ZTA_MONTO_BASE, ZTA_MONTO_POR_KG, ZTA_MONTO_POR_KM, ZTA_MONTO_POR_M3, ZTA_PESO_MIN_KG, ZTA_PESO_MAX_KG, ZTA_DISTANCIA_MAX_KM, ZTA_MONTO_MINIMO, ZTA_SEGURO_PCT, ZTA_RECARGO_URGENTE) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
                         [zon_id, emp_id, t.get('servicio', 'ESTANDAR'), t.get('monto_base', 0), t.get('monto_por_kg', 0),
                          t.get('monto_por_km', 0), t.get('monto_por_m3', 0), t.get('peso_min_kg', 0.5),
                          t.get('peso_max_kg', 30.0), t.get('distancia_max_km', 50.0), t.get('monto_minimo', 35.0),
-                         t.get('seguro_pct', 0)])
+                         t.get('seguro_pct', 0), _recargo_urgente_de(t)])
 
         return jsonify({'success': True, 'message': 'Zona actualizada'})
     except Exception as e:
@@ -3453,6 +3470,8 @@ def cotizar_envio():
     alto_cm = float(data.get('alto_cm', 0))
     distancia_km = float(data.get('distancia_km', 0))
     valor_declarado = float(data.get('valor_declarado', 0))
+    from tarifas import es_urgente, recargo_urgente_de_tarifa
+    urgente = es_urgente(data.get('prioridad') or data.get('priority'))
 
     if not zon_id:
         return jsonify({'success': False, 'error': 'zona_id requerido'})
@@ -3480,6 +3499,10 @@ def cotizar_envio():
     monto_min = float(t.get('ZTA_MONTO_MINIMO', 0))
     if total < monto_min:
         total = monto_min
+    # Prioridad URGENTE: recargo fijo de la tarifa (Zonas y tarifas), encima
+    # del minimo. Antes se guardaba la prioridad pero se cobraba como normal.
+    recargo = recargo_urgente_de_tarifa(t) if urgente else 0.0
+    total += recargo
 
     return jsonify({
         'success': True,
@@ -3494,6 +3517,8 @@ def cotizar_envio():
             'seguro': round(seguro, 2),
             'subtotal': round(subtotal, 2),
             'monto_minimo': monto_min,
+            'urgente': urgente,
+            'recargo_urgente': round(recargo, 2),
             'total': round(max(total, monto_min), 2)
         }
     })

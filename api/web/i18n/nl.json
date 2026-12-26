@@ -2147,7 +2147,9 @@
     "col_monto": "Kol. bedrag",
     "col_referencia": "Kol. referentie",
     "col_concepto": "Kol. omschrijving",
-    "conciliar": "Afstemmen"
+    "conciliar": "Afstemmen",
+    "recargo_urgente": "Spoedtoeslag ($)",
+    "recargo_urgente_ayuda": "Wordt bij de zending opgeteld als de prioriteit Spoed is"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "Geen activiteit in de vorige periode",

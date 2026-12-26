@@ -37,6 +37,7 @@
   "create.breakdown.note.SIN_DISTANCIA_GENERAL": "无法计算起点到终点的距离：已收取基础费和重量费，未按公里计费。",
   "create.breakdown.note.SIN_DISTANCIA_ZONA": "无法计算起点到终点的距离：已按区域费率计算，未按公里计费。",
   "create.breakdown.total": "合计：{amount}",
+  "create.breakdown.urgent": "加急附加费：{amount}",
   "create.breakdown.weight": "重量（{kg} 公斤）：{amount}",
   "create.breakdown.zone": "区域：{zone}",
   "create.contactName": "联系人姓名",

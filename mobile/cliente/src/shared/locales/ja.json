@@ -37,6 +37,7 @@
   "create.breakdown.note.SIN_DISTANCIA_GENERAL": "出発地から目的地までの距離を計算できませんでした。基本料金と重量料金のみを請求し、距離料金はかかりません。",
   "create.breakdown.note.SIN_DISTANCIA_ZONA": "出発地から目的地までの距離を計算できませんでした。距離料金なしでゾーン料金を適用しました。",
   "create.breakdown.total": "合計：{amount}",
+  "create.breakdown.urgent": "至急料金：{amount}",
   "create.breakdown.weight": "重量（{kg} kg）：{amount}",
   "create.breakdown.zone": "ゾーン：{zone}",
   "create.contactName": "連絡先の氏名",

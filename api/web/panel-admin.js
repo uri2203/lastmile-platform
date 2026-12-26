@@ -1583,7 +1583,12 @@ function guardarNuevaZona(){
     const inputs=document.querySelectorAll('.tarifa-input[data-serv="'+serv+'"]');
     const vals={};
     inputs.forEach(inp=>{vals[inp.getAttribute('data-field')]=parseFloat(inp.value)||0;});
-    vals.servicio=serv;return vals;
+    vals.servicio=serv;
+    // Al editar se manda el id de la tarifa: se actualiza en vez de duplicarla.
+    const zEd=(DB_ZONAS||[]).find(z=>String(z.ZON_ID)===String(document.getElementById('modalNuevaZona').getAttribute('data-editing')||''));
+    const tEd=zEd&&(zEd.tarifas||[]).find(x=>x.ZTA_SERVICIO===serv);
+    if(tEd&&tEd.ZTA_ID)vals.id=tEd.ZTA_ID;
+    return vals;
   });
   const payload={
     nombre:nombre,descripcion:document.getElementById('zon-descripcion').value.trim(),
@@ -1669,9 +1674,12 @@ function editarZona(zonId){
   document.getElementById('zon-color-hex').textContent=zona.ZON_COLOR||'#6366f1';
   ['EXPRESS','ESTANDAR','ECONOMICO'].forEach(serv=>{
     const t=(zona.tarifas||[]).find(x=>x.ZTA_SERVICIO===serv);
+    // Las filas vienen como ZTA_MONTO_BASE...; antes se buscaba "monto_base" y
+    // el formulario de edicion nunca mostraba lo guardado.
     document.querySelectorAll('.tarifa-input[data-serv="'+serv+'"]').forEach(inp=>{
       const field=inp.getAttribute('data-field');
-      if(t&&t[field]!==undefined&&t[field]!==null)inp.value=t[field];
+      const v=t?(t['ZTA_'+field.toUpperCase()]!==undefined?t['ZTA_'+field.toUpperCase()]:t[field]):undefined;
+      if(v!==undefined&&v!==null)inp.value=v;
     });
     calcularEjemploTarifa(serv);
   });

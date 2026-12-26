@@ -588,6 +588,8 @@ def ensure_panel_columns():
         "ALTER TABLE LEGAL_ACCEPTANCE ADD COLUMN IF NOT EXISTS LA_IA TEXT DEFAULT 'N'",
         "ALTER TABLE LEGAL_ACCEPTANCE ADD COLUMN IF NOT EXISTS LA_FECHA_NACIMIENTO TEXT",
         "ALTER TABLE CHOFERES ADD COLUMN IF NOT EXISTS CHO_VEH_ID INTEGER",
+        # Recargo por prioridad URGENTE de cada tarifa (Zonas y tarifas).
+        "ALTER TABLE ZONA_TARIFAS ADD COLUMN IF NOT EXISTS ZTA_RECARGO_URGENTE REAL DEFAULT 50",
     ]
     if USE_POSTGRES:
         from db import run_setup_sql
@@ -604,7 +606,8 @@ def ensure_panel_columns():
         pass
     for tabla, col in (('LEGAL_ACCEPTANCE', "LA_IA TEXT DEFAULT 'N'"),
                        ('LEGAL_ACCEPTANCE', 'LA_FECHA_NACIMIENTO TEXT'),
-                       ('CHOFERES', 'CHO_VEH_ID INTEGER')):
+                       ('CHOFERES', 'CHO_VEH_ID INTEGER'),
+                       ('ZONA_TARIFAS', 'ZTA_RECARGO_URGENTE REAL DEFAULT 50')):
         try:
             execute(f'ALTER TABLE {tabla} ADD COLUMN {col}')
         except Exception:

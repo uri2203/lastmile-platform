@@ -2147,7 +2147,9 @@
     "col_monto": "Amount col.",
     "col_referencia": "Reference col.",
     "col_concepto": "Description col.",
-    "conciliar": "Reconcile"
+    "conciliar": "Reconcile",
+    "recargo_urgente": "Urgent surcharge ($)",
+    "recargo_urgente_ayuda": "Added to the shipment when the priority is Urgent"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "No activity in the previous period",

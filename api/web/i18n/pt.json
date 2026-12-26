@@ -2147,7 +2147,9 @@
     "col_monto": "Col. valor",
     "col_referencia": "Col. referência",
     "col_concepto": "Col. descrição",
-    "conciliar": "Conciliar"
+    "conciliar": "Conciliar",
+    "recargo_urgente": "Acréscimo urgente ($)",
+    "recargo_urgente_ayuda": "Somado ao envio quando a prioridade é Urgente"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "Sem movimento no período anterior",

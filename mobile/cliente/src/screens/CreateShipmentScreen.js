@@ -50,6 +50,7 @@ export function describeBreakdown(b) {
     lines.push(translate('create.breakdown.distance', { km: b.distancia_km, amount: formatCurrency(b.cargo_distancia || 0) }));
   }
   if (b.seguro) lines.push(translate('create.breakdown.insurance', { amount: formatCurrency(b.seguro) }));
+  if (b.recargo_urgente) lines.push(translate('create.breakdown.urgent', { amount: formatCurrency(b.recargo_urgente) }));
   if (b.se_aplico_minimo) lines.push(translate('create.breakdown.minimum', { amount: formatCurrency(b.minimo || 0) }));
   lines.push(translate('create.breakdown.total', { amount: formatCurrency(b.total || 0) }));
   if (b.nota_codigo) {

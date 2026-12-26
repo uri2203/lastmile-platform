@@ -2147,7 +2147,9 @@
     "col_monto": "Spalte Betrag",
     "col_referencia": "Spalte Referenz",
     "col_concepto": "Spalte Verwendungszweck",
-    "conciliar": "Abgleichen"
+    "conciliar": "Abgleichen",
+    "recargo_urgente": "Eilzuschlag ($)",
+    "recargo_urgente_ayuda": "Wird zur Sendung addiert, wenn die Priorität Dringend ist"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "Keine Aktivität im Vorzeitraum",

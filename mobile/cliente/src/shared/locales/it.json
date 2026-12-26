@@ -37,6 +37,7 @@
   "create.breakdown.note.SIN_DISTANCIA_GENERAL": "Non è stato possibile calcolare la distanza origine-destinazione: sono stati addebitati la tariffa base e il peso, senza costo al chilometro.",
   "create.breakdown.note.SIN_DISTANCIA_ZONA": "Non è stato possibile calcolare la distanza origine-destinazione: è stata applicata la tariffa della zona senza costo al chilometro.",
   "create.breakdown.total": "Totale: {amount}",
+  "create.breakdown.urgent": "Supplemento urgente: {amount}",
   "create.breakdown.weight": "Peso ({kg} kg): {amount}",
   "create.breakdown.zone": "Zona: {zone}",
   "create.contactName": "Nome del contatto",

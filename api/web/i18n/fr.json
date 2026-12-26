@@ -2147,7 +2147,9 @@
     "col_monto": "Col. montant",
     "col_referencia": "Col. référence",
     "col_concepto": "Col. libellé",
-    "conciliar": "Rapprocher"
+    "conciliar": "Rapprocher",
+    "recargo_urgente": "Supplément urgent ($)",
+    "recargo_urgente_ayuda": "Ajouté à l'envoi lorsque la priorité est Urgente"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "Aucune activité sur la période précédente",

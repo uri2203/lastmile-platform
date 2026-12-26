@@ -37,6 +37,7 @@
   "create.breakdown.note.SIN_DISTANCIA_GENERAL": "La distance origine-destination n'a pas pu être calculée : le tarif de base et le poids ont été facturés, sans frais au kilomètre.",
   "create.breakdown.note.SIN_DISTANCIA_ZONA": "La distance origine-destination n'a pas pu être calculée : le tarif de la zone a été appliqué sans frais au kilomètre.",
   "create.breakdown.total": "Total : {amount}",
+  "create.breakdown.urgent": "Supplément urgent : {amount}",
   "create.breakdown.weight": "Poids ({kg} kg) : {amount}",
   "create.breakdown.zone": "Zone : {zone}",
   "create.contactName": "Nom du contact",

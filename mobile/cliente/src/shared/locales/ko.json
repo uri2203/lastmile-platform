@@ -37,6 +37,7 @@
   "create.breakdown.note.SIN_DISTANCIA_GENERAL": "출발지-도착지 거리를 계산할 수 없어 기본 요금과 무게 요금만 부과했으며 km당 요금은 부과하지 않았습니다.",
   "create.breakdown.note.SIN_DISTANCIA_ZONA": "출발지-도착지 거리를 계산할 수 없어 km당 요금 없이 구역 요금을 적용했습니다.",
   "create.breakdown.total": "합계: {amount}",
+  "create.breakdown.urgent": "긴급 추가 요금: {amount}",
   "create.breakdown.weight": "무게({kg} kg): {amount}",
   "create.breakdown.zone": "구역: {zone}",
   "create.contactName": "연락처 이름",

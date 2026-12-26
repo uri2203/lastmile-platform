@@ -2147,7 +2147,9 @@
     "col_monto": "金额列",
     "col_referencia": "参考号列",
     "col_concepto": "摘要列",
-    "conciliar": "核对"
+    "conciliar": "核对",
+    "recargo_urgente": "加急附加费（$）",
+    "recargo_urgente_ayuda": "优先级为“加急”时加收"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "上一周期无变动",

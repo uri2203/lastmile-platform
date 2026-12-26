@@ -37,6 +37,7 @@
   "create.breakdown.note.SIN_DISTANCIA_GENERAL": "प्रस्थान से गंतव्य तक की दूरी की गणना नहीं हो सकी: मूल शुल्क और वज़न का शुल्क लिया गया, प्रति किलोमीटर शुल्क नहीं।",
   "create.breakdown.note.SIN_DISTANCIA_ZONA": "प्रस्थान से गंतव्य तक की दूरी की गणना नहीं हो सकी: प्रति किलोमीटर शुल्क के बिना ज़ोन दर लागू की गई।",
   "create.breakdown.total": "कुल: {amount}",
+  "create.breakdown.urgent": "अर्जेंट अतिरिक्त शुल्क: {amount}",
   "create.breakdown.weight": "वज़न ({kg} किग्रा): {amount}",
   "create.breakdown.zone": "ज़ोन: {zone}",
   "create.contactName": "संपर्क व्यक्ति का नाम",

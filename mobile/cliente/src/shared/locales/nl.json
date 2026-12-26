@@ -37,6 +37,7 @@
   "create.breakdown.note.SIN_DISTANCIA_GENERAL": "De afstand tussen herkomst en bestemming kon niet worden berekend: het basistarief en het gewicht zijn berekend, zonder kilometerprijs.",
   "create.breakdown.note.SIN_DISTANCIA_ZONA": "De afstand tussen herkomst en bestemming kon niet worden berekend: het zonetarief is toegepast zonder kilometerprijs.",
   "create.breakdown.total": "Totaal: {amount}",
+  "create.breakdown.urgent": "Spoedtoeslag: {amount}",
   "create.breakdown.weight": "Gewicht ({kg} kg): {amount}",
   "create.breakdown.zone": "Zone: {zone}",
   "create.contactName": "Naam van de contactpersoon",

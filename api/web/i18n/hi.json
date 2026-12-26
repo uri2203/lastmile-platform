@@ -2147,7 +2147,9 @@
     "col_monto": "राशि कॉलम",
     "col_referencia": "संदर्भ कॉलम",
     "col_concepto": "विवरण कॉलम",
-    "conciliar": "मिलान करें"
+    "conciliar": "मिलान करें",
+    "recargo_urgente": "अर्जेंट अतिरिक्त शुल्क ($)",
+    "recargo_urgente_ayuda": "प्राथमिकता अर्जेंट होने पर शिपमेंट में जोड़ा जाता है"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "पिछली अवधि में कोई गतिविधि नहीं",

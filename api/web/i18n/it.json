@@ -2147,7 +2147,9 @@
     "col_monto": "Col. importo",
     "col_referencia": "Col. riferimento",
     "col_concepto": "Col. causale",
-    "conciliar": "Riconcilia"
+    "conciliar": "Riconcilia",
+    "recargo_urgente": "Supplemento urgente ($)",
+    "recargo_urgente_ayuda": "Si aggiunge alla spedizione quando la priorità è Urgente"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "Nessun movimento nel periodo precedente",
