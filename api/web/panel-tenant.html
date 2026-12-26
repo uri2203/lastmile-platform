@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Panel Tenant - Sistema Integral</title>
+  <title data-i18n="tenant.title_panel">Panel Tenant - Sistema Integral</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
   <link href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" rel="stylesheet">
@@ -193,7 +193,7 @@
           <option value="it">🇮🇹 IT</option>
           <option value="nl">🇳🇱 NL</option>
         </select>
-        <button class="theme-toggle" title="Cambiar tema"><i class="fas fa-sun"></i></button>
+        <button class="theme-toggle" title="Cambiar tema" data-i18n-title="chofer.cambiar_tema"><i class="fas fa-sun"></i></button>
         <span style="font-size:12px; color:var(--text-secondary);">Tenant Demo S.A. de C.V.</span>
         <div style="width:32px; height:32px; border-radius:50%; background:var(--accent-primary); display:flex; align-items:center; justify-content:center; color:#fff; font-size:13px; font-weight:600;">TD</div>
       </div>
@@ -411,9 +411,9 @@
             <table>
               <thead><tr><th data-i18n="tenant.th_nombre">Nombre</th><th data-i18n="tenant.th_tipo">Tipo</th><th data-i18n="tenant.th_fecha">Fecha</th><th data-i18n="tenant.th_acciones">Acciones</th></tr></thead>
               <tbody>
-                <tr><td>Entregas Junio 2026</td><td><span class="badge badge-info">Entregas</span></td><td>01/07/2026</td><td><button class="btn btn-sm btn-secondary"><i class="fas fa-download"></i></button></td></tr>
-                <tr><td>Facturacion Q2 2026</td><td><span class="badge badge-success">Financiero</span></td><td>01/07/2026</td><td><button class="btn btn-sm btn-secondary"><i class="fas fa-download"></i></button></td></tr>
-                <tr><td>Rendimiento Choferes Jun</td><td><span class="badge badge-warning">Rendimiento</span></td><td>28/06/2026</td><td><button class="btn btn-sm btn-secondary"><i class="fas fa-download"></i></button></td></tr>
+                <tr><td>Entregas Junio 2026</td><td><span class="badge badge-info"><span data-i18n="tenant.tipo_entregas">Entregas</span></span></td><td>01/07/2026</td><td><button class="btn btn-sm btn-secondary"><i class="fas fa-download"></i></button></td></tr>
+                <tr><td>Facturacion Q2 2026</td><td><span class="badge badge-success"><span data-i18n="tenant.tipo_financiero">Financiero</span></span></td><td>01/07/2026</td><td><button class="btn btn-sm btn-secondary"><i class="fas fa-download"></i></button></td></tr>
+                <tr><td>Rendimiento Choferes Jun</td><td><span class="badge badge-warning"><span data-i18n="tenant.tipo_rendimiento">Rendimiento</span></span></td><td>28/06/2026</td><td><button class="btn btn-sm btn-secondary"><i class="fas fa-download"></i></button></td></tr>
               </tbody>
             </table>
           </div>
@@ -440,10 +440,10 @@
             <table>
               <thead><tr><th data-i18n="tenant.th_rol">Rol</th><th data-i18n="tenant.th_envios">Envios</th><th data-i18n="tenant.th_choferes">Choferes</th><th data-i18n="tenant.th_facturacion">Facturacion</th><th data-i18n="tenant.th_config">Config</th><th data-i18n="tenant.th_reportes">Reportes</th></tr></thead>
               <tbody>
-                <tr><td><span class="badge badge-danger">Administrador</span></td><td><i class="fas fa-check" style="color:var(--color-success);"></i></td><td><i class="fas fa-check" style="color:var(--color-success);"></i></td><td><i class="fas fa-check" style="color:var(--color-success);"></i></td><td><i class="fas fa-check" style="color:var(--color-success);"></i></td><td><i class="fas fa-check" style="color:var(--color-success);"></i></td></tr>
-                <tr><td><span class="badge badge-info">Operador</span></td><td><i class="fas fa-check" style="color:var(--color-success);"></i></td><td><i class="fas fa-check" style="color:var(--color-success);"></i></td><td><i class="fas fa-times" style="color:var(--color-danger);"></i></td><td><i class="fas fa-times" style="color:var(--color-danger);"></i></td><td><i class="fas fa-check" style="color:var(--color-success);"></i></td></tr>
-                <tr><td><span class="badge badge-success">Chofer</span></td><td><i class="fas fa-eye" style="color:var(--color-warning);"></i></td><td><i class="fas fa-times" style="color:var(--color-danger);"></i></td><td><i class="fas fa-times" style="color:var(--color-danger);"></i></td><td><i class="fas fa-times" style="color:var(--color-danger);"></i></td><td><i class="fas fa-times" style="color:var(--color-danger);"></i></td></tr>
-                <tr><td><span class="badge badge-neutral">Visualizador</span></td><td><i class="fas fa-eye" style="color:var(--color-warning);"></i></td><td><i class="fas fa-eye" style="color:var(--color-warning);"></i></td><td><i class="fas fa-eye" style="color:var(--color-warning);"></i></td><td><i class="fas fa-times" style="color:var(--color-danger);"></i></td><td><i class="fas fa-eye" style="color:var(--color-warning);"></i></td></tr>
+                <tr><td><span class="badge badge-danger"><span data-i18n="tenant.rol_admin">Administrador</span></span></td><td><i class="fas fa-check" style="color:var(--color-success);"></i></td><td><i class="fas fa-check" style="color:var(--color-success);"></i></td><td><i class="fas fa-check" style="color:var(--color-success);"></i></td><td><i class="fas fa-check" style="color:var(--color-success);"></i></td><td><i class="fas fa-check" style="color:var(--color-success);"></i></td></tr>
+                <tr><td><span class="badge badge-info"><span data-i18n="tenant.rol_operador">Operador</span></span></td><td><i class="fas fa-check" style="color:var(--color-success);"></i></td><td><i class="fas fa-check" style="color:var(--color-success);"></i></td><td><i class="fas fa-times" style="color:var(--color-danger);"></i></td><td><i class="fas fa-times" style="color:var(--color-danger);"></i></td><td><i class="fas fa-check" style="color:var(--color-success);"></i></td></tr>
+                <tr><td><span class="badge badge-success"><span data-i18n="tenant.th_chofer">Chofer</span></span></td><td><i class="fas fa-eye" style="color:var(--color-warning);"></i></td><td><i class="fas fa-times" style="color:var(--color-danger);"></i></td><td><i class="fas fa-times" style="color:var(--color-danger);"></i></td><td><i class="fas fa-times" style="color:var(--color-danger);"></i></td><td><i class="fas fa-times" style="color:var(--color-danger);"></i></td></tr>
+                <tr><td><span class="badge badge-neutral"><span data-i18n="tenant.rol_visualizador">Visualizador</span></span></td><td><i class="fas fa-eye" style="color:var(--color-warning);"></i></td><td><i class="fas fa-eye" style="color:var(--color-warning);"></i></td><td><i class="fas fa-eye" style="color:var(--color-warning);"></i></td><td><i class="fas fa-times" style="color:var(--color-danger);"></i></td><td><i class="fas fa-eye" style="color:var(--color-warning);"></i></td></tr>
               </tbody>
             </table>
           </div>
@@ -467,7 +467,7 @@
           <h3><i class="fas fa-palette"></i> <span data-i18n="tenant.marca">Marca</span></h3>
           <div class="form-grid">
             <div class="form-group"><label data-i18n="tenant.lbl_logo">Logo de la Empresa</label>
-              <div class="upload-zone"><i class="fas fa-cloud-upload-alt"></i><div style="font-size:13px;" data-i18n="tenant.upload_arrastre">Arrastra tu logo o haz click</div><div style="font-size:11px; color:var(--text-tertiary);">PNG, JPG max 2MB</div></div>
+              <div class="upload-zone"><i class="fas fa-cloud-upload-alt"></i><div style="font-size:13px;" data-i18n="tenant.upload_arrastre">Arrastra tu logo o haz click</div><div style="font-size:11px; color:var(--text-tertiary);"><span data-i18n="tenant.png_jpg_max_2mb">PNG, JPG max 2MB</span></div></div>
             </div>
             <div class="form-group"><label data-i18n="tenant.lbl_color_primario">Color Primario</label><div style="display:flex; gap:8px; align-items:center;"><input type="color" value="#3B82F6" style="width:40px; height:36px; border:none; cursor:pointer;"><input class="input" type="text" value="#3B82F6" style="flex:1;"></div></div>
           </div>
@@ -542,10 +542,10 @@
             <table>
               <thead><tr><th data-i18n="tenant.th_fecha">Fecha</th><th data-i18n="tenant.th_descripcion">Descripcion</th><th data-i18n="tenant.th_monto">Monto</th><th data-i18n="tenant.th_estado">Estado</th><th data-i18n="tenant.th_acciones">Acciones</th></tr></thead>
               <tbody>
-                <tr><td>01/07/2026</td><td>Plan Pro - Julio 2026</td><td>$299.00</td><td><span class="badge badge-success">Pagado</span></td><td><button class="btn btn-sm btn-secondary"><i class="fas fa-download"></i></button></td></tr>
-                <tr><td>01/06/2026</td><td>Plan Pro - Junio 2026</td><td>$299.00</td><td><span class="badge badge-success">Pagado</span></td><td><button class="btn btn-sm btn-secondary"><i class="fas fa-download"></i></button></td></tr>
-                <tr><td>01/05/2026</td><td>Plan Pro - Mayo 2026</td><td>$299.00</td><td><span class="badge badge-success">Pagado</span></td><td><button class="btn btn-sm btn-secondary"><i class="fas fa-download"></i></button></td></tr>
-                <tr><td>01/04/2026</td><td>Plan Starter - Abril 2026</td><td>$149.00</td><td><span class="badge badge-success">Pagado</span></td><td><button class="btn btn-sm btn-secondary"><i class="fas fa-download"></i></button></td></tr>
+                <tr><td>01/07/2026</td><td>Plan Pro - Julio 2026</td><td>$299.00</td><td><span class="badge badge-success"><span data-i18n="estado.PAGADO">Pagado</span></span></td><td><button class="btn btn-sm btn-secondary"><i class="fas fa-download"></i></button></td></tr>
+                <tr><td>01/06/2026</td><td>Plan Pro - Junio 2026</td><td>$299.00</td><td><span class="badge badge-success"><span data-i18n="estado.PAGADO">Pagado</span></span></td><td><button class="btn btn-sm btn-secondary"><i class="fas fa-download"></i></button></td></tr>
+                <tr><td>01/05/2026</td><td>Plan Pro - Mayo 2026</td><td>$299.00</td><td><span class="badge badge-success"><span data-i18n="estado.PAGADO">Pagado</span></span></td><td><button class="btn btn-sm btn-secondary"><i class="fas fa-download"></i></button></td></tr>
+                <tr><td>01/04/2026</td><td>Plan Starter - Abril 2026</td><td>$149.00</td><td><span class="badge badge-success"><span data-i18n="estado.PAGADO">Pagado</span></span></td><td><button class="btn btn-sm btn-secondary"><i class="fas fa-download"></i></button></td></tr>
               </tbody>
             </table>
           </div>
@@ -685,14 +685,14 @@
     /** Codigos del backend -> etiquetas que ya conocen tEstado() y getBadgeClass(). */
     function normEstado(code) {
       const map = {
-        PENDIENTE: 'Pendiente', ASIGNADO: 'Asignado', EN_RUTA: 'En Transito',
-        ENTREGADO: 'Entregado', NO_ENTREGADO: 'No Entregado', FALLIDO: 'No Entregado',
-        CANCELADO: 'Cancelado', DEVUELTO: 'Devuelto', PAGADA: 'Pagada',
-        ELIMINADO: 'Eliminado',
-        ACTIVO: 'Activo', ACTIVA: 'Activo', INACTIVO: 'Inactivo', INACTIVA: 'Inactivo',
-        DISPONIBLE: 'Operativo', OPERATIVO: 'Operativo', EN_MANTENIMIENTO: 'Mantenimiento',
-        MANTENIMIENTO: 'Mantenimiento', TIMBRADA: 'Pagada',
-        admin: 'Administrador', operacion: 'Operador', chofer: 'Chofer',
+        PENDIENTE: _t('tenant.filtro_pendiente'), ASIGNADO: _t('tenant.filtro_asignado'), EN_RUTA: _t('tenant.kpi_en_transito'),
+        ENTREGADO: _t('tenant.filtro_entregado'), NO_ENTREGADO: _t('tenant.filtro_no_entregado'), FALLIDO: _t('tenant.filtro_no_entregado'),
+        CANCELADO: _t('tenant.filtro_cancelado'), DEVUELTO: 'Devuelto', PAGADA: 'Pagada',
+        ELIMINADO: _t('tenant.status_eliminado'),
+        ACTIVO: _t('tenant.status_activo'), ACTIVA: _t('tenant.status_activo'), INACTIVO: _t('tenant.status_inactivo'), INACTIVA: _t('tenant.status_inactivo'),
+        DISPONIBLE: 'Operativo', OPERATIVO: 'Operativo', EN_MANTENIMIENTO: _t('drivers.maintenance'),
+        MANTENIMIENTO: _t('drivers.maintenance'), TIMBRADA: 'Pagada',
+        admin: 'Administrador', operacion: _t('tenant.rol_operador'), chofer: _t('tenant.th_chofer'),
         cliente: 'Visualizador', superadmin: 'Administrador'
       };
       if (code === null || code === undefined || code === '') return SIN_DATO;
@@ -748,7 +748,7 @@
 
     function fallo(zonaDeLaPagina, e) {
       console.error('[panel-tenant] ' + zonaDeLaPagina, e);
-      if (window.i18n) showToast(window.i18n.t('common.error') || 'Error');
+      if (window.i18n) showToast(window.i18n.t('common.error') || _t('common.error'));
     }
 
     async function cargarDashboard() {
@@ -801,7 +801,7 @@
           };
         });
         renderChoferes();
-      } catch (e) { fallo('choferes', e); }
+      } catch (e) { fallo(_t('tenant.th_choferes'), e); }
     }
 
     async function cargarVehiculos() {
@@ -843,7 +843,7 @@
           nombre: u.USU_NOMBRE || u.USU_USUARIO || SIN_DATO,
           email: u.USU_EMAIL || SIN_DATO,
           rol: normEstado(u.USU_ROL),
-          estado: u.USU_ACTIVO === 'S' ? 'Activo' : 'Inactivo'
+          estado: u.USU_ACTIVO === 'S' ? _t('tenant.status_activo') : _t('tenant.status_inactivo')
         }));
         renderEquipo();
       } catch (e) { fallo('equipo', e); }
@@ -992,7 +992,7 @@
 
       const statusCounts = {};
       enviosData.forEach(e => { statusCounts[e.estado] = (statusCounts[e.estado] || 0) + 1; });
-      const statuses = ['Pendiente', 'Asignado', 'En Transito', 'Entregado', 'No Entregado', 'Cancelado', 'Devuelto'];
+      const statuses = [_t('tenant.filtro_pendiente'), _t('tenant.filtro_asignado'), _t('tenant.kpi_en_transito'), _t('tenant.filtro_entregado'), _t('tenant.filtro_no_entregado'), _t('tenant.filtro_cancelado'), 'Devuelto'];
       document.getElementById('statusSummary').innerHTML = statuses.map(s => `
         <div class="status-card"><div class="count">${statusCounts[s] || 0}</div><div class="label">${tEstado(s)}</div></div>
       `).join('');
@@ -1004,12 +1004,12 @@
       document.getElementById('envioDetalleBody').innerHTML = `
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:16px;">
           <div><div style="font-size:11px; color:var(--text-secondary);">ID</div><div style="font-weight:600;">${esc(envio.id)}</div></div>
-          <div><div style="font-size:11px; color:var(--text-secondary);">Estado</div><div><span class="badge ${getBadgeClass(envio.estado)}">${tEstado(envio.estado)}</span></div></div>
+          <div><div style="font-size:11px; color:var(--text-secondary);">${_t('tenant.th_estado')}</div><div><span class="badge ${getBadgeClass(envio.estado)}">${tEstado(envio.estado)}</span></div></div>
           <div><div style="font-size:11px; color:var(--text-secondary);">Destinatario</div><div style="font-weight:500;">${esc(envio.destinatario)}</div></div>
-          <div><div style="font-size:11px; color:var(--text-secondary);">Telefono</div><div>${esc(envio.telefono)}</div></div>
+          <div><div style="font-size:11px; color:var(--text-secondary);">${_t('tenant.lbl_telefono')}</div><div>${esc(envio.telefono)}</div></div>
           <div style="grid-column:1/-1;"><div style="font-size:11px; color:var(--text-secondary);">Direccion</div><div>${esc(envio.direccion)}</div></div>
-          <div><div style="font-size:11px; color:var(--text-secondary);">Chofer</div><div>${esc(envio.chofer || window.i18n.t('tenant.sin_asignar'))}</div></div>
-          <div><div style="font-size:11px; color:var(--text-secondary);">Costo</div><div style="font-weight:600;">${esc(dinero(envio.costo))}</div></div>
+          <div><div style="font-size:11px; color:var(--text-secondary);">${_t('tenant.th_chofer')}</div><div>${esc(envio.chofer || window.i18n.t('tenant.sin_asignar'))}</div></div>
+          <div><div style="font-size:11px; color:var(--text-secondary);">${_t('tenant.th_costo')}</div><div style="font-weight:600;">${esc(dinero(envio.costo))}</div></div>
         </div>
         <div id="envioHistorial"></div>
       `;
@@ -1055,8 +1055,8 @@
             <div class="driver-detail"><i class="fas fa-id-card" style="width:14px;"></i> ${esc(c.vehiculo)}</div>
           </div>
           <div class="driver-stats">
-            <div class="driver-stat"><div class="val">${c.entregas}</div><div class="lbl" data-i18n="tenant.kpi_entregados">Entregados</div></div>
-            <div class="driver-stat"><div class="val" style="color:var(--color-warning);">${c.exito != null ? c.exito + '%' : SIN_DATO}</div><div class="lbl" data-i18n="tenant.tasa_exito">Tasa de exito</div></div>
+            <div class="driver-stat"><div class="val">${c.entregas}</div><div class="lbl" data-i18n="tenant.kpi_entregados">${_t('tenant.kpi_entregados')}</div></div>
+            <div class="driver-stat"><div class="val" style="color:var(--color-warning);">${c.exito != null ? c.exito + '%' : SIN_DATO}</div><div class="lbl" data-i18n="tenant.tasa_exito">${_t('tenant.tasa_exito')}</div></div>
           </div>
           <div style="display:flex; gap:6px; flex-direction:column;">
             <span class="badge ${getBadgeClass(c.estado)}">${tEstado(c.estado)}</span>
@@ -1309,7 +1309,7 @@
         await cargarDashboard();
         showSection('envios');
       } catch (err) {
-        fallo('crear envio', err);
+        fallo(_t('tenant.btn_crear_envio'), err);
       }
     }
 

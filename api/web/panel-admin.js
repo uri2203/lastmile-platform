@@ -629,7 +629,7 @@ function cfdiBadge(estado,modo){
   const c={PENDIENTE:'badge-warning',TIMBRADA:'badge-success',CANCELADA:'badge-danger',CANCELACION_PENDIENTE:'badge-info',POR_CONFIRMAR:'badge-warning'};
   const txt={CANCELACION_PENDIENTE:_t('ajs.cancelacion_pendiente'),POR_CONFIRMAR:_t('ajs.confirmar')}[e]||e.toLowerCase();
   let h='<span class="badge '+(c[e]||'badge-gray')+'">'+escHtml(txt)+'</span>';
-  if(modo==='PRUEBA'||modo==='SANDBOX')h+=' <span class="badge badge-danger" title="'+_t('ajs.sin_validez_fiscal')+'">PRUEBA</span>';
+  if(modo==='PRUEBA'||modo==='SANDBOX')h+=' <span class="badge badge-danger" title="'+_t('ajs.sin_validez_fiscal')+'">'+_t('cliente.badge_prueba')+'</span>';
   return h;
 }
 function cfdiDescargar(id,fmt){
@@ -1027,7 +1027,7 @@ function loadBilling() {
     const usoUsuarios = document.getElementById('billing-uso-usuarios');
 
     if (planName) planName.textContent = billingData.plan_nombre || 'Starter';
-    if (planPrice) planPrice.textContent = formatCurrency(billingData.precio_mensual || 999) + ' MXN/mes';
+    if (planPrice) planPrice.textContent = formatCurrency(billingData.precio_mensual || 999) + _t('ui.por_mes');
 
     const estados = {ACTIVA: [_t('saas.estado_activo'), 'var(--success)'], TRIAL: [_t('ajs.prueba_gratis'), 'var(--accent)'],
       EN_MORA: [_t('ajs.pago_pendiente'), 'var(--warning)'], SUSPENDIDA: [_t('ajs.pausada_falta_pago'), 'var(--danger)'],
@@ -1498,7 +1498,8 @@ function initDashboardMapFromChofres(){
   }).catch(()=>{});
 }
 
-const ESTADO_TXT={PENDIENTE:'creado',ASIGNADO:'asignado',EN_RUTA:_t('saas.filtro_en_ruta'),RECOGIDO:'recogido',ENTREGADO:'entregado',NO_ENTREGADO:_t('tenant.filtro_no_entregado'),CANCELADO:'cancelado',ELIMINADO:'eliminado',FALLIDO:'fallido'};
+// Estado del pedido en el idioma activo (PENDIENTE de la bitacora = recien creado).
+function estadoActividad(est){return _estado(est==='PENDIENTE'?'CREADO':est);}
 function renderActividad(items){
   const el=document.getElementById('activityFeed');
   if(!el)return;
@@ -1506,7 +1507,7 @@ function renderActividad(items){
   const dot={ENTREGADO:'green',EN_RUTA:'yellow',CANCELADO:'red',NO_ENTREGADO:'red',FALLIDO:'red'};
   el.innerHTML=items.map(a=>{
     const est=String(a.estado||'').toUpperCase();
-    const txt=''+_t('admin.pedido')+' '+(a.pedido||'')+' '+(ESTADO_TXT[est]||est.toLowerCase())+(a.usuario&&a.usuario!=='SYSTEM'?' por '+a.usuario:'');
+    const txt=(a.usuario&&a.usuario!=='SYSTEM')?_t('ajs.actividad_pedido_por',{pedido:a.pedido||'',estado:estadoActividad(est),usuario:a.usuario}):_t('ajs.actividad_pedido',{pedido:a.pedido||'',estado:estadoActividad(est)});
     const f=parseFecha(a.fecha);
     return '<div style="display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--border-primary);"><div class="activity-dot '+(dot[est]||'')+'"></div><div style="flex:1;"><div style="font-size:12px;font-weight:400;">'+escHtml(txt)+'</div><div style="font-size:10px;color:var(--text-muted);margin-top:2px;">'+escHtml(f?_fmtDateTime(f):'')+'</div></div></div>';
   }).join('');

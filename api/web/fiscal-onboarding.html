@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Onboarding Fiscal | Last Mile Delivery</title>
+    <title data-i18n="fiscal.onboarding_fiscal_last_mile_delivery">Onboarding Fiscal | Last Mile Delivery</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
     <script src="js/i18n.js"></script>
@@ -91,7 +91,7 @@
     <div class="step" id="step-1">
         <div class="card">
             <h2 data-i18n="fiscal.selectCountry">Selecciona tu Pais</h2>
-            <div class="subtitle">El proveedor fiscal se configurara automaticamente</div>
+            <div class="subtitle"><span data-i18n="fiscal.proveedor_fiscal_se_configurara_automati">El proveedor fiscal se configurara automaticamente</span></div>
             <div class="country-grid" id="countryGrid"></div>
             <div id="selectedInfo" style="padding:12px;border-radius:8px;background:rgba(255,107,53,0.05);border:1px solid rgba(255,107,53,0.15);display:none">
                 <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><i class="fas fa-check-circle" style="color:var(--success,#10b981)"></i><span id="selCountryName" style="font-weight:600"></span></div>
@@ -106,13 +106,13 @@
     <div class="step hidden" id="step-2">
         <div class="card">
             <h2 data-i18n="fiscal.credentials">Credenciales del Proveedor</h2>
-            <div class="subtitle" id="step2Subtitle">Ingresa las credenciales de tu proveedor fiscal</div>
-            <div class="form-group"><label>API Key / Token *</label><input type="password" class="input" id="fiscal-api-key" placeholder="Tu API key del proveedor fiscal"></div>
-            <div class="form-group"><label>API Secret (opcional)</label><input type="password" class="input" id="fiscal-api-secret" placeholder="Clave secreta si aplica"></div>
-            <div class="form-group"><label>URL Base (opcional)</label><input type="text" class="input" id="fiscal-base-url" placeholder="URL base de la API"></div>
+            <div class="subtitle" id="step2Subtitle"><span data-i18n="fiscal.ingresa_credenciales_proveedor_fiscal">Ingresa las credenciales de tu proveedor fiscal</span></div>
+            <div class="form-group"><label><span data-i18n="fiscal.api_key_token">API Key / Token *</span></label><input type="password" class="input" id="fiscal-api-key" placeholder="Tu API key del proveedor fiscal" data-i18n-placeholder="fiscal.api_key_proveedor_fiscal"></div>
+            <div class="form-group"><label><span data-i18n="fiscal.api_secret_opcional">API Secret (opcional)</span></label><input type="password" class="input" id="fiscal-api-secret" placeholder="Clave secreta si aplica" data-i18n-placeholder="fiscal.clave_secreta_si_aplica"></div>
+            <div class="form-group"><label><span data-i18n="fiscal.url_base_opcional">URL Base (opcional)</span></label><input type="text" class="input" id="fiscal-base-url" placeholder="URL base de la API" data-i18n-placeholder="fiscal.url_base_api"></div>
             <div class="form-group" style="padding:12px;background:rgba(99,102,241,0.05);border:1px solid rgba(99,102,241,0.15);border-radius:8px">
-                <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px"><i class="fas fa-info-circle" style="color:var(--accent,#6366f1);font-size:12px"></i><span style="font-size:12px;font-weight:500;color:var(--accent,#6366f1)">Donde obtengo mis credenciales?</span></div>
-                <p style="font-size:11px;color:var(--text-muted,#71717a)" id="credentialHelp">Consulta la documentacion de tu proveedor fiscal para obtener las credenciales de acceso a la API.</p>
+                <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px"><i class="fas fa-info-circle" style="color:var(--accent,#6366f1);font-size:12px"></i><span style="font-size:12px;font-weight:500;color:var(--accent,#6366f1)"><span data-i18n="fiscal.donde_obtengo_mis_credenciales">Donde obtengo mis credenciales?</span></span></div>
+                <p style="font-size:11px;color:var(--text-muted,#71717a)" id="credentialHelp"><span data-i18n="fiscal.consulta_documentacion_proveedor_fiscal_">Consulta la documentacion de tu proveedor fiscal para obtener las credenciales de acceso a la API.</span></p>
             </div>
         </div>
         <div class="btn-group"><button class="btn btn-secondary" onclick="goStep(1)"><i class="fas fa-arrow-left" style="font-size:11px"></i> <span data-i18n="fiscal.back">Atras</span></button><button class="btn btn-primary" onclick="goStep(3)"><span data-i18n="fiscal.next">Siguiente</span> <i class="fas fa-arrow-right" style="font-size:11px"></i></button></div>
@@ -122,7 +122,7 @@
     <div class="step hidden" id="step-3">
         <div class="card">
             <h2 data-i18n="fiscal.testConnection">Probar Conexion</h2>
-            <div class="subtitle">Verifica que las credenciales sean correctas</div>
+            <div class="subtitle"><span data-i18n="fiscal.verifica_credenciales_sean_correctas">Verifica que las credenciales sean correctas</span></div>
             <button class="btn btn-primary" onclick="testConnection()" id="btn-test"><i class="fas fa-plug" style="font-size:11px"></i> <span data-i18n="fiscal.testConnectionBtn">Probar Conexion</span></button>
             <div class="status-box" id="testStatus"></div>
         </div>
@@ -133,7 +133,7 @@
     <div class="step hidden" id="step-4">
         <div class="card">
             <h2 data-i18n="fiscal.saveConfig">Guardar Configuracion</h2>
-            <div class="subtitle">Revisa y guarda la configuracion fiscal</div>
+            <div class="subtitle"><span data-i18n="fiscal.revisa_guarda_configuracion_fiscal">Revisa y guarda la configuracion fiscal</span></div>
             <div id="summary" style="padding:16px;border-radius:8px;background:var(--bg-primary,#0f0f1a);border:1px solid var(--border-primary,#27272a)"></div>
             <div class="status-box" id="saveStatus"></div>
         </div>
@@ -146,7 +146,7 @@
             <div class="success-screen">
                 <div class="icon">🎉</div>
                 <h2 data-i18n="fiscal.activated">Configuracion Fiscal Activada</h2>
-                <p>Tu plataforma ya puede emitir documentos fiscales en <strong id="doneCountry"></strong></p>
+                <p><span data-i18n="fiscal.plataforma_ya_puede_emitir_documentos">Tu plataforma ya puede emitir documentos fiscales en:</span> <strong id="doneCountry"></strong></p>
                 <div id="doneSummary" style="text-align:left;padding:16px;border-radius:8px;background:var(--bg-primary,#0f0f1a);border:1px solid var(--border-primary,#27272a);margin-bottom:20px"></div>
                 <button class="btn btn-primary" onclick="window.location.href='panel-admin.html'"><i class="fas fa-arrow-right" style="font-size:11px"></i> <span data-i18n="fiscal.goToPanel">Ir al Panel</span></button>
             </div>
@@ -158,15 +158,17 @@
 const TOKEN = sessionStorage.getItem('lm_token') || localStorage.getItem('lm_token') || '';
 const API = window.location.origin;
 const COUNTRIES = [
-    {code:'MX',name:'Mexico',flag:'🇲🇽',currency:'MXN',provider:'MexicoProvider',help:'Obten tu API key en facturapi.io/dashboard > API Keys'},
-    {code:'BR',name:'Brasil',flag:'🇧🇷',currency:'BRL',provider:'BrazilProvider',help:'Obten tu API key en nfe.io > Settings > API'},
-    {code:'CO',name:'Colombia',flag:'🇨🇴',currency:'COP',provider:'ColombiaProvider',help:'Registrate en api.dian.gov.co > Credenciales'},
-    {code:'AR',name:'Argentina',flag:'🇦🇷',currency:'ARS',provider:'ArgentinaProvider',help:'Obten acceso en fiscalapi.com > Developer'},
-    {code:'CL',name:'Chile',flag:'🇨🇱',currency:'CLP',provider:'ChileProvider',help:'Registrate en api.sii.cl > Credenciales'},
-    {code:'PE',name:'Peru',flag:'🇵🇪',currency:'PEN',provider:'PeruProvider',help:'Accede en api.sunat.gob.pe > Clave SOL'},
-    {code:'UY',name:'Uruguay',flag:'🇺🇾',currency:'UYU',provider:'UruguayProvider',help:'Registrate en api.dgi.gub.uy > Credenciales'},
-    {code:'EC',name:'Ecuador',flag:'🇪🇨',currency:'USD',provider:'EcuadorProvider',help:'Accede en api.sri.gob.ec > Certificados digitales'},
+    {code:'MX',name:'Mexico',flag:'🇲🇽',currency:'MXN',provider:'MexicoProvider',helpKey:'fiscal.obten_api_key_facturapi_io'},
+    {code:'BR',name:'Brasil',flag:'🇧🇷',currency:'BRL',provider:'BrazilProvider',helpKey:'fiscal.obten_api_key_nfe_io'},
+    {code:'CO',name:'Colombia',flag:'🇨🇴',currency:'COP',provider:'ColombiaProvider',helpKey:'fiscal.registrate_api_dian_gov_co'},
+    {code:'AR',name:'Argentina',flag:'🇦🇷',currency:'ARS',provider:'ArgentinaProvider',helpKey:'fiscal.obten_acceso_fiscalapi_com_developer'},
+    {code:'CL',name:'Chile',flag:'🇨🇱',currency:'CLP',provider:'ChileProvider',helpKey:'fiscal.registrate_api_sii_cl_credenciales'},
+    {code:'PE',name:'Peru',flag:'🇵🇪',currency:'PEN',provider:'PeruProvider',helpKey:'fiscal.accede_api_sunat_gob_pe'},
+    {code:'UY',name:'Uruguay',flag:'🇺🇾',currency:'UYU',provider:'UruguayProvider',helpKey:'fiscal.registrate_api_dgi_gub_uy'},
+    {code:'EC',name:'Ecuador',flag:'🇪🇨',currency:'USD',provider:'EcuadorProvider',helpKey:'fiscal.accede_api_sri_gob_ec'},
 ];
+// Nombre del pais en el idioma activo (Intl), no en espanol fijo.
+COUNTRIES.forEach(c => { try { c.name = new Intl.DisplayNames([window.i18n.lang], { type: 'region' }).of(c.code) || c.name; } catch (e) {} });
 let selected = null;
 let currentStep = 1;
 
@@ -188,8 +190,8 @@ function selectCountry(code) {
     document.getElementById('selCountryName').textContent = `${selected.flag} ${selected.name} - ${selected.provider}`;
     document.getElementById('selCountryDetail').textContent = `Moneda: ${selected.currency} | Proveedor fiscal: ${selected.provider}`;
     document.getElementById('btn-step1').disabled = false;
-    document.getElementById('step2Subtitle').textContent = `Configura las credenciales para ${selected.name}`;
-    document.getElementById('credentialHelp').textContent = selected.help;
+    document.getElementById('step2Subtitle').textContent = _t('fiscal.configura_credenciales', { pais: selected.name });
+    document.getElementById('credentialHelp').textContent = _t(selected.helpKey);
 }
 
 function goStep(n) {
@@ -218,14 +220,14 @@ async function testConnection() {
         const d = await r.json();
         if (d.success) {
             box.className = 'status-box show success';
-            box.innerHTML = `<i class="fas fa-check-circle"></i> Conexion exitosa con <strong>${d.provider}</strong>`;
+            box.innerHTML = `<i class="fas fa-check-circle"></i> ${_t('fiscal.conexion_exitosa', { proveedor: '<strong>' + escHtml(d.provider || '') + '</strong>' })}`;
         } else {
             box.className = 'status-box show error';
-            box.innerHTML = `<i class="fas fa-exclamation-triangle"></i> Error: ${d.error || 'Sin respuesta'}`;
+            box.innerHTML = `<i class="fas fa-exclamation-triangle"></i> ${_t('common.error')} ${_srv(d.error, 'fiscal.sin_respuesta')}`;
         }
     } catch (e) {
         box.className = 'status-box show error';
-        box.innerHTML = `<i class="fas fa-exclamation-triangle"></i> Error de red: ${e.message}`;
+        box.innerHTML = `<i class="fas fa-exclamation-triangle"></i> ${_t('ajs.error_red')} ${e.message}`;
     }
     document.getElementById('btn-test').disabled = false;
 }
@@ -233,7 +235,7 @@ async function testConnection() {
 function renderSummary() {
     document.getElementById('summary').innerHTML = `
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:13px">
-            <div><span style="color:var(--text-muted,#71717a)">Pais:</span> <strong>${selected.flag} ${selected.name}</strong></div>
+            <div><span style="color:var(--text-muted,#71717a)">${_t('fiscal.pais')}</span> <strong>${selected.flag} ${selected.name}</strong></div>
             <div><span style="color:var(--text-muted,#71717a)">Moneda:</span> <strong>${selected.currency}</strong></div>
             <div><span style="color:var(--text-muted,#71717a)">Proveedor:</span> <strong>${selected.provider}</strong></div>
             <div><span style="color:var(--text-muted,#71717a)">API Key:</span> <strong>${'*'.repeat(8)}${(document.getElementById('fiscal-api-key').value||'').slice(-4)}</strong></div>
@@ -261,10 +263,10 @@ async function saveConfig() {
             document.getElementById('doneCountry').textContent = `${selected.flag} ${selected.name}`;
             document.getElementById('doneSummary').innerHTML = `
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px">
-                    <div><span style="color:var(--text-muted,#71717a)">Pais:</span> ${selected.flag} ${selected.name}</div>
+                    <div><span style="color:var(--text-muted,#71717a)">${_t('fiscal.pais')}</span> ${selected.flag} ${selected.name}</div>
                     <div><span style="color:var(--text-muted,#71717a)">Proveedor:</span> ${selected.provider}</div>
                     <div><span style="color:var(--text-muted,#71717a)">Moneda:</span> ${selected.currency}</div>
-                    <div><span style="color:var(--text-muted,#71717a)">Estado:</span> <span style="color:var(--success,#10b981)">Activo</span></div>
+                    <div><span style="color:var(--text-muted,#71717a)">${_t('common.status')}</span> <span style="color:var(--success,#10b981)">${_t('estado.ACTIVO')}</span></div>
                 </div>
             `;
             goStep(0);
@@ -272,11 +274,11 @@ async function saveConfig() {
             document.getElementById('step-done').classList.remove('hidden');
         } else {
             box.className = 'status-box show error';
-            box.innerHTML = `<i class="fas fa-exclamation-triangle"></i> Error: ${d.error || 'Desconocido'}`;
+            box.innerHTML = `<i class="fas fa-exclamation-triangle"></i> ${_t('common.error')} ${_srv(d.error, 'fiscal.desconocido')}`;
         }
     } catch (e) {
         box.className = 'status-box show error';
-        box.innerHTML = `<i class="fas fa-exclamation-triangle"></i> Error: ${e.message}`;
+        box.innerHTML = `<i class="fas fa-exclamation-triangle"></i> ${_t('common.error')} ${e.message}`;
     }
 }
 
