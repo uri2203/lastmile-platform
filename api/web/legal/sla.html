@@ -1,0 +1,1478 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Acuerdo de Nivel de Servicio (SLA) de Last-Mile — Last-Mile</title>
+<meta name="description" content="Acuerdo de Nivel de Servicio (SLA) de Last-Mile Versión 3.0 · Actualizado: 25 de diciembre de 2026 · Vigente desde su publicación Forma parte de los Térmi…">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Noto Sans',sans-serif;line-height:1.7;color:#1a1a2e;background:#f8f9fa}
+header{position:sticky;top:0;background:#fff;border-bottom:1px solid #dee2e6;z-index:5}
+.bar{max-width:900px;margin:0 auto;padding:.7rem 2rem;display:flex;justify-content:space-between;align-items:center;gap:1rem}
+.bar a{color:#007bff;text-decoration:none;font-weight:500}
+#lang-sel{font-size:.9rem;padding:.3rem .5rem;border:1px solid #ced4da;border-radius:6px;background:#fff}
+main{max-width:900px;margin:0 auto;padding:2rem}
+h1{font-size:1.9rem;color:#0d1b2a;margin-bottom:.5rem}
+h2{font-size:1.35rem;color:#16213e;margin:2rem 0 1rem;padding-top:1rem;border-top:1px solid #e9ecef}
+h3{font-size:1.1rem;margin:1.5rem 0 .5rem}
+p,li{color:#2d3436;margin:.5rem 0}
+ul,ol{padding-inline-start:1.5rem;margin:.5rem 0}
+table{border-collapse:collapse;width:100%;margin:1rem 0;font-size:.92rem;background:#fff}
+th,td{border:1px solid #dee2e6;padding:.5rem;text-align:start;vertical-align:top}
+th{background:#f1f3f5}
+blockquote{border-inline-start:4px solid #ffc107;background:#fff3cd;padding:.8rem 1rem;margin:1rem 0}
+mark{background:#ffe066}
+a{color:#007bff}
+footer{max-width:900px;margin:0 auto;padding:2rem;color:#6c757d;font-size:.85rem}
+</style>
+</head>
+<body>
+<header><div class="bar"><a href="/" id="back-link">← Volver</a>
+<select id="lang-sel" aria-label="Idioma / Language"><option value="es">Español</option><option value="en">English</option><option value="pt">Português</option><option value="fr">Français</option><option value="de">Deutsch</option><option value="it">Italiano</option><option value="nl">Nederlands</option><option value="ar">العربية</option><option value="hi">हिन्दी</option><option value="ja">日本語</option><option value="ko">한국어</option><option value="zh">中文</option></select></div></header>
+<main>
+<article id="doc-es" lang="es">
+<h1 id="es-acuerdo-de-nivel-de-servicio-sla-de-last-mile">Acuerdo de
+Nivel de Servicio (SLA) de Last-Mile</h1>
+<p>Versión 3.0 · Actualizado: 25 de diciembre de 2026 · Vigente desde su
+publicación</p>
+<p>Forma parte de los <a
+href="/legal/terminos-condiciones.html">Términos</a>.</p>
+<hr />
+<h2 id="es-1-disponibilidad">1. Disponibilidad</h2>
+<p>1.1. Nos comprometemos a una <strong>disponibilidad mensual del 99.5
+%</strong> de la API y del panel web. <mark>[[CONFIRMAR: exige plan de pago en
+Render; hoy render.yaml declara plan free, que se suspende por
+inactividad]]</mark></p>
+<p>1.2. Disponibilidad = minutos del mes en que la API responde
+correctamente ÷ minutos totales del mes, sin contar:</p>
+<ul>
+<li>mantenimiento programado avisado con al menos 72 horas;</li>
+<li>fuerza mayor;</li>
+<li>fallas de la conexión, los teléfonos o la configuración del
+Cliente;</li>
+<li>fallas de terceros fuera de nuestro control (SAT, PAC, procesadores
+de pago, operadores de telefonía y mensajería, señal GPS), salvo que
+nuestra falta las cause;</li>
+<li>suspensiones por falta de pago o por incumplimiento de los
+Términos.</li>
+</ul>
+<h2 id="es-2-mantenimiento">2. Mantenimiento</h2>
+<ul>
+<li>Programado: sábados de 02:00 a 06:00, hora del centro de México, con
+aviso de 72 horas por correo y en el panel; máximo 4 horas por
+evento.</li>
+<li>De emergencia: cuando haga falta para proteger el servicio o los
+datos, avisando en cuanto sea posible.</li>
+</ul>
+<h2 id="es-3-soporte">3. Soporte</h2>
+<p>Correo: <a
+href="mailto:contacto@tuialista.com">contacto@tuialista.com</a>, lunes a
+viernes de 9:00 a 18:00 (hora del centro de México). Tiempos máximos de
+<strong>primera respuesta</strong>:</p>
+<table>
+<thead>
+<tr class="header">
+<th>Severidad</th>
+<th>Starter</th>
+<th>Pro</th>
+<th>Enterprise</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Crítica: servicio caído</td>
+<td>4 h</td>
+<td>2 h</td>
+<td>1 h</td>
+</tr>
+<tr class="even">
+<td>Alta: función principal afectada</td>
+<td>8 h</td>
+<td>4 h</td>
+<td>2 h</td>
+</tr>
+<tr class="odd">
+<td>Media: función secundaria afectada</td>
+<td>24 h</td>
+<td>12 h</td>
+<td>4 h</td>
+</tr>
+<tr class="even">
+<td>Baja: consulta o mejora</td>
+<td>72 h</td>
+<td>48 h</td>
+<td>24 h</td>
+</tr>
+</tbody>
+</table>
+<p>Las horas cuentan dentro del horario de soporte, salvo las
+incidencias críticas de Enterprise, que se atienden también fuera de
+horario. Chat en plataforma para Pro y Enterprise en horario de soporte;
+línea telefónica solo para Enterprise cuando su contrato la incluya.
+<mark>[[CONFIRMAR: estos tiempos con una sola persona operando; ajustarlos si
+no se pueden cumplir]]</mark></p>
+<h2 id="es-4-créditos">4. Créditos</h2>
+<p>Si la disponibilidad mensual baja del 99.5 %, el Cliente recibe un
+crédito sobre la cuota del mes afectado:</p>
+<table>
+<thead>
+<tr class="header">
+<th>Disponibilidad</th>
+<th>Crédito</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>99.0 % a &lt; 99.5 %</td>
+<td>10 %</td>
+</tr>
+<tr class="even">
+<td>95.0 % a &lt; 99.0 %</td>
+<td>25 %</td>
+</tr>
+<tr class="odd">
+<td>90.0 % a &lt; 95.0 %</td>
+<td>50 %</td>
+</tr>
+<tr class="even">
+<td>&lt; 90.0 %</td>
+<td>100 %</td>
+</tr>
+</tbody>
+</table>
+<p>Se pide en los 30 días siguientes al mes afectado escribiendo a <a
+href="mailto:contacto@tuialista.com">contacto@tuialista.com</a> y se
+aplica en la siguiente factura. Si el Cliente cancela, se reembolsa. Los
+créditos son la compensación por incumplir este acuerdo, sin perjuicio
+de los derechos del Cliente por incumplimiento grave (por ejemplo,
+terminar el contrato si la disponibilidad baja del 95 % dos meses
+seguidos) ni de la responsabilidad que la ley no permita limitar.</p>
+<h2 id="es-5-informes">5. Informes</h2>
+<p>Publicaremos los incidentes relevantes y su causa en el panel o por
+correo a los Clientes afectados.</p>
+</article>
+<article id="doc-en" lang="en" hidden>
+<h1 id="en-last-mile-service-level-agreement-sla">Last-Mile Service
+Level Agreement (SLA)</h1>
+<p>Version 3.0 · Updated: December 25, 2026 · Effective upon
+publication</p>
+<p>Forms part of the <a
+href="/legal/terminos-condiciones.html">Terms</a>.</p>
+<hr />
+<h2 id="en-1-availability">1. Availability</h2>
+<p>1.1. We commit to <strong>monthly availability of 99.5%</strong> for
+the API and the web dashboard. <mark>[[CONFIRMAR: exige plan de pago en
+Render; hoy render.yaml declara plan free, que se suspende por
+inactividad]]</mark></p>
+<p>1.2. Availability = minutes in the month during which the API
+responds correctly ÷ total minutes in the month, excluding:</p>
+<ul>
+<li>scheduled maintenance announced at least 72 hours in advance;</li>
+<li>force majeure;</li>
+<li>failures of the Customer's connection, phones or configuration;</li>
+<li>failures of third parties beyond our control (SAT, PAC, payment
+processors, telephone and messaging carriers, GPS signal), unless our
+fault causes them;</li>
+<li>suspensions for non-payment or breach of the Terms.</li>
+</ul>
+<h2 id="en-2-maintenance">2. Maintenance</h2>
+<ul>
+<li>Scheduled: Saturdays from 02:00 to 06:00, Central Mexico time, with
+72 hours' notice by email and in the dashboard; maximum 4 hours per
+event.</li>
+<li>Emergency: when necessary to protect the service or the data, with
+notice as soon as possible.</li>
+</ul>
+<h2 id="en-3-support">3. Support</h2>
+<p>Email: <a
+href="mailto:contacto@tuialista.com">contacto@tuialista.com</a>, Monday
+to Friday from 9:00 to 18:00 (Central Mexico time). Maximum
+<strong>first response</strong> times:</p>
+<table>
+<thead>
+<tr class="header">
+<th>Severity</th>
+<th>Starter</th>
+<th>Pro</th>
+<th>Enterprise</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Critical: service down</td>
+<td>4 h</td>
+<td>2 h</td>
+<td>1 h</td>
+</tr>
+<tr class="even">
+<td>High: main feature affected</td>
+<td>8 h</td>
+<td>4 h</td>
+<td>2 h</td>
+</tr>
+<tr class="odd">
+<td>Medium: secondary feature affected</td>
+<td>24 h</td>
+<td>12 h</td>
+<td>4 h</td>
+</tr>
+<tr class="even">
+<td>Low: inquiry or enhancement</td>
+<td>72 h</td>
+<td>48 h</td>
+<td>24 h</td>
+</tr>
+</tbody>
+</table>
+<p>Hours are counted within support hours, except for Enterprise
+critical incidents, which are also handled outside support hours.
+In-platform chat for Pro and Enterprise during support hours; telephone
+line only for Enterprise where its contract includes it. <mark>[[CONFIRMAR:
+estos tiempos con una sola persona operando; ajustarlos si no se pueden
+cumplir]]</mark></p>
+<h2 id="en-4-service-credits">4. Service credits</h2>
+<p>If monthly availability falls below 99.5%, the Customer receives a
+credit on the fee for the affected month:</p>
+<table>
+<thead>
+<tr class="header">
+<th>Availability</th>
+<th>Credit</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>99.0% to &lt; 99.5%</td>
+<td>10%</td>
+</tr>
+<tr class="even">
+<td>95.0% to &lt; 99.0%</td>
+<td>25%</td>
+</tr>
+<tr class="odd">
+<td>90.0% to &lt; 95.0%</td>
+<td>50%</td>
+</tr>
+<tr class="even">
+<td>&lt; 90.0%</td>
+<td>100%</td>
+</tr>
+</tbody>
+</table>
+<p>Credits must be requested within 30 days after the affected month by
+writing to <a
+href="mailto:contacto@tuialista.com">contacto@tuialista.com</a> and are
+applied to the next invoice. If the Customer cancels, the credit is
+refunded. Credits are the compensation for failing to meet this
+agreement, without prejudice to the Customer's rights in the event of a
+serious breach (for example, terminating the contract if availability
+falls below 95% for two consecutive months) or to liability that the law
+does not allow to be limited.</p>
+<h2 id="en-5-reports">5. Reports</h2>
+<p>We will publish relevant incidents and their cause in the dashboard
+or by email to the affected Customers.</p>
+</article>
+<article id="doc-pt" lang="pt" hidden>
+<h1 id="pt-acordo-de-nível-de-serviço-sla-do-last-mile">Acordo de Nível
+de Serviço (SLA) do Last-Mile</h1>
+<p>Versão 3.0 · Atualizado em: 25 de dezembro de 2026 · Em vigor a
+partir da publicação</p>
+<p>Faz parte dos <a
+href="/legal/terminos-condiciones.html">Termos</a>.</p>
+<hr />
+<h2 id="pt-1-disponibilidade">1. Disponibilidade</h2>
+<p>1.1. Comprometemo-nos com uma <strong>disponibilidade mensal de 99,5
+%</strong> da API e do painel web. <mark>[[CONFIRMAR: exige plan de pago en
+Render; hoy render.yaml declara plan free, que se suspende por
+inactividad]]</mark></p>
+<p>1.2. Disponibilidade = minutos do mês em que a API responde
+corretamente ÷ minutos totais do mês, sem contar:</p>
+<ul>
+<li>manutenção programada avisada com pelo menos 72 horas de
+antecedência;</li>
+<li>força maior;</li>
+<li>falhas da conexão, dos telefones ou da configuração do Cliente;</li>
+<li>falhas de terceiros fora do nosso controle (SAT, PAC, processadores
+de pagamento, operadoras de telefonia e de mensagens, sinal de GPS),
+salvo se causadas por falha nossa;</li>
+<li>suspensões por falta de pagamento ou por descumprimento dos
+Termos.</li>
+</ul>
+<h2 id="pt-2-manutenção">2. Manutenção</h2>
+<ul>
+<li>Programada: sábados das 02:00 às 06:00, horário do centro do México,
+com aviso de 72 horas por e-mail e no painel; máximo de 4 horas por
+evento.</li>
+<li>Emergencial: quando necessária para proteger o serviço ou os dados,
+com aviso assim que possível.</li>
+</ul>
+<h2 id="pt-3-suporte">3. Suporte</h2>
+<p>E-mail: <a
+href="mailto:contacto@tuialista.com">contacto@tuialista.com</a>, de
+segunda a sexta, das 9:00 às 18:00 (horário do centro do México). Tempos
+máximos de <strong>primeira resposta</strong>:</p>
+<table>
+<thead>
+<tr class="header">
+<th>Severidade</th>
+<th>Starter</th>
+<th>Pro</th>
+<th>Enterprise</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Crítica: serviço fora do ar</td>
+<td>4 h</td>
+<td>2 h</td>
+<td>1 h</td>
+</tr>
+<tr class="even">
+<td>Alta: função principal afetada</td>
+<td>8 h</td>
+<td>4 h</td>
+<td>2 h</td>
+</tr>
+<tr class="odd">
+<td>Média: função secundária afetada</td>
+<td>24 h</td>
+<td>12 h</td>
+<td>4 h</td>
+</tr>
+<tr class="even">
+<td>Baixa: consulta ou melhoria</td>
+<td>72 h</td>
+<td>48 h</td>
+<td>24 h</td>
+</tr>
+</tbody>
+</table>
+<p>As horas são contadas dentro do horário de suporte, exceto os
+incidentes críticos do plano Enterprise, que também são atendidos fora
+do horário. Chat na plataforma para Pro e Enterprise no horário de
+suporte; linha telefônica apenas para Enterprise quando o respectivo
+contrato a incluir. <mark>[[CONFIRMAR: estos tiempos con una sola persona
+operando; ajustarlos si no se pueden cumplir]]</mark></p>
+<h2 id="pt-4-créditos">4. Créditos</h2>
+<p>Se a disponibilidade mensal ficar abaixo de 99,5 %, o Cliente recebe
+um crédito sobre a mensalidade do mês afetado:</p>
+<table>
+<thead>
+<tr class="header">
+<th>Disponibilidade</th>
+<th>Crédito</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>99,0 % a &lt; 99,5 %</td>
+<td>10 %</td>
+</tr>
+<tr class="even">
+<td>95,0 % a &lt; 99,0 %</td>
+<td>25 %</td>
+</tr>
+<tr class="odd">
+<td>90,0 % a &lt; 95,0 %</td>
+<td>50 %</td>
+</tr>
+<tr class="even">
+<td>&lt; 90,0 %</td>
+<td>100 %</td>
+</tr>
+</tbody>
+</table>
+<p>O crédito deve ser solicitado nos 30 dias seguintes ao mês afetado,
+escrevendo para <a
+href="mailto:contacto@tuialista.com">contacto@tuialista.com</a>, e é
+aplicado na fatura seguinte. Se o Cliente cancelar, é reembolsado. Os
+créditos são a compensação pelo descumprimento deste acordo, sem
+prejuízo dos direitos do Cliente por descumprimento grave (por exemplo,
+rescindir o contrato se a disponibilidade ficar abaixo de 95 % por dois
+meses consecutivos) nem da responsabilidade que a lei não permita
+limitar.</p>
+<h2 id="pt-5-relatórios">5. Relatórios</h2>
+<p>Publicaremos os incidentes relevantes e sua causa no painel ou por
+e-mail aos Clientes afetados.</p>
+</article>
+<article id="doc-fr" lang="fr" hidden>
+<h1 id="fr-accord-de-niveau-de-service-sla-de-last-mile">Accord de
+niveau de service (SLA) de Last-Mile</h1>
+<p>Version 3.0 · Mise à jour : 25 décembre 2026 · En vigueur dès sa
+publication</p>
+<p>Fait partie des <a
+href="/legal/terminos-condiciones.html">Conditions</a>.</p>
+<hr />
+<h2 id="fr-1-disponibilité">1. Disponibilité</h2>
+<p>1.1. Nous nous engageons sur une <strong>disponibilité mensuelle de
+99,5 %</strong> de l'API et du tableau de bord web. <mark>[[CONFIRMAR: exige
+plan de pago en Render; hoy render.yaml declara plan free, que se
+suspende por inactividad]]</mark></p>
+<p>1.2. Disponibilité = minutes du mois pendant lesquelles l'API répond
+correctement ÷ nombre total de minutes du mois, sans compter :</p>
+<ul>
+<li>la maintenance programmée annoncée au moins 72 heures à l'avance
+;</li>
+<li>la force majeure ;</li>
+<li>les défaillances de la connexion, des téléphones ou de la
+configuration du Client ;</li>
+<li>les défaillances de tiers échappant à notre contrôle (SAT, PAC,
+prestataires de paiement, opérateurs de téléphonie et de messagerie,
+signal GPS), sauf si notre faute en est la cause ;</li>
+<li>les suspensions pour défaut de paiement ou pour manquement aux
+Conditions.</li>
+</ul>
+<h2 id="fr-2-maintenance">2. Maintenance</h2>
+<ul>
+<li>Programmée : le samedi de 02h00 à 06h00, heure du centre du Mexique,
+avec un préavis de 72 heures par e-mail et dans le tableau de bord ; 4
+heures maximum par intervention.</li>
+<li>D'urgence : lorsque cela est nécessaire pour protéger le service ou
+les données, avec information dès que possible.</li>
+</ul>
+<h2 id="fr-3-assistance">3. Assistance</h2>
+<p>E-mail : <a
+href="mailto:contacto@tuialista.com">contacto@tuialista.com</a>, du
+lundi au vendredi de 9h00 à 18h00 (heure du centre du Mexique). Délais
+maximaux de <strong>première réponse</strong> :</p>
+<table>
+<thead>
+<tr class="header">
+<th>Gravité</th>
+<th>Starter</th>
+<th>Pro</th>
+<th>Enterprise</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Critique : service indisponible</td>
+<td>4 h</td>
+<td>2 h</td>
+<td>1 h</td>
+</tr>
+<tr class="even">
+<td>Élevée : fonction principale affectée</td>
+<td>8 h</td>
+<td>4 h</td>
+<td>2 h</td>
+</tr>
+<tr class="odd">
+<td>Moyenne : fonction secondaire affectée</td>
+<td>24 h</td>
+<td>12 h</td>
+<td>4 h</td>
+</tr>
+<tr class="even">
+<td>Faible : question ou amélioration</td>
+<td>72 h</td>
+<td>48 h</td>
+<td>24 h</td>
+</tr>
+</tbody>
+</table>
+<p>Les heures sont décomptées pendant les horaires d'assistance, à
+l'exception des incidents critiques Enterprise, qui sont également
+traités en dehors de ces horaires. Chat sur la plateforme pour Pro et
+Enterprise pendant les horaires d'assistance ; ligne téléphonique
+uniquement pour Enterprise lorsque son contrat la prévoit. <mark>[[CONFIRMAR:
+estos tiempos con una sola persona operando; ajustarlos si no se pueden
+cumplir]]</mark></p>
+<h2 id="fr-4-crédits">4. Crédits</h2>
+<p>Si la disponibilité mensuelle descend en dessous de 99,5 %, le Client
+reçoit un crédit sur la redevance du mois concerné :</p>
+<table>
+<thead>
+<tr class="header">
+<th>Disponibilité</th>
+<th>Crédit</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>99,0 % à &lt; 99,5 %</td>
+<td>10 %</td>
+</tr>
+<tr class="even">
+<td>95,0 % à &lt; 99,0 %</td>
+<td>25 %</td>
+</tr>
+<tr class="odd">
+<td>90,0 % à &lt; 95,0 %</td>
+<td>50 %</td>
+</tr>
+<tr class="even">
+<td>&lt; 90,0 %</td>
+<td>100 %</td>
+</tr>
+</tbody>
+</table>
+<p>Le crédit est demandé dans les 30 jours suivant le mois concerné en
+écrivant à <a
+href="mailto:contacto@tuialista.com">contacto@tuialista.com</a> et il
+est appliqué sur la facture suivante. Si le Client résilie, il est
+remboursé. Les crédits constituent la compensation en cas de non-respect
+du présent accord, sans préjudice des droits du Client en cas de
+manquement grave (par exemple, résilier le contrat si la disponibilité
+descend en dessous de 95 % deux mois consécutifs) ni de la
+responsabilité que la loi ne permet pas de limiter.</p>
+<h2 id="fr-5-rapports">5. Rapports</h2>
+<p>Nous publierons les incidents significatifs et leur cause dans le
+tableau de bord ou par e-mail aux Clients concernés.</p>
+</article>
+<article id="doc-de" lang="de" hidden>
+<h1
+id="de-service-level-vereinbarung-sla-von-last-mile">Service-Level-Vereinbarung
+(SLA) von Last-Mile</h1>
+<p>Version 3.0 · Aktualisiert: 25. Dezember 2026 · Gültig ab
+Veröffentlichung</p>
+<p>Bestandteil der <a
+href="/legal/terminos-condiciones.html">Bedingungen</a>.</p>
+<hr />
+<h2 id="de-1-verfügbarkeit">1. Verfügbarkeit</h2>
+<p>1.1. Wir verpflichten uns zu einer <strong>monatlichen Verfügbarkeit
+von 99,5 %</strong> der API und des Web-Dashboards. <mark>[[CONFIRMAR: exige
+plan de pago en Render; hoy render.yaml declara plan free, que se
+suspende por inactividad]]</mark></p>
+<p>1.2. Verfügbarkeit = Minuten des Monats, in denen die API korrekt
+antwortet ÷ Gesamtminuten des Monats, ohne Berücksichtigung von:</p>
+<ul>
+<li>geplanten Wartungsarbeiten, die mindestens 72 Stunden im Voraus
+angekündigt wurden;</li>
+<li>höherer Gewalt;</li>
+<li>Ausfällen der Verbindung, der Telefone oder der Konfiguration des
+Kunden;</li>
+<li>Ausfällen Dritter außerhalb unserer Kontrolle (SAT, PAC,
+Zahlungsdienstleister, Telefon- und Messaging-Anbieter, GPS-Signal), es
+sei denn, sie wurden durch unser Verschulden verursacht;</li>
+<li>Sperrungen wegen Nichtzahlung oder wegen Verstoßes gegen die
+Bedingungen.</li>
+</ul>
+<h2 id="de-2-wartung">2. Wartung</h2>
+<ul>
+<li>Geplant: samstags von 02:00 bis 06:00 Uhr, Zeitzone Zentralmexiko,
+mit Ankündigung 72 Stunden im Voraus per E-Mail und im Dashboard;
+höchstens 4 Stunden je Wartungsfenster.</li>
+<li>Notfallwartung: wenn dies zum Schutz des Dienstes oder der Daten
+erforderlich ist, mit Benachrichtigung, sobald dies möglich ist.</li>
+</ul>
+<h2 id="de-3-support">3. Support</h2>
+<p>E-Mail: <a
+href="mailto:contacto@tuialista.com">contacto@tuialista.com</a>, montags
+bis freitags von 9:00 bis 18:00 Uhr (Zeitzone Zentralmexiko). Maximale
+Zeiten bis zur <strong>ersten Antwort</strong>:</p>
+<table>
+<thead>
+<tr class="header">
+<th>Schweregrad</th>
+<th>Starter</th>
+<th>Pro</th>
+<th>Enterprise</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Kritisch: Dienst ausgefallen</td>
+<td>4 Std.</td>
+<td>2 Std.</td>
+<td>1 Std.</td>
+</tr>
+<tr class="even">
+<td>Hoch: Hauptfunktion beeinträchtigt</td>
+<td>8 Std.</td>
+<td>4 Std.</td>
+<td>2 Std.</td>
+</tr>
+<tr class="odd">
+<td>Mittel: Nebenfunktion beeinträchtigt</td>
+<td>24 Std.</td>
+<td>12 Std.</td>
+<td>4 Std.</td>
+</tr>
+<tr class="even">
+<td>Niedrig: Anfrage oder Verbesserungsvorschlag</td>
+<td>72 Std.</td>
+<td>48 Std.</td>
+<td>24 Std.</td>
+</tr>
+</tbody>
+</table>
+<p>Die Stunden zählen innerhalb der Supportzeiten, mit Ausnahme
+kritischer Störungen bei Enterprise, die auch außerhalb der
+Supportzeiten bearbeitet werden. Chat auf der Plattform für Pro und
+Enterprise während der Supportzeiten; Telefon-Hotline nur für
+Enterprise, sofern der Vertrag sie vorsieht. <mark>[[CONFIRMAR: estos tiempos
+con una sola persona operando; ajustarlos si no se pueden cumplir]]</mark></p>
+<h2 id="de-4-gutschriften">4. Gutschriften</h2>
+<p>Sinkt die monatliche Verfügbarkeit unter 99,5 %, erhält der Kunde
+eine Gutschrift auf die Gebühr des betroffenen Monats:</p>
+<table>
+<thead>
+<tr class="header">
+<th>Verfügbarkeit</th>
+<th>Gutschrift</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>99,0 % bis &lt; 99,5 %</td>
+<td>10 %</td>
+</tr>
+<tr class="even">
+<td>95,0 % bis &lt; 99,0 %</td>
+<td>25 %</td>
+</tr>
+<tr class="odd">
+<td>90,0 % bis &lt; 95,0 %</td>
+<td>50 %</td>
+</tr>
+<tr class="even">
+<td>&lt; 90,0 %</td>
+<td>100 %</td>
+</tr>
+</tbody>
+</table>
+<p>Die Gutschrift ist innerhalb von 30 Tagen nach dem betroffenen Monat
+per E-Mail an <a
+href="mailto:contacto@tuialista.com">contacto@tuialista.com</a> zu
+beantragen und wird auf der nächsten Rechnung verrechnet. Kündigt der
+Kunde, wird sie erstattet. Die Gutschriften sind der Ausgleich für die
+Nichteinhaltung dieser Vereinbarung, unbeschadet der Rechte des Kunden
+bei schwerwiegender Pflichtverletzung (zum Beispiel Kündigung des
+Vertrags, wenn die Verfügbarkeit in zwei aufeinanderfolgenden Monaten
+unter 95 % sinkt) und der gesetzlich nicht beschränkbaren Haftung.</p>
+<h2 id="de-5-berichte">5. Berichte</h2>
+<p>Wir veröffentlichen relevante Störungen und ihre Ursache im Dashboard
+oder per E-Mail an die betroffenen Kunden.</p>
+</article>
+<article id="doc-it" lang="it" hidden>
+<h1 id="it-accordo-sul-livello-di-servizio-sla-di-last-mile">Accordo sul
+Livello di Servizio (SLA) di Last-Mile</h1>
+<p>Versione 3.0 · Aggiornato al: 25 dicembre 2026 · In vigore dalla
+pubblicazione</p>
+<p>Fa parte dei <a
+href="/legal/terminos-condiciones.html">Termini</a>.</p>
+<hr />
+<h2 id="it-1-disponibilità">1. Disponibilità</h2>
+<p>1.1. Ci impegniamo a garantire una <strong>disponibilità mensile del
+99,5 %</strong> dell'API e del pannello web. <mark>[[CONFIRMAR: exige plan de
+pago en Render; hoy render.yaml declara plan free, que se suspende por
+inactividad]]</mark></p>
+<p>1.2. Disponibilità = minuti del mese in cui l'API risponde
+correttamente ÷ minuti totali del mese, esclusi:</p>
+<ul>
+<li>la manutenzione programmata comunicata con almeno 72 ore di
+preavviso;</li>
+<li>la forza maggiore;</li>
+<li>i malfunzionamenti della connessione, dei telefoni o della
+configurazione del Cliente;</li>
+<li>i malfunzionamenti di terzi al di fuori del nostro controllo (SAT,
+PAC, processori di pagamento, operatori telefonici e di messaggistica,
+segnale GPS), salvo che siano causati da una nostra colpa;</li>
+<li>le sospensioni per mancato pagamento o per violazione dei
+Termini.</li>
+</ul>
+<h2 id="it-2-manutenzione">2. Manutenzione</h2>
+<ul>
+<li>Programmata: il sabato dalle 02:00 alle 06:00, ora del Messico
+centrale, con preavviso di 72 ore via e-mail e nel pannello; massimo 4
+ore per intervento.</li>
+<li>Di emergenza: quando necessaria per proteggere il servizio o i dati,
+con avviso non appena possibile.</li>
+</ul>
+<h2 id="it-3-assistenza">3. Assistenza</h2>
+<p>E-mail: <a
+href="mailto:contacto@tuialista.com">contacto@tuialista.com</a>, dal
+lunedì al venerdì dalle 9:00 alle 18:00 (ora del Messico centrale).
+Tempi massimi di <strong>prima risposta</strong>:</p>
+<table>
+<thead>
+<tr class="header">
+<th>Gravità</th>
+<th>Starter</th>
+<th>Pro</th>
+<th>Enterprise</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Critica: servizio non disponibile</td>
+<td>4 h</td>
+<td>2 h</td>
+<td>1 h</td>
+</tr>
+<tr class="even">
+<td>Alta: funzione principale compromessa</td>
+<td>8 h</td>
+<td>4 h</td>
+<td>2 h</td>
+</tr>
+<tr class="odd">
+<td>Media: funzione secondaria compromessa</td>
+<td>24 h</td>
+<td>12 h</td>
+<td>4 h</td>
+</tr>
+<tr class="even">
+<td>Bassa: domanda o miglioramento</td>
+<td>72 h</td>
+<td>48 h</td>
+<td>24 h</td>
+</tr>
+</tbody>
+</table>
+<p>Le ore si contano all'interno dell'orario di assistenza, salvo gli
+incidenti critici dei piani Enterprise, gestiti anche fuori orario. Chat
+in piattaforma per Pro ed Enterprise nell'orario di assistenza; linea
+telefonica solo per Enterprise quando il relativo contratto la preveda.
+<mark>[[CONFIRMAR: estos tiempos con una sola persona operando; ajustarlos si
+no se pueden cumplir]]</mark></p>
+<h2 id="it-4-crediti">4. Crediti</h2>
+<p>Se la disponibilità mensile scende sotto il 99,5 %, il Cliente riceve
+un credito sul canone del mese interessato:</p>
+<table>
+<thead>
+<tr class="header">
+<th>Disponibilità</th>
+<th>Credito</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Da 99,0 % a &lt; 99,5 %</td>
+<td>10 %</td>
+</tr>
+<tr class="even">
+<td>Da 95,0 % a &lt; 99,0 %</td>
+<td>25 %</td>
+</tr>
+<tr class="odd">
+<td>Da 90,0 % a &lt; 95,0 %</td>
+<td>50 %</td>
+</tr>
+<tr class="even">
+<td>&lt; 90,0 %</td>
+<td>100 %</td>
+</tr>
+</tbody>
+</table>
+<p>Il credito si richiede entro i 30 giorni successivi al mese
+interessato scrivendo a <a
+href="mailto:contacto@tuialista.com">contacto@tuialista.com</a> e viene
+applicato sulla fattura successiva. Se il Cliente disdice, viene
+rimborsato. I crediti costituiscono la compensazione per l'inadempimento
+del presente accordo, fatti salvi i diritti del Cliente in caso di grave
+inadempimento (ad esempio, risolvere il contratto se la disponibilità
+scende sotto il 95 % per due mesi consecutivi) e la responsabilità che
+la legge non consente di limitare.</p>
+<h2 id="it-5-report">5. Report</h2>
+<p>Pubblicheremo gli incidenti rilevanti e la relativa causa nel
+pannello o tramite e-mail ai Clienti interessati.</p>
+</article>
+<article id="doc-nl" lang="nl" hidden>
+<h1 id="nl-service-level-agreement-sla-van-last-mile">Service Level
+Agreement (SLA) van Last-Mile</h1>
+<p>Versie 3.0 · Bijgewerkt: 25 december 2026 · Van kracht vanaf
+publicatie</p>
+<p>Maakt deel uit van de <a
+href="/legal/terminos-condiciones.html">Voorwaarden</a>.</p>
+<hr />
+<h2 id="nl-1-beschikbaarheid">1. Beschikbaarheid</h2>
+<p>1.1. Wij verbinden ons tot een <strong>maandelijkse beschikbaarheid
+van 99,5%</strong> van de API en het webdashboard. <mark>[[CONFIRMAR: exige
+plan de pago en Render; hoy render.yaml declara plan free, que se
+suspende por inactividad]]</mark></p>
+<p>1.2. Beschikbaarheid = minuten in de maand waarin de API correct
+reageert ÷ totaal aantal minuten in de maand, met uitzondering van:</p>
+<ul>
+<li>gepland onderhoud dat ten minste 72 uur vooraf is aangekondigd;</li>
+<li>overmacht;</li>
+<li>storingen in de verbinding, de telefoons of de configuratie van de
+Klant;</li>
+<li>storingen bij derden buiten onze controle (SAT, PAC,
+betaalverwerkers, telecom- en berichtenoperators, gps-signaal), tenzij
+deze door onze schuld zijn veroorzaakt;</li>
+<li>opschortingen wegens niet-betaling of schending van de
+Voorwaarden.</li>
+</ul>
+<h2 id="nl-2-onderhoud">2. Onderhoud</h2>
+<ul>
+<li>Gepland: zaterdag van 02:00 tot 06:00 uur, tijd van Centraal-Mexico,
+met een aankondiging van 72 uur per e-mail en in het dashboard; maximaal
+4 uur per keer.</li>
+<li>Spoedonderhoud: wanneer nodig om de dienst of de gegevens te
+beschermen, met kennisgeving zo spoedig mogelijk.</li>
+</ul>
+<h2 id="nl-3-ondersteuning">3. Ondersteuning</h2>
+<p>E-mail: <a
+href="mailto:contacto@tuialista.com">contacto@tuialista.com</a>, maandag
+tot en met vrijdag van 9:00 tot 18:00 uur (tijd van Centraal-Mexico).
+Maximale tijden voor de <strong>eerste reactie</strong>:</p>
+<table>
+<thead>
+<tr class="header">
+<th>Ernst</th>
+<th>Starter</th>
+<th>Pro</th>
+<th>Enterprise</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Kritiek: dienst onbereikbaar</td>
+<td>4 u</td>
+<td>2 u</td>
+<td>1 u</td>
+</tr>
+<tr class="even">
+<td>Hoog: hoofdfunctie getroffen</td>
+<td>8 u</td>
+<td>4 u</td>
+<td>2 u</td>
+</tr>
+<tr class="odd">
+<td>Gemiddeld: nevenfunctie getroffen</td>
+<td>24 u</td>
+<td>12 u</td>
+<td>4 u</td>
+</tr>
+<tr class="even">
+<td>Laag: vraag of verbetering</td>
+<td>72 u</td>
+<td>48 u</td>
+<td>24 u</td>
+</tr>
+</tbody>
+</table>
+<p>De uren tellen binnen de ondersteuningstijden, met uitzondering van
+kritieke incidenten bij Enterprise, die ook buiten deze tijden worden
+behandeld. Chat in het platform voor Pro en Enterprise tijdens de
+ondersteuningstijden; telefoonlijn alleen voor Enterprise wanneer de
+overeenkomst daarin voorziet. <mark>[[CONFIRMAR: estos tiempos con una sola
+persona operando; ajustarlos si no se pueden cumplir]]</mark></p>
+<h2 id="nl-4-servicecredits">4. Servicecredits</h2>
+<p>Als de maandelijkse beschikbaarheid onder 99,5% daalt, ontvangt de
+Klant een credit op de vergoeding voor de betrokken maand:</p>
+<table>
+<thead>
+<tr class="header">
+<th>Beschikbaarheid</th>
+<th>Credit</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>99,0% tot &lt; 99,5%</td>
+<td>10%</td>
+</tr>
+<tr class="even">
+<td>95,0% tot &lt; 99,0%</td>
+<td>25%</td>
+</tr>
+<tr class="odd">
+<td>90,0% tot &lt; 95,0%</td>
+<td>50%</td>
+</tr>
+<tr class="even">
+<td>&lt; 90,0%</td>
+<td>100%</td>
+</tr>
+</tbody>
+</table>
+<p>Het credit moet worden aangevraagd binnen 30 dagen na de betrokken
+maand door te schrijven naar <a
+href="mailto:contacto@tuialista.com">contacto@tuialista.com</a> en wordt
+verrekend op de volgende factuur. Als de Klant opzegt, wordt het
+terugbetaald. De credits vormen de compensatie voor het niet nakomen van
+deze overeenkomst, onverminderd de rechten van de Klant bij een ernstige
+tekortkoming (bijvoorbeeld het beëindigen van de overeenkomst als de
+beschikbaarheid twee maanden achter elkaar onder 95% daalt) en
+onverminderd de aansprakelijkheid die de wet niet toestaat te
+beperken.</p>
+<h2 id="nl-5-rapportages">5. Rapportages</h2>
+<p>Wij publiceren relevante incidenten en de oorzaak daarvan in het
+dashboard of per e-mail aan de getroffen Klanten.</p>
+</article>
+<article id="doc-ar" lang="ar" dir="rtl" hidden>
+<h1 id="ar-اتفاقية-مستوى-الخدمة-sla-لـ-last-mile">اتفاقية مستوى الخدمة
+(SLA) لـ Last-Mile</h1>
+<p>الإصدار 3.0 · آخر تحديث: 25 ديسمبر 2026 · سارية اعتبارًا من تاريخ
+نشرها</p>
+<p>تُعدّ جزءًا من <a
+href="/legal/terminos-condiciones.html">الشروط</a>.</p>
+<hr />
+<h2 id="ar-1-التوافر">1. التوافر</h2>
+<p>1.1. نلتزم بنسبة <strong>توافر شهرية قدرها 99.5 %</strong> لواجهة
+البرمجة (API) ولوحة التحكم على الويب. <mark>[[CONFIRMAR: exige plan de pago en
+Render; hoy render.yaml declara plan free, que se suspende por
+inactividad]]</mark></p>
+<p>1.2. التوافر = دقائق الشهر التي تستجيب فيها واجهة البرمجة بشكل صحيح ÷
+إجمالي دقائق الشهر، دون احتساب:</p>
+<ul>
+<li>الصيانة المجدولة المُعلَن عنها قبل 72 ساعة على الأقل؛</li>
+<li>القوة القاهرة؛</li>
+<li>أعطال الاتصال أو الهواتف أو الإعدادات لدى العميل؛</li>
+<li>أعطال الأطراف الثالثة الخارجة عن سيطرتنا (SAT، وPAC، ومزوّدي الدفع،
+ومشغّلي الاتصالات والمراسلة، وإشارة GPS)، ما لم يكن تقصيرنا هو
+سببها؛</li>
+<li>التعليق بسبب عدم السداد أو الإخلال بالشروط.</li>
+</ul>
+<h2 id="ar-2-الصيانة">2. الصيانة</h2>
+<ul>
+<li>المجدولة: أيام السبت من الساعة 02:00 إلى 06:00 بتوقيت وسط المكسيك،
+مع إشعار قبل 72 ساعة بالبريد الإلكتروني وفي لوحة التحكم؛ وبحد أقصى 4
+ساعات لكل عملية.</li>
+<li>الطارئة: عند الحاجة لحماية الخدمة أو البيانات، مع الإشعار في أقرب
+وقت ممكن.</li>
+</ul>
+<h2 id="ar-3-الدعم">3. الدعم</h2>
+<p>البريد الإلكتروني: <a
+href="mailto:contacto@tuialista.com">contacto@tuialista.com</a>، من
+الاثنين إلى الجمعة من 9:00 إلى 18:00 (بتوقيت وسط المكسيك). الأوقات
+القصوى <strong>للاستجابة الأولى</strong>:</p>
+<table>
+<thead>
+<tr class="header">
+<th>درجة الخطورة</th>
+<th>Starter</th>
+<th>Pro</th>
+<th>Enterprise</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>حرجة: الخدمة متوقفة</td>
+<td>4 ساعات</td>
+<td>ساعتان</td>
+<td>ساعة واحدة</td>
+</tr>
+<tr class="even">
+<td>عالية: وظيفة رئيسية متأثرة</td>
+<td>8 ساعات</td>
+<td>4 ساعات</td>
+<td>ساعتان</td>
+</tr>
+<tr class="odd">
+<td>متوسطة: وظيفة ثانوية متأثرة</td>
+<td>24 ساعة</td>
+<td>12 ساعة</td>
+<td>4 ساعات</td>
+</tr>
+<tr class="even">
+<td>منخفضة: استفسار أو تحسين</td>
+<td>72 ساعة</td>
+<td>48 ساعة</td>
+<td>24 ساعة</td>
+</tr>
+</tbody>
+</table>
+<p>تُحتسب الساعات ضمن ساعات الدعم، باستثناء الحوادث الحرجة لباقة
+Enterprise، التي تُعالَج أيضًا خارج ساعات العمل. الدردشة على المنصة متاحة
+لباقتي Pro وEnterprise خلال ساعات الدعم؛ والخط الهاتفي متاح لباقة
+Enterprise فقط عندما يتضمّنه عقدها. <mark>[[CONFIRMAR: estos tiempos con una
+sola persona operando; ajustarlos si no se pueden cumplir]]</mark></p>
+<h2 id="ar-4-الأرصدة">4. الأرصدة</h2>
+<p>إذا انخفض التوافر الشهري عن 99.5 %، يحصل العميل على رصيد من رسوم
+الشهر المتأثر:</p>
+<table>
+<thead>
+<tr class="header">
+<th>التوافر</th>
+<th>الرصيد</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>من 99.0 % إلى أقل من 99.5 %</td>
+<td>10 %</td>
+</tr>
+<tr class="even">
+<td>من 95.0 % إلى أقل من 99.0 %</td>
+<td>25 %</td>
+</tr>
+<tr class="odd">
+<td>من 90.0 % إلى أقل من 95.0 %</td>
+<td>50 %</td>
+</tr>
+<tr class="even">
+<td>أقل من 90.0 %</td>
+<td>100 %</td>
+</tr>
+</tbody>
+</table>
+<p>يُطلب الرصيد خلال الثلاثين يومًا التالية للشهر المتأثر بمراسلة <a
+href="mailto:contacto@tuialista.com">contacto@tuialista.com</a>، ويُطبَّق
+في الفاتورة التالية. وإذا ألغى العميل، يُردّ إليه المبلغ. وتُعدّ الأرصدة
+التعويض عن الإخلال بهذه الاتفاقية، دون الإخلال بحقوق العميل في حال
+الإخلال الجسيم (مثل إنهاء العقد إذا انخفض التوافر عن 95 % لشهرين
+متتاليين)، ولا بالمسؤولية التي لا يجيز القانون تقييدها.</p>
+<h2 id="ar-5-التقارير">5. التقارير</h2>
+<p>سننشر الحوادث المهمة وأسبابها في لوحة التحكم أو بالبريد الإلكتروني
+إلى العملاء المتأثرين.</p>
+</article>
+<article id="doc-hi" lang="hi" hidden>
+<h1 id="hi-last-mile-का-सेवा-स्तर-समझौता-sla">Last-Mile का सेवा स्तर समझौता
+(SLA)</h1>
+<p>संस्करण 3.0 · अद्यतन: 25 दिसंबर 2026 · प्रकाशन की तिथि से प्रभावी</p>
+<p>यह <a href="/legal/terminos-condiciones.html">शर्तों</a> का हिस्सा
+है।</p>
+<hr />
+<h2 id="hi-1-उपलब्धता">1. उपलब्धता</h2>
+<p>1.1. हम API और वेब डैशबोर्ड की <strong>99.5 % मासिक उपलब्धता</strong> के
+प्रति प्रतिबद्ध हैं। <mark>[[CONFIRMAR: exige plan de pago en Render; hoy
+render.yaml declara plan free, que se suspende por inactividad]]</mark></p>
+<p>1.2. उपलब्धता = महीने के वे मिनट जिनमें API सही ढंग से उत्तर देता है ÷ महीने के कुल
+मिनट, इन्हें गिने बिना:</p>
+<ul>
+<li>कम से कम 72 घंटे पहले सूचित निर्धारित रखरखाव;</li>
+<li>अप्रत्याशित घटना (force majeure);</li>
+<li>ग्राहक के कनेक्शन, फ़ोन या कॉन्फ़िगरेशन की विफलताएँ;</li>
+<li>हमारे नियंत्रण से बाहर के तृतीय पक्षों की विफलताएँ (SAT, PAC, भुगतान प्रोसेसर,
+दूरसंचार और मैसेजिंग ऑपरेटर, GPS सिग्नल), जब तक कि हमारी चूक उनका कारण न
+हो;</li>
+<li>भुगतान न होने या शर्तों के उल्लंघन के कारण निलंबन।</li>
+</ul>
+<h2 id="hi-2-रखरखाव">2. रखरखाव</h2>
+<ul>
+<li>निर्धारित: शनिवार को 02:00 से 06:00 तक, मध्य मेक्सिको के समयानुसार, ईमेल
+द्वारा और डैशबोर्ड में 72 घंटे पहले की सूचना के साथ; प्रति घटना अधिकतम 4 घंटे।</li>
+<li>आपातकालीन: जब सेवा या डेटा की सुरक्षा के लिए आवश्यक हो, यथाशीघ्र सूचना
+देकर।</li>
+</ul>
+<h2 id="hi-3-सहायता">3. सहायता</h2>
+<p>ईमेल: <a
+href="mailto:contacto@tuialista.com">contacto@tuialista.com</a>, सोमवार
+से शुक्रवार 9:00 से 18:00 तक (मध्य मेक्सिको का समय)। <strong>पहले उत्तर</strong>
+का अधिकतम समय:</p>
+<table>
+<thead>
+<tr class="header">
+<th>गंभीरता</th>
+<th>Starter</th>
+<th>Pro</th>
+<th>Enterprise</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>गंभीर: सेवा बंद</td>
+<td>4 घंटे</td>
+<td>2 घंटे</td>
+<td>1 घंटा</td>
+</tr>
+<tr class="even">
+<td>उच्च: मुख्य सुविधा प्रभावित</td>
+<td>8 घंटे</td>
+<td>4 घंटे</td>
+<td>2 घंटे</td>
+</tr>
+<tr class="odd">
+<td>मध्यम: द्वितीयक सुविधा प्रभावित</td>
+<td>24 घंटे</td>
+<td>12 घंटे</td>
+<td>4 घंटे</td>
+</tr>
+<tr class="even">
+<td>निम्न: प्रश्न या सुधार</td>
+<td>72 घंटे</td>
+<td>48 घंटे</td>
+<td>24 घंटे</td>
+</tr>
+</tbody>
+</table>
+<p>घंटे सहायता-समय के भीतर गिने जाते हैं, सिवाय Enterprise की गंभीर घटनाओं के,
+जिन्हें समय के बाहर भी संभाला जाता है। Pro और Enterprise के लिए सहायता-समय में
+प्लेटफ़ॉर्म पर चैट; फ़ोन लाइन केवल Enterprise के लिए, जब उसके अनुबंध में शामिल हो।
+<mark>[[CONFIRMAR: estos tiempos con una sola persona operando; ajustarlos si
+no se pueden cumplir]]</mark></p>
+<h2 id="hi-4-क्रेडिट">4. क्रेडिट</h2>
+<p>यदि मासिक उपलब्धता 99.5 % से कम हो जाती है, तो ग्राहक को प्रभावित महीने के
+शुल्क पर क्रेडिट मिलता है:</p>
+<table>
+<thead>
+<tr class="header">
+<th>उपलब्धता</th>
+<th>क्रेडिट</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>99.0 % से &lt; 99.5 %</td>
+<td>10 %</td>
+</tr>
+<tr class="even">
+<td>95.0 % से &lt; 99.0 %</td>
+<td>25 %</td>
+</tr>
+<tr class="odd">
+<td>90.0 % से &lt; 95.0 %</td>
+<td>50 %</td>
+</tr>
+<tr class="even">
+<td>&lt; 90.0 %</td>
+<td>100 %</td>
+</tr>
+</tbody>
+</table>
+<p>इसका अनुरोध प्रभावित महीने के बाद 30 दिनों के भीतर <a
+href="mailto:contacto@tuialista.com">contacto@tuialista.com</a> पर लिखकर
+किया जाता है और यह अगले इनवॉइस में लागू होता है। यदि ग्राहक रद्द करता है, तो इसे
+वापस किया जाता है। क्रेडिट इस समझौते के उल्लंघन का मुआवज़ा हैं, गंभीर उल्लंघन की स्थिति
+में ग्राहक के अधिकारों (उदाहरण के लिए, लगातार दो महीने उपलब्धता 95 % से कम होने पर
+अनुबंध समाप्त करना) और उस दायित्व पर प्रतिकूल प्रभाव डाले बिना जिसे कानून सीमित
+करने की अनुमति नहीं देता।</p>
+<h2 id="hi-5-रिपोर्ट">5. रिपोर्ट</h2>
+<p>हम महत्वपूर्ण घटनाओं और उनके कारणों को डैशबोर्ड में या प्रभावित ग्राहकों को ईमेल
+द्वारा प्रकाशित करेंगे।</p>
+</article>
+<article id="doc-ja" lang="ja" hidden>
+<h1 id="ja-last-mile-サービスレベル契約sla">Last-Mile
+サービスレベル契約（SLA）</h1>
+<p>バージョン 3.0 · 更新日：2026年12月25日 · 公表時より有効</p>
+<p>本書は<a
+href="/legal/terminos-condiciones.html">利用規約</a>の一部を構成します。</p>
+<hr />
+<h2 id="ja-1-可用性">1. 可用性</h2>
+<p>1.1. 当方は、API および管理画面について <strong>月間可用性
+99.5%</strong> を約束します。<mark>[[CONFIRMAR: exige plan de pago en Render;
+hoy render.yaml declara plan free, que se suspende por inactividad]]</mark></p>
+<p>1.2. 可用性 ＝ 当該月において API が正常に応答した分数 ÷
+当該月の総分数。ただし、以下を除きます。</p>
+<ul>
+<li>少なくとも72時間前に通知された計画メンテナンス。</li>
+<li>不可抗力。</li>
+<li>顧客の回線、端末または設定の障害。</li>
+<li>当方の管理が及ばない第三者の障害（SAT、PAC、決済代行業者、通信・メッセージング事業者、GPS信号）。ただし、当方の過失による場合を除きます。</li>
+<li>未払いまたは利用規約違反による停止。</li>
+</ul>
+<h2 id="ja-2-メンテナンス">2. メンテナンス</h2>
+<ul>
+<li>計画メンテナンス：毎週土曜日
+02:00〜06:00（メキシコ中部時間）。72時間前に電子メールおよび管理画面で通知し、1回あたり最大4時間とします。</li>
+<li>緊急メンテナンス：サービスまたはデータを保護するために必要な場合に行い、可能な限り速やかに通知します。</li>
+</ul>
+<h2 id="ja-3-サポート">3. サポート</h2>
+<p>電子メール：<a
+href="mailto:contacto@tuialista.com">contacto@tuialista.com</a>、月曜日から金曜日の
+9:00〜18:00（メキシコ中部時間）。<strong>初回応答</strong>の最大時間：</p>
+<table>
+<thead>
+<tr class="header">
+<th>重大度</th>
+<th>Starter</th>
+<th>Pro</th>
+<th>Enterprise</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>致命的：サービス停止</td>
+<td>4時間</td>
+<td>2時間</td>
+<td>1時間</td>
+</tr>
+<tr class="even">
+<td>高：主要機能に影響</td>
+<td>8時間</td>
+<td>4時間</td>
+<td>2時間</td>
+</tr>
+<tr class="odd">
+<td>中：副次的機能に影響</td>
+<td>24時間</td>
+<td>12時間</td>
+<td>4時間</td>
+</tr>
+<tr class="even">
+<td>低：問い合わせまたは改善要望</td>
+<td>72時間</td>
+<td>48時間</td>
+<td>24時間</td>
+</tr>
+</tbody>
+</table>
+<p>時間はサポート時間内で計算します。ただし、Enterprise
+の致命的なインシデントは、時間外にも対応します。Pro および Enterprise
+にはサポート時間内のプラットフォーム内チャットを提供し、電話窓口は
+Enterprise について契約に含まれる場合に限り提供します。<mark>[[CONFIRMAR:
+estos tiempos con una sola persona operando; ajustarlos si no se pueden
+cumplir]]</mark></p>
+<h2 id="ja-4-クレジット">4. クレジット</h2>
+<p>月間可用性が 99.5%
+を下回った場合、顧客は当該月の利用料金に対するクレジットを受け取ります。</p>
+<table>
+<thead>
+<tr class="header">
+<th>可用性</th>
+<th>クレジット</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>99.0% 以上 99.5% 未満</td>
+<td>10%</td>
+</tr>
+<tr class="even">
+<td>95.0% 以上 99.0% 未満</td>
+<td>25%</td>
+</tr>
+<tr class="odd">
+<td>90.0% 以上 95.0% 未満</td>
+<td>50%</td>
+</tr>
+<tr class="even">
+<td>90.0% 未満</td>
+<td>100%</td>
+</tr>
+</tbody>
+</table>
+<p>クレジットは、対象月の翌月から30日以内に <a
+href="mailto:contacto@tuialista.com">contacto@tuialista.com</a>
+宛てに請求するものとし、次回の請求書に適用されます。顧客が解約した場合は返金されます。クレジットは本契約の不履行に対する補償であり、重大な不履行に関する顧客の権利（例：可用性が2か月連続で95%を下回った場合の契約終了）および法律上制限できない責任を妨げるものではありません。</p>
+<h2 id="ja-5-報告">5. 報告</h2>
+<p>重要なインシデントおよびその原因は、管理画面で公表するか、影響を受けた顧客に電子メールでお知らせします。</p>
+</article>
+<article id="doc-ko" lang="ko" hidden>
+<h1 id="ko-last-mile-서비스-수준-계약sla">Last-Mile 서비스 수준
+계약(SLA)</h1>
+<p>버전 3.0 · 최종 수정일: 2026년 12월 25일 · 게시 시점부터 시행</p>
+<p>본 문서는 <a href="/legal/terminos-condiciones.html">이용약관</a>의
+일부를 구성합니다.</p>
+<hr />
+<h2 id="ko-1-가용성">1. 가용성</h2>
+<p>1.1. 당사는 API 및 웹 관리 화면에 대해 <strong>월간 가용성
+99.5%</strong> 수준을 약정합니다. <mark>[[CONFIRMAR: exige plan de pago en
+Render; hoy render.yaml declara plan free, que se suspende por
+inactividad]]</mark></p>
+<p>1.2. 가용성 = 해당 월에 API가 정상적으로 응답한 시간(분) ÷ 해당 월의
+총 시간(분). 단, 다음은 제외합니다.</p>
+<ul>
+<li>최소 72시간 전에 통지된 계획 유지보수</li>
+<li>불가항력</li>
+<li>고객의 연결, 휴대전화 또는 설정의 장애</li>
+<li>당사의 통제 범위를 벗어난 제3자의 장애(SAT, PAC, 결제 대행사, 통신
+및 메시징 사업자, GPS 신호). 단, 당사의 과실로 인한 경우는 제외</li>
+<li>미납 또는 이용약관 위반으로 인한 정지</li>
+</ul>
+<h2 id="ko-2-유지보수">2. 유지보수</h2>
+<ul>
+<li>계획 유지보수: 매주 토요일 02:00~06:00(멕시코 중부 시간). 72시간
+전에 이메일과 관리 화면으로 통지하며, 1회당 최대 4시간입니다.</li>
+<li>긴급 유지보수: 서비스나 데이터를 보호하기 위해 필요한 경우 실시하며,
+가능한 한 빨리 통지합니다.</li>
+</ul>
+<h2 id="ko-3-지원">3. 지원</h2>
+<p>이메일: <a
+href="mailto:contacto@tuialista.com">contacto@tuialista.com</a>,
+월요일~금요일 9:00~18:00(멕시코 중부 시간). <strong>최초 응답</strong>
+최대 시간:</p>
+<table>
+<thead>
+<tr class="header">
+<th>심각도</th>
+<th>Starter</th>
+<th>Pro</th>
+<th>Enterprise</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>치명: 서비스 중단</td>
+<td>4시간</td>
+<td>2시간</td>
+<td>1시간</td>
+</tr>
+<tr class="even">
+<td>높음: 주요 기능 영향</td>
+<td>8시간</td>
+<td>4시간</td>
+<td>2시간</td>
+</tr>
+<tr class="odd">
+<td>보통: 부차적 기능 영향</td>
+<td>24시간</td>
+<td>12시간</td>
+<td>4시간</td>
+</tr>
+<tr class="even">
+<td>낮음: 문의 또는 개선 요청</td>
+<td>72시간</td>
+<td>48시간</td>
+<td>24시간</td>
+</tr>
+</tbody>
+</table>
+<p>시간은 지원 시간 내에서 계산합니다. 단, Enterprise의 치명 장애는 지원
+시간 외에도 대응합니다. Pro와 Enterprise에는 지원 시간 내 플랫폼 채팅을
+제공하며, 전화 지원은 Enterprise 계약에 포함된 경우에만 제공합니다.
+<mark>[[CONFIRMAR: estos tiempos con una sola persona operando; ajustarlos si
+no se pueden cumplir]]</mark></p>
+<h2 id="ko-4-크레딧">4. 크레딧</h2>
+<p>월간 가용성이 99.5% 미만으로 떨어지면 고객은 해당 월 요금에 대한
+크레딧을 받습니다.</p>
+<table>
+<thead>
+<tr class="header">
+<th>가용성</th>
+<th>크레딧</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>99.0% 이상 99.5% 미만</td>
+<td>10%</td>
+</tr>
+<tr class="even">
+<td>95.0% 이상 99.0% 미만</td>
+<td>25%</td>
+</tr>
+<tr class="odd">
+<td>90.0% 이상 95.0% 미만</td>
+<td>50%</td>
+</tr>
+<tr class="even">
+<td>90.0% 미만</td>
+<td>100%</td>
+</tr>
+</tbody>
+</table>
+<p>크레딧은 해당 월 다음 30일 이내에 <a
+href="mailto:contacto@tuialista.com으로">contacto@tuialista.com으로</a>
+요청하여야 하며, 다음 청구서에 적용됩니다. 고객이 해지하는 경우
+환불됩니다. 크레딧은 본 계약 불이행에 대한 보상이며, 중대한 불이행에
+대한 고객의 권리(예: 가용성이 2개월 연속 95% 미만인 경우 계약 해지) 및
+법률상 제한할 수 없는 책임에는 영향을 미치지 않습니다.</p>
+<h2 id="ko-5-보고">5. 보고</h2>
+<p>중요한 장애와 그 원인은 관리 화면에 게시하거나 영향을 받은 고객에게
+이메일로 알려 드립니다.</p>
+</article>
+<article id="doc-zh" lang="zh" hidden>
+<h1 id="zh-last-mile-服务等级协议sla">Last-Mile 服务等级协议（SLA）</h1>
+<p>第 3.0 版 · 更新日期：2026 年 12 月 25 日 · 自发布之日起生效</p>
+<blockquote>
+<p>语言说明：本文以简体中文（中国大陆用语）撰写，对繁体中文读者同样有效。</p>
+</blockquote>
+<p>本协议构成<a
+href="/legal/terminos-condiciones.html">条款</a>的一部分。</p>
+<hr />
+<h2 id="zh-1-可用性">1. 可用性</h2>
+<p>1.1. 我们承诺 API 和网页控制面板的<strong>月度可用性达到 99.5
+%</strong>。<mark>[[CONFIRMAR: exige plan de pago en Render; hoy render.yaml
+declara plan free, que se suspende por inactividad]]</mark></p>
+<p>1.2. 可用性 = 当月 API 正常响应的分钟数 ÷
+当月总分钟数，以下情形不计入：</p>
+<ul>
+<li>至少提前 72 小时通知的计划维护；</li>
+<li>不可抗力；</li>
+<li>客户的网络连接、手机或配置故障；</li>
+<li>我们无法控制的第三方故障（SAT、PAC、支付处理商、电信和消息运营商、GPS
+信号），但由我们的过错导致的除外；</li>
+<li>因未付款或违反条款而实施的暂停。</li>
+</ul>
+<h2 id="zh-2-维护">2. 维护</h2>
+<ul>
+<li>计划维护：每周六 02:00 至
+06:00（墨西哥中部时间），通过电子邮件和控制面板提前 72
+小时通知；每次最长 4 小时。</li>
+<li>紧急维护：在为保护服务或数据而必要时进行，并尽快通知。</li>
+</ul>
+<h2 id="zh-3-支持">3. 支持</h2>
+<p>电子邮件：<a
+href="mailto:contacto@tuialista.com">contacto@tuialista.com</a>，周一至周五
+9:00 至 18:00（墨西哥中部时间）。<strong>首次响应</strong>最长时间：</p>
+<table>
+<thead>
+<tr class="header">
+<th>严重程度</th>
+<th>Starter</th>
+<th>Pro</th>
+<th>Enterprise</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>严重：服务中断</td>
+<td>4 小时</td>
+<td>2 小时</td>
+<td>1 小时</td>
+</tr>
+<tr class="even">
+<td>高：主要功能受影响</td>
+<td>8 小时</td>
+<td>4 小时</td>
+<td>2 小时</td>
+</tr>
+<tr class="odd">
+<td>中：次要功能受影响</td>
+<td>24 小时</td>
+<td>12 小时</td>
+<td>4 小时</td>
+</tr>
+<tr class="even">
+<td>低：咨询或改进建议</td>
+<td>72 小时</td>
+<td>48 小时</td>
+<td>24 小时</td>
+</tr>
+</tbody>
+</table>
+<p>时间按支持工作时间计算，但 Enterprise
+的严重事件在工作时间之外同样受理。Pro 和 Enterprise
+在支持工作时间内可使用平台内聊天；电话支持仅向合同包含该项的 Enterprise
+客户提供。<mark>[[CONFIRMAR: estos tiempos con una sola persona operando;
+ajustarlos si no se pueden cumplir]]</mark></p>
+<h2 id="zh-4-服务积分">4. 服务积分</h2>
+<p>如月度可用性低于 99.5 %，客户将获得针对受影响月份费用的服务积分：</p>
+<table>
+<thead>
+<tr class="header">
+<th>可用性</th>
+<th>积分</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>99.0 % 至 &lt; 99.5 %</td>
+<td>10 %</td>
+</tr>
+<tr class="even">
+<td>95.0 % 至 &lt; 99.0 %</td>
+<td>25 %</td>
+</tr>
+<tr class="odd">
+<td>90.0 % 至 &lt; 95.0 %</td>
+<td>50 %</td>
+</tr>
+<tr class="even">
+<td>&lt; 90.0 %</td>
+<td>100 %</td>
+</tr>
+</tbody>
+</table>
+<p>客户应在受影响月份之后 30 天内发送邮件至 <a
+href="mailto:contacto@tuialista.com">contacto@tuialista.com</a>
+申请，积分将在下一张发票中抵扣。如客户取消服务，则予以退款。服务积分是对违反本协议的补偿，但不影响客户因严重违约而享有的权利（例如可用性连续两个月低于
+95 % 时终止合同），也不影响法律不允许限制的责任。</p>
+<h2 id="zh-5-报告">5. 报告</h2>
+<p>我们将在控制面板中公布重大事件及其原因，或通过电子邮件告知受影响的客户。</p>
+</article>
+</main>
+<footer>Last-Mile · <a href="/legal/terminos-condiciones.html">Términos</a> · <a href="/legal/aviso-privacidad.html">Privacidad</a> · <a href="/legal/aviso-legal.html">Aviso legal</a> · <a href="/legal/anexo-regional.html">Anexo regional</a></footer>
+<script>
+(function(){
+  var LANGS=["es", "en", "pt", "fr", "de", "it", "nl", "ar", "hi", "ja", "ko", "zh"];
+  var BACK={"es": "← Volver", "en": "← Back", "pt": "← Voltar", "fr": "← Retour", "de": "← Zurück", "it": "← Indietro", "nl": "← Terug", "ar": "→ رجوع", "hi": "← वापस", "ja": "← 戻る", "ko": "← 돌아가기", "zh": "← 返回"};
+  function detect(){try{var l=(localStorage.getItem("lastmile_lang")||navigator.language||"es").slice(0,2).toLowerCase();return LANGS.indexOf(l)>=0?l:"es";}catch(e){return "es";}}
+  var sel=document.getElementById("lang-sel"),back=document.getElementById("back-link");
+  function show(l){
+    LANGS.forEach(function(x){var a=document.getElementById("doc-"+x);if(a)a.hidden=(x!==l);});
+    document.documentElement.lang=l;document.documentElement.dir=(l==="ar")?"rtl":"ltr";
+    if(sel)sel.value=l;if(back&&BACK[l])back.textContent=BACK[l];
+  }
+  if(sel)sel.addEventListener("change",function(){try{localStorage.setItem("lastmile_lang",sel.value);}catch(e){}show(sel.value);});
+  show(detect());
+})();
+</script>
+</body>
+</html>

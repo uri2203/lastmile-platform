@@ -1,199 +1,936 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Deslinde de Responsabilidades - EDGAR APOLONIO AGUILERA (RFC: AOAE781008V98)</title>
-    <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; line-height: 1.7; color: #1a1a2e; background: #f8f9fa; }
-        .container { max-width: 900px; margin: 0 auto; padding: 2rem; }
-        .back-btn { display: inline-flex; align-items: center; gap: 0.5rem; color: #007bff; text-decoration: none; font-weight: 500; margin-bottom: 2rem; }
-        .back-btn:hover { text-decoration: underline; }
-        h1 { font-size: 2rem; color: #0d1b2a; margin-bottom: 0.5rem; }
-        .meta { color: #6c757d; margin-bottom: 2rem; padding-bottom: 1rem; border-bottom: 1px solid #dee2e6; }
-        h2 { font-size: 1.4rem; color: #16213e; margin: 2rem 0 1rem; padding-top: 1rem; border-top: 1px solid #e9ecef; }
-        h3 { font-size: 1.1rem; color: #0d1b2a; margin: 1.5rem 0 0.5rem; }
-        p, li { color: #2d3436; }
-        ul, ol { padding-left: 1.5rem; margin: 0.5rem 0; }
-        li { margin: 0.3rem 0; }
-        .toc { background: #fff; border: 1px solid #dee2e6; border-radius: 8px; padding: 1.5rem; margin: 1.5rem 0; }
-        .toc h3 { margin-top: 0; border: none; }
-        .toc ol { columns: 2; column-gap: 2rem; }
-        .toc a { color: #007bff; text-decoration: none; }
-        .toc a:hover { text-decoration: underline; }
-        .highlight { background: #fff3cd; border-left: 4px solid #ffc107; padding: 1rem; margin: 1rem 0; border-radius: 0 4px 4px 0; }
-        .contact-box { background: #e8f4f8; border: 1px solid #bee5eb; border-radius: 8px; padding: 1.5rem; margin: 1.5rem 0; }
-        @media (max-width: 768px) { .container { padding: 1rem; } .toc ol { columns: 1; } }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Deslinde de Responsabilidades de Last-Mile — Last-Mile</title>
+<meta name="description" content="Deslinde de Responsabilidades de Last-Mile Versión 3.0 · Actualizado: 25 de diciembre de 2026 · Vigente desde su publicación Forma parte de los Términos .…">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Noto Sans',sans-serif;line-height:1.7;color:#1a1a2e;background:#f8f9fa}
+header{position:sticky;top:0;background:#fff;border-bottom:1px solid #dee2e6;z-index:5}
+.bar{max-width:900px;margin:0 auto;padding:.7rem 2rem;display:flex;justify-content:space-between;align-items:center;gap:1rem}
+.bar a{color:#007bff;text-decoration:none;font-weight:500}
+#lang-sel{font-size:.9rem;padding:.3rem .5rem;border:1px solid #ced4da;border-radius:6px;background:#fff}
+main{max-width:900px;margin:0 auto;padding:2rem}
+h1{font-size:1.9rem;color:#0d1b2a;margin-bottom:.5rem}
+h2{font-size:1.35rem;color:#16213e;margin:2rem 0 1rem;padding-top:1rem;border-top:1px solid #e9ecef}
+h3{font-size:1.1rem;margin:1.5rem 0 .5rem}
+p,li{color:#2d3436;margin:.5rem 0}
+ul,ol{padding-inline-start:1.5rem;margin:.5rem 0}
+table{border-collapse:collapse;width:100%;margin:1rem 0;font-size:.92rem;background:#fff}
+th,td{border:1px solid #dee2e6;padding:.5rem;text-align:start;vertical-align:top}
+th{background:#f1f3f5}
+blockquote{border-inline-start:4px solid #ffc107;background:#fff3cd;padding:.8rem 1rem;margin:1rem 0}
+mark{background:#ffe066}
+a{color:#007bff}
+footer{max-width:900px;margin:0 auto;padding:2rem;color:#6c757d;font-size:.85rem}
+</style>
 </head>
 <body>
-    <div class="container">
-        <a href="javascript:history.back()" class="back-btn">← Volver</a>
-        <h1>Deslinde de Responsabilidades</h1>
-        <div class="meta">Última actualización: 9 de agosto de 2026 | Versión 1.0</div>
-
-        <div class="toc">
-            <h3>Tabla de Contenidos</h3>
-            <ol>
-                <li><a href="#garantia">Servicio "Tal Cual" y "Según Disponibilidad"</a></li>
-                <li><a href="#disponibilidad">Disponibilidad del Servicio</a></li>
-                <li><a href="#terceros">Servicios de Terceros</a></li>
-                <li><a href="#datos-usuario">Responsabilidad sobre Datos del Usuario</a></li>
-                <li><a href="#entregas">Resultados de Entregas</a></li>
-                <li><a href="#limitacion-responsabilidad">Limitación de Responsabilidad</a></li>
-                <li><a href="#fuerza-mayor">Fuerza Mayor</a></li>
-                <li><a href="#indemnizacion">Obligación de Indemnización</a></li>
-                <li><a href="#ia-advertencias">Inteligencia Artificial — Advertencias</a></li>
-                <li><a href="#gps">Precisiones del GPS</a></li>
-                <li><a href="#uso-plataforma">Uso de la Plataforma por Inquilinos</a></li>
-                <li><a href="#cumplimiento-legal">Cumplimiento Legal de Inquilinos</a></li>
-                <li><a href="#enlaces-externos">Enlaces Externos</a></li>
-                <li><a href="#exactitud-contenido">Exactitud del Contenido</a></li>
-                <li><a href="#modificaciones-servicio">Modificaciones del Servicio</a></li>
-            </ol>
-        </div>
-
-        <h2 id="garantia">1. Servicio "Tal Cual" y "Según Disponibilidad"</h2>
-        <div class="highlight">
-            <strong>IMPORTANTE:</strong> El servicio de EDGAR APOLONIO AGUILERA (RFC: AOAE781008V98) se proporciona "TAL CUAL" (AS IS) y "SEGÚN DISPONIBILIDAD" (AS AVAILABLE), sin garantías de ningún tipo, ya sea expresas o implícitas.
-        </div>
-        <p>En la máxima medida permitida por la legislación aplicable, la Empresa declina expresamente todas las garantías, incluyendo, pero no limitándose a, garantías implícitas de comerciabilidad, aptitud para un propósito particular y no violación.</p>
-
-        <h2 id="disponibilidad">2. Disponibilidad del Servicio</h2>
-        <p>La Empresa no garantiza que el servicio estará disponible de forma ininterrumpida, oportuna, segura o libre de errores. El servicio puede verse afectado por:</p>
-        <ul>
-            <li>Mantenimiento programado o no programado</li>
-            <li>Problemas técnicos o de infraestructura</li>
-            <li>Interrupciones en servicios de terceros (proveedores de nube, internet)</li>
-            <li>Causas de fuerza mayor</li>
-        </ul>
-
-        <h2 id="terceros">3. Servicios de Terceros</h2>
-        <p>La Plataforma puede integrarse o depender de servicios proporcionados por terceros, incluyendo:</p>
-        <ul>
-            <li><strong>Procesadores de pago:</strong> Stripe, MercadoPago — la Empresa no es responsable de errores, retrasos o fallos en el procesamiento de pagos</li>
-            <li><strong>Proveedores de servicios en la nube:</strong> La disponibilidad del servicio depende de la infraestructura de terceros</li>
-            <li><strong>Servicios de mensajería:</strong> Para notificaciones por SMS o correo electrónico</li>
-            <li><strong>Servicios de mapas y geolocalización:</strong> Google Maps, proveedores de datos de tráfico</li>
-        </ul>
-        <p>La Empresa no tiene control sobre los servicios de terceros y no será responsable por fallos, interrupciones o cambios en dichos servicios.</p>
-
-        <h2 id="datos-usuario">4. Responsabilidad sobre Datos del Usuario</h2>
-        <p>El usuario es el único responsable de:</p>
-        <ul>
-            <li>La exactitud y vigencia de los datos personales y comerciales que proporciona</li>
-            <li>La legalidad del contenido y datos que carga en la Plataforma</li>
-            <li>Mantener respaldos de su información</li>
-            <li>El cumplimiento de las leyes de protección de datos aplicables en relación con los datos de sus clientes y repartidores</li>
-        </ul>
-
-        <h2 id="entregas">5. Resultados de Entregas</h2>
-        <div class="highlight">
-            <strong>ADVERTENCIA:</strong> La Empresa no es responsable por el resultado de las entregas realizadas a través de la Plataforma.
-        </div>
-        <p>Específicamente, la Empresa no se hace responsable por:</p>
-        <ul>
-            <li>Daños a los productos durante el transporte</li>
-            <li>Robo o pérdida de paquetes</li>
-            <li>Retrasos en las entregas</li>
-            <li>Daños a la propiedad del destinatario o terceros durante la entrega</li>
-            <li>Lesiones a repartidores o terceros</li>
-            <li>Disputas entre comercios, repartidores y destinatarios</li>
-            <li>Cualquier reclamación derivada de la calidad del producto entregado</li>
-        </ul>
-        <p>La relación comercial es exclusivamente entre el comercio (tenant) y sus clientes. La Empresa actúa únicamente como proveedor de tecnología.</p>
-
-        <h2 id="limitacion-responsabilidad">6. Limitación de Responsabilidad</h2>
-        <p>En la máxima medida permitida por la legislación aplicable, la responsabilidad total de EDGAR APOLONIO AGUILERA (RFC: AOAE781008V98) por cualquier reclamación derivada del uso de la Plataforma se limita al monto total pagado por el usuario durante los doce (12) meses anteriores al evento que dio lugar a la reclamación.</p>
-        <p>En ningún caso la Empresa será responsable por:</p>
-        <ul>
-            <li>Daños indirectos, incidentales, especiales o consecuentes</li>
-            <li>Pérdida de beneficios, datos, uso, reputation o goodwill</li>
-            <li>Costos de adquisición de productos o servicios sustitutos</li>
-            <li>Daños punitivos o ejemplares</li>
-        </ul>
-
-        <h2 id="fuerza-mayor">7. Fuerza Mayor</h2>
-        <p>La Empresa no será responsable por fallos o retrasos en el cumplimiento de sus obligaciones derivados de circunstancias fuera de su control razonable, incluyendo pero no limitándose a:</p>
-        <ul>
-            <li>Desastres naturales (terremotos, inundaciones, huracanes)</li>
-            <li>Pandemias o epidemias</li>
-            <li>Acciones gubernamentales o regulatorias</li>
-            <li>Interrupciones de servicio de internet a escala regional</li>
-            <li>Ciberataques o incidentes de seguridad</li>
-            <li>Conflictos sociales o huelgas</li>
-            <li>Fallas en infraestructura de telecomunicaciones</li>
-        </ul>
-
-        <h2 id="indemnizacion">8. Obligación de Indemnización</h2>
-        <p>El usuario acepta indemnizar, defender y mantener indemne a EDGAR APOLONIO AGUILERA (RFC: AOAE781008V98), sus afiliadas, directores, funcionarios, empleados y agentes de cualquier reclamación, demanda, daño, pérdida, responsabilidad, costo o gasto que surja de:</p>
-        <ul>
-            <li>El uso de la Plataforma por parte del usuario</li>
-            <li>El incumplimiento de los Términos y Condiciones</li>
-            <li>La violación de derechos de terceros</li>
-            <li>La infracción de leyes o regulaciones aplicables</li>
-            <li>Cualquier negocio o operación gestionada a través de la Plataforma</li>
-        </ul>
-
-        <h2 id="ia-advertencias">9. Inteligencia Artificial — Advertencias</h2>
-        <p>La Plataforma utiliza tecnología de inteligencia artificial para ciertas funcionalidades. El usuario debe ser consciente de las siguientes limitaciones:</p>
-        <ul>
-            <li><strong>Predicciones de IA:</strong> Son estimaciones basadas en datos históricos y no constituyen garantías de resultados</li>
-            <li><strong>Optimización de rutas:</strong> Los tiempos y rutas sugeridos son estimados y pueden verse afectados por condiciones reales del tráfico, clima y otros factores</li>
-            <li><strong>Asignación de pedidos:</strong> Las sugerencias de asignación son recomendaciones que requieren revisión humana</li>
-        </ul>
-        <p>Para más información, consulte nuestra <a href="politica-ia.html">Política de Regulaciones de Inteligencia Artificial</a>.</p>
-
-        <h2 id="gps">10. Precisiones del GPS</h2>
-        <p>El sistema de seguimiento GPS tiene limitaciones técnicas que el usuario debe considerar:</p>
-        <ul>
-            <li>La precisión puede variar entre 3 y 15 metros dependiendo de las condiciones</li>
-            <li>En interiores, la señal puede ser inexacta o no estar disponible</li>
-            <li>Condiciones meteorológicas adversas pueden afectar la precisión</li>
-            <li>El seguimiento en tiempo real puede tener un retraso de hasta 30 segundos</li>
-        </ul>
-
-        <h2 id="uso-plataforma">11. Uso de la Plataforma por Inquilinos</h2>
-        <p>Los inquilinos (comercios que utilizan la Plataforma para gestionar sus entregas) son responsables de:</p>
-        <ul>
-            <li>El uso adecuado de la Plataforma conforme a los Términos y Condiciones</li>
-            <li>La capacitación de su personal en el uso de la herramienta</li>
-            <li>La configuración correcta de sus operaciones dentro de la Plataforma</li>
-            <li>Cualquier uso indebido o fraudulento de la Plataforma por parte de sus empleados o representantes</li>
-        </ul>
-
-        <h2 id="cumplimiento-legal">12. Cumplimiento Legal de Inquilinos</h2>
-        <div class="highlight">
-            <strong>IMPORTANTE:</strong> Cada inquilino es el único responsable de cumplir con todas las leyes y regulaciones aplicables a su negocio.
-        </div>
-        <p>EDGAR APOLONIO AGUILERA (RFC: AOAE781008V98) no asume responsabilidad por el cumplimiento legal de los inquilinos, incluyendo pero no limitándose a:</p>
-        <ul>
-            <li>Leyes laborales y obligaciones hacia repartidores</li>
-            <li>Regulaciones de transporte y entrega</li>
-            <li>Leyes de protección al consumidor</li>
-            <li>Obligaciones fiscales</li>
-            <li>Seguros y responsabilidad civil</li>
-            <li>Leyes de protección de datos personales de clientes</li>
-        </ul>
-
-        <h2 id="enlaces-externos">13. Enlaces Externos</h2>
-        <p>La Plataforma puede contener enlaces a sitios web de terceros. Estos enlaces se proporcionan únicamente para conveniencia del usuario. La Empresa no controla, respalda ni se hace responsable por el contenido, políticas de privacidad o prácticas de sitios web de terceros.</p>
-
-        <h2 id="exactitud-contenido">14. Exactitud del Contenido</h2>
-        <p>Aunque la Empresa se esfuerza por mantener la información en la Plataforma precisa y actualizada, no garantiza la exactitud, integridad o actualidad del contenido. La información puede contener errores tipográficos o técnicos que serán corregidos tan pronto como se detecten.</p>
-
-        <h2 id="modificaciones-servicio">15. Modificaciones del Servicio</h2>
-        <p>La Empresa se reserva el derecho de modificar, suspender o discontinuar cualquier parte de la Plataforma en cualquier momento, con o sin previo aviso. No será responsable por cualquier modificación, suspensión o discontinuación del servicio.</p>
-
-        <h2>Contacto</h2>
-        <div class="contact-box">
-            <h3>Contacto</h3>
-            <p>Para preguntas sobre este Deslinde de Responsabilidades:</p>
-            <p>Correo electrónico: <a href="mailto:contacto@tuialista.com">contacto@tuialista.com</a></p>
-            <p>Sitio web: <a href="https://lastmile-platform.onrender.com">https://lastmile-platform.onrender.com</a></p>
-            <p>Domicilio: Calle Malitzin 23, Col. Tepeaca, C.P. 01550, Alcaldía Álvaro Obregón, Ciudad de México</p>
-        </div>
-    </div>
+<header><div class="bar"><a href="/" id="back-link">← Volver</a>
+<select id="lang-sel" aria-label="Idioma / Language"><option value="es">Español</option><option value="en">English</option><option value="pt">Português</option><option value="fr">Français</option><option value="de">Deutsch</option><option value="it">Italiano</option><option value="nl">Nederlands</option><option value="ar">العربية</option><option value="hi">हिन्दी</option><option value="ja">日本語</option><option value="ko">한국어</option><option value="zh">中文</option></select></div></header>
+<main>
+<article id="doc-es" lang="es">
+<h1 id="es-deslinde-de-responsabilidades-de-last-mile">Deslinde de
+Responsabilidades de Last-Mile</h1>
+<p>Versión 3.0 · Actualizado: 25 de diciembre de 2026 · Vigente desde su
+publicación</p>
+<p>Forma parte de los <a
+href="/legal/terminos-condiciones.html">Términos</a>. Documentos
+relacionados: <a href="/legal/politica-ia.html">Uso de IA</a> · <a
+href="/legal/anexo-regional.html">Anexo regional</a></p>
+<p>Este deslinde precisa qué hace y qué no hace Last-Mile. No limita
+derechos que la ley no permita limitar ni excluye nuestra
+responsabilidad por dolo o culpa grave.</p>
+<hr />
+<h2 id="es-1-software-no-servicio-de-reparto">1. Software, no servicio
+de reparto</h2>
+<p>Last-Mile es un software que el Cliente usa para gestionar sus
+entregas. <strong>No</strong> somos transportista, empresa de
+mensajería, operador logístico ni intermediario de entregas. El contrato
+de entrega es entre el Cliente y sus destinatarios, y la relación con
+los Choferes es del Cliente.</p>
+<h2 id="es-2-choferes">2. Choferes</h2>
+<p>No contratamos, seleccionamos, asignamos por nuestra cuenta,
+evaluamos, sancionamos ni pagamos a los Choferes. El Cliente decide cómo
+los contrata y cumple la ley laboral de su país. En México, si sus
+repartidores son trabajadores de plataformas digitales (Ley Federal del
+Trabajo, Capítulo IX Bis), el patrón es el Cliente, porque es quien
+gestiona los servicios a través de la plataforma; Last-Mile le da
+herramientas (bitácora de decisiones, reglas configurables, revisión
+humana) para cumplir.</p>
+<h2 id="es-3-facturación-electrónica-solo-méxico">3. Facturación
+electrónica (solo México)</h2>
+<p>Last-Mile se conecta a un Proveedor de Certificación autorizado por
+el SAT (FacturAPI) para timbrar CFDI 4.0 y el complemento Carta Porte.
+<strong>No somos asesores fiscales.</strong> La veracidad de los datos,
+el régimen y uso de CFDI, el timbrado a tiempo, las cancelaciones, la
+Carta Porte que acompaña cada traslado y cualquier obligación ante el
+SAT son del contribuyente que emite (el Cliente). Revise cada
+comprobante antes de emitirlo. Si el PAC o el SAT no están disponibles,
+el timbrado se retrasa sin que eso sea incumplimiento nuestro.</p>
+<h2 id="es-4-cobro-contra-entrega">4. Cobro contra entrega</h2>
+<p>El registro de cobros contra entrega y liquidaciones es
+<strong>informativo</strong>: refleja lo que el Cliente y sus Choferes
+capturan. <strong>Last-Mile no recibe, custodia, traslada ni transfiere
+dinero de terceros.</strong> La custodia y entrega del efectivo, su
+conciliación, la emisión de comprobantes y, si aplica, las obligaciones
+de prevención de lavado de dinero (en México, la Ley Federal para la
+Prevención e Identificación de Operaciones con Recursos de Procedencia
+Ilícita) corresponden al Cliente.</p>
+<h2 id="es-5-ubicación-tiempos-y-rutas">5. Ubicación, tiempos y
+rutas</h2>
+<p>Las posiciones GPS dependen del teléfono del Chofer, su señal y su
+permiso; pueden ser imprecisas o retrasarse. Las rutas, tiempos
+estimados y pronósticos son <strong>estimaciones</strong>, no garantías
+de hora de entrega. El Cliente decide qué promete a sus
+destinatarios.</p>
+<h2 id="es-6-mensajes-y-notificaciones">6. Mensajes y
+notificaciones</h2>
+<p>Los SMS, WhatsApp, correos y notificaciones push se envían por
+proveedores externos (Twilio, Resend, Expo, operadores de telefonía). No
+garantizamos que lleguen ni la hora de entrega. El contenido y el
+consentimiento de los destinatarios son responsabilidad del Cliente.</p>
+<h2 id="es-7-inteligencia-artificial">7. Inteligencia artificial</h2>
+<p>Las sugerencias, asignaciones automáticas, predicciones y respuestas
+del asistente de IA son ayudas que pueden equivocarse. El Cliente decide
+si las aplica y debe revisar las decisiones que afecten a personas. Ver
+<a href="/legal/politica-ia.html">Uso de IA</a>.</p>
+<h2 id="es-8-pagos-de-la-suscripción">8. Pagos de la suscripción</h2>
+<p>Los cobros los procesan Stripe y Mercado Pago según sus propias
+condiciones. No respondemos de sus fallas, salvo que nuestra falta las
+cause.</p>
+<h2 id="es-9-lo-que-sí-garantizamos">9. Lo que sí garantizamos</h2>
+<p>Que el servicio funciona sustancialmente como se describe en la
+documentación y con la disponibilidad del <a
+href="/legal/sla.html">SLA</a>; que tratamos los datos según el <a
+href="/legal/encargo-datos.html">Acuerdo de encargo de datos</a>; y que
+corregiremos con diligencia los errores que nos reporte.</p>
+</article>
+<article id="doc-en" lang="en" hidden>
+<h1 id="en-last-mile-disclaimer-of-responsibilities">Last-Mile
+Disclaimer of Responsibilities</h1>
+<p>Version 3.0 · Updated: December 25, 2026 · Effective upon
+publication</p>
+<p>Forms part of the <a
+href="/legal/terminos-condiciones.html">Terms</a>. Related documents: <a
+href="/legal/politica-ia.html">Use of AI</a> · <a
+href="/legal/anexo-regional.html">Regional Annex</a></p>
+<p>This disclaimer clarifies what Last-Mile does and does not do. It
+does not limit rights that the law does not allow to be limited, nor
+does it exclude our liability for willful misconduct or gross
+negligence.</p>
+<hr />
+<h2 id="en-1-software-not-a-delivery-service">1. Software, not a
+delivery service</h2>
+<p>Last-Mile is software that the Customer uses to manage its
+deliveries. We are <strong>not</strong> a carrier, courier company,
+logistics operator or delivery intermediary. The delivery contract is
+between the Customer and its recipients, and the relationship with the
+Drivers is the Customer's.</p>
+<h2 id="en-2-drivers">2. Drivers</h2>
+<p>We do not hire, select, assign on our own account, evaluate,
+discipline or pay Drivers. The Customer decides how it engages them and
+complies with the employment law of its country. In Mexico, if its
+couriers are digital platform workers (Ley Federal del Trabajo (Federal
+Labor Law), Chapter IX Bis), the employer is the Customer, because it is
+the one managing the services through the platform; Last-Mile gives it
+tools (decision log, configurable rules, human review) to comply.</p>
+<h2 id="en-3-electronic-invoicing-mexico-only">3. Electronic invoicing
+(Mexico only)</h2>
+<p>Last-Mile connects to an Authorized Certification Provider (PAC)
+approved by the SAT (Mexican Tax Administration Service), namely
+FacturAPI, to stamp CFDI 4.0 invoices and the Carta Porte supplement.
+<strong>We are not tax advisors.</strong> The accuracy of the data, the
+tax regime and CFDI use, timely stamping, cancellations, the Carta Porte
+accompanying each shipment and any obligation before the SAT are the
+responsibility of the issuing taxpayer (the Customer). Review each
+document before issuing it. If the PAC or the SAT is unavailable,
+stamping is delayed and this does not constitute a breach on our
+part.</p>
+<h2 id="en-4-cash-on-delivery">4. Cash on delivery</h2>
+<p>The record of cash-on-delivery collections and settlements is
+<strong>for information only</strong>: it reflects what the Customer and
+its Drivers enter. <strong>Last-Mile does not receive, hold, carry or
+transfer third-party money.</strong> The custody and handover of cash,
+its reconciliation, the issuance of receipts and, where applicable,
+anti-money-laundering obligations (in Mexico, the Ley Federal para la
+Prevención e Identificación de Operaciones con Recursos de Procedencia
+Ilícita (Federal Law for the Prevention and Identification of
+Transactions with Funds from Illicit Sources)) are the Customer's
+responsibility.</p>
+<h2 id="en-5-location-times-and-routes">5. Location, times and
+routes</h2>
+<p>GPS positions depend on the Driver's phone, its signal and its
+permission; they may be inaccurate or delayed. Routes, estimated times
+and forecasts are <strong>estimates</strong>, not guarantees of delivery
+time. The Customer decides what it promises to its recipients.</p>
+<h2 id="en-6-messages-and-notifications">6. Messages and
+notifications</h2>
+<p>SMS, WhatsApp messages, emails and push notifications are sent
+through external providers (Twilio, Resend, Expo, telephone carriers).
+We do not guarantee that they will arrive or the time of delivery. The
+content and the recipients' consent are the Customer's
+responsibility.</p>
+<h2 id="en-7-artificial-intelligence">7. Artificial intelligence</h2>
+<p>Suggestions, automatic assignments, predictions and the AI
+assistant's answers are aids that may be wrong. The Customer decides
+whether to apply them and must review decisions that affect people. See
+<a href="/legal/politica-ia.html">Use of AI</a>.</p>
+<h2 id="en-8-subscription-payments">8. Subscription payments</h2>
+<p>Charges are processed by Stripe and Mercado Pago under their own
+terms. We are not liable for their failures unless our fault causes
+them.</p>
+<h2 id="en-9-what-we-do-guarantee">9. What we do guarantee</h2>
+<p>That the service works substantially as described in the
+documentation and with the availability set out in the <a
+href="/legal/sla.html">SLA</a>; that we process data in accordance with
+the <a href="/legal/encargo-datos.html">Data Processing Agreement</a>;
+and that we will diligently correct the errors you report to us.</p>
+</article>
+<article id="doc-pt" lang="pt" hidden>
+<h1 id="pt-isenção-de-responsabilidade-do-last-mile">Isenção de
+Responsabilidade do Last-Mile</h1>
+<p>Versão 3.0 · Atualizado em: 25 de dezembro de 2026 · Em vigor a
+partir da publicação</p>
+<p>Faz parte dos <a href="/legal/terminos-condiciones.html">Termos</a>.
+Documentos relacionados: <a href="/legal/politica-ia.html">Uso de IA</a>
+· <a href="/legal/anexo-regional.html">Anexo regional</a></p>
+<p>Esta isenção esclarece o que o Last-Mile faz e o que não faz. Ela não
+limita direitos que a lei não permita limitar nem exclui nossa
+responsabilidade por dolo ou culpa grave.</p>
+<hr />
+<h2 id="pt-1-software-não-serviço-de-entregas">1. Software, não serviço
+de entregas</h2>
+<p>O Last-Mile é um software que o Cliente usa para gerenciar suas
+entregas. <strong>Não</strong> somos transportadora, empresa de entregas
+expressas, operador logístico nem intermediário de entregas. O contrato
+de entrega é celebrado entre o Cliente e seus destinatários, e a relação
+com os Motoristas é do Cliente.</p>
+<h2 id="pt-2-motoristas">2. Motoristas</h2>
+<p>Não contratamos, selecionamos, designamos por nossa conta, avaliamos,
+punimos nem pagamos os Motoristas. O Cliente decide como os contrata e
+cumpre a legislação trabalhista do seu país. No México, se seus
+entregadores forem trabalhadores de plataformas digitais (Ley Federal
+del Trabajo, Capítulo IX Bis), o empregador é o Cliente, pois é ele quem
+gerencia os serviços por meio da plataforma; o Last-Mile lhe fornece
+ferramentas (log de decisões, regras configuráveis, revisão humana) para
+cumprir.</p>
+<h2 id="pt-3-faturamento-eletrônico-somente-méxico">3. Faturamento
+eletrônico (somente México)</h2>
+<p>O Last-Mile se conecta a um Proveedor de Certificación (PAC)
+autorizado pelo SAT (FacturAPI) para certificar (timbrar) o CFDI 4.0 e o
+complemento Carta Porte. <strong>Não somos consultores fiscais.</strong>
+A veracidade dos dados, o regime e o uso do CFDI, a certificação no
+prazo, os cancelamentos, a Carta Porte que acompanha cada transporte e
+qualquer obrigação perante o SAT são do contribuinte emissor (o
+Cliente). Revise cada comprovante antes de emiti-lo. Se o PAC ou o SAT
+estiverem indisponíveis, a certificação atrasa sem que isso constitua
+descumprimento nosso.</p>
+<h2 id="pt-4-cobrança-na-entrega">4. Cobrança na entrega</h2>
+<p>O registro de cobranças na entrega e acertos é
+<strong>informativo</strong>: reflete o que o Cliente e seus Motoristas
+registram. <strong>O Last-Mile não recebe, guarda, transporta nem
+transfere dinheiro de terceiros.</strong> A guarda e a entrega do
+dinheiro em espécie, sua conciliação, a emissão de comprovantes e, se
+aplicável, as obrigações de prevenção à lavagem de dinheiro (no México,
+a Ley Federal para la Prevención e Identificación de Operaciones con
+Recursos de Procedencia Ilícita) cabem ao Cliente.</p>
+<h2 id="pt-5-localização-tempos-e-rotas">5. Localização, tempos e
+rotas</h2>
+<p>As posições de GPS dependem do telefone do Motorista, do sinal e da
+permissão concedida; podem ser imprecisas ou atrasar. As rotas, os
+tempos estimados e as previsões são <strong>estimativas</strong>, não
+garantias de horário de entrega. O Cliente decide o que promete aos seus
+destinatários.</p>
+<h2 id="pt-6-mensagens-e-notificações">6. Mensagens e notificações</h2>
+<p>Os SMS, mensagens de WhatsApp, e-mails e notificações push são
+enviados por fornecedores externos (Twilio, Resend, Expo, operadoras de
+telefonia). Não garantimos que cheguem nem o horário de entrega. O
+conteúdo e o consentimento dos destinatários são responsabilidade do
+Cliente.</p>
+<h2 id="pt-7-inteligência-artificial">7. Inteligência artificial</h2>
+<p>As sugestões, atribuições automáticas, previsões e respostas do
+assistente de IA são auxílios que podem errar. O Cliente decide se as
+aplica e deve revisar as decisões que afetem pessoas. Ver <a
+href="/legal/politica-ia.html">Uso de IA</a>.</p>
+<h2 id="pt-8-pagamentos-da-assinatura">8. Pagamentos da assinatura</h2>
+<p>As cobranças são processadas pela Stripe e pelo Mercado Pago segundo
+suas próprias condições. Não respondemos por suas falhas, salvo se
+causadas por falha nossa.</p>
+<h2 id="pt-9-o-que-garantimos">9. O que garantimos</h2>
+<p>Que o serviço funciona substancialmente conforme descrito na
+documentação e com a disponibilidade do <a
+href="/legal/sla.html">SLA</a>; que tratamos os dados conforme o <a
+href="/legal/encargo-datos.html">Acordo de tratamento de dados</a>; e
+que corrigiremos com diligência os erros que você nos reportar.</p>
+</article>
+<article id="doc-fr" lang="fr" hidden>
+<h1 id="fr-limitation-de-responsabilité-de-last-mile">Limitation de
+responsabilité de Last-Mile</h1>
+<p>Version 3.0 · Mise à jour : 25 décembre 2026 · En vigueur dès sa
+publication</p>
+<p>Fait partie des <a
+href="/legal/terminos-condiciones.html">Conditions</a>. Documents
+associés : <a href="/legal/politica-ia.html">Utilisation de l'IA</a> ·
+<a href="/legal/anexo-regional.html">Annexe régionale</a></p>
+<p>Le présent document précise ce que Last-Mile fait et ne fait pas. Il
+ne limite pas les droits que la loi ne permet pas de limiter et n'exclut
+pas notre responsabilité en cas de dol ou de faute lourde.</p>
+<hr />
+<h2 id="fr-1-un-logiciel-pas-un-service-de-livraison">1. Un logiciel,
+pas un service de livraison</h2>
+<p>Last-Mile est un logiciel que le Client utilise pour gérer ses
+livraisons. Nous <strong>ne</strong> sommes <strong>ni</strong>
+transporteur, ni entreprise de messagerie, ni prestataire logistique, ni
+intermédiaire de livraison. Le contrat de livraison est conclu entre le
+Client et ses destinataires, et la relation avec les Chauffeurs relève
+du Client.</p>
+<h2 id="fr-2-chauffeurs">2. Chauffeurs</h2>
+<p>Nous n'engageons pas, ne sélectionnons pas, n'affectons pas pour
+notre propre compte, n'évaluons pas, ne sanctionnons pas et ne
+rémunérons pas les Chauffeurs. Le Client décide de leur mode
+d'engagement et respecte le droit du travail de son pays. Au Mexique, si
+ses livreurs sont des travailleurs de plateformes numériques (Ley
+Federal del Trabajo (loi fédérale du travail), chapitre IX Bis),
+l'employeur est le Client, car c'est lui qui gère les services par
+l'intermédiaire de la plateforme ; Last-Mile lui fournit des outils
+(journal des décisions, règles configurables, réexamen humain) pour s'y
+conformer.</p>
+<h2 id="fr-3-facturation-électronique-mexique-uniquement">3. Facturation
+électronique (Mexique uniquement)</h2>
+<p>Last-Mile se connecte à un prestataire de certification agréé par le
+SAT (Servicio de Administración Tributaria, administration fiscale
+mexicaine) (FacturAPI) pour timbrer les CFDI 4.0 et le complément Carta
+Porte. <strong>Nous ne sommes pas conseillers fiscaux.</strong>
+L'exactitude des données, le régime et l'usage du CFDI, le timbrage dans
+les délais, les annulations, la Carta Porte qui accompagne chaque
+transport et toute obligation envers le SAT incombent au contribuable
+émetteur (le Client). Vérifiez chaque document avant de l'émettre. Si le
+PAC ou le SAT ne sont pas disponibles, le timbrage est retardé sans que
+cela constitue un manquement de notre part.</p>
+<h2 id="fr-4-paiement-à-la-livraison">4. Paiement à la livraison</h2>
+<p>L'enregistrement des paiements à la livraison et des règlements est
+<strong>informatif</strong> : il reflète ce que le Client et ses
+Chauffeurs saisissent. <strong>Last-Mile ne reçoit, ne conserve, ne
+transporte ni ne transfère de fonds de tiers.</strong> La garde et la
+remise des espèces, leur rapprochement, l'émission des justificatifs et,
+le cas échéant, les obligations de lutte contre le blanchiment d'argent
+(au Mexique, la Ley Federal para la Prevención e Identificación de
+Operaciones con Recursos de Procedencia Ilícita (loi fédérale relative à
+la prévention et à l'identification des opérations portant sur des fonds
+d'origine illicite)) incombent au Client.</p>
+<h2 id="fr-5-localisation-délais-et-itinéraires">5. Localisation, délais
+et itinéraires</h2>
+<p>Les positions GPS dépendent du téléphone du Chauffeur, de son signal
+et de son autorisation ; elles peuvent être imprécises ou retardées. Les
+itinéraires, délais estimés et prévisions sont des
+<strong>estimations</strong>, et non des garanties d'heure de livraison.
+Le Client décide de ce qu'il promet à ses destinataires.</p>
+<h2 id="fr-6-messages-et-notifications">6. Messages et
+notifications</h2>
+<p>Les SMS, messages WhatsApp, e-mails et notifications push sont
+envoyés par des fournisseurs externes (Twilio, Resend, Expo, opérateurs
+de téléphonie). Nous ne garantissons ni leur réception ni leur heure de
+remise. Le contenu et le consentement des destinataires relèvent de la
+responsabilité du Client.</p>
+<h2 id="fr-7-intelligence-artificielle">7. Intelligence
+artificielle</h2>
+<p>Les suggestions, affectations automatiques, prévisions et réponses de
+l'assistant IA sont des aides qui peuvent se tromper. Le Client décide
+s'il les applique et doit réexaminer les décisions qui affectent des
+personnes. Voir <a href="/legal/politica-ia.html">Utilisation de
+l'IA</a>.</p>
+<h2 id="fr-8-paiements-de-labonnement">8. Paiements de l'abonnement</h2>
+<p>Les paiements sont traités par Stripe et Mercado Pago selon leurs
+propres conditions. Nous ne répondons pas de leurs défaillances, sauf si
+notre faute en est la cause.</p>
+<h2 id="fr-9-ce-que-nous-garantissons">9. Ce que nous garantissons</h2>
+<p>Que le service fonctionne substantiellement comme décrit dans la
+documentation et avec la disponibilité prévue par le <a
+href="/legal/sla.html">SLA</a> ; que nous traitons les données
+conformément à l'<a href="/legal/encargo-datos.html">Accord de
+sous-traitance des données</a> ; et que nous corrigerons avec diligence
+les erreurs que vous nous signalerez.</p>
+</article>
+<article id="doc-de" lang="de" hidden>
+<h1 id="de-haftungsabgrenzung-von-last-mile">Haftungsabgrenzung von
+Last-Mile</h1>
+<p>Version 3.0 · Aktualisiert: 25. Dezember 2026 · Gültig ab
+Veröffentlichung</p>
+<p>Bestandteil der <a
+href="/legal/terminos-condiciones.html">Bedingungen</a>. Zugehörige
+Dokumente: <a href="/legal/politica-ia.html">Einsatz von KI</a> · <a
+href="/legal/anexo-regional.html">Regionaler Anhang</a></p>
+<p>Diese Abgrenzung stellt klar, was Last-Mile leistet und was nicht.
+Sie beschränkt keine Rechte, deren Beschränkung gesetzlich unzulässig
+ist, und schließt unsere Haftung für Vorsatz oder grobe Fahrlässigkeit
+nicht aus.</p>
+<hr />
+<h2 id="de-1-software-kein-zustelldienst">1. Software, kein
+Zustelldienst</h2>
+<p>Last-Mile ist eine Software, die der Kunde zur Verwaltung seiner
+Zustellungen nutzt. Wir sind <strong>kein</strong> Frachtführer,
+Kurierunternehmen, Logistikdienstleister oder Zustellvermittler. Der
+Zustellvertrag besteht zwischen dem Kunden und seinen Empfängern, und
+die Rechtsbeziehung zu den Fahrern ist Sache des Kunden.</p>
+<h2 id="de-2-fahrer">2. Fahrer</h2>
+<p>Wir stellen keine Fahrer ein, wählen sie nicht aus, weisen sie nicht
+auf eigene Rechnung zu, bewerten, sanktionieren oder bezahlen sie nicht.
+Der Kunde entscheidet, wie er sie beschäftigt, und hält das Arbeitsrecht
+seines Landes ein. In Mexiko gilt: Sind seine Zusteller
+Plattformbeschäftigte (Ley Federal del Trabajo (Bundesarbeitsgesetz),
+Kapitel IX Bis), ist der Kunde der Arbeitgeber, da er die Dienste über
+die Plattform steuert; Last-Mile stellt ihm Werkzeuge
+(Entscheidungsprotokoll, konfigurierbare Regeln, menschliche
+Überprüfung) zur Einhaltung bereit.</p>
+<h2 id="de-3-elektronische-rechnungsstellung-nur-mexiko">3.
+Elektronische Rechnungsstellung (nur Mexiko)</h2>
+<p>Last-Mile ist mit einem vom SAT (Servicio de Administración
+Tributaria, mexikanische Steuerverwaltung) zugelassenen
+Zertifizierungsanbieter (FacturAPI) verbunden, um CFDI 4.0 und die
+Ergänzung Carta Porte zu stempeln. <strong>Wir sind keine
+Steuerberater.</strong> Die Richtigkeit der Daten, das Steuerregime und
+der CFDI-Verwendungszweck, die fristgerechte Stempelung, Stornierungen,
+die Carta Porte, die jeden Transport begleitet, und alle Pflichten
+gegenüber dem SAT obliegen dem ausstellenden Steuerpflichtigen (dem
+Kunden). Prüfen Sie jeden Beleg vor der Ausstellung. Sind der PAC oder
+der SAT nicht verfügbar, verzögert sich die Stempelung, ohne dass dies
+eine Pflichtverletzung unsererseits darstellt.</p>
+<h2 id="de-4-nachnahme">4. Nachnahme</h2>
+<p>Die Erfassung von Nachnahmezahlungen und Abrechnungen dient
+<strong>nur der Information</strong>: Sie gibt wieder, was der Kunde und
+seine Fahrer eingeben. <strong>Last-Mile nimmt keine Gelder Dritter
+entgegen, verwahrt, befördert oder überweist sie nicht.</strong> Die
+Verwahrung und Übergabe des Bargelds, dessen Abgleich, die Ausstellung
+von Belegen und gegebenenfalls die Pflichten zur Geldwäscheprävention
+(in Mexiko die Ley Federal para la Prevención e Identificación de
+Operaciones con Recursos de Procedencia Ilícita (Bundesgesetz zur
+Verhinderung und Aufdeckung von Geschäften mit Vermögenswerten illegaler
+Herkunft)) obliegen dem Kunden.</p>
+<h2 id="de-5-standort-zeiten-und-routen">5. Standort, Zeiten und
+Routen</h2>
+<p>Die GPS-Positionen hängen vom Telefon des Fahrers, seinem Empfang und
+seiner Berechtigung ab; sie können ungenau sein oder verzögert
+eintreffen. Routen, voraussichtliche Zeiten und Prognosen sind
+<strong>Schätzungen</strong> und keine Garantien für den
+Zustellzeitpunkt. Der Kunde entscheidet, was er seinen Empfängern
+zusagt.</p>
+<h2 id="de-6-nachrichten-und-benachrichtigungen">6. Nachrichten und
+Benachrichtigungen</h2>
+<p>SMS, WhatsApp-Nachrichten, E-Mails und Push-Benachrichtigungen werden
+über externe Anbieter versandt (Twilio, Resend, Expo,
+Telefonnetzbetreiber). Wir garantieren weder ihren Zugang noch den
+Zeitpunkt der Zustellung. Für den Inhalt und die Einwilligung der
+Empfänger ist der Kunde verantwortlich.</p>
+<h2 id="de-7-künstliche-intelligenz">7. Künstliche Intelligenz</h2>
+<p>Die Vorschläge, automatischen Zuweisungen, Prognosen und Antworten
+des KI-Assistenten sind Hilfsmittel, die sich irren können. Der Kunde
+entscheidet, ob er sie anwendet, und muss Entscheidungen, die Personen
+betreffen, überprüfen. Siehe <a href="/legal/politica-ia.html">Einsatz
+von KI</a>.</p>
+<h2 id="de-8-zahlungen-für-das-abonnement">8. Zahlungen für das
+Abonnement</h2>
+<p>Die Zahlungen werden von Stripe und Mercado Pago nach deren eigenen
+Bedingungen abgewickelt. Für deren Ausfälle haften wir nicht, es sei
+denn, sie wurden durch unser Verschulden verursacht.</p>
+<h2 id="de-9-was-wir-zusichern">9. Was wir zusichern</h2>
+<p>Dass der Dienst im Wesentlichen wie in der Dokumentation beschrieben
+und mit der Verfügbarkeit gemäß <a href="/legal/sla.html">SLA</a>
+funktioniert; dass wir die Daten gemäß dem <a
+href="/legal/encargo-datos.html">Auftragsverarbeitungsvertrag</a>
+verarbeiten; und dass wir die uns gemeldeten Fehler mit der gebotenen
+Sorgfalt beheben.</p>
+</article>
+<article id="doc-it" lang="it" hidden>
+<h1 id="it-esclusione-di-responsabilità-di-last-mile">Esclusione di
+Responsabilità di Last-Mile</h1>
+<p>Versione 3.0 · Aggiornato al: 25 dicembre 2026 · In vigore dalla
+pubblicazione</p>
+<p>Fa parte dei <a href="/legal/terminos-condiciones.html">Termini</a>.
+Documenti correlati: <a href="/legal/politica-ia.html">Uso dell'IA</a> ·
+<a href="/legal/anexo-regional.html">Allegato regionale</a></p>
+<p>La presente esclusione di responsabilità precisa che cosa fa e che
+cosa non fa Last-Mile. Non limita i diritti che la legge non consente di
+limitare né esclude la nostra responsabilità per dolo o colpa grave.</p>
+<hr />
+<h2 id="it-1-software-non-servizio-di-consegna">1. Software, non
+servizio di consegna</h2>
+<p>Last-Mile è un software che il Cliente utilizza per gestire le
+proprie consegne. <strong>Non</strong> siamo vettore, corriere espresso,
+operatore logistico né intermediario di consegne. Il contratto di
+consegna intercorre tra il Cliente e i suoi destinatari, e il rapporto
+con gli Autisti è del Cliente.</p>
+<h2 id="it-2-autisti">2. Autisti</h2>
+<p>Non assumiamo, selezioniamo, assegniamo per conto nostro, valutiamo,
+sanzioniamo né paghiamo gli Autisti. Il Cliente decide come
+contrattualizzarli e rispetta la normativa del lavoro del proprio Paese.
+In Messico, se i suoi corrieri sono lavoratori di piattaforme digitali
+(Ley Federal del Trabajo, Capitolo IX Bis), il datore di lavoro è il
+Cliente, poiché è lui a gestire i servizi tramite la piattaforma;
+Last-Mile gli fornisce strumenti (registro delle decisioni, regole
+configurabili, revisione umana) per adempiere.</p>
+<h2 id="it-3-fatturazione-elettronica-solo-messico">3. Fatturazione
+elettronica (solo Messico)</h2>
+<p>Last-Mile si collega a un Proveedor de Certificación (PAC)
+autorizzato dal SAT (FacturAPI) per certificare (timbrar) il CFDI 4.0 e
+il complemento Carta Porte. <strong>Non siamo consulenti
+fiscali.</strong> La veridicità dei dati, il regime e l'uso del CFDI, la
+certificazione nei termini, gli annullamenti, la Carta Porte che
+accompagna ogni trasporto e qualsiasi obbligo nei confronti del SAT sono
+a carico del contribuente emittente (il Cliente). Verifichi ogni
+documento prima di emetterlo. Se il PAC o il SAT non sono disponibili,
+la certificazione subisce ritardi senza che ciò costituisca nostro
+inadempimento.</p>
+<h2 id="it-4-incasso-alla-consegna">4. Incasso alla consegna</h2>
+<p>La registrazione degli incassi alla consegna e dei rendiconti è
+<strong>informativa</strong>: riflette quanto inserito dal Cliente e dai
+suoi Autisti. <strong>Last-Mile non riceve, custodisce, trasporta né
+trasferisce denaro di terzi.</strong> La custodia e la consegna dei
+contanti, la loro riconciliazione, l'emissione delle ricevute e, se
+applicabili, gli obblighi di prevenzione del riciclaggio (in Messico, la
+Ley Federal para la Prevención e Identificación de Operaciones con
+Recursos de Procedencia Ilícita) spettano al Cliente.</p>
+<h2 id="it-5-posizione-tempi-e-percorsi">5. Posizione, tempi e
+percorsi</h2>
+<p>Le posizioni GPS dipendono dal telefono dell'Autista, dal segnale e
+dal permesso concesso; possono essere imprecise o in ritardo. I
+percorsi, i tempi stimati e le previsioni sono <strong>stime</strong>,
+non garanzie sull'orario di consegna. Il Cliente decide che cosa
+promettere ai propri destinatari.</p>
+<h2 id="it-6-messaggi-e-notifiche">6. Messaggi e notifiche</h2>
+<p>Gli SMS, i messaggi WhatsApp, le e-mail e le notifiche push sono
+inviati tramite fornitori esterni (Twilio, Resend, Expo, operatori
+telefonici). Non garantiamo che arrivino né l'orario di recapito. Il
+contenuto e il consenso dei destinatari sono responsabilità del
+Cliente.</p>
+<h2 id="it-7-intelligenza-artificiale">7. Intelligenza artificiale</h2>
+<p>I suggerimenti, le assegnazioni automatiche, le previsioni e le
+risposte dell'assistente IA sono ausili che possono sbagliare. Il
+Cliente decide se applicarli e deve riesaminare le decisioni che
+incidono sulle persone. Si veda <a href="/legal/politica-ia.html">Uso
+dell'IA</a>.</p>
+<h2 id="it-8-pagamenti-dellabbonamento">8. Pagamenti
+dell'abbonamento</h2>
+<p>Gli addebiti sono elaborati da Stripe e Mercado Pago secondo le
+rispettive condizioni. Non rispondiamo dei loro malfunzionamenti, salvo
+che siano causati da una nostra colpa.</p>
+<h2 id="it-9-che-cosa-garantiamo">9. Che cosa garantiamo</h2>
+<p>Che il servizio funziona sostanzialmente come descritto nella
+documentazione e con la disponibilità dello <a
+href="/legal/sla.html">SLA</a>; che trattiamo i dati secondo l'<a
+href="/legal/encargo-datos.html">Accordo sul trattamento dei dati</a>; e
+che correggeremo con diligenza gli errori che ci segnalerà.</p>
+</article>
+<article id="doc-nl" lang="nl" hidden>
+<h1 id="nl-afbakening-van-aansprakelijkheid-van-last-mile">Afbakening
+van Aansprakelijkheid van Last-Mile</h1>
+<p>Versie 3.0 · Bijgewerkt: 25 december 2026 · Van kracht vanaf
+publicatie</p>
+<p>Maakt deel uit van de <a
+href="/legal/terminos-condiciones.html">Voorwaarden</a>. Gerelateerde
+documenten: <a href="/legal/politica-ia.html">Gebruik van AI</a> · <a
+href="/legal/anexo-regional.html">Regionale bijlage</a></p>
+<p>Deze afbakening verduidelijkt wat Last-Mile wel en niet doet. Zij
+beperkt geen rechten die de wet niet toestaat te beperken en sluit onze
+aansprakelijkheid voor opzet of grove schuld niet uit.</p>
+<hr />
+<h2 id="nl-1-software-geen-bezorgdienst">1. Software, geen
+bezorgdienst</h2>
+<p>Last-Mile is software die de Klant gebruikt om zijn leveringen te
+beheren. Wij zijn <strong>geen</strong> vervoerder, koeriersbedrijf,
+logistiek dienstverlener of bemiddelaar bij leveringen. De
+leveringsovereenkomst bestaat tussen de Klant en zijn ontvangers, en de
+relatie met de Chauffeurs is die van de Klant.</p>
+<h2 id="nl-2-chauffeurs">2. Chauffeurs</h2>
+<p>Wij nemen geen Chauffeurs in dienst, selecteren hen niet, wijzen hen
+niet voor eigen rekening opdrachten toe, beoordelen, sanctioneren of
+betalen hen niet. De Klant beslist hoe hij hen inzet en leeft het
+arbeidsrecht van zijn land na. Indien zijn bezorgers in Mexico
+werknemers van digitale platforms zijn (Ley Federal del Trabajo
+(Federale Arbeidswet), Hoofdstuk IX Bis), is de Klant de werkgever,
+omdat hij degene is die de diensten via het platform beheert; Last-Mile
+geeft hem hulpmiddelen (logboek van besluiten, configureerbare regels,
+menselijke beoordeling) om aan zijn verplichtingen te voldoen.</p>
+<h2 id="nl-3-elektronische-facturering-alleen-mexico">3. Elektronische
+facturering (alleen Mexico)</h2>
+<p>Last-Mile maakt verbinding met een door de SAT (Mexicaanse
+belastingdienst) erkende certificeringsdienstverlener (PAC), FacturAPI,
+om CFDI 4.0 en de aanvulling Carta Porte digitaal te stempelen.
+<strong>Wij zijn geen belastingadviseurs.</strong> De juistheid van de
+gegevens, het fiscale regime en het CFDI-gebruik, tijdige stempeling,
+annuleringen, de Carta Porte bij elk transport en elke verplichting
+jegens de SAT komen voor rekening van de belastingplichtige die de
+factuur uitreikt (de Klant). Controleer elk document voordat u het
+uitreikt. Als de PAC of de SAT niet beschikbaar is, wordt de stempeling
+vertraagd zonder dat dit een tekortkoming van onze kant vormt.</p>
+<h2 id="nl-4-inning-onder-rembours">4. Inning onder rembours</h2>
+<p>De registratie van inningen onder rembours en afrekeningen is
+<strong>louter informatief</strong>: zij geeft weer wat de Klant en zijn
+Chauffeurs invoeren. <strong>Last-Mile ontvangt, bewaart, vervoert of
+maakt geen geld van derden over.</strong> De bewaring en afdracht van
+contant geld, de afstemming ervan, het uitreiken van kwitanties en,
+indien van toepassing, de verplichtingen ter voorkoming van witwassen
+(in Mexico de Ley Federal para la Prevención e Identificación de
+Operaciones con Recursos de Procedencia Ilícita (Federale wet ter
+voorkoming en opsporing van transacties met middelen van illegale
+herkomst)) komen voor rekening van de Klant.</p>
+<h2 id="nl-5-locatie-tijden-en-routes">5. Locatie, tijden en routes</h2>
+<p>Gps-posities zijn afhankelijk van de telefoon van de Chauffeur, het
+signaal en de verleende toestemming; zij kunnen onnauwkeurig zijn of
+vertraagd binnenkomen. Routes, geschatte tijden en prognoses zijn
+<strong>schattingen</strong>, geen garanties voor het tijdstip van
+levering. De Klant beslist wat hij zijn ontvangers belooft.</p>
+<h2 id="nl-6-berichten-en-meldingen">6. Berichten en meldingen</h2>
+<p>Sms-, WhatsApp- en e-mailberichten en pushmeldingen worden verzonden
+via externe aanbieders (Twilio, Resend, Expo, telecomoperators). Wij
+garanderen niet dat ze aankomen, noch het tijdstip van aflevering. De
+inhoud en de toestemming van de ontvangers vallen onder de
+verantwoordelijkheid van de Klant.</p>
+<h2 id="nl-7-kunstmatige-intelligentie">7. Kunstmatige
+intelligentie</h2>
+<p>De suggesties, automatische toewijzingen, voorspellingen en
+antwoorden van de AI-assistent zijn hulpmiddelen die zich kunnen
+vergissen. De Klant beslist of hij ze toepast en moet besluiten die
+personen raken, beoordelen. Zie <a
+href="/legal/politica-ia.html">Gebruik van AI</a>.</p>
+<h2 id="nl-8-betalingen-van-het-abonnement">8. Betalingen van het
+abonnement</h2>
+<p>De betalingen worden verwerkt door Stripe en Mercado Pago volgens hun
+eigen voorwaarden. Wij zijn niet aansprakelijk voor hun storingen,
+tenzij deze door onze schuld zijn veroorzaakt.</p>
+<h2 id="nl-9-wat-wij-wel-garanderen">9. Wat wij wel garanderen</h2>
+<p>Dat de dienst in wezen werkt zoals beschreven in de documentatie en
+met de beschikbaarheid uit de <a href="/legal/sla.html">SLA</a>; dat wij
+de gegevens verwerken volgens de <a
+href="/legal/encargo-datos.html">Verwerkersovereenkomst</a>; en dat wij
+de fouten die u ons meldt zorgvuldig zullen herstellen.</p>
+</article>
+<article id="doc-ar" lang="ar" dir="rtl" hidden>
+<h1 id="ar-إخلاء-المسؤولية-لـ-last-mile">إخلاء المسؤولية لـ
+Last-Mile</h1>
+<p>الإصدار 3.0 · آخر تحديث: 25 ديسمبر 2026 · ساري اعتبارًا من تاريخ
+نشره</p>
+<p>يُعدّ جزءًا من <a href="/legal/terminos-condiciones.html">الشروط</a>.
+وثائق ذات صلة: <a href="/legal/politica-ia.html">استخدام الذكاء
+الاصطناعي</a> · <a href="/legal/anexo-regional.html">الملحق
+الإقليمي</a></p>
+<p>يحدّد إخلاء المسؤولية هذا ما تفعله Last-Mile وما لا تفعله. ولا يقيّد
+حقوقًا لا يجيز القانون تقييدها، ولا يستبعد مسؤوليتنا عن الغش أو الخطأ
+الجسيم.</p>
+<hr />
+<h2 id="ar-1-برنامج-وليس-خدمة-توصيل">1. برنامج، وليس خدمة توصيل</h2>
+<p>Last-Mile برنامج يستخدمه العميل لإدارة عمليات التوصيل الخاصة به. ونحن
+<strong>لسنا</strong> ناقلًا، ولا شركة بريد سريع، ولا مشغّلًا لوجستيًا، ولا
+وسيطًا في عمليات التوصيل. وعقد التوصيل قائم بين العميل ومستلميه، والعلاقة
+مع السائقين تعود إلى العميل.</p>
+<h2 id="ar-2-السائقون">2. السائقون</h2>
+<p>نحن لا نتعاقد مع السائقين ولا نختارهم ولا نكلّفهم من تلقاء أنفسنا ولا
+نقيّمهم ولا نعاقبهم ولا ندفع لهم. والعميل هو من يقرّر طريقة التعاقد معهم
+ويمتثل لقانون العمل في بلده. وفي المكسيك، إذا كان مندوبو التوصيل لديه من
+عمّال المنصات الرقمية (Ley Federal del Trabajo (قانون العمل الاتحادي)،
+الفصل التاسع مكرر)، فإن صاحب العمل هو العميل، لأنه من يدير الخدمات عبر
+المنصة؛ وتزوّده Last-Mile بالأدوات (سجل القرارات، وقواعد قابلة للضبط،
+ومراجعة بشرية) للامتثال.</p>
+<h2 id="ar-3-الفوترة-الإلكترونية-المكسيك-فقط">3. الفوترة الإلكترونية
+(المكسيك فقط)</h2>
+<p>تتصل Last-Mile بمزوّد تصديق معتمد من SAT (مصلحة الضرائب المكسيكية)
+(FacturAPI) لختم فواتير CFDI 4.0 وملحق Carta Porte. <strong>لسنا
+مستشارين ضريبيين.</strong> وتقع على المكلّف الضريبي المُصدِر (العميل)
+مسؤولية صحة البيانات، والنظام الضريبي، واستخدام CFDI، والختم في الوقت
+المحدّد، والإلغاءات، ووثيقة Carta Porte المرافقة لكل عملية نقل، وأي
+التزام أمام SAT. راجع كل مستند قبل إصداره. وإذا لم يكن مزوّد PAC أو SAT
+متاحًا، يتأخر الختم دون أن يُعدّ ذلك إخلالًا من جانبنا.</p>
+<h2 id="ar-4-الدفع-عند-الاستلام">4. الدفع عند الاستلام</h2>
+<p>إن تسجيل مبالغ الدفع عند الاستلام وتسوياتها <strong>لأغراض
+إعلامية</strong>: إذ يعكس ما يُدخله العميل وسائقوه. <strong>لا تتسلّم
+Last-Mile أموال الغير ولا تحتفظ بها ولا تنقلها ولا تحوّلها.</strong>
+ويتحمّل العميل مسؤولية الاحتفاظ بالنقد وتسليمه، ومطابقته، وإصدار
+الإيصالات، وعند الاقتضاء، التزامات مكافحة غسل الأموال (في المكسيك، Ley
+Federal para la Prevención e Identificación de Operaciones con Recursos
+de Procedencia Ilícita (القانون الاتحادي لمنع وتحديد العمليات بموارد ذات
+مصدر غير مشروع)).</p>
+<h2 id="ar-5-الموقع-والأوقات-والمسارات">5. الموقع والأوقات
+والمسارات</h2>
+<p>تعتمد مواقع GPS على هاتف السائق وإشارته وإذنه؛ وقد تكون غير دقيقة أو
+متأخرة. والمسارات والأوقات المقدّرة والتوقّعات <strong>تقديرات</strong>،
+وليست ضمانات لوقت التسليم. والعميل هو من يقرّر ما يعِد به مستلميه.</p>
+<h2 id="ar-6-الرسائل-والإشعارات">6. الرسائل والإشعارات</h2>
+<p>تُرسَل رسائل SMS وواتساب والبريد الإلكتروني والإشعارات الفورية عبر
+مزوّدين خارجيين (Twilio وResend وExpo ومشغّلي الاتصالات). ولا نضمن وصولها
+ولا وقت تسليمها. ويتحمّل العميل مسؤولية المحتوى وموافقة المستلمين.</p>
+<h2 id="ar-7-الذكاء-الاصطناعي">7. الذكاء الاصطناعي</h2>
+<p>الاقتراحات والإسنادات التلقائية والتوقّعات وإجابات مساعد الذكاء
+الاصطناعي أدوات مساعدة قد تخطئ. والعميل هو من يقرّر تطبيقها من عدمه، ويجب
+عليه مراجعة القرارات التي تمسّ الأشخاص. راجع <a
+href="/legal/politica-ia.html">استخدام الذكاء الاصطناعي</a>.</p>
+<h2 id="ar-8-مدفوعات-الاشتراك">8. مدفوعات الاشتراك</h2>
+<p>تعالج Stripe وMercado Pago عمليات التحصيل وفقًا لشروطهما الخاصة. ولا
+نتحمّل المسؤولية عن أعطالهما، ما لم يكن تقصيرنا هو سببها.</p>
+<h2 id="ar-9-ما-نضمنه-فعلًا">9. ما نضمنه فعلًا</h2>
+<p>أن الخدمة تعمل في جوهرها كما هو موصوف في الوثائق وبمستوى التوافر
+الوارد في <a href="/legal/sla.html">اتفاقية مستوى الخدمة</a>؛ وأننا
+نعالج البيانات وفقًا لـ<a href="/legal/encargo-datos.html">اتفاقية معالجة
+البيانات</a>؛ وأننا سنصحّح بعناية الأخطاء التي تبلغنا بها.</p>
+</article>
+<article id="doc-hi" lang="hi" hidden>
+<h1 id="hi-last-mile-का-दायित्व-स्पष्टीकरण">Last-Mile का
+दायित्व-स्पष्टीकरण</h1>
+<p>संस्करण 3.0 · अद्यतन: 25 दिसंबर 2026 · प्रकाशन की तिथि से प्रभावी</p>
+<p>यह <a href="/legal/terminos-condiciones.html">शर्तों</a> का हिस्सा है।
+संबंधित दस्तावेज़: <a href="/legal/politica-ia.html">AI का उपयोग</a> · <a
+href="/legal/anexo-regional.html">क्षेत्रीय परिशिष्ट</a></p>
+<p>यह दायित्व-स्पष्टीकरण (disclaimer) स्पष्ट करता है कि Last-Mile क्या करती है
+और क्या नहीं करती। यह उन अधिकारों को सीमित नहीं करता जिन्हें कानून सीमित करने की
+अनुमति नहीं देता, और न ही जानबूझकर किए गए कदाचार या घोर लापरवाही के लिए हमारे
+दायित्व को बाहर करता है।</p>
+<hr />
+<h2 id="hi-1-सॉफ़्टवेयर-डिलीवरी-सेवा-नहीं">1. सॉफ़्टवेयर, डिलीवरी सेवा नहीं</h2>
+<p>Last-Mile एक सॉफ़्टवेयर है जिसका उपयोग ग्राहक अपनी डिलीवरी के प्रबंधन के लिए
+करता है। हम वाहक (carrier), कूरियर कंपनी, लॉजिस्टिक्स ऑपरेटर या डिलीवरी मध्यस्थ
+<strong>नहीं</strong> हैं। डिलीवरी का अनुबंध ग्राहक और उसके प्राप्तकर्ताओं के बीच है,
+और ड्राइवरों के साथ संबंध ग्राहक का है।</p>
+<h2 id="hi-2-ड्राइवर">2. ड्राइवर</h2>
+<p>हम ड्राइवरों को न नियुक्त करते हैं, न चुनते हैं, न अपनी ओर से काम आवंटित करते हैं, न
+उनका मूल्यांकन करते हैं, न उन्हें दंडित करते हैं और न ही भुगतान करते हैं। ग्राहक तय करता है
+कि वह उन्हें कैसे नियुक्त करे और अपने देश के श्रम कानून का पालन करता है। मेक्सिको में, यदि
+उसके डिलीवरी कर्मी डिजिटल प्लेटफ़ॉर्म कामगार हैं (Ley Federal del Trabajo (संघीय
+श्रम कानून), अध्याय IX Bis), तो नियोक्ता ग्राहक है, क्योंकि वही प्लेटफ़ॉर्म के माध्यम
+से सेवाओं का प्रबंधन करता है; Last-Mile उसे अनुपालन के लिए उपकरण (निर्णयों का लॉग,
+कॉन्फ़िगर करने योग्य नियम, मानवीय समीक्षा) देता है।</p>
+<h2 id="hi-3-इलेक्ट्रॉनिक-इनवॉइसिंग-केवल-मेक्सिको">3. इलेक्ट्रॉनिक इनवॉइसिंग (केवल
+मेक्सिको)</h2>
+<p>Last-Mile, CFDI 4.0 और Carta Porte पूरक को स्टैम्प करने के लिए SAT (मेक्सिको
+का कर प्रशासन) द्वारा अधिकृत एक प्रमाणन प्रदाता (FacturAPI) से जुड़ती है।
+<strong>हम कर सलाहकार नहीं हैं।</strong> डेटा की सत्यता, कर व्यवस्था और CFDI
+उपयोग, समय पर स्टैम्पिंग, रद्दीकरण, प्रत्येक परिवहन के साथ जाने वाला Carta Porte
+और SAT के प्रति कोई भी दायित्व जारी करने वाले करदाता (ग्राहक) के हैं। प्रत्येक
+दस्तावेज़ को जारी करने से पहले उसकी समीक्षा करें। यदि PAC या SAT उपलब्ध नहीं हैं, तो
+स्टैम्पिंग में देरी होती है और यह हमारी ओर से उल्लंघन नहीं माना जाता।</p>
+<h2 id="hi-4-कैश-ऑन-डिलीवरी">4. कैश ऑन डिलीवरी</h2>
+<p>कैश ऑन डिलीवरी वसूली और निपटान का रिकॉर्ड <strong>सूचनात्मक</strong> है: यह
+वही दर्शाता है जो ग्राहक और उसके ड्राइवर दर्ज करते हैं। <strong>Last-Mile तृतीय
+पक्षों का धन न प्राप्त करती है, न अपने पास रखती है, न ले जाती है और न स्थानांतरित
+करती है।</strong> नकद की अभिरक्षा और सुपुर्दगी, उसका मिलान, रसीदें जारी करना
+और, यदि लागू हो, धन-शोधन निवारण के दायित्व (मेक्सिको में, Ley Federal para la
+Prevención e Identificación de Operaciones con Recursos de Procedencia
+Ilícita (अवैध स्रोत के संसाधनों से लेन-देन की रोकथाम और पहचान के लिए संघीय कानून))
+ग्राहक के हैं।</p>
+<h2 id="hi-5-स्थान-समय-और-रूट">5. स्थान, समय और रूट</h2>
+<p>GPS स्थितियाँ ड्राइवर के फ़ोन, उसके सिग्नल और उसकी अनुमति पर निर्भर करती हैं; वे
+अशुद्ध हो सकती हैं या उनमें देरी हो सकती है। रूट, अनुमानित समय और पूर्वानुमान
+<strong>अनुमान</strong> हैं, डिलीवरी के समय की गारंटी नहीं। ग्राहक तय करता है कि
+वह अपने प्राप्तकर्ताओं से क्या वादा करे।</p>
+<h2 id="hi-6-संदेश-और-सूचनाएँ">6. संदेश और सूचनाएँ</h2>
+<p>SMS, WhatsApp, ईमेल और पुश सूचनाएँ बाहरी प्रदाताओं (Twilio, Resend, Expo,
+दूरसंचार ऑपरेटर) के माध्यम से भेजी जाती हैं। हम उनके पहुँचने या पहुँचने के समय की गारंटी
+नहीं देते। सामग्री और प्राप्तकर्ताओं की सहमति ग्राहक की ज़िम्मेदारी है।</p>
+<h2 id="hi-7-आर्टिफ़िशियल-इंटेलिजेंस">7. आर्टिफ़िशियल इंटेलिजेंस</h2>
+<p>AI सहायक के सुझाव, स्वचालित आवंटन, पूर्वानुमान और उत्तर सहायक साधन हैं जिनमें
+त्रुटि हो सकती है। ग्राहक तय करता है कि उन्हें लागू करे या नहीं, और उसे व्यक्तियों को
+प्रभावित करने वाले निर्णयों की समीक्षा करनी होगी। देखें <a
+href="/legal/politica-ia.html">AI का उपयोग</a>।</p>
+<h2 id="hi-8-सदस्यता-के-भुगतान">8. सदस्यता के भुगतान</h2>
+<p>शुल्क Stripe और Mercado Pago द्वारा उनकी अपनी शर्तों के अनुसार संसाधित किए
+जाते हैं। हम उनकी विफलताओं के लिए उत्तरदायी नहीं हैं, जब तक कि हमारी चूक उनका कारण
+न हो।</p>
+<h2 id="hi-9-हम-क्या-गारंटी-देते-हैं">9. हम क्या गारंटी देते हैं</h2>
+<p>कि सेवा दस्तावेज़ीकरण में वर्णित रूप में और <a href="/legal/sla.html">SLA</a>
+की उपलब्धता के साथ सारतः काम करती है; कि हम <a
+href="/legal/encargo-datos.html">डेटा प्रोसेसिंग समझौते</a> के अनुसार डेटा
+संसाधित करते हैं; और कि आपके द्वारा रिपोर्ट की गई त्रुटियों को हम तत्परता से ठीक
+करेंगे।</p>
+</article>
+<article id="doc-ja" lang="ja" hidden>
+<h1 id="ja-last-mile-責任分界に関する声明">Last-Mile
+責任分界に関する声明</h1>
+<p>バージョン 3.0 · 更新日：2026年12月25日 · 公表時より有効</p>
+<p>本書は<a
+href="/legal/terminos-condiciones.html">利用規約</a>の一部を構成します。関連文書：<a
+href="/legal/politica-ia.html">AIの利用</a> · <a
+href="/legal/anexo-regional.html">地域別附属書</a></p>
+<p>本声明は、Last-Mile
+が行うことと行わないことを明確にするものです。本声明は、法律上制限できない権利を制限するものではなく、故意または重過失に基づく当方の責任を免除するものでもありません。</p>
+<hr />
+<h2 id="ja-1-配送サービスではなくソフトウェア">1.
+配送サービスではなく、ソフトウェア</h2>
+<p>Last-Mile
+は、顧客が自らの配送を管理するために使用するソフトウェアです。当方は、運送事業者、宅配便事業者、物流事業者または配送の仲介者では<strong>ありません</strong>。配送契約は顧客とその受取人との間のものであり、ドライバーとの関係は顧客に属します。</p>
+<h2 id="ja-2-ドライバー">2. ドライバー</h2>
+<p>当方は、ドライバーを雇用し、選考し、自らの判断で業務を割り当て、評価し、処分し、または報酬を支払うことはありません。顧客がドライバーとの契約方法を決定し、自国の労働法を遵守します。メキシコにおいて、配送担当者がデジタル・プラットフォーム労働者（Ley
+Federal del
+Trabajo（連邦労働法）第IX章の2）に該当する場合、プラットフォームを通じてサービスを管理するのは顧客であるため、使用者は顧客となります。Last-Mile
+は、その遵守のためのツール（決定の記録簿、設定可能なルール、人による確認）を顧客に提供します。</p>
+<h2 id="ja-3-電子インボイスメキシコのみ">3.
+電子インボイス（メキシコのみ）</h2>
+<p>Last-Mile は、CFDI 4.0 および Carta Porte
+補足の電子認証（timbrado）を行うため、SAT（メキシコ税務当局）が認定した認定電子証明プロバイダー（PAC：FacturAPI）に接続します。<strong>当方は税務アドバイザーではありません。</strong>
+データの真実性、税制区分および CFDI
+の用途、適時の電子認証、取消し、各輸送に伴う Carta Porte、ならびに SAT
+に対するあらゆる義務は、発行する納税者（顧客）の責任です。各証憑は発行前にご確認ください。PAC
+または SAT
+が利用できない場合、電子認証は遅延しますが、これは当方の不履行にはあたりません。</p>
+<h2 id="ja-4-代金引換">4. 代金引換</h2>
+<p>代金引換の集金および精算の記録は<strong>情報提供を目的とするもの</strong>であり、顧客およびそのドライバーが入力した内容を反映するにすぎません。<strong>Last-Mile
+は第三者の金銭を受領、保管、輸送または送金しません。</strong>
+現金の保管および引渡し、その照合、証憑の発行、ならびに該当する場合のマネー・ローンダリング防止義務（メキシコでは
+Ley Federal para la Prevención e Identificación de Operaciones con
+Recursos de Procedencia
+Ilícita（違法な出所の資金による取引の防止および特定に関する連邦法））は、顧客の責任です。</p>
+<h2 id="ja-5-位置情報所要時間およびルート">5.
+位置情報、所要時間およびルート</h2>
+<p>GPS位置は、ドライバーの端末、その電波状況および権限設定に依存し、不正確であったり遅延したりすることがあります。ルート、到着予定時刻および予測は<strong>推定値</strong>であり、配達時刻を保証するものではありません。受取人に何を約束するかは顧客が決定します。</p>
+<h2 id="ja-6-メッセージおよび通知">6. メッセージおよび通知</h2>
+<p>SMS、WhatsApp、電子メールおよびプッシュ通知は、外部事業者（Twilio、Resend、Expo、通信事業者）を通じて送信されます。当方は、それらが到達することもその到達時刻も保証しません。内容および受取人の同意は顧客の責任です。</p>
+<h2 id="ja-7-人工知能">7. 人工知能</h2>
+<p>AIアシスタントによる提案、自動割当て、予測および回答は、誤りを含む可能性がある補助です。顧客はそれらを適用するかどうかを決定し、人に影響する決定を確認しなければなりません。<a
+href="/legal/politica-ia.html">AIの利用</a>をご覧ください。</p>
+<h2 id="ja-8-サブスクリプションの支払い">8.
+サブスクリプションの支払い</h2>
+<p>請求は、Stripe および Mercado Pago
+がそれぞれの条件に従って処理します。当方は、当方の過失による場合を除き、それらの障害について責任を負いません。</p>
+<h2 id="ja-9-当方が保証すること">9. 当方が保証すること</h2>
+<p>本サービスが、文書に記載されたとおり実質的に機能し、<a
+href="/legal/sla.html">SLA</a> に定める可用性を有すること、当方が<a
+href="/legal/encargo-datos.html">データ処理契約</a>に従ってデータを取り扱うこと、ならびに報告を受けた不具合を誠実に修正することを保証します。</p>
+</article>
+<article id="doc-ko" lang="ko" hidden>
+<h1 id="ko-last-mile-책임-범위-고지">Last-Mile 책임 범위 고지</h1>
+<p>버전 3.0 · 최종 수정일: 2026년 12월 25일 · 게시 시점부터 시행</p>
+<p>본 문서는 <a href="/legal/terminos-condiciones.html">이용약관</a>의
+일부를 구성합니다. 관련 문서: <a href="/legal/politica-ia.html">AI
+이용</a> · <a href="/legal/anexo-regional.html">지역별 부속서</a></p>
+<p>본 고지는 Last-Mile이 하는 일과 하지 않는 일을 명확히 합니다. 본
+고지는 법률상 제한할 수 없는 권리를 제한하지 않으며, 고의 또는 중과실에
+대한 당사의 책임을 배제하지 않습니다.</p>
+<hr />
+<h2 id="ko-1-배송-서비스가-아닌-소프트웨어">1. 배송 서비스가 아닌
+소프트웨어</h2>
+<p>Last-Mile은 고객이 자신의 배송을 관리하기 위해 사용하는
+소프트웨어입니다. 당사는 운송인, 택배 회사, 물류 사업자 또는 배송
+중개인이 <strong>아닙니다</strong>. 배송 계약은 고객과 그 수령인 사이의
+계약이며, 기사와의 관계는 고객에게 속합니다.</p>
+<h2 id="ko-2-기사">2. 기사</h2>
+<p>당사는 기사를 고용하거나, 선발하거나, 자체적으로 배정하거나,
+평가하거나, 제재하거나, 보수를 지급하지 않습니다. 고객이 기사와의 계약
+방식을 결정하고 자국의 노동법을 준수합니다. 멕시코에서 배송 기사가
+디지털 플랫폼 노동자(Ley Federal del Trabajo(연방노동법) 제IX-2장)에
+해당하는 경우, 플랫폼을 통해 서비스를 관리하는 자가 고객이므로 사용자는
+고객입니다. Last-Mile은 이를 준수하기 위한 도구(결정 기록부, 설정 가능한
+규칙, 사람의 검토)를 고객에게 제공합니다.</p>
+<h2 id="ko-3-전자-세금계산서멕시코-전용">3. 전자 세금계산서(멕시코
+전용)</h2>
+<p>Last-Mile은 CFDI 4.0과 Carta Porte 보완서의 전자인증(timbrado)을 위해
+SAT(멕시코 국세청)가 승인한 공인 인증 제공자(PAC: FacturAPI)에
+연결됩니다. <strong>당사는 세무 자문가가 아닙니다.</strong> 데이터의
+진실성, 세무 체계 및 CFDI 용도, 적시 전자인증, 취소, 각 운송에 수반되는
+Carta Porte, 그리고 SAT에 대한 모든 의무는 발행하는 납세자(고객)의
+책임입니다. 각 증빙은 발행 전에 확인하십시오. PAC 또는 SAT를 이용할 수
+없는 경우 전자인증이 지연되며, 이는 당사의 불이행이 아닙니다.</p>
+<h2 id="ko-4-착불-수금">4. 착불 수금</h2>
+<p>착불 수금 및 정산 기록은 <strong>정보 제공용</strong>이며, 고객과 그
+기사가 입력한 내용을 반영합니다. <strong>Last-Mile은 제3자의 금전을
+수령, 보관, 운송 또는 송금하지 않습니다.</strong> 현금의 보관 및 인도,
+그 대사, 증빙 발행, 그리고 해당하는 경우 자금세탁 방지 의무(멕시코의
+경우 Ley Federal para la Prevención e Identificación de Operaciones con
+Recursos de Procedencia Ilícita(불법 자금 거래의 방지 및 식별에 관한
+연방법))는 고객의 책임입니다.</p>
+<h2 id="ko-5-위치-시간-및-경로">5. 위치, 시간 및 경로</h2>
+<p>GPS 위치는 기사의 휴대전화, 신호 및 권한에 따라 달라지며,
+부정확하거나 지연될 수 있습니다. 경로, 예상 시간 및 예측은
+<strong>추정치</strong>이며 배송 시각을 보장하지 않습니다. 수령인에게
+무엇을 약속할지는 고객이 결정합니다.</p>
+<h2 id="ko-6-메시지-및-알림">6. 메시지 및 알림</h2>
+<p>SMS, WhatsApp, 이메일 및 푸시 알림은 외부 제공자(Twilio, Resend,
+Expo, 통신사)를 통해 발송됩니다. 당사는 그 도달 여부나 도달 시각을
+보장하지 않습니다. 내용과 수령인의 동의는 고객의 책임입니다.</p>
+<h2 id="ko-7-인공지능">7. 인공지능</h2>
+<p>AI 어시스턴트의 제안, 자동 배정, 예측 및 답변은 오류가 있을 수 있는
+보조 수단입니다. 고객이 이를 적용할지 결정하며, 사람에게 영향을 미치는
+결정을 검토하여야 합니다. <a href="/legal/politica-ia.html">AI
+이용</a>을 참조하십시오.</p>
+<h2 id="ko-8-구독-결제">8. 구독 결제</h2>
+<p>청구는 Stripe와 Mercado Pago가 각자의 조건에 따라 처리합니다. 당사는
+당사의 과실로 인한 경우를 제외하고 그 장애에 대하여 책임을 지지
+않습니다.</p>
+<h2 id="ko-9-당사가-보증하는-사항">9. 당사가 보증하는 사항</h2>
+<p>서비스가 문서에 기재된 대로 실질적으로 작동하며 <a
+href="/legal/sla.html">SLA</a>에 정한 가용성을 갖추는 것, 당사가 <a
+href="/legal/encargo-datos.html">데이터 처리 계약</a>에 따라 데이터를
+처리하는 것, 그리고 보고받은 오류를 성실하게 수정하는 것을
+보증합니다.</p>
+</article>
+<article id="doc-zh" lang="zh" hidden>
+<h1 id="zh-last-mile-责任界定声明">Last-Mile 责任界定声明</h1>
+<p>第 3.0 版 · 更新日期：2026 年 12 月 25 日 · 自发布之日起生效</p>
+<blockquote>
+<p>语言说明：本文以简体中文（中国大陆用语）撰写，对繁体中文读者同样有效。</p>
+</blockquote>
+<p>本声明构成<a
+href="/legal/terminos-condiciones.html">条款</a>的一部分。相关文件：<a
+href="/legal/politica-ia.html">人工智能的使用</a> · <a
+href="/legal/anexo-regional.html">地区附件</a></p>
+<p>本声明明确 Last-Mile
+做什么、不做什么。本声明不限制法律不允许限制的权利，也不排除我们因故意或重大过失而承担的责任。</p>
+<hr />
+<h2 id="zh-1-软件而非配送服务">1. 软件，而非配送服务</h2>
+<p>Last-Mile
+是客户用于管理其配送的软件。我们<strong>不是</strong>承运人、快递公司、物流运营商或配送中介。配送合同存在于客户与其收件人之间，与司机的关系属于客户。</p>
+<h2 id="zh-2-司机">2. 司机</h2>
+<p>我们不招聘、不挑选、不自行派单、不评估、不处罚、也不向司机付款。客户自行决定如何聘用司机，并遵守其所在国家的劳动法。在墨西哥，如果客户的配送员属于数字平台劳动者（Ley
+Federal del Trabajo（《联邦劳动法》）第 IX Bis
+章），雇主是客户，因为是客户通过平台管理这些服务；Last-Mile
+为客户提供合规工具（决策日志、可配置规则、人工审核）。</p>
+<h2 id="zh-3-电子发票仅限墨西哥">3. 电子发票（仅限墨西哥）</h2>
+<p>Last-Mile 连接经
+SAT（墨西哥税务管理局）授权的认证服务商（FacturAPI），用于为 CFDI 4.0 及
+Carta
+Porte（运单补充件）加盖数字印章。<strong>我们不是税务顾问。</strong>
+数据的真实性、税制和 CFDI 用途、按时盖章、作废、每次运输所附的 Carta
+Porte，以及对 SAT
+的任何义务，均由开票纳税人（客户）承担。请在开具前核对每一张凭证。如 PAC
+或 SAT 不可用，盖章将延迟，但这不构成我们的违约。</p>
+<h2 id="zh-4-货到付款">4. 货到付款</h2>
+<p>货到付款及结算记录<strong>仅供参考</strong>：它反映客户及其司机录入的内容。<strong>Last-Mile
+不收取、保管、运送或转移第三方资金。</strong>
+现金的保管与交付、对账、开具凭证，以及（如适用）反洗钱义务（在墨西哥为
+Ley Federal para la Prevención e Identificación de Operaciones con
+Recursos de Procedencia
+Ilícita（《联邦预防和识别非法来源资金交易法》））均由客户承担。</p>
+<h2 id="zh-5-位置时间和路线">5. 位置、时间和路线</h2>
+<p>GPS
+位置取决于司机的手机、信号及其授权；可能不准确或有延迟。路线、预计时间和预测均为<strong>估算</strong>，不是对交付时间的保证。客户自行决定向其收件人作出何种承诺。</p>
+<h2 id="zh-6-消息和通知">6. 消息和通知</h2>
+<p>短信、WhatsApp、电子邮件和推送通知由外部提供者（Twilio、Resend、Expo、电信运营商）发送。我们不保证其送达，也不保证送达时间。消息内容及收件人的同意由客户负责。</p>
+<h2 id="zh-7-人工智能">7. 人工智能</h2>
+<p>AI
+助手的建议、自动派单、预测和回答都是可能出错的辅助工具。客户决定是否采用，并应审核影响人员的决定。见<a
+href="/legal/politica-ia.html">人工智能的使用</a>。</p>
+<h2 id="zh-8-订阅付款">8. 订阅付款</h2>
+<p>付款由 Stripe 和 Mercado Pago
+按其自身条件处理。除非由我们的过错导致，我们不对其故障负责。</p>
+<h2 id="zh-9-我们确实保证的事项">9. 我们确实保证的事项</h2>
+<p>服务实质上按照文档描述运行，并达到 <a href="/legal/sla.html">SLA</a>
+规定的可用性；我们按照<a
+href="/legal/encargo-datos.html">数据处理协议</a>处理数据；我们将尽职纠正您向我们报告的错误。</p>
+</article>
+</main>
+<footer>Last-Mile · <a href="/legal/terminos-condiciones.html">Términos</a> · <a href="/legal/aviso-privacidad.html">Privacidad</a> · <a href="/legal/aviso-legal.html">Aviso legal</a> · <a href="/legal/anexo-regional.html">Anexo regional</a></footer>
+<script>
+(function(){
+  var LANGS=["es", "en", "pt", "fr", "de", "it", "nl", "ar", "hi", "ja", "ko", "zh"];
+  var BACK={"es": "← Volver", "en": "← Back", "pt": "← Voltar", "fr": "← Retour", "de": "← Zurück", "it": "← Indietro", "nl": "← Terug", "ar": "→ رجوع", "hi": "← वापस", "ja": "← 戻る", "ko": "← 돌아가기", "zh": "← 返回"};
+  function detect(){try{var l=(localStorage.getItem("lastmile_lang")||navigator.language||"es").slice(0,2).toLowerCase();return LANGS.indexOf(l)>=0?l:"es";}catch(e){return "es";}}
+  var sel=document.getElementById("lang-sel"),back=document.getElementById("back-link");
+  function show(l){
+    LANGS.forEach(function(x){var a=document.getElementById("doc-"+x);if(a)a.hidden=(x!==l);});
+    document.documentElement.lang=l;document.documentElement.dir=(l==="ar")?"rtl":"ltr";
+    if(sel)sel.value=l;if(back&&BACK[l])back.textContent=BACK[l];
+  }
+  if(sel)sel.addEventListener("change",function(){try{localStorage.setItem("lastmile_lang",sel.value);}catch(e){}show(sel.value);});
+  show(detect());
+})();
+</script>
 </body>
 </html>

@@ -1,192 +1,1311 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Política de Regulaciones de Inteligencia Artificial - EDGAR APOLONIO AGUILERA (RFC: AOAE781008V98)</title>
-    <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; line-height: 1.7; color: #1a1a2e; background: #f8f9fa; }
-        .container { max-width: 900px; margin: 0 auto; padding: 2rem; }
-        .back-btn { display: inline-flex; align-items: center; gap: 0.5rem; color: #007bff; text-decoration: none; font-weight: 500; margin-bottom: 2rem; }
-        .back-btn:hover { text-decoration: underline; }
-        h1 { font-size: 2rem; color: #0d1b2a; margin-bottom: 0.5rem; }
-        .meta { color: #6c757d; margin-bottom: 2rem; padding-bottom: 1rem; border-bottom: 1px solid #dee2e6; }
-        h2 { font-size: 1.4rem; color: #16213e; margin: 2rem 0 1rem; padding-top: 1rem; border-top: 1px solid #e9ecef; }
-        h3 { font-size: 1.1rem; color: #0d1b2a; margin: 1.5rem 0 0.5rem; }
-        p, li { color: #2d3436; }
-        ul, ol { padding-left: 1.5rem; margin: 0.5rem 0; }
-        li { margin: 0.3rem 0; }
-        .toc { background: #fff; border: 1px solid #dee2e6; border-radius: 8px; padding: 1.5rem; margin: 1.5rem 0; }
-        .toc h3 { margin-top: 0; border: none; }
-        .toc ol { columns: 2; column-gap: 2rem; }
-        .toc a { color: #007bff; text-decoration: none; }
-        .toc a:hover { text-decoration: underline; }
-        .highlight { background: #fff3cd; border-left: 4px solid #ffc107; padding: 1rem; margin: 1rem 0; border-radius: 0 4px 4px 0; }
-        .contact-box { background: #e8f4f8; border: 1px solid #bee5eb; border-radius: 8px; padding: 1.5rem; margin: 1.5rem 0; }
-        @media (max-width: 768px) { .container { padding: 1rem; } .toc ol { columns: 1; } }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Uso de Inteligencia Artificial en Last-Mile — Last-Mile</title>
+<meta name="description" content="Uso de Inteligencia Artificial en Last-Mile Versión 3.0 · Actualizado: 25 de diciembre de 2026 · Vigente desde su publicación Documentos relacionados: Tér…">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Noto Sans',sans-serif;line-height:1.7;color:#1a1a2e;background:#f8f9fa}
+header{position:sticky;top:0;background:#fff;border-bottom:1px solid #dee2e6;z-index:5}
+.bar{max-width:900px;margin:0 auto;padding:.7rem 2rem;display:flex;justify-content:space-between;align-items:center;gap:1rem}
+.bar a{color:#007bff;text-decoration:none;font-weight:500}
+#lang-sel{font-size:.9rem;padding:.3rem .5rem;border:1px solid #ced4da;border-radius:6px;background:#fff}
+main{max-width:900px;margin:0 auto;padding:2rem}
+h1{font-size:1.9rem;color:#0d1b2a;margin-bottom:.5rem}
+h2{font-size:1.35rem;color:#16213e;margin:2rem 0 1rem;padding-top:1rem;border-top:1px solid #e9ecef}
+h3{font-size:1.1rem;margin:1.5rem 0 .5rem}
+p,li{color:#2d3436;margin:.5rem 0}
+ul,ol{padding-inline-start:1.5rem;margin:.5rem 0}
+table{border-collapse:collapse;width:100%;margin:1rem 0;font-size:.92rem;background:#fff}
+th,td{border:1px solid #dee2e6;padding:.5rem;text-align:start;vertical-align:top}
+th{background:#f1f3f5}
+blockquote{border-inline-start:4px solid #ffc107;background:#fff3cd;padding:.8rem 1rem;margin:1rem 0}
+mark{background:#ffe066}
+a{color:#007bff}
+footer{max-width:900px;margin:0 auto;padding:2rem;color:#6c757d;font-size:.85rem}
+</style>
 </head>
 <body>
-    <div class="container">
-        <a href="javascript:history.back()" class="back-btn">← Volver</a>
-        <h1>Política de Regulaciones de Inteligencia Artificial</h1>
-        <div class="meta">Última actualización: 9 de agosto de 2026 | Versión 1.0</div>
-
-        <div class="toc">
-            <h3>Tabla de Contenidos</h3>
-            <ol>
-                <li><a href="#funcionalidades">Funcionalidades de IA en la Plataforma</a></li>
-                <li><a href="#transparencia">Transparencia en el Uso de IA</a></li>
-                <li><a href="#decisiones">Decisiones Automatizadas y Supervisión Humana</a></li>
-                <li><a href="#explicacion">Derecho a Explicación</a></li>
-                <li><a href="#revision-humana">Revisión Humana de Tareas</a></li>
-                <li><a href="#datos-ia">Datos Utilizados para IA</a></li>
-                <li><a href="#restricciones">Restricciones de IA</a></li>
-                <li><a href="#actualizaciones">Actualizaciones y Versionado de Modelos</a></li>
-                <li><a href="#sesgo">Mitigación de Sesgos</a></li>
-                <li><a href="#servicios-terceros">Servicios de IA de Terceros</a></li>
-                <li><a href="#opt-out">Derecho a No Participar</a></li>
-                <li><a href="#reporte">Reporte de Transparencia Algorítmica</a></li>
-                <li><a href="#cumplimiento">Cumplimiento Normativo</a></li>
-                <li><a href="#contacto">Contacto</a></li>
-            </ol>
-        </div>
-
-        <h2 id="funcionalidades">1. Funcionalidades de IA en la Plataforma</h2>
-        <p>EDGAR APOLONIO AGUILERA (RFC: AOAE781008V98) incorpora tecnología de inteligencia artificial para mejorar la eficiencia operativa de sus usuarios. Las principales funcionalidades basadas en IA incluyen:</p>
-        <ul>
-            <li><strong>Optimización de rutas:</strong> Algoritmos que calculan las rutas más eficientes para las entregas considerando tráfico, distancias, ventanas de tiempo y prioridades</li>
-            <li><strong>Predicción de demanda:</strong> Modelos que estiman el volumen esperado de pedidos para ayudar a planificar recursos</li>
-            <li><strong>Chatbot de soporte:</strong> Asistente virtual que responde preguntas frecuentes y guía a los usuarios</li>
-            <li><strong>Sistema de gamificación:</strong> Algoritmos que evalúan el desempeño de repartidores y generan rankings y recompensas</li>
-            <li><strong>Asignación inteligente de pedidos:</strong> Sistema que sugiere la mejor asignación de pedidos a repartidores</li>
-        </ul>
-
-        <h2 id="transparencia">2. Transparencia en el Uso de IA</h2>
-        <p>La Empresa se compromete a la transparencia en el uso de inteligencia artificial:</p>
-        <ul>
-            <li>Los usuarios serán informados de forma clara y accesible cuando una funcionalidad utilice IA</li>
-            <li>Las interfaces de usuario indicarán cuándo los resultados provienen de procesos automatizados</li>
-            <li>Esta Política de IA estará accessible permanentemente desde la Plataforma</li>
-            <li>Los usuarios pueden solicitar información adicional sobre cómo funciona la IA en cualquier momento</li>
-        </ul>
-
-        <h2 id="decisiones">3. Decisiones Automatizadas y Supervisión Humana</h2>
-        <div class="highlight">
-            <strong>GARANTÍA:</strong> La Empresa no toma decisiones automatizadas sin supervisión humana en asuntos críticos que afecten significativamente a los usuarios.
-        </div>
-        <p>Para decisiones críticas, la Plataforma implementa un modelo de "humano en el circuito" (human-in-the-loop):</p>
-        <ul>
-            <li>Las sugerencias de optimización de rutas pueden ser modificadas por el usuario</li>
-            <li>Las asignaciones de pedidos requieren confirmación del operador</li>
-            <li>Las decisiones de suspensión de cuentas siempre requieren revisión humana</li>
-            <li>Los resultados de predicción de demanda son orientativos y requieren criterio humano</li>
-        </ul>
-
-        <h2 id="explicacion">4. Derecho a Explicación</h2>
-        <p>De conformidad con el artículo 291-J de la Ley Federal del Trabajo y las disposiciones de la LFPDPPP en materia de perfilamiento, los usuarios tienen derecho a recibir una explicación comprensible sobre:</p>
-        <ul>
-            <li>Los criterios utilizados por los algoritmos para generar una recomendación o sugerencia</li>
-            <li>Los datos principales que influyeron en un resultado específico</li>
-            <li>Los factores considerados en la optimización de rutas</li>
-            <li>Los parámetros utilizados en la predicción de demanda</li>
-        </ul>
-        <p>Para solicitar una explicación, el usuario puede contactar a través de los canales indicados en la sección de Contacto.</p>
-
-        <h2 id="revision-humana">5. Revisión Humana de Tareas Asignadas por IA</h2>
-        <p>Cuando la IA sugiere asignaciones de pedidos a repartidores, se aplican las siguientes garantías:</p>
-        <ul>
-            <li>El operador siempre tiene la capacidad de aceptar, rechazar o modificar la sugerencia</li>
-            <li>Las asignaciones automáticas pueden ser desactivadas en la configuración</li>
-            <li>Se mantiene un registro de las decisiones tomadas para auditoría</li>
-            <li>Los repartidores pueden aceptar o rechazar asignaciones recibidas</li>
-        </ul>
-
-        <h2 id="datos-ia">6. Datos Utilizados para IA</h2>
-        <p>Los modelos de inteligencia artificial utilizan los siguientes tipos de datos:</p>
-        <ul>
-            <li><strong>Datos operativos:</strong> Historial de entregas, tiempos de recorrido, ubicaciones (anonimizadas donde sea posible)</li>
-            <li><strong>Datos de demanda:</strong> Patrones de pedidos por zona, día y hora</li>
-            <li><strong>Datos de desempeño:</strong> Métricas de eficiencia de repartidores (sin datos personales identificables)</li>
-        </ul>
-        <div class="highlight">
-            <strong>Principio de minimización:</strong> Se utilizan únicamente los datos estrictamente necesarios para cada funcionalidad de IA. Los datos se anonimizan siempre que sea técnicamente posible.
-        </div>
-
-        <h2 id="restricciones">7. Restricciones de IA</h2>
-        <p>La Empresa NO utiliza inteligencia artificial para:</p>
-        <ul>
-            <li>Reconocimiento facial o análisis biométrico</li>
-            <li>Monitoreo o vigilancia de repartidores más allá de lo estrictamente necesario para la operación de entrega</li>
-            <li>Evaluación automatizada de desempeño sin supervisión humana</li>
-            <li>Toma de decisiones de contratación o despido</li>
-            <li>Creación de perfiles de comportamiento con fines discriminatorios</li>
-            <li>Cualquier aplicación que vulnere los derechos humanos o la dignidad de las personas</li>
-        </ul>
-
-        <h2 id="actualizaciones">8. Actualizaciones y Versionado de Modelos</h2>
-        <p>Los modelos de IA se actualizan periódicamente para mejorar su precisión y funcionalidad:</p>
-        <ul>
-            <li>Se mantiene un registro de versiones de cada modelo de IA utilizado</li>
-            <li>Las actualizaciones significativas serán notificadas a los usuarios</li>
-            <li>Se realizan pruebas exhaustivas antes de cada actualización en producción</li>
-            <li>Se mantiene la posibilidad de revertir a versiones anteriores en caso de problemas</li>
-        </ul>
-
-        <h2 id="sesgo">9. Mitigación de Sesgos</h2>
-        <p>La Empresa implementa medidas para prevenir y mitigar sesgos en sus sistemas de IA:</p>
-        <ul>
-            <li>Análisis periódico de equidad en los resultados de los algoritmos</li>
-            <li>Verificación de que las optimizaciones de rutas no discriminen zonas o áreas específicas</li>
-            <li>Monitoreo de la distribución de asignaciones de pedidos para detectar patrones discriminatorios</li>
-            <li>Incorporación de diversidad en los conjuntos de datos de entrenamiento</li>
-        </ul>
-
-        <h2 id="servicios-terceros">10. Servicios de IA de Terceros</h2>
-        <p>La Plataforma utiliza servicios de IA proporcionados por terceros:</p>
-        <ul>
-            <li><strong>Groq:</strong> Proveedor de servicios de IA para el chatbot de soporte. Las interacciones con el chatbot pueden ser procesadas por los servidores de Groq. Más información: <a href="https://groq.com" target="_blank">groq.com</a></li>
-        </ul>
-        <p>Los servicios de terceros están sujetos a sus propias políticas de privacidad y uso de datos. La Empresa verifica que dichos proveedores cumplan con los estándares de protección de datos aplicables.</p>
-
-        <h2 id="opt-out">11. Derecho a No Participar</h2>
-        <p>Los usuarios tienen derecho a optar por no utilizar funcionalidades basadas en IA:</p>
-        <ul>
-            <li>Las funcionalidades de IA son opcionales y pueden ser desactivadas desde la configuración de la cuenta</li>
-            <li>La desactivación de funcionalidades de IA no afecta la prestación del servicio base</li>
-            <li>El usuario puede solicitar la desactivación total o parcial del procesamiento con IA a través de <a href="mailto:contacto@tuialista.com">contacto@tuialista.com</a></li>
-        </ul>
-
-        <h2 id="reporte">12. Reporte de Transparencia Algorítmica</h2>
-        <p>La Empresa pone a disposición de los usuarios un Reporte de Transparencia Algorítmica que incluye:</p>
-        <ul>
-            <li>Descripción de cada modelo de IA utilizado</li>
-            <li>Tipos de datos utilizados para entrenamiento</li>
-            <li>Métricas de rendimiento y precisión</li>
-            <li>Medidas implementadas para mitigar sesgos</li>
-            <li>Resultados de auditorías periódicas</li>
-        </ul>
-        <p>Este reporte puede solicitarse a través de los canales de contacto indicados al final de este documento.</p>
-
-        <h2 id="cumplimiento">13. Cumplimiento Normativo</h2>
-        <p>Esta Política de IA se elabora en cumplimiento con:</p>
-        <ul>
-            <li><strong>LFPDPPP:</strong> Principios de transparencia, información y finalidad en el tratamiento de datos</li>
-            <li><strong>Ley Federal del Trabajo, artículo 291-J:</strong> Derecho a la no sujeción a decisiones automatizadas que tengan efectos significativos</li>
-            <li><strong>Principios de la OCDE sobre IA:</strong> Transparencia, explicabilidad, seguridad y responsabilidad</li>
-            <li><strong>Marco ético para IA:</strong> Principios de equidad, no discriminación y respeto a los derechos humanos</li>
-        </ul>
-        <p>La Empresa se compromete a actualizar esta Política conforme evolucione la regulación de inteligencia artificial en México y a nivel internacional.</p>
-
-        <h2 id="contacto">14. Contacto</h2>
-        <div class="contact-box">
-            <h3>Contacto</h3>
-            <p>Para preguntas sobre esta Política de IA o sobre el uso de inteligencia artificial en la Plataforma:</p>
-            <p>Correo electrónico: <a href="mailto:contacto@tuialista.com">contacto@tuialista.com</a></p>
-            <p>Sitio web: <a href="https://lastmile-platform.onrender.com">https://lastmile-platform.onrender.com</a></p>
-            <p>Domicilio: Calle Malitzin 23, Col. Tepeaca, C.P. 01550, Alcaldía Álvaro Obregón, Ciudad de México</p>
-        </div>
-    </div>
+<header><div class="bar"><a href="/" id="back-link">← Volver</a>
+<select id="lang-sel" aria-label="Idioma / Language"><option value="es">Español</option><option value="en">English</option><option value="pt">Português</option><option value="fr">Français</option><option value="de">Deutsch</option><option value="it">Italiano</option><option value="nl">Nederlands</option><option value="ar">العربية</option><option value="hi">हिन्दी</option><option value="ja">日本語</option><option value="ko">한국어</option><option value="zh">中文</option></select></div></header>
+<main>
+<article id="doc-es" lang="es">
+<h1 id="es-uso-de-inteligencia-artificial-en-last-mile">Uso de
+Inteligencia Artificial en Last-Mile</h1>
+<p>Versión 3.0 · Actualizado: 25 de diciembre de 2026 · Vigente desde su
+publicación</p>
+<p>Documentos relacionados: <a
+href="/legal/terminos-condiciones.html">Términos</a> · <a
+href="/legal/encargo-datos.html">Acuerdo de encargo de datos</a> · <a
+href="/legal/aviso-choferes.html">Aviso para choferes</a> · <a
+href="/legal/anexo-regional.html">Anexo regional</a></p>
+<hr />
+<h2 id="es-1-qué-funciones-usan-ia-o-automatización">1. Qué funciones
+usan IA o automatización</h2>
+<table>
+<thead>
+<tr class="header">
+<th>Función</th>
+<th>Cómo funciona</th>
+<th>Quién decide</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Sugerencia de chofer</td>
+<td>Calcula una puntuación con cercanía, carga de pedidos, calificación
+y zonas habituales del Chofer, con datos de la propia empresa. Solo
+sugiere.</td>
+<td>Una persona del Cliente asigna.</td>
+</tr>
+<tr class="even">
+<td>Asignación automática</td>
+<td>Si un usuario de administración u operación del Cliente la pide,
+asigna el pedido al Chofer con mejor puntuación.</td>
+<td>El Cliente la activa y puede reasignar en cualquier momento.</td>
+</tr>
+<tr class="odd">
+<td>Tiempo estimado, demanda y tarifa sugerida</td>
+<td>Reglas y estadísticas sobre el historial de entregas de la
+empresa.</td>
+<td>Son estimaciones; el Cliente decide qué aplica.</td>
+</tr>
+<tr class="even">
+<td>Asistente de IA del panel</td>
+<td>Responde preguntas del usuario. Envía a un proveedor de IA (Groq,
+OpenAI o Google, Anexo 3 del <a href="/legal/encargo-datos.html">Acuerdo
+de encargo de datos</a>) el texto que el usuario escribe y los datos de
+la empresa necesarios para responder.</td>
+<td>El usuario.</td>
+</tr>
+</tbody>
+</table>
+<p>Cada decisión de estas funciones queda en una <strong>bitácora de
+IA</strong> que el Cliente puede consultar y exportar.</p>
+<h2 id="es-2-transparencia">2. Transparencia</h2>
+<ul>
+<li>El asistente se identifica como IA; no es una persona.</li>
+<li>Las respuestas de la IA pueden contener errores. Verifique la
+información antes de usarla para decisiones importantes, en especial
+fiscales o laborales.</li>
+<li>Cuando la ley lo exija (por ejemplo, el art. 50 del Reglamento
+europeo de IA, la Ley Básica de IA de Corea o las normas de etiquetado
+de China), el contenido generado por IA se identificará como tal.
+<mark>[[CONFIRMAR: marcar como "Generado con IA" las respuestas del asistente;
+ver arreglos-de-codigo.md]]</mark></li>
+</ul>
+<h2 id="es-3-decisiones-que-afectan-a-personas">3. Decisiones que
+afectan a personas</h2>
+<p>Las asignaciones automáticas y las calificaciones pueden afectar a
+los Choferes. Por eso:</p>
+<ol type="1">
+<li>El Cliente define y comunica a sus Choferes las reglas de asignación
+(en México, la política de gestión algorítmica del art. 291-J de la Ley
+Federal del Trabajo).</li>
+<li>Ninguna decisión que limite, suspenda o termine el acceso de un
+Chofer debe tomarse solo por la máquina: una persona del Cliente con
+autoridad la revisa (art. 291-P LFT; art. 22 RGPD; art. 20 LGPD;
+Directiva (UE) 2024/2831).</li>
+<li>Las funciones no usan ni infieren datos de salud, emociones,
+conversaciones privadas, actividad sindical ni de periodos fuera del
+trabajo.</li>
+</ol>
+<h2 id="es-4-datos-y-proveedores-de-ia">4. Datos y proveedores de
+IA</h2>
+<ul>
+<li>Usamos planes de pago de los proveedores de IA en los que estos se
+comprometen a no entrenar sus modelos con los datos enviados.
+<mark>[[CONFIRMAR: llaves de pago activas y sin entrenamiento; con Gemini
+gratuito Google puede usar y revisar los datos]]</mark></li>
+<li>No usamos los datos del Cliente para entrenar modelos propios ni de
+terceros.</li>
+<li>El Cliente puede pedirnos no usar el asistente de IA para su cuenta.
+<mark>[[CONFIRMAR: interruptor por empresa para apagar el asistente; ver
+arreglos-de-codigo.md]]</mark></li>
+</ul>
+<h2 id="es-5-clasificación-de-riesgo-unión-europea">5. Clasificación de
+riesgo (Unión Europea)</h2>
+<p>El Reglamento europeo de IA considera de <strong>alto riesgo</strong>
+los sistemas usados para asignar tareas a trabajadores según su
+comportamiento o sus rasgos, o para supervisar y evaluar su desempeño
+(Anexo III, punto 4). La sugerencia y la asignación automática que usan
+la calificación del Chofer pueden entrar en esa categoría cuando un
+Cliente en la UE las usa con trabajadores. Las obligaciones de los
+sistemas de alto riesgo se aplican desde el <strong>2 de diciembre de
+2027</strong>. Antes de esa fecha, Last-Mile completará los requisitos
+de proveedor o, para Clientes en la UE, dejará de usar la calificación
+en la asignación automática. <mark>[[CONFIRMAR: qué ruta elegir; ver
+arreglos-de-codigo.md]]</mark></p>
+<p>El Cliente en la UE que use estas funciones con trabajadores de
+plataformas aplica además la Directiva (UE) 2024/2831 (información a
+trabajadores, supervisión humana, evaluación de riesgos).</p>
+</article>
+<article id="doc-en" lang="en" hidden>
+<h1 id="en-use-of-artificial-intelligence-in-last-mile">Use of
+Artificial Intelligence in Last-Mile</h1>
+<p>Version 3.0 · Updated: December 25, 2026 · Effective upon
+publication</p>
+<p>Related documents: <a
+href="/legal/terminos-condiciones.html">Terms</a> · <a
+href="/legal/encargo-datos.html">Data Processing Agreement</a> · <a
+href="/legal/aviso-choferes.html">Notice for Drivers</a> · <a
+href="/legal/anexo-regional.html">Regional Annex</a></p>
+<hr />
+<h2 id="en-1-which-features-use-ai-or-automation">1. Which features use
+AI or automation</h2>
+<table>
+<thead>
+<tr class="header">
+<th>Feature</th>
+<th>How it works</th>
+<th>Who decides</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Driver suggestion</td>
+<td>Calculates a score based on the Driver's proximity, order load,
+rating and usual zones, using the business's own data. It only
+suggests.</td>
+<td>A person at the Customer makes the assignment.</td>
+</tr>
+<tr class="even">
+<td>Automatic assignment</td>
+<td>If an administration or operations user of the Customer requests it,
+assigns the order to the Driver with the best score.</td>
+<td>The Customer turns it on and can reassign at any time.</td>
+</tr>
+<tr class="odd">
+<td>Estimated time, demand and suggested rate</td>
+<td>Rules and statistics based on the business's delivery history.</td>
+<td>These are estimates; the Customer decides what to apply.</td>
+</tr>
+<tr class="even">
+<td>Dashboard AI assistant</td>
+<td>Answers the user's questions. Sends to an AI provider (Groq, OpenAI
+or Google, Annex 3 of the <a href="/legal/encargo-datos.html">Data
+Processing Agreement</a>) the text the user types and the business data
+needed to answer.</td>
+<td>The user.</td>
+</tr>
+</tbody>
+</table>
+<p>Every decision made by these features is recorded in an <strong>AI
+log</strong> that the Customer can consult and export.</p>
+<h2 id="en-2-transparency">2. Transparency</h2>
+<ul>
+<li>The assistant identifies itself as AI; it is not a person.</li>
+<li>AI answers may contain errors. Verify the information before using
+it for important decisions, especially tax or employment decisions.</li>
+<li>Where the law requires (for example, Article 50 of the EU AI Act,
+Korea's AI Basic Act or China's labeling rules), AI-generated content
+will be identified as such. <mark>[[CONFIRMAR: marcar como "Generado con IA"
+las respuestas del asistente; ver arreglos-de-codigo.md]]</mark></li>
+</ul>
+<h2 id="en-3-decisions-that-affect-people">3. Decisions that affect
+people</h2>
+<p>Automatic assignments and ratings may affect Drivers. Therefore:</p>
+<ol type="1">
+<li>The Customer defines the assignment rules and communicates them to
+its Drivers (in Mexico, the algorithmic management policy under Article
+291-J of the Ley Federal del Trabajo (Federal Labor Law)).</li>
+<li>No decision that restricts, suspends or terminates a Driver's access
+should be taken by the machine alone: a person at the Customer with
+authority reviews it (Art. 291-P LFT; Art. 22 GDPR; Art. 20 LGPD;
+Directive (EU) 2024/2831).</li>
+<li>The features do not use or infer data on health, emotions, private
+conversations, trade union activity or periods outside work.</li>
+</ol>
+<h2 id="en-4-data-and-ai-providers">4. Data and AI providers</h2>
+<ul>
+<li>We use paid plans from AI providers under which they undertake not
+to train their models on the data sent. <mark>[[CONFIRMAR: llaves de pago
+activas y sin entrenamiento; con Gemini gratuito Google puede usar y
+revisar los datos]]</mark></li>
+<li>We do not use Customer data to train our own or third-party
+models.</li>
+<li>The Customer may ask us not to use the AI assistant for its account.
+<mark>[[CONFIRMAR: interruptor por empresa para apagar el asistente; ver
+arreglos-de-codigo.md]]</mark></li>
+</ul>
+<h2 id="en-5-risk-classification-european-union">5. Risk classification
+(European Union)</h2>
+<p>The EU AI Act classifies as <strong>high-risk</strong> systems used
+to allocate tasks to workers based on their behavior or personal traits,
+or to monitor and evaluate their performance (Annex III, point 4).
+Driver suggestion and automatic assignment that use the Driver's rating
+may fall into that category when a Customer in the EU uses them with
+workers. The obligations for high-risk systems apply from
+<strong>December 2, 2027</strong>. Before that date, Last-Mile will
+complete the provider requirements or, for Customers in the EU, will
+stop using the rating in automatic assignment. <mark>[[CONFIRMAR: qué ruta
+elegir; ver arreglos-de-codigo.md]]</mark></p>
+<p>A Customer in the EU that uses these features with platform workers
+is also subject to Directive (EU) 2024/2831 (information to workers,
+human oversight, risk assessment).</p>
+</article>
+<article id="doc-pt" lang="pt" hidden>
+<h1 id="pt-uso-de-inteligência-artificial-no-last-mile">Uso de
+Inteligência Artificial no Last-Mile</h1>
+<p>Versão 3.0 · Atualizado em: 25 de dezembro de 2026 · Em vigor a
+partir da publicação</p>
+<p>Documentos relacionados: <a
+href="/legal/terminos-condiciones.html">Termos</a> · <a
+href="/legal/encargo-datos.html">Acordo de tratamento de dados</a> · <a
+href="/legal/aviso-choferes.html">Aviso para motoristas</a> · <a
+href="/legal/anexo-regional.html">Anexo regional</a></p>
+<hr />
+<h2 id="pt-1-quais-funções-usam-ia-ou-automação">1. Quais funções usam
+IA ou automação</h2>
+<table>
+<thead>
+<tr class="header">
+<th>Função</th>
+<th>Como funciona</th>
+<th>Quem decide</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Sugestão de motorista</td>
+<td>Calcula uma pontuação com proximidade, carga de pedidos, avaliação e
+zonas habituais do Motorista, com dados da própria empresa. Apenas
+sugere.</td>
+<td>Uma pessoa do Cliente faz a atribuição.</td>
+</tr>
+<tr class="even">
+<td>Atribuição automática</td>
+<td>Se um usuário de administração ou operação do Cliente solicitar,
+atribui o pedido ao Motorista com a melhor pontuação.</td>
+<td>O Cliente a ativa e pode reatribuir a qualquer momento.</td>
+</tr>
+<tr class="odd">
+<td>Tempo estimado, demanda e tarifa sugerida</td>
+<td>Regras e estatísticas sobre o histórico de entregas da empresa.</td>
+<td>São estimativas; o Cliente decide o que aplica.</td>
+</tr>
+<tr class="even">
+<td>Assistente de IA do painel</td>
+<td>Responde a perguntas do usuário. Envia a um fornecedor de IA (Groq,
+OpenAI ou Google, Anexo 3 do <a href="/legal/encargo-datos.html">Acordo
+de tratamento de dados</a>) o texto que o usuário escreve e os dados da
+empresa necessários para responder.</td>
+<td>O usuário.</td>
+</tr>
+</tbody>
+</table>
+<p>Cada decisão dessas funções fica registrada em um <strong>log de
+IA</strong> que o Cliente pode consultar e exportar.</p>
+<h2 id="pt-2-transparência">2. Transparência</h2>
+<ul>
+<li>O assistente se identifica como IA; não é uma pessoa.</li>
+<li>As respostas da IA podem conter erros. Verifique as informações
+antes de usá-las para decisões importantes, em especial fiscais ou
+trabalhistas.</li>
+<li>Quando a lei exigir (por exemplo, o art. 50 do Regulamento europeu
+da IA, a Lei Básica de IA da Coreia ou as normas de rotulagem da China),
+o conteúdo gerado por IA será identificado como tal. <mark>[[CONFIRMAR: marcar
+como "Generado con IA" las respuestas del asistente; ver
+arreglos-de-codigo.md]]</mark></li>
+</ul>
+<h2 id="pt-3-decisões-que-afetam-pessoas">3. Decisões que afetam
+pessoas</h2>
+<p>As atribuições automáticas e as avaliações podem afetar os
+Motoristas. Por isso:</p>
+<ol type="1">
+<li>O Cliente define e comunica aos seus Motoristas as regras de
+atribuição (no México, a política de gestão algorítmica do art. 291-J da
+Ley Federal del Trabajo).</li>
+<li>Nenhuma decisão que limite, suspenda ou encerre o acesso de um
+Motorista deve ser tomada apenas pela máquina: uma pessoa do Cliente com
+autoridade a revisa (art. 291-P LFT; art. 22 RGPD; art. 20 LGPD;
+Diretiva (UE) 2024/2831).</li>
+<li>As funções não usam nem inferem dados de saúde, emoções, conversas
+privadas, atividade sindical nem de períodos fora do trabalho.</li>
+</ol>
+<h2 id="pt-4-dados-e-fornecedores-de-ia">4. Dados e fornecedores de
+IA</h2>
+<ul>
+<li>Usamos planos pagos dos fornecedores de IA nos quais eles se
+comprometem a não treinar seus modelos com os dados enviados.
+<mark>[[CONFIRMAR: llaves de pago activas y sin entrenamiento; con Gemini
+gratuito Google puede usar y revisar los datos]]</mark></li>
+<li>Não usamos os dados do Cliente para treinar modelos próprios ou de
+terceiros.</li>
+<li>O Cliente pode nos pedir que não usemos o assistente de IA em sua
+conta. <mark>[[CONFIRMAR: interruptor por empresa para apagar el asistente;
+ver arreglos-de-codigo.md]]</mark></li>
+</ul>
+<h2 id="pt-5-classificação-de-risco-união-europeia">5. Classificação de
+risco (União Europeia)</h2>
+<p>O Regulamento europeu da IA considera de <strong>risco
+elevado</strong> os sistemas usados para atribuir tarefas a
+trabalhadores com base em seu comportamento ou em suas características,
+ou para monitorar e avaliar seu desempenho (Anexo III, ponto 4). A
+sugestão e a atribuição automática que usam a avaliação do Motorista
+podem se enquadrar nessa categoria quando um Cliente na UE as utiliza
+com trabalhadores. As obrigações dos sistemas de risco elevado
+aplicam-se a partir de <strong>2 de dezembro de 2027</strong>. Antes
+dessa data, o Last-Mile cumprirá os requisitos de fornecedor ou, para
+Clientes na UE, deixará de usar a avaliação na atribuição automática.
+<mark>[[CONFIRMAR: qué ruta elegir; ver arreglos-de-codigo.md]]</mark></p>
+<p>O Cliente na UE que use essas funções com trabalhadores de
+plataformas aplica também a Diretiva (UE) 2024/2831 (informação aos
+trabalhadores, supervisão humana, avaliação de riscos).</p>
+</article>
+<article id="doc-fr" lang="fr" hidden>
+<h1
+id="fr-utilisation-de-lintelligence-artificielle-dans-last-mile">Utilisation
+de l'intelligence artificielle dans Last-Mile</h1>
+<p>Version 3.0 · Mise à jour : 25 décembre 2026 · En vigueur dès sa
+publication</p>
+<p>Documents associés : <a
+href="/legal/terminos-condiciones.html">Conditions</a> · <a
+href="/legal/encargo-datos.html">Accord de sous-traitance des
+données</a> · <a href="/legal/aviso-choferes.html">Avis aux
+chauffeurs</a> · <a href="/legal/anexo-regional.html">Annexe
+régionale</a></p>
+<hr />
+<h2 id="fr-1-fonctions-qui-utilisent-lia-ou-lautomatisation">1.
+Fonctions qui utilisent l'IA ou l'automatisation</h2>
+<table>
+<thead>
+<tr class="header">
+<th>Fonction</th>
+<th>Fonctionnement</th>
+<th>Qui décide</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Suggestion de chauffeur</td>
+<td>Calcule un score à partir de la proximité, de la charge de
+commandes, de l'évaluation et des zones habituelles du Chauffeur, avec
+les données de l'entreprise elle-même. Se contente de suggérer.</td>
+<td>Une personne du Client effectue l'affectation.</td>
+</tr>
+<tr class="even">
+<td>Affectation automatique</td>
+<td>Si un utilisateur d'administration ou d'exploitation du Client la
+demande, affecte la commande au Chauffeur ayant le meilleur score.</td>
+<td>Le Client l'active et peut réaffecter à tout moment.</td>
+</tr>
+<tr class="odd">
+<td>Délai estimé, demande et tarif suggéré</td>
+<td>Règles et statistiques fondées sur l'historique des livraisons de
+l'entreprise.</td>
+<td>Ce sont des estimations ; le Client décide de ce qu'il
+applique.</td>
+</tr>
+<tr class="even">
+<td>Assistant IA du tableau de bord</td>
+<td>Répond aux questions de l'utilisateur. Envoie à un fournisseur d'IA
+(Groq, OpenAI ou Google, Annexe 3 de l'<a
+href="/legal/encargo-datos.html">Accord de sous-traitance des
+données</a>) le texte saisi par l'utilisateur et les données de
+l'entreprise nécessaires pour répondre.</td>
+<td>L'utilisateur.</td>
+</tr>
+</tbody>
+</table>
+<p>Chaque décision prise par ces fonctions est consignée dans un
+<strong>journal de l'IA</strong> que le Client peut consulter et
+exporter.</p>
+<h2 id="fr-2-transparence">2. Transparence</h2>
+<ul>
+<li>L'assistant se présente comme une IA ; ce n'est pas une
+personne.</li>
+<li>Les réponses de l'IA peuvent contenir des erreurs. Vérifiez les
+informations avant de les utiliser pour des décisions importantes,
+notamment fiscales ou relevant du droit du travail.</li>
+<li>Lorsque la loi l'exige (par exemple, l'art. 50 du règlement européen
+sur l'IA, la loi-cadre coréenne sur l'IA ou les règles d'étiquetage de
+la Chine), le contenu généré par l'IA sera identifié comme tel.
+<mark>[[CONFIRMAR: marcar como "Generado con IA" las respuestas del asistente;
+ver arreglos-de-codigo.md]]</mark></li>
+</ul>
+<h2 id="fr-3-décisions-qui-affectent-des-personnes">3. Décisions qui
+affectent des personnes</h2>
+<p>Les affectations automatiques et les évaluations peuvent affecter les
+Chauffeurs. C'est pourquoi :</p>
+<ol type="1">
+<li>Le Client définit et communique à ses Chauffeurs les règles
+d'affectation (au Mexique, la politique de gestion algorithmique de
+l'art. 291-J de la Ley Federal del Trabajo (loi fédérale du
+travail)).</li>
+<li>Aucune décision qui limite, suspend ou met fin à l'accès d'un
+Chauffeur ne doit être prise par la seule machine : une personne du
+Client habilitée la réexamine (art. 291-P LFT ; art. 22 RGPD ; art. 20
+LGPD ; directive (UE) 2024/2831).</li>
+<li>Les fonctions n'utilisent ni ne déduisent de données relatives à la
+santé, aux émotions, aux conversations privées, à l'activité syndicale
+ou aux périodes en dehors du travail.</li>
+</ol>
+<h2 id="fr-4-données-et-fournisseurs-dia">4. Données et fournisseurs
+d'IA</h2>
+<ul>
+<li>Nous utilisons des offres payantes des fournisseurs d'IA dans
+lesquelles ceux-ci s'engagent à ne pas entraîner leurs modèles avec les
+données envoyées. <mark>[[CONFIRMAR: llaves de pago activas y sin
+entrenamiento; con Gemini gratuito Google puede usar y revisar los
+datos]]</mark></li>
+<li>Nous n'utilisons pas les données du Client pour entraîner des
+modèles, qu'ils nous soient propres ou appartiennent à des tiers.</li>
+<li>Le Client peut nous demander de ne pas utiliser l'assistant IA pour
+son compte. <mark>[[CONFIRMAR: interruptor por empresa para apagar el
+asistente; ver arreglos-de-codigo.md]]</mark></li>
+</ul>
+<h2 id="fr-5-classification-des-risques-union-européenne">5.
+Classification des risques (Union européenne)</h2>
+<p>Le règlement européen sur l'IA considère comme <strong>à haut
+risque</strong> les systèmes utilisés pour attribuer des tâches à des
+travailleurs sur la base de leur comportement ou de leurs
+caractéristiques, ou pour surveiller et évaluer leurs performances
+(annexe III, point 4). La suggestion et l'affectation automatique qui
+utilisent l'évaluation du Chauffeur peuvent relever de cette catégorie
+lorsqu'un Client dans l'UE les utilise avec des travailleurs. Les
+obligations applicables aux systèmes à haut risque s'appliquent à
+compter du <strong>2 décembre 2027</strong>. Avant cette date, Last-Mile
+satisfera aux exigences applicables aux fournisseurs ou, pour les
+Clients dans l'UE, cessera d'utiliser l'évaluation dans l'affectation
+automatique. <mark>[[CONFIRMAR: qué ruta elegir; ver
+arreglos-de-codigo.md]]</mark></p>
+<p>Le Client dans l'UE qui utilise ces fonctions avec des travailleurs
+de plateformes applique en outre la directive (UE) 2024/2831
+(information des travailleurs, supervision humaine, évaluation des
+risques).</p>
+</article>
+<article id="doc-de" lang="de" hidden>
+<h1 id="de-einsatz-künstlicher-intelligenz-in-last-mile">Einsatz
+künstlicher Intelligenz in Last-Mile</h1>
+<p>Version 3.0 · Aktualisiert: 25. Dezember 2026 · Gültig ab
+Veröffentlichung</p>
+<p>Zugehörige Dokumente: <a
+href="/legal/terminos-condiciones.html">Bedingungen</a> · <a
+href="/legal/encargo-datos.html">Auftragsverarbeitungsvertrag</a> · <a
+href="/legal/aviso-choferes.html">Datenschutzhinweise für Fahrer</a> ·
+<a href="/legal/anexo-regional.html">Regionaler Anhang</a></p>
+<hr />
+<h2 id="de-1-welche-funktionen-ki-oder-automatisierung-nutzen">1. Welche
+Funktionen KI oder Automatisierung nutzen</h2>
+<table>
+<thead>
+<tr class="header">
+<th>Funktion</th>
+<th>Funktionsweise</th>
+<th>Wer entscheidet</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Fahrervorschlag</td>
+<td>Berechnet einen Punktwert aus Nähe, Auftragslast, Bewertung und
+üblichen Gebieten des Fahrers, mit Daten des Unternehmens selbst. Macht
+nur Vorschläge.</td>
+<td>Eine Person des Kunden nimmt die Zuweisung vor.</td>
+</tr>
+<tr class="even">
+<td>Automatische Zuweisung</td>
+<td>Fordert ein Nutzer aus Verwaltung oder Betrieb des Kunden sie an,
+wird der Auftrag dem Fahrer mit dem besten Punktwert zugewiesen.</td>
+<td>Der Kunde aktiviert sie und kann jederzeit neu zuweisen.</td>
+</tr>
+<tr class="odd">
+<td>Voraussichtliche Zeit, Nachfrage und vorgeschlagener Tarif</td>
+<td>Regeln und Statistiken auf Grundlage der Zustellhistorie des
+Unternehmens.</td>
+<td>Es handelt sich um Schätzungen; der Kunde entscheidet, was er
+anwendet.</td>
+</tr>
+<tr class="even">
+<td>KI-Assistent im Dashboard</td>
+<td>Beantwortet Fragen des Nutzers. Übermittelt an einen KI-Anbieter
+(Groq, OpenAI oder Google, Anlage 3 des <a
+href="/legal/encargo-datos.html">Auftragsverarbeitungsvertrags</a>) den
+vom Nutzer eingegebenen Text und die zur Beantwortung erforderlichen
+Unternehmensdaten.</td>
+<td>Der Nutzer.</td>
+</tr>
+</tbody>
+</table>
+<p>Jede Entscheidung dieser Funktionen wird in einem
+<strong>KI-Protokoll</strong> festgehalten, das der Kunde einsehen und
+exportieren kann.</p>
+<h2 id="de-2-transparenz">2. Transparenz</h2>
+<ul>
+<li>Der Assistent gibt sich als KI zu erkennen; er ist kein Mensch.</li>
+<li>Die Antworten der KI können Fehler enthalten. Prüfen Sie die
+Informationen, bevor Sie sie für wichtige Entscheidungen verwenden,
+insbesondere steuer- oder arbeitsrechtliche.</li>
+<li>Soweit gesetzlich vorgeschrieben (zum Beispiel Art. 50 der
+europäischen KI-Verordnung, das koreanische KI-Rahmengesetz oder die
+chinesischen Kennzeichnungsvorschriften), werden KI-generierte Inhalte
+als solche gekennzeichnet. <mark>[[CONFIRMAR: marcar como "Generado con IA"
+las respuestas del asistente; ver arreglos-de-codigo.md]]</mark></li>
+</ul>
+<h2 id="de-3-entscheidungen-die-personen-betreffen">3. Entscheidungen,
+die Personen betreffen</h2>
+<p>Automatische Zuweisungen und Bewertungen können sich auf die Fahrer
+auswirken. Deshalb gilt:</p>
+<ol type="1">
+<li>Der Kunde legt die Zuweisungsregeln fest und teilt sie seinen
+Fahrern mit (in Mexiko die Richtlinie zum algorithmischen Management
+nach Art. 291-J der Ley Federal del Trabajo (Bundesarbeitsgesetz)).</li>
+<li>Keine Entscheidung, die den Zugang eines Fahrers einschränkt,
+aussetzt oder beendet, darf allein von der Maschine getroffen werden:
+Eine befugte Person des Kunden überprüft sie (Art. 291-P LFT; Art. 22
+DSGVO; Art. 20 LGPD; Richtlinie (EU) 2024/2831).</li>
+<li>Die Funktionen verwenden keine Daten über Gesundheit, Emotionen,
+private Gespräche, gewerkschaftliche Betätigung oder Zeiten außerhalb
+der Arbeit und ziehen keine entsprechenden Rückschlüsse.</li>
+</ol>
+<h2 id="de-4-daten-und-ki-anbieter">4. Daten und KI-Anbieter</h2>
+<ul>
+<li>Wir nutzen kostenpflichtige Tarife der KI-Anbieter, in denen sich
+diese verpflichten, ihre Modelle nicht mit den übermittelten Daten zu
+trainieren. <mark>[[CONFIRMAR: llaves de pago activas y sin entrenamiento; con
+Gemini gratuito Google puede usar y revisar los datos]]</mark></li>
+<li>Wir verwenden die Daten des Kunden nicht zum Training eigener oder
+fremder Modelle.</li>
+<li>Der Kunde kann verlangen, dass der KI-Assistent für sein Konto nicht
+genutzt wird. <mark>[[CONFIRMAR: interruptor por empresa para apagar el
+asistente; ver arreglos-de-codigo.md]]</mark></li>
+</ul>
+<h2 id="de-5-risikoeinstufung-europäische-union">5. Risikoeinstufung
+(Europäische Union)</h2>
+<p>Die europäische KI-Verordnung stuft Systeme als
+<strong>Hochrisiko</strong> ein, die verwendet werden, um Beschäftigten
+Aufgaben auf der Grundlage ihres Verhaltens oder ihrer Eigenschaften
+zuzuweisen oder ihre Leistung zu überwachen und zu bewerten (Anhang III
+Nummer 4). Der Vorschlag und die automatische Zuweisung, die die
+Bewertung des Fahrers verwenden, können in diese Kategorie fallen, wenn
+ein Kunde in der EU sie bei Beschäftigten einsetzt. Die Pflichten für
+Hochrisiko-Systeme gelten ab dem <strong>2. Dezember 2027</strong>. Vor
+diesem Datum wird Last-Mile die Anforderungen an Anbieter erfüllen oder,
+für Kunden in der EU, die Bewertung nicht mehr für die automatische
+Zuweisung verwenden. <mark>[[CONFIRMAR: qué ruta elegir; ver
+arreglos-de-codigo.md]]</mark></p>
+<p>Ein Kunde in der EU, der diese Funktionen bei Plattformbeschäftigten
+einsetzt, wendet zusätzlich die Richtlinie (EU) 2024/2831 an
+(Information der Beschäftigten, menschliche Aufsicht,
+Risikobewertung).</p>
+</article>
+<article id="doc-it" lang="it" hidden>
+<h1 id="it-uso-dellintelligenza-artificiale-in-last-mile">Uso
+dell'Intelligenza Artificiale in Last-Mile</h1>
+<p>Versione 3.0 · Aggiornato al: 25 dicembre 2026 · In vigore dalla
+pubblicazione</p>
+<p>Documenti correlati: <a
+href="/legal/terminos-condiciones.html">Termini</a> · <a
+href="/legal/encargo-datos.html">Accordo sul trattamento dei dati</a> ·
+<a href="/legal/aviso-choferes.html">Informativa per gli autisti</a> ·
+<a href="/legal/anexo-regional.html">Allegato regionale</a></p>
+<hr />
+<h2 id="it-1-quali-funzioni-utilizzano-ia-o-automazione">1. Quali
+funzioni utilizzano IA o automazione</h2>
+<table>
+<thead>
+<tr class="header">
+<th>Funzione</th>
+<th>Come funziona</th>
+<th>Chi decide</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Suggerimento dell'autista</td>
+<td>Calcola un punteggio in base a vicinanza, carico di ordini,
+valutazione e zone abituali dell'Autista, con dati dell'impresa stessa.
+Si limita a suggerire.</td>
+<td>Una persona del Cliente effettua l'assegnazione.</td>
+</tr>
+<tr class="even">
+<td>Assegnazione automatica</td>
+<td>Se un utente di amministrazione od operazioni del Cliente la
+richiede, assegna l'ordine all'Autista con il punteggio migliore.</td>
+<td>Il Cliente la attiva e può riassegnare in qualsiasi momento.</td>
+</tr>
+<tr class="odd">
+<td>Tempo stimato, domanda e tariffa suggerita</td>
+<td>Regole e statistiche sullo storico delle consegne dell'impresa.</td>
+<td>Sono stime; il Cliente decide che cosa applicare.</td>
+</tr>
+<tr class="even">
+<td>Assistente IA del pannello</td>
+<td>Risponde alle domande dell'utente. Invia a un fornitore di IA (Groq,
+OpenAI o Google, Allegato 3 dell'<a
+href="/legal/encargo-datos.html">Accordo sul trattamento dei dati</a>)
+il testo scritto dall'utente e i dati dell'impresa necessari per
+rispondere.</td>
+<td>L'utente.</td>
+</tr>
+</tbody>
+</table>
+<p>Ogni decisione di queste funzioni viene annotata in un
+<strong>registro IA</strong> che il Cliente può consultare ed
+esportare.</p>
+<h2 id="it-2-trasparenza">2. Trasparenza</h2>
+<ul>
+<li>L'assistente si identifica come IA; non è una persona.</li>
+<li>Le risposte dell'IA possono contenere errori. Verifichi le
+informazioni prima di utilizzarle per decisioni importanti, in
+particolare fiscali o lavoristiche.</li>
+<li>Quando la legge lo richiede (ad esempio, l'art. 50 del Regolamento
+europeo sull'IA, la Legge quadro sull'IA della Corea o le norme cinesi
+sull'etichettatura), i contenuti generati dall'IA saranno identificati
+come tali. <mark>[[CONFIRMAR: marcar como "Generado con IA" las respuestas del
+asistente; ver arreglos-de-codigo.md]]</mark></li>
+</ul>
+<h2 id="it-3-decisioni-che-incidono-sulle-persone">3. Decisioni che
+incidono sulle persone</h2>
+<p>Le assegnazioni automatiche e le valutazioni possono incidere sugli
+Autisti. Pertanto:</p>
+<ol type="1">
+<li>Il Cliente definisce e comunica ai propri Autisti le regole di
+assegnazione (in Messico, la politica di gestione algoritmica dell'art.
+291-J della Ley Federal del Trabajo).</li>
+<li>Nessuna decisione che limiti, sospenda o interrompa l'accesso di un
+Autista deve essere presa solo dalla macchina: una persona del Cliente
+dotata dei poteri necessari la riesamina (art. 291-P LFT; art. 22 GDPR;
+art. 20 LGPD; Direttiva (UE) 2024/2831).</li>
+<li>Le funzioni non utilizzano né deducono dati sulla salute, emozioni,
+conversazioni private, attività sindacale né su periodi al di fuori del
+lavoro.</li>
+</ol>
+<h2 id="it-4-dati-e-fornitori-di-ia">4. Dati e fornitori di IA</h2>
+<ul>
+<li>Utilizziamo piani a pagamento dei fornitori di IA nei quali questi
+si impegnano a non addestrare i propri modelli con i dati inviati.
+<mark>[[CONFIRMAR: llaves de pago activas y sin entrenamiento; con Gemini
+gratuito Google puede usar y revisar los datos]]</mark></li>
+<li>Non utilizziamo i dati del Cliente per addestrare modelli propri o
+di terzi.</li>
+<li>Il Cliente può chiederci di non utilizzare l'assistente IA per il
+proprio account. <mark>[[CONFIRMAR: interruptor por empresa para apagar el
+asistente; ver arreglos-de-codigo.md]]</mark></li>
+</ul>
+<h2 id="it-5-classificazione-del-rischio-unione-europea">5.
+Classificazione del rischio (Unione europea)</h2>
+<p>Il Regolamento europeo sull'IA considera <strong>ad alto
+rischio</strong> i sistemi utilizzati per assegnare compiti ai
+lavoratori sulla base del loro comportamento o delle loro
+caratteristiche, o per monitorarne e valutarne le prestazioni (Allegato
+III, punto 4). Il suggerimento e l'assegnazione automatica che
+utilizzano la valutazione dell'Autista possono rientrare in tale
+categoria quando un Cliente nell'UE li utilizza con lavoratori. Gli
+obblighi relativi ai sistemi ad alto rischio si applicano dal <strong>2
+dicembre 2027</strong>. Prima di tale data, Last-Mile completerà i
+requisiti previsti per il fornitore oppure, per i Clienti nell'UE,
+smetterà di utilizzare la valutazione nell'assegnazione automatica.
+<mark>[[CONFIRMAR: qué ruta elegir; ver arreglos-de-codigo.md]]</mark></p>
+<p>Il Cliente nell'UE che utilizza queste funzioni con lavoratori delle
+piattaforme applica inoltre la Direttiva (UE) 2024/2831 (informazioni ai
+lavoratori, supervisione umana, valutazione dei rischi).</p>
+</article>
+<article id="doc-nl" lang="nl" hidden>
+<h1 id="nl-gebruik-van-kunstmatige-intelligentie-in-last-mile">Gebruik
+van Kunstmatige Intelligentie in Last-Mile</h1>
+<p>Versie 3.0 · Bijgewerkt: 25 december 2026 · Van kracht vanaf
+publicatie</p>
+<p>Gerelateerde documenten: <a
+href="/legal/terminos-condiciones.html">Voorwaarden</a> · <a
+href="/legal/encargo-datos.html">Verwerkersovereenkomst</a> · <a
+href="/legal/aviso-choferes.html">Kennisgeving voor chauffeurs</a> · <a
+href="/legal/anexo-regional.html">Regionale bijlage</a></p>
+<hr />
+<h2 id="nl-1-welke-functies-ai-of-automatisering-gebruiken">1. Welke
+functies AI of automatisering gebruiken</h2>
+<table>
+<thead>
+<tr class="header">
+<th>Functie</th>
+<th>Hoe het werkt</th>
+<th>Wie beslist</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Chauffeurssuggestie</td>
+<td>Berekent een score op basis van nabijheid, aantal bestellingen,
+beoordeling en gebruikelijke zones van de Chauffeur, met gegevens van de
+onderneming zelf. Doet alleen een suggestie.</td>
+<td>Een persoon bij de Klant wijst toe.</td>
+</tr>
+<tr class="even">
+<td>Automatische toewijzing</td>
+<td>Als een gebruiker van de administratie of operatie van de Klant erom
+vraagt, wijst zij de bestelling toe aan de Chauffeur met de beste
+score.</td>
+<td>De Klant schakelt haar in en kan op elk moment opnieuw
+toewijzen.</td>
+</tr>
+<tr class="odd">
+<td>Geschatte tijd, vraag en voorgesteld tarief</td>
+<td>Regels en statistieken op basis van de leveringsgeschiedenis van de
+onderneming.</td>
+<td>Het zijn schattingen; de Klant beslist wat hij toepast.</td>
+</tr>
+<tr class="even">
+<td>AI-assistent in het dashboard</td>
+<td>Beantwoordt vragen van de gebruiker. Stuurt naar een AI-aanbieder
+(Groq, OpenAI of Google, Bijlage 3 van de <a
+href="/legal/encargo-datos.html">Verwerkersovereenkomst</a>) de tekst
+die de gebruiker typt en de gegevens van de onderneming die nodig zijn
+om te antwoorden.</td>
+<td>De gebruiker.</td>
+</tr>
+</tbody>
+</table>
+<p>Elk besluit van deze functies wordt vastgelegd in een
+<strong>AI-logboek</strong> dat de Klant kan raadplegen en
+exporteren.</p>
+<h2 id="nl-2-transparantie">2. Transparantie</h2>
+<ul>
+<li>De assistent maakt zich bekend als AI; het is geen persoon.</li>
+<li>De antwoorden van de AI kunnen fouten bevatten. Controleer de
+informatie voordat u die gebruikt voor belangrijke beslissingen, in het
+bijzonder fiscale of arbeidsrechtelijke.</li>
+<li>Waar de wet dat vereist (bijvoorbeeld artikel 50 van de Europese
+AI-verordening, de Koreaanse AI-basiswet of de Chinese
+etiketteringsregels), wordt door AI gegenereerde inhoud als zodanig
+aangeduid. <mark>[[CONFIRMAR: marcar como "Generado con IA" las respuestas del
+asistente; ver arreglos-de-codigo.md]]</mark></li>
+</ul>
+<h2 id="nl-3-besluiten-die-personen-raken">3. Besluiten die personen
+raken</h2>
+<p>Automatische toewijzingen en beoordelingen kunnen gevolgen hebben
+voor de Chauffeurs. Daarom:</p>
+<ol type="1">
+<li>Bepaalt de Klant de toewijzingsregels en deelt hij die mee aan zijn
+Chauffeurs (in Mexico het beleid inzake algoritmisch management van art.
+291-J van de Ley Federal del Trabajo (Federale Arbeidswet)).</li>
+<li>Mag geen besluit dat de toegang van een Chauffeur beperkt, opschort
+of beëindigt uitsluitend door de machine worden genomen: een bevoegde
+persoon bij de Klant beoordeelt het (art. 291-P LFT; art. 22 AVG; art.
+20 LGPD; Richtlijn (EU) 2024/2831).</li>
+<li>Gebruiken of herleiden de functies geen gegevens over gezondheid,
+emoties, privégesprekken, vakbondsactiviteiten of perioden buiten het
+werk.</li>
+</ol>
+<h2 id="nl-4-gegevens-en-ai-aanbieders">4. Gegevens en
+AI-aanbieders</h2>
+<ul>
+<li>Wij gebruiken betaalde abonnementen van AI-aanbieders waarin deze
+zich ertoe verbinden hun modellen niet te trainen met de verzonden
+gegevens. <mark>[[CONFIRMAR: llaves de pago activas y sin entrenamiento; con
+Gemini gratuito Google puede usar y revisar los datos]]</mark></li>
+<li>Wij gebruiken de gegevens van de Klant niet om eigen modellen of
+modellen van derden te trainen.</li>
+<li>De Klant kan ons vragen de AI-assistent voor zijn account niet te
+gebruiken. <mark>[[CONFIRMAR: interruptor por empresa para apagar el
+asistente; ver arreglos-de-codigo.md]]</mark></li>
+</ul>
+<h2 id="nl-5-risicoclassificatie-europese-unie">5. Risicoclassificatie
+(Europese Unie)</h2>
+<p>De Europese AI-verordening beschouwt systemen die worden gebruikt om
+taken toe te wijzen aan werknemers op basis van hun gedrag of
+persoonlijke kenmerken, of om hun prestaties te monitoren en te
+evalueren, als systemen met een <strong>hoog risico</strong> (Bijlage
+III, punt 4). De chauffeurssuggestie en de automatische toewijzing die
+de beoordeling van de Chauffeur gebruiken, kunnen in die categorie
+vallen wanneer een Klant in de EU ze met werknemers gebruikt. De
+verplichtingen voor systemen met een hoog risico gelden vanaf <strong>2
+december 2027</strong>. Vóór die datum zal Last-Mile aan de vereisten
+voor aanbieders voldoen of, voor Klanten in de EU, de beoordeling niet
+langer gebruiken bij de automatische toewijzing. <mark>[[CONFIRMAR: qué ruta
+elegir; ver arreglos-de-codigo.md]]</mark></p>
+<p>Op een Klant in de EU die deze functies gebruikt met platformwerkers
+is daarnaast Richtlijn (EU) 2024/2831 van toepassing (informatie aan
+werknemers, menselijk toezicht, risicobeoordeling).</p>
+</article>
+<article id="doc-ar" lang="ar" dir="rtl" hidden>
+<h1 id="ar-استخدام-الذكاء-الاصطناعي-في-last-mile">استخدام الذكاء
+الاصطناعي في Last-Mile</h1>
+<p>الإصدار 3.0 · آخر تحديث: 25 ديسمبر 2026 · ساري اعتبارًا من تاريخ
+نشره</p>
+<p>وثائق ذات صلة: <a href="/legal/terminos-condiciones.html">الشروط</a>
+· <a href="/legal/encargo-datos.html">اتفاقية معالجة البيانات</a> · <a
+href="/legal/aviso-choferes.html">إشعار للسائقين</a> · <a
+href="/legal/anexo-regional.html">الملحق الإقليمي</a></p>
+<hr />
+<h2 id="ar-1-الوظائف-التي-تستخدم-الذكاء-الاصطناعي-أو-الأتمتة">1. الوظائف
+التي تستخدم الذكاء الاصطناعي أو الأتمتة</h2>
+<table>
+<thead>
+<tr class="header">
+<th>الوظيفة</th>
+<th>طريقة عملها</th>
+<th>من يقرّر</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>اقتراح السائق</td>
+<td>تحسب درجة بناءً على قرب السائق، وحجم الطلبات لديه، وتقييمه، ومناطقه
+المعتادة، باستخدام بيانات الشركة نفسها. وتقتصر على الاقتراح.</td>
+<td>يُسند شخص من طرف العميل الطلب.</td>
+</tr>
+<tr class="even">
+<td>الإسناد التلقائي</td>
+<td>إذا طلبه مستخدم من الإدارة أو العمليات لدى العميل، يُسند الطلب إلى
+السائق صاحب أعلى درجة.</td>
+<td>يفعّله العميل ويمكنه إعادة الإسناد في أي وقت.</td>
+</tr>
+<tr class="odd">
+<td>الوقت المقدّر والطلب والتعرفة المقترحة</td>
+<td>قواعد وإحصاءات مبنية على سجل عمليات التسليم لدى الشركة.</td>
+<td>هي تقديرات؛ والعميل يقرّر ما يطبّقه.</td>
+</tr>
+<tr class="even">
+<td>مساعد الذكاء الاصطناعي في لوحة التحكم</td>
+<td>يجيب عن أسئلة المستخدم. ويرسل إلى مزوّد ذكاء اصطناعي (Groq أو OpenAI
+أو Google، الملحق 3 من <a href="/legal/encargo-datos.html">اتفاقية
+معالجة البيانات</a>) النص الذي يكتبه المستخدم وبيانات الشركة اللازمة
+للإجابة.</td>
+<td>المستخدم.</td>
+</tr>
+</tbody>
+</table>
+<p>ويُسجَّل كل قرار تتخذه هذه الوظائف في <strong>سجل الذكاء
+الاصطناعي</strong> الذي يمكن للعميل الاطلاع عليه وتصديره.</p>
+<h2 id="ar-2-الشفافية">2. الشفافية</h2>
+<ul>
+<li>يعرّف المساعد نفسه بأنه ذكاء اصطناعي؛ وليس شخصًا.</li>
+<li>قد تتضمّن إجابات الذكاء الاصطناعي أخطاء. تحقّق من المعلومات قبل
+استخدامها في قرارات مهمة، ولا سيما القرارات الضريبية أو المتعلقة
+بالعمل.</li>
+<li>عندما يشترط القانون ذلك (مثل المادة 50 من لائحة الذكاء الاصطناعي
+الأوروبية، أو القانون الأساسي للذكاء الاصطناعي في كوريا، أو قواعد الوسم
+في الصين)، سيُعرَّف المحتوى المُنشأ بالذكاء الاصطناعي على هذا النحو.
+<mark>[[CONFIRMAR: marcar como "Generado con IA" las respuestas del asistente;
+ver arreglos-de-codigo.md]]</mark></li>
+</ul>
+<h2 id="ar-3-القرارات-التي-تمسّ-الأشخاص">3. القرارات التي تمسّ
+الأشخاص</h2>
+<p>قد تمسّ الإسنادات التلقائية والتقييمات السائقين. ولذلك:</p>
+<ol type="1">
+<li>يحدّد العميل قواعد الإسناد ويبلغها لسائقيه (في المكسيك، سياسة الإدارة
+الخوارزمية بموجب المادة 291-J من Ley Federal del Trabajo (قانون العمل
+الاتحادي)).</li>
+<li>لا يجوز أن يُتخذ أي قرار يقيّد وصول السائق أو يعلّقه أو ينهيه بواسطة
+الآلة وحدها: إذ يراجعه شخص من طرف العميل لديه الصلاحية (المادة 291-P من
+LFT؛ المادة 22 من اللائحة العامة لحماية البيانات؛ المادة 20 من LGPD؛
+التوجيه (EU) 2024/2831).</li>
+<li>لا تستخدم الوظائف ولا تستنتج بيانات تتعلق بالصحة أو المشاعر أو
+المحادثات الخاصة أو النشاط النقابي أو الفترات خارج العمل.</li>
+</ol>
+<h2 id="ar-4-البيانات-ومزوّدو-الذكاء-الاصطناعي">4. البيانات ومزوّدو الذكاء
+الاصطناعي</h2>
+<ul>
+<li>نستخدم باقات مدفوعة لدى مزوّدي الذكاء الاصطناعي يلتزمون فيها بعدم
+تدريب نماذجهم على البيانات المرسَلة. <mark>[[CONFIRMAR: llaves de pago activas
+y sin entrenamiento; con Gemini gratuito Google puede usar y revisar los
+datos]]</mark></li>
+<li>لا نستخدم بيانات العميل لتدريب نماذج خاصة بنا أو تابعة لأطراف
+ثالثة.</li>
+<li>يمكن للعميل أن يطلب منا عدم استخدام مساعد الذكاء الاصطناعي لحسابه.
+<mark>[[CONFIRMAR: interruptor por empresa para apagar el asistente; ver
+arreglos-de-codigo.md]]</mark></li>
+</ul>
+<h2 id="ar-5-تصنيف-المخاطر-الاتحاد-الأوروبي">5. تصنيف المخاطر (الاتحاد
+الأوروبي)</h2>
+<p>تعدّ لائحة الذكاء الاصطناعي الأوروبية <strong>عالية المخاطر</strong>
+الأنظمةَ المستخدمة لإسناد المهام إلى العمّال بناءً على سلوكهم أو سماتهم، أو
+لمراقبة أدائهم وتقييمه (الملحق الثالث، النقطة 4). وقد يندرج الاقتراح
+والإسناد التلقائي اللذان يستخدمان تقييم السائق ضمن هذه الفئة عندما
+يستخدمهما عميل في الاتحاد الأوروبي مع عمّال. وتسري التزامات الأنظمة عالية
+المخاطر اعتبارًا من <strong>2 ديسمبر 2027</strong>. وقبل ذلك التاريخ،
+ستستكمل Last-Mile متطلبات المزوّد أو ستتوقف، بالنسبة إلى العملاء في
+الاتحاد الأوروبي، عن استخدام التقييم في الإسناد التلقائي. <mark>[[CONFIRMAR:
+qué ruta elegir; ver arreglos-de-codigo.md]]</mark></p>
+<p>ويطبّق العميل في الاتحاد الأوروبي الذي يستخدم هذه الوظائف مع عمّال
+المنصات أيضًا التوجيه (EU) 2024/2831 (إعلام العمّال، والإشراف البشري،
+وتقييم المخاطر).</p>
+</article>
+<article id="doc-hi" lang="hi" hidden>
+<h1 id="hi-last-mile-में-आर्टिफ़िशियल-इंटेलिजेंस-का-उपयोग">Last-Mile में
+आर्टिफ़िशियल इंटेलिजेंस का उपयोग</h1>
+<p>संस्करण 3.0 · अद्यतन: 25 दिसंबर 2026 · प्रकाशन की तिथि से प्रभावी</p>
+<p>संबंधित दस्तावेज़: <a href="/legal/terminos-condiciones.html">शर्तें</a> · <a
+href="/legal/encargo-datos.html">डेटा प्रोसेसिंग समझौता</a> · <a
+href="/legal/aviso-choferes.html">ड्राइवरों के लिए सूचना</a> · <a
+href="/legal/anexo-regional.html">क्षेत्रीय परिशिष्ट</a></p>
+<hr />
+<h2 id="hi-1-कौन-सी-सुविधाएँ-ai-या-स्वचालन-automation-का-उपयोग-करती-हैं">1.
+कौन सी सुविधाएँ AI या स्वचालन (automation) का उपयोग करती हैं</h2>
+<table>
+<thead>
+<tr class="header">
+<th>सुविधा</th>
+<th>यह कैसे काम करती है</th>
+<th>निर्णय कौन लेता है</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>ड्राइवर का सुझाव</td>
+<td>कंपनी के अपने डेटा से, ड्राइवर की निकटता, ऑर्डर-भार, रेटिंग और सामान्य क्षेत्रों के
+आधार पर एक स्कोर की गणना करती है। केवल सुझाव देती है।</td>
+<td>ग्राहक का एक व्यक्ति आवंटन करता है।</td>
+</tr>
+<tr class="even">
+<td>स्वचालित आवंटन</td>
+<td>यदि ग्राहक के प्रशासन या संचालन का कोई उपयोगकर्ता इसका अनुरोध करता है, तो
+ऑर्डर सबसे अधिक स्कोर वाले ड्राइवर को आवंटित करती है।</td>
+<td>ग्राहक इसे सक्रिय करता है और किसी भी समय पुनः आवंटन कर सकता है।</td>
+</tr>
+<tr class="odd">
+<td>अनुमानित समय, माँग और सुझाया गया शुल्क</td>
+<td>कंपनी के डिलीवरी इतिहास पर आधारित नियम और आँकड़े।</td>
+<td>ये अनुमान हैं; ग्राहक तय करता है कि क्या लागू करे।</td>
+</tr>
+<tr class="even">
+<td>डैशबोर्ड का AI सहायक</td>
+<td>उपयोगकर्ता के प्रश्नों का उत्तर देता है। उपयोगकर्ता द्वारा लिखा गया पाठ और
+उत्तर देने के लिए आवश्यक कंपनी का डेटा एक AI प्रदाता (Groq, OpenAI या Google, <a
+href="/legal/encargo-datos.html">डेटा प्रोसेसिंग समझौते</a> का परिशिष्ट 3) को
+भेजता है।</td>
+<td>उपयोगकर्ता।</td>
+</tr>
+</tbody>
+</table>
+<p>इन सुविधाओं का प्रत्येक निर्णय एक <strong>AI लॉग</strong> में दर्ज होता है जिसे
+ग्राहक देख और निर्यात कर सकता है।</p>
+<h2 id="hi-2-पारदर्शिता">2. पारदर्शिता</h2>
+<ul>
+<li>सहायक स्वयं को AI के रूप में पहचानता है; वह कोई व्यक्ति नहीं है।</li>
+<li>AI के उत्तरों में त्रुटियाँ हो सकती हैं। महत्वपूर्ण निर्णयों, विशेष रूप से कर या श्रम
+संबंधी निर्णयों के लिए उपयोग करने से पहले जानकारी की पुष्टि करें।</li>
+<li>जब कानून अपेक्षा करे (उदाहरण के लिए, यूरोपीय AI विनियमन (AI Act) का अनुच्छेद
+50, कोरिया का AI मूल अधिनियम या चीन के लेबलिंग नियम), तो AI द्वारा उत्पन्न
+सामग्री को उसी रूप में चिह्नित किया जाएगा। <mark>[[CONFIRMAR: marcar como "Generado
+con IA" las respuestas del asistente; ver arreglos-de-codigo.md]]</mark></li>
+</ul>
+<h2 id="hi-3-व्यक्तियों-को-प्रभावित-करने-वाले-निर्णय">3. व्यक्तियों को प्रभावित करने
+वाले निर्णय</h2>
+<p>स्वचालित आवंटन और रेटिंग ड्राइवरों को प्रभावित कर सकते हैं। इसलिए:</p>
+<ol type="1">
+<li>ग्राहक आवंटन के नियम तय करता है और अपने ड्राइवरों को बताता है (मेक्सिको में, Ley
+Federal del Trabajo (संघीय श्रम कानून) के अनुच्छेद 291-J की एल्गोरिथमिक प्रबंधन
+नीति)।</li>
+<li>किसी ड्राइवर की पहुँच को सीमित, निलंबित या समाप्त करने वाला कोई भी निर्णय
+केवल मशीन द्वारा नहीं लिया जाना चाहिए: ग्राहक का अधिकार-प्राप्त एक व्यक्ति उसकी
+समीक्षा करता है (LFT का अनुच्छेद 291-P; GDPR का अनुच्छेद 22; LGPD का अनुच्छेद 20;
+Directive (EU) 2024/2831)।</li>
+<li>ये सुविधाएँ स्वास्थ्य, भावनाओं, निजी बातचीत, ट्रेड यूनियन गतिविधि या कार्य के
+बाहर की अवधियों के डेटा का न उपयोग करती हैं, न अनुमान लगाती हैं।</li>
+</ol>
+<h2 id="hi-4-डेटा-और-ai-प्रदाता">4. डेटा और AI प्रदाता</h2>
+<ul>
+<li>हम AI प्रदाताओं के सशुल्क प्लान का उपयोग करते हैं, जिनमें वे भेजे गए डेटा से अपने
+मॉडल प्रशिक्षित न करने के लिए प्रतिबद्ध होते हैं। <mark>[[CONFIRMAR: llaves de pago
+activas y sin entrenamiento; con Gemini gratuito Google puede usar y
+revisar los datos]]</mark></li>
+<li>हम ग्राहक के डेटा का उपयोग अपने या तृतीय पक्षों के मॉडल प्रशिक्षित करने के लिए
+नहीं करते।</li>
+<li>ग्राहक हमसे अपने खाते के लिए AI सहायक का उपयोग न करने का अनुरोध कर सकता है।
+<mark>[[CONFIRMAR: interruptor por empresa para apagar el asistente; ver
+arreglos-de-codigo.md]]</mark></li>
+</ul>
+<h2 id="hi-5-जोखिम-वर्गीकरण-यूरोपीय-संघ">5. जोखिम वर्गीकरण (यूरोपीय संघ)</h2>
+<p>यूरोपीय AI विनियमन उन प्रणालियों को <strong>उच्च-जोखिम</strong> मानता है
+जिनका उपयोग कामगारों को उनके व्यवहार या विशेषताओं के आधार पर कार्य आवंटित करने,
+या उनके प्रदर्शन की निगरानी और मूल्यांकन के लिए किया जाता है (परिशिष्ट III, बिंदु
+4)। ड्राइवर की रेटिंग का उपयोग करने वाले सुझाव और स्वचालित आवंटन इस श्रेणी में आ सकते
+हैं जब EU का कोई ग्राहक उनका उपयोग कामगारों के साथ करता है। उच्च-जोखिम प्रणालियों
+के दायित्व <strong>2 दिसंबर 2027</strong> से लागू होते हैं। उस तिथि से पहले,
+Last-Mile प्रदाता की आवश्यकताओं को पूरा करेगी या, EU के ग्राहकों के लिए, स्वचालित
+आवंटन में रेटिंग का उपयोग बंद कर देगी। <mark>[[CONFIRMAR: qué ruta elegir; ver
+arreglos-de-codigo.md]]</mark></p>
+<p>प्लेटफ़ॉर्म कामगारों के साथ इन सुविधाओं का उपयोग करने वाला EU का ग्राहक
+Directive (EU) 2024/2831 (कामगारों को सूचना, मानवीय पर्यवेक्षण, जोखिम आकलन)
+भी लागू करता है।</p>
+</article>
+<article id="doc-ja" lang="ja" hidden>
+<h1 id="ja-last-mile-における人工知能の利用">Last-Mile
+における人工知能の利用</h1>
+<p>バージョン 3.0 · 更新日：2026年12月25日 · 公表時より有効</p>
+<p>関連文書：<a href="/legal/terminos-condiciones.html">利用規約</a> ·
+<a href="/legal/encargo-datos.html">データ処理契約</a> · <a
+href="/legal/aviso-choferes.html">ドライバー向け通知</a> · <a
+href="/legal/anexo-regional.html">地域別附属書</a></p>
+<hr />
+<h2 id="ja-1-aiまたは自動化を使用する機能">1.
+AIまたは自動化を使用する機能</h2>
+<table>
+<thead>
+<tr class="header">
+<th>機能</th>
+<th>仕組み</th>
+<th>決定する者</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>ドライバーの提案</td>
+<td>当該企業自身のデータを用い、ドライバーの距離、注文の負荷、評価および通常の担当区域からスコアを算出します。提案のみを行います。</td>
+<td>顧客の担当者が割り当てます。</td>
+</tr>
+<tr class="even">
+<td>自動割当て</td>
+<td>顧客の管理またはオペレーションのユーザーが求めた場合、スコアが最も高いドライバーに注文を割り当てます。</td>
+<td>顧客がこれを有効にし、いつでも割当てを変更できます。</td>
+</tr>
+<tr class="odd">
+<td>到着予定時刻、需要予測および推奨料金</td>
+<td>当該企業の配送履歴に基づくルールおよび統計。</td>
+<td>推定値であり、何を適用するかは顧客が決定します。</td>
+</tr>
+<tr class="even">
+<td>管理画面のAIアシスタント</td>
+<td>ユーザーの質問に回答します。ユーザーが入力したテキストおよび回答に必要な企業データを、AI事業者（Groq、OpenAI
+または Google。<a
+href="/legal/encargo-datos.html">データ処理契約</a>の附属書3）に送信します。</td>
+<td>ユーザー。</td>
+</tr>
+</tbody>
+</table>
+<p>これらの機能による各決定は、顧客が閲覧およびエクスポートできる
+<strong>AI記録簿（AIログ）</strong> に記録されます。</p>
+<h2 id="ja-2-透明性">2. 透明性</h2>
+<ul>
+<li>アシスタントはAIであることを明示します。人間ではありません。</li>
+<li>AIの回答には誤りが含まれることがあります。重要な決定、特に税務または労務に関する決定に使用する前に、情報を確認してください。</li>
+<li>法律が求める場合（例：欧州AI規則第50条、韓国のAI基本法、または中国の表示規則）、AIにより生成されたコンテンツはその旨が表示されます。<mark>[[CONFIRMAR:
+marcar como "Generado con IA" las respuestas del asistente; ver
+arreglos-de-codigo.md]]</mark></li>
+</ul>
+<h2 id="ja-3-人に影響する決定">3. 人に影響する決定</h2>
+<p>自動割当ておよび評価は、ドライバーに影響を及ぼす可能性があります。そのため：</p>
+<ol type="1">
+<li>顧客は割当てルールを定め、ドライバーに伝えます（メキシコでは、Ley
+Federal del
+Trabajo（連邦労働法）第291-J条に定めるアルゴリズム管理方針）。</li>
+<li>ドライバーのアクセスを制限、停止または終了させる決定は、機械のみによって行われてはなりません。権限を有する顧客の担当者がこれを確認します（連邦労働法第291-P条、GDPR
+第22条、LGPD 第20条、指令（EU）2024/2831）。</li>
+<li>これらの機能は、健康、感情、私的な会話、労働組合活動、または勤務時間外の期間に関するデータを使用または推知しません。</li>
+</ol>
+<h2 id="ja-4-データおよびai事業者">4. データおよびAI事業者</h2>
+<ul>
+<li>当方は、AI事業者が送信されたデータでモデルを学習させないことを約束している有料プランを使用します。<mark>[[CONFIRMAR:
+llaves de pago activas y sin entrenamiento; con Gemini gratuito Google
+puede usar y revisar los datos]]</mark></li>
+<li>当方は、顧客のデータを自社または第三者のモデルの学習に使用しません。</li>
+<li>顧客は、自社のアカウントについてAIアシスタントを使用しないよう当方に求めることができます。<mark>[[CONFIRMAR:
+interruptor por empresa para apagar el asistente; ver
+arreglos-de-codigo.md]]</mark></li>
+</ul>
+<h2 id="ja-5-リスク分類欧州連合">5. リスク分類（欧州連合）</h2>
+<p>欧州AI規則は、行動もしくは特性に基づいて労働者に業務を割り当てるため、またはその業務遂行を監視・評価するために使用されるシステムを<strong>高リスク</strong>とみなしています（附属書III第4項）。ドライバーの評価を使用する提案および自動割当ては、EU域内の顧客が労働者に対してこれらを使用する場合、このカテゴリーに該当する可能性があります。高リスクシステムに関する義務は
+<strong>2027年12月2日</strong>から適用されます。同日までに、Last-Mile
+はプロバイダーとしての要件を充足するか、または EU
+域内の顧客については自動割当てにおける評価の使用を停止します。<mark>[[CONFIRMAR:
+qué ruta elegir; ver arreglos-de-codigo.md]]</mark></p>
+<p>これらの機能をプラットフォーム労働者に対して使用する EU
+域内の顧客には、さらに指令（EU）2024/2831（労働者への情報提供、人による監督、リスク評価）が適用されます。</p>
+</article>
+<article id="doc-ko" lang="ko" hidden>
+<h1 id="ko-last-mile의-인공지능-이용">Last-Mile의 인공지능 이용</h1>
+<p>버전 3.0 · 최종 수정일: 2026년 12월 25일 · 게시 시점부터 시행</p>
+<p>관련 문서: <a href="/legal/terminos-condiciones.html">이용약관</a> ·
+<a href="/legal/encargo-datos.html">데이터 처리 계약</a> · <a
+href="/legal/aviso-choferes.html">기사용 고지</a> · <a
+href="/legal/anexo-regional.html">지역별 부속서</a></p>
+<hr />
+<h2 id="ko-1-ai-또는-자동화를-사용하는-기능">1. AI 또는 자동화를
+사용하는 기능</h2>
+<table>
+<thead>
+<tr class="header">
+<th>기능</th>
+<th>작동 방식</th>
+<th>결정 주체</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>기사 추천</td>
+<td>해당 기업 자체의 데이터를 이용하여 기사의 거리, 주문 부하, 평가 및
+주요 담당 구역으로 점수를 계산합니다. 제안만 합니다.</td>
+<td>고객의 담당자가 배정합니다.</td>
+</tr>
+<tr class="even">
+<td>자동 배정</td>
+<td>고객의 관리 또는 운영 사용자가 요청하면 점수가 가장 높은 기사에게
+주문을 배정합니다.</td>
+<td>고객이 이를 활성화하며 언제든지 재배정할 수 있습니다.</td>
+</tr>
+<tr class="odd">
+<td>예상 시간, 수요 및 추천 요금</td>
+<td>해당 기업의 배송 이력에 기반한 규칙 및 통계.</td>
+<td>추정치이며, 무엇을 적용할지는 고객이 결정합니다.</td>
+</tr>
+<tr class="even">
+<td>관리 화면 AI 어시스턴트</td>
+<td>사용자의 질문에 답변합니다. 사용자가 입력한 텍스트와 답변에 필요한
+기업 데이터를 AI 제공자(Groq, OpenAI 또는 Google, <a
+href="/legal/encargo-datos.html">데이터 처리 계약</a> 부속서 3)에
+전송합니다.</td>
+<td>사용자.</td>
+</tr>
+</tbody>
+</table>
+<p>이러한 기능의 각 결정은 고객이 조회하고 내보낼 수 있는 <strong>AI
+기록부</strong>(로그)에 기록됩니다.</p>
+<h2 id="ko-2-투명성">2. 투명성</h2>
+<ul>
+<li>어시스턴트는 AI임을 밝힙니다. 사람이 아닙니다.</li>
+<li>AI의 답변에는 오류가 있을 수 있습니다. 중요한 결정, 특히 세무 또는
+노무 관련 결정에 사용하기 전에 정보를 확인하십시오.</li>
+<li>법률이 요구하는 경우(예: 유럽 AI법 제50조, 한국의 인공지능 기본법,
+중국의 표시 규정), AI가 생성한 콘텐츠는 그 사실이 표시됩니다.
+<mark>[[CONFIRMAR: marcar como "Generado con IA" las respuestas del asistente;
+ver arreglos-de-codigo.md]]</mark></li>
+</ul>
+<h2 id="ko-3-사람에게-영향을-미치는-결정">3. 사람에게 영향을 미치는
+결정</h2>
+<p>자동 배정과 평가는 기사에게 영향을 미칠 수 있습니다. 따라서:</p>
+<ol type="1">
+<li>고객은 배정 규칙을 정하고 이를 기사에게 알립니다(멕시코의 경우 Ley
+Federal del Trabajo(연방노동법) 제291-J조의 알고리즘 관리 정책).</li>
+<li>기사의 접근 권한을 제한, 정지 또는 종료하는 어떠한 결정도 기계만으로
+내려져서는 안 됩니다. 권한 있는 고객의 담당자가 이를
+검토합니다(연방노동법 제291-P조, GDPR 제22조, LGPD 제20조, 지침(EU)
+2024/2831).</li>
+<li>이 기능들은 건강, 감정, 사적인 대화, 노동조합 활동 또는 근무 시간 외
+기간에 관한 데이터를 사용하거나 추론하지 않습니다.</li>
+</ol>
+<h2 id="ko-4-데이터-및-ai-제공자">4. 데이터 및 AI 제공자</h2>
+<ul>
+<li>당사는 AI 제공자가 전송된 데이터로 모델을 학습시키지 않기로 약정한
+유료 요금제를 사용합니다. <mark>[[CONFIRMAR: llaves de pago activas y sin
+entrenamiento; con Gemini gratuito Google puede usar y revisar los
+datos]]</mark></li>
+<li>당사는 고객의 데이터를 자체 또는 제3자 모델의 학습에 사용하지
+않습니다.</li>
+<li>고객은 자신의 계정에서 AI 어시스턴트를 사용하지 않도록 당사에 요청할
+수 있습니다. <mark>[[CONFIRMAR: interruptor por empresa para apagar el
+asistente; ver arreglos-de-codigo.md]]</mark></li>
+</ul>
+<h2 id="ko-5-위험-분류유럽연합">5. 위험 분류(유럽연합)</h2>
+<p>유럽 AI법은 행동이나 특성에 따라 노동자에게 업무를 배정하거나 그 업무
+수행을 감독·평가하는 데 사용되는 시스템을 <strong>고위험</strong>으로
+봅니다(부속서 III 제4항). 기사의 평가를 사용하는 추천 및 자동 배정은 EU
+내 고객이 노동자에게 이를 사용하는 경우 이 범주에 해당할 수 있습니다.
+고위험 시스템에 대한 의무는 <strong>2027년 12월 2일</strong>부터
+적용됩니다. 그 날짜 전까지 Last-Mile은 제공자 요건을 충족하거나, EU 내
+고객에 대해서는 자동 배정에서 평가의 사용을 중단합니다. <mark>[[CONFIRMAR: qué
+ruta elegir; ver arreglos-de-codigo.md]]</mark></p>
+<p>이러한 기능을 플랫폼 노동자에게 사용하는 EU 내 고객에게는 지침(EU)
+2024/2831(노동자에 대한 정보 제공, 사람의 감독, 위험 평가)도
+적용됩니다.</p>
+</article>
+<article id="doc-zh" lang="zh" hidden>
+<h1 id="zh-last-mile-中人工智能的使用">Last-Mile 中人工智能的使用</h1>
+<p>第 3.0 版 · 更新日期：2026 年 12 月 25 日 · 自发布之日起生效</p>
+<blockquote>
+<p>语言说明：本文以简体中文（中国大陆用语）撰写，对繁体中文读者同样有效。</p>
+</blockquote>
+<p>相关文件：<a href="/legal/terminos-condiciones.html">条款</a> · <a
+href="/legal/encargo-datos.html">数据处理协议</a> · <a
+href="/legal/aviso-choferes.html">司机告知书</a> · <a
+href="/legal/anexo-regional.html">地区附件</a></p>
+<hr />
+<h2 id="zh-1-哪些功能使用人工智能或自动化">1.
+哪些功能使用人工智能或自动化</h2>
+<table>
+<thead>
+<tr class="header">
+<th>功能</th>
+<th>运作方式</th>
+<th>由谁决定</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>司机推荐</td>
+<td>使用企业自身的数据，根据距离、订单负荷、评分和司机的常用区域计算分数。仅作推荐。</td>
+<td>由客户方人员派单。</td>
+</tr>
+<tr class="even">
+<td>自动派单</td>
+<td>如客户的管理或运营用户提出请求，将订单派给得分最高的司机。</td>
+<td>由客户启用，并可随时重新派单。</td>
+</tr>
+<tr class="odd">
+<td>预计时间、需求和建议费率</td>
+<td>基于企业配送历史的规则和统计。</td>
+<td>均为估算；由客户决定采用哪些。</td>
+</tr>
+<tr class="even">
+<td>控制面板 AI 助手</td>
+<td>回答用户的问题。将用户输入的文本及回答所需的企业数据发送给 AI
+提供者（Groq、OpenAI 或 Google，见<a
+href="/legal/encargo-datos.html">数据处理协议</a>附件 3）。</td>
+<td>用户。</td>
+</tr>
+</tbody>
+</table>
+<p>这些功能的每一项决定都会记入客户可查阅和导出的 <strong>AI
+日志</strong>。</p>
+<h2 id="zh-2-透明度">2. 透明度</h2>
+<ul>
+<li>助手会表明自己是 AI，而非真人。</li>
+<li>AI
+的回答可能有误。在将信息用于重要决定（尤其是税务或劳动方面的决定）之前，请先核实。</li>
+<li>在法律有此要求时（例如欧盟《人工智能法》（AI Act）第 50
+条、韩国《人工智能基本法》或中国的标识规定），AI
+生成的内容将予以标识。<mark>[[CONFIRMAR: marcar como "Generado con IA" las
+respuestas del asistente; ver arreglos-de-codigo.md]]</mark></li>
+</ul>
+<h2 id="zh-3-影响人员的决定">3. 影响人员的决定</h2>
+<p>自动派单和评分可能影响司机。因此：</p>
+<ol type="1">
+<li>客户制定并向其司机告知派单规则（在墨西哥为 Ley Federal del
+Trabajo（《联邦劳动法》）第 291-J 条规定的算法管理政策）。</li>
+<li>任何限制、暂停或终止司机访问权限的决定都不得仅由机器作出：须由客户方具有相应权限的人员审核（LFT
+第 291-P 条；GDPR 第 22 条；巴西 LGPD 第 20 条；指令 (EU)
+2024/2831）。</li>
+<li>这些功能不使用也不推断健康、情绪、私人对话、工会活动或工作时间以外的数据。</li>
+</ol>
+<h2 id="zh-4-数据和-ai-提供者">4. 数据和 AI 提供者</h2>
+<ul>
+<li>我们使用 AI
+提供者的付费方案，提供者在该方案中承诺不使用所发送的数据训练其模型。<mark>[[CONFIRMAR:
+llaves de pago activas y sin entrenamiento; con Gemini gratuito Google
+puede usar y revisar los datos]]</mark></li>
+<li>我们不使用客户数据训练我们自己或第三方的模型。</li>
+<li>客户可以要求我们不为其账户使用 AI 助手。<mark>[[CONFIRMAR: interruptor por
+empresa para apagar el asistente; ver arreglos-de-codigo.md]]</mark></li>
+</ul>
+<h2 id="zh-5-风险分级欧盟">5. 风险分级（欧盟）</h2>
+<p>欧盟《人工智能法》将用于根据劳动者的行为或特征分配任务、或用于监督和评估其表现的系统视为<strong>高风险</strong>系统（附件
+III 第 4
+点）。当欧盟境内的客户将使用司机评分的推荐和自动派单功能用于劳动者时，这些功能可能落入该类别。高风险系统的义务自
+<strong>2027 年 12 月 2 日</strong>起适用。在该日期之前，Last-Mile
+将完成提供者应满足的要求，或对欧盟境内的客户停止在自动派单中使用评分。<mark>[[CONFIRMAR:
+qué ruta elegir; ver arreglos-de-codigo.md]]</mark></p>
+<p>欧盟境内将这些功能用于平台劳动者的客户，还须适用指令 (EU)
+2024/2831（向劳动者提供信息、人工监督、风险评估）。</p>
+</article>
+</main>
+<footer>Last-Mile · <a href="/legal/terminos-condiciones.html">Términos</a> · <a href="/legal/aviso-privacidad.html">Privacidad</a> · <a href="/legal/aviso-legal.html">Aviso legal</a> · <a href="/legal/anexo-regional.html">Anexo regional</a></footer>
+<script>
+(function(){
+  var LANGS=["es", "en", "pt", "fr", "de", "it", "nl", "ar", "hi", "ja", "ko", "zh"];
+  var BACK={"es": "← Volver", "en": "← Back", "pt": "← Voltar", "fr": "← Retour", "de": "← Zurück", "it": "← Indietro", "nl": "← Terug", "ar": "→ رجوع", "hi": "← वापस", "ja": "← 戻る", "ko": "← 돌아가기", "zh": "← 返回"};
+  function detect(){try{var l=(localStorage.getItem("lastmile_lang")||navigator.language||"es").slice(0,2).toLowerCase();return LANGS.indexOf(l)>=0?l:"es";}catch(e){return "es";}}
+  var sel=document.getElementById("lang-sel"),back=document.getElementById("back-link");
+  function show(l){
+    LANGS.forEach(function(x){var a=document.getElementById("doc-"+x);if(a)a.hidden=(x!==l);});
+    document.documentElement.lang=l;document.documentElement.dir=(l==="ar")?"rtl":"ltr";
+    if(sel)sel.value=l;if(back&&BACK[l])back.textContent=BACK[l];
+  }
+  if(sel)sel.addEventListener("change",function(){try{localStorage.setItem("lastmile_lang",sel.value);}catch(e){}show(sel.value);});
+  show(detect());
+})();
+</script>
 </body>
 </html>
