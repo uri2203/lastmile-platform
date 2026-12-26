@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Política de Cookies - EDGAR APOLONIO AGUILERA (RFC: AOAE781008V98)</title>
+    <title data-i18n="legal.cookies" data-i18n-suffix=" - EDGAR APOLONIO AGUILERA (RFC: AOAE781008V98)">Política de Cookies - EDGAR APOLONIO AGUILERA (RFC: AOAE781008V98)</title>
     <link rel="stylesheet" href="css/design-system.css">
     <style>
         body { background: var(--bg-primary); color: var(--text-primary); font-family: 'Inter', sans-serif; line-height: 1.7; }
@@ -27,8 +27,9 @@
 <script src="js/esc.js"></script>
 </head>
 <body>
-    <div class="legal-container">
-        <a href="/" class="back-link">← Volver al inicio</a>
+    <div class="legal-container" data-legal-es lang="es" dir="ltr">
+        <a href="/" class="back-link">← <span data-i18n="ui.volver_inicio">Volver al inicio</span></a>
+        <div class="legal-lang-notice" data-legal-notice hidden style="margin:0 0 20px;padding:10px 14px;border-left:4px solid #6366f1;background:rgba(99,102,241,.08);border-radius:4px;font-size:.9rem;line-height:1.5" data-i18n="legal.aviso_idioma"></div>
         <select id="lang-select" onchange="window.i18n.setLanguage(this.value);location.reload()" style="background-color:var(--bg-secondary);color:var(--text-primary);border:1px solid var(--border-secondary);border-radius:6px;padding:4px 8px;font-size:12px;cursor:pointer;position:fixed;top:16px;right:16px;z-index:100;">
           <option value="es">🇲🇽 ES</option>
           <option value="en">🇺🇸 EN</option>

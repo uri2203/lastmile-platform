@@ -1296,7 +1296,11 @@
     "privacidad": "개인정보 처리방침",
     "regulaciones_ia": "AI 규제",
     "sla": "서비스 수준 협의",
-    "terminos": "약관 및 조건"
+    "terminos": "약관 및 조건",
+    "tabla_contenidos": "목차",
+    "proteccion_datos": "개인정보 보호",
+    "privacidad_eeuu": "미국 개인정보 보호",
+    "aviso_idioma": "이 법률 문서는 스페인어로 게시되며, 멕시코 법에 따라 스페인어판이 법적 구속력을 갖습니다. 탐색 메뉴는 사용자의 언어로 표시되며, 본문은 브라우저 번역 기능으로 참고용으로 읽으실 수 있습니다."
   },
   "cookie": {
     "cookie_title": "쿠키 정책",
@@ -1623,7 +1627,9 @@
     "pwa_instalar": "설치",
     "cerrar_sesion": "로그아웃",
     "por_mes": "/월",
-    "email_ph": "you@email.com"
+    "email_ph": "you@email.com",
+    "volver": "뒤로",
+    "volver_inicio": "홈으로 돌아가기"
   },
   "chat": {
     "titulo": "Last Mile 어시스턴트",

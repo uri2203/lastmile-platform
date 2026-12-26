@@ -1296,7 +1296,11 @@
     "privacidad": "Datenschutzhinweis",
     "regulaciones_ia": "KI-Verordnung",
     "sla": "Service-Level-Vereinbarung",
-    "terminos": "Allgemeine Geschaftsbedingungen"
+    "terminos": "Allgemeine Geschaftsbedingungen",
+    "tabla_contenidos": "Inhaltsverzeichnis",
+    "proteccion_datos": "Schutz personenbezogener Daten",
+    "privacidad_eeuu": "Datenschutz in den USA",
+    "aviso_idioma": "Dieses Rechtsdokument wird auf Spanisch veröffentlicht; nach mexikanischem Recht ist nur diese Fassung rechtsverbindlich. Die Navigation wird in Ihrer Sprache angezeigt; den Text können Sie zur Orientierung mit dem Übersetzer Ihres Browsers lesen."
   },
   "cookie": {
     "cookie_title": "Cookie-Richtlinie",
@@ -1623,7 +1627,9 @@
     "pwa_instalar": "Installieren",
     "cerrar_sesion": "Abmelden",
     "por_mes": "/Monat",
-    "email_ph": "sie@email.com"
+    "email_ph": "sie@email.com",
+    "volver": "Zurück",
+    "volver_inicio": "Zurück zur Startseite"
   },
   "chat": {
     "titulo": "Last Mile Assistent",

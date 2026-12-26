@@ -1296,7 +1296,11 @@
     "privacidad": "プライバシー声明",
     "regulaciones_ia": "AI規制",
     "sla": "サービスレベル協議",
-    "terminos": "利用規約と条件"
+    "terminos": "利用規約と条件",
+    "tabla_contenidos": "目次",
+    "proteccion_datos": "個人データの保護",
+    "privacidad_eeuu": "米国におけるプライバシー",
+    "aviso_idioma": "この法的文書はスペイン語で公開されており、メキシコ法の下ではスペイン語版が法的拘束力を持ちます。ナビゲーションはお使いの言語で表示されます。本文はブラウザの翻訳機能で参考としてお読みいただけます。"
   },
   "cookie": {
     "cookie_title": "クッキーポリシー",
@@ -1623,7 +1627,9 @@
     "pwa_instalar": "インストール",
     "cerrar_sesion": "ログアウト",
     "por_mes": "/月",
-    "email_ph": "you@email.com"
+    "email_ph": "you@email.com",
+    "volver": "戻る",
+    "volver_inicio": "ホームに戻る"
   },
   "chat": {
     "titulo": "Last Mile アシスタント",

@@ -1285,18 +1285,22 @@
     "tab_sentiment": "Sentimiento"
   },
   "legal": {
-    "terminos": "Terminos y Condiciones",
+    "terminos": "Términos y Condiciones",
     "privacidad": "Aviso de Privacidad",
-    "cookies": "Politica de Cookies",
+    "cookies": "Política de Cookies",
     "deslinde": "Deslinde de Responsabilidades",
     "sla": "Acuerdo de Nivel de Servicio",
-    "pagos": "Politica de Pagos",
+    "pagos": "Política de Pagos",
     "regulaciones_ia": "Regulaciones de IA",
     "cookie_banner_title": "Usamos Cookies",
     "cookie_accept_all": "Aceptar Todas",
     "cookie_reject_all": "Solo Esenciales",
     "cookie_manage": "Preferencias",
-    "cookie_save": "Guardar"
+    "cookie_save": "Guardar",
+    "tabla_contenidos": "Tabla de contenidos",
+    "proteccion_datos": "Protección de Datos Personales",
+    "privacidad_eeuu": "Privacidad en Estados Unidos",
+    "aviso_idioma": "Este documento legal se publica en español."
   },
   "cookie": {
     "cookie_title": "Politica de Cookies",
@@ -1397,14 +1401,14 @@
   },
   "footer": {
     "cookies": "Cookies",
-    "desc": "Plataforma SaaS de delivery para Mexico.",
+    "desc": "Plataforma SaaS de delivery para México.",
     "deslinde": "Deslinde",
     "pagos": "Pagos",
     "privacidad": "Privacidad",
     "privacidad_us": "Privacidad EE.UU.",
-    "proteccion": "Proteccion de Datos",
+    "proteccion": "Protección de Datos",
     "regulaciones_ia": "Regulaciones IA",
-    "terminos": "Terminos"
+    "terminos": "Términos"
   },
   "hero": {
     "badge": "Plataforma de delivery para Mexico",
@@ -1623,7 +1627,9 @@
     "pwa_instalar": "Instalar",
     "cerrar_sesion": "Cerrar sesión",
     "por_mes": "/mes",
-    "email_ph": "tu@email.com"
+    "email_ph": "tu@email.com",
+    "volver": "Volver",
+    "volver_inicio": "Volver al inicio"
   },
   "chat": {
     "titulo": "Asistente Last Mile",
@@ -2277,7 +2283,7 @@
     "sin_conexion": "No hay conexión. Intenta de nuevo."
   },
   "e404": {
-    "titulo_pagina": "404 - Pagina no encontrada | Last Mile",
+    "titulo_pagina": "404 - Página no encontrada | Last Mile",
     "titulo": "Página no encontrada",
     "desc": "La ruta que buscas no existe o fue movida. Verifica la URL o regresa al inicio.",
     "inicio": "Ir al inicio"

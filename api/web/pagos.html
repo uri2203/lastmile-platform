@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Política de Pagos y Reembolsos - LastMile Platform</title>
+    <title data-i18n="pagos.title" data-i18n-suffix=" - LastMile Platform">Política de Pagos y Reembolsos - LastMile Platform</title>
     <link rel="stylesheet" href="css/design-system.css">
     <script src="js/i18n.js"></script>
     <style>
@@ -27,7 +27,7 @@
 <script src="js/esc.js"></script>
 </head>
 <body>
-    <div class="legal-container">
+    <div class="legal-container" data-legal-es lang="es" dir="ltr">
         <select id="lang-select" onchange="window.i18n.setLanguage(this.value);location.reload()" style="background-color:var(--bg-secondary);color:var(--text-primary);border:1px solid var(--border-secondary);border-radius:6px;padding:4px 8px;font-size:12px;cursor:pointer;position:fixed;top:16px;right:16px;z-index:100;">
           <option value="es">🇲🇽 ES</option>
           <option value="en">🇺🇸 EN</option>
@@ -42,7 +42,8 @@
           <option value="it">🇮🇹 IT</option>
           <option value="nl">🇳🇱 NL</option>
         </select>
-        <a href="/" class="back-link">← Volver al inicio</a>
+        <a href="/" class="back-link">← <span data-i18n="ui.volver_inicio">Volver al inicio</span></a>
+        <div class="legal-lang-notice" data-legal-notice hidden style="margin:0 0 20px;padding:10px 14px;border-left:4px solid #6366f1;background:rgba(99,102,241,.08);border-radius:4px;font-size:.9rem;line-height:1.5" data-i18n="legal.aviso_idioma"></div>
         <div class="legal-header">
             <h1 data-i18n="pagos.title">Política de Pagos y Reembolsos</h1>
             <p class="subtitle">LastMile Platform — Última actualización: Julio 2026</p>

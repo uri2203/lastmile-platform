@@ -198,7 +198,12 @@ class I18n {
         this._montarSelectores();
         document.querySelectorAll('[data-i18n]').forEach(el => {
             const key = el.getAttribute('data-i18n');
-            const translated = this.t(key);
+            let translated = this.t(key);
+            // <title data-i18n="legal.x" data-i18n-suffix=" - Last Mile">: la marca no se traduce.
+            if (el.hasAttribute('data-i18n-suffix')) translated += el.getAttribute('data-i18n-suffix');
+            // Dentro de un documento legal en espanol (data-legal-es lang="es") la
+            // navegacion traducida declara su propio idioma (lectores de pantalla).
+            if (el.closest && el.closest('[data-legal-es]')) { el.setAttribute('lang', this.lang); el.setAttribute('dir', this.isRTL() ? 'rtl' : 'ltr'); }
             if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
                 el.placeholder = translated;
             } else {
@@ -233,6 +238,11 @@ class I18n {
         // Los selectores de idioma de cualquier pantalla quedan en el idioma activo.
         document.querySelectorAll('select#lang-select, select[data-lang-select]').forEach(sel => {
             if (sel.value !== this.lang) sel.value = this.lang;
+        });
+        // Legales: el texto vinculante esta en espanol (ley mexicana); en otro
+        // idioma se avisa con una nota traducida arriba del documento.
+        document.querySelectorAll('[data-legal-notice]').forEach(el => {
+            el.hidden = this.lang === 'es';
         });
         document.documentElement.lang = this.lang;
         document.documentElement.dir = this.isRTL() ? 'rtl' : 'ltr';

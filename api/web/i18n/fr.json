@@ -1296,7 +1296,11 @@
     "privacidad": "Notice de Confidentialité",
     "regulaciones_ia": "Réglementation IA",
     "sla": "Accord de Niveau de Service",
-    "terminos": "Conditions Générales"
+    "terminos": "Conditions Générales",
+    "tabla_contenidos": "Table des matières",
+    "proteccion_datos": "Protection des données personnelles",
+    "privacidad_eeuu": "Confidentialité aux États-Unis",
+    "aviso_idioma": "Ce document juridique est publié en espagnol, seule version juridiquement contraignante selon le droit mexicain. La navigation s'affiche dans votre langue ; vous pouvez utiliser le traducteur de votre navigateur pour lire le texte à titre indicatif."
   },
   "cookie": {
     "cookie_title": "Politique de Cookies",
@@ -1623,7 +1627,9 @@
     "pwa_instalar": "Installer",
     "cerrar_sesion": "Se déconnecter",
     "por_mes": "/mois",
-    "email_ph": "vous@email.com"
+    "email_ph": "vous@email.com",
+    "volver": "Retour",
+    "volver_inicio": "Retour à l'accueil"
   },
   "chat": {
     "titulo": "Assistant Last Mile",

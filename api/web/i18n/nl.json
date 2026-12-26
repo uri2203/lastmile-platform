@@ -1296,7 +1296,11 @@
     "privacidad": "Privacyverklaring",
     "regulaciones_ia": "AI-Regelgeving",
     "sla": "Service Level Overeenkomst",
-    "terminos": "Algemene Voorwaarden"
+    "terminos": "Algemene Voorwaarden",
+    "tabla_contenidos": "Inhoudsopgave",
+    "proteccion_datos": "Bescherming van persoonsgegevens",
+    "privacidad_eeuu": "Privacy in de Verenigde Staten",
+    "aviso_idioma": "Dit juridische document is in het Spaans gepubliceerd; volgens Mexicaans recht is dat de juridisch bindende versie. De navigatie wordt in uw taal getoond; u kunt de vertaalfunctie van uw browser gebruiken om de tekst ter referentie te lezen."
   },
   "cookie": {
     "cookie_title": "Cookiebeleid",
@@ -1623,7 +1627,9 @@
     "pwa_instalar": "Installeren",
     "cerrar_sesion": "Afmelden",
     "por_mes": "/maand",
-    "email_ph": "jij@email.com"
+    "email_ph": "jij@email.com",
+    "volver": "Terug",
+    "volver_inicio": "Terug naar home"
   },
   "chat": {
     "titulo": "Last Mile-assistent",

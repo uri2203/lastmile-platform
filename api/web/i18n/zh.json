@@ -1296,7 +1296,11 @@
     "privacidad": "隐私声明",
     "regulaciones_ia": "AI 法规",
     "sla": "服务级别协议",
-    "terminos": "条款与条件"
+    "terminos": "条款与条件",
+    "tabla_contenidos": "目录",
+    "proteccion_datos": "个人数据保护",
+    "privacidad_eeuu": "美国隐私政策",
+    "aviso_idioma": "本法律文件以西班牙语发布，根据墨西哥法律，西班牙语版本为具有法律约束力的版本。导航以您的语言显示；您可以使用浏览器的翻译功能阅读正文，仅供参考。"
   },
   "cookie": {
     "cookie_title": "Cookie 政策",
@@ -1623,7 +1627,9 @@
     "pwa_instalar": "安装",
     "cerrar_sesion": "退出登录",
     "por_mes": "/月",
-    "email_ph": "you@email.com"
+    "email_ph": "you@email.com",
+    "volver": "返回",
+    "volver_inicio": "返回首页"
   },
   "chat": {
     "titulo": "Last Mile 助手",

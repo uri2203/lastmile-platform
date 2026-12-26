@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Proteccion de Datos - EDGAR APOLONIO AGUILERA (RFC: AOAE781008V98)</title>
+  <title data-i18n="legal.proteccion_datos" data-i18n-suffix=" - EDGAR APOLONIO AGUILERA (RFC: AOAE781008V98)">Proteccion de Datos - EDGAR APOLONIO AGUILERA (RFC: AOAE781008V98)</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/design-system.css">
   <style>
@@ -45,8 +45,9 @@ hr{border:none;border-top:1px solid var(--border-primary);margin:32px 0}
 <script src="js/esc.js"></script>
 </head>
 <body>
-  <div class="legal-container">
-    <a href="/" class="back-link"><i class="fas fa-arrow-left"></i> Volver al inicio</a>
+  <div class="legal-container" data-legal-es lang="es" dir="ltr">
+    <a href="/" class="back-link"><i class="fas fa-arrow-left"></i> <span data-i18n="ui.volver_inicio">Volver al inicio</span></a>
+        <div class="legal-lang-notice" data-legal-notice hidden style="margin:0 0 20px;padding:10px 14px;border-left:4px solid #6366f1;background:rgba(99,102,241,.08);border-radius:4px;font-size:.9rem;line-height:1.5" data-i18n="legal.aviso_idioma"></div>
     <select id="lang-select" onchange="window.i18n.setLanguage(this.value);location.reload()" style="background-color:var(--bg-secondary);color:var(--text-primary);border:1px solid var(--border-secondary);border-radius:6px;padding:4px 8px;font-size:12px;cursor:pointer;position:fixed;top:16px;right:16px;z-index:100;">
       <option value="es">🇲🇽 ES</option>
       <option value="en">🇺🇸 EN</option>
@@ -63,7 +64,7 @@ hr{border:none;border-top:1px solid var(--border-primary);margin:32px 0}
     </select>
 
     <div class="legal-header">
-      <h1 data-i18n="legal.privacidad">Proteccion de Datos Personales</h1>
+      <h1 data-i18n="legal.proteccion_datos">Proteccion de Datos Personales</h1>
       <div class="subtitle">Politica Integral de Proteccion de Datos - EDGAR APOLONIO AGUILERA (RFC: AOAE781008V98)</div>
       <div class="badge">GDPR | LGPD | LFPDPPP | CCPA | PIPL | PIPA | APPI</div>
     </div>
