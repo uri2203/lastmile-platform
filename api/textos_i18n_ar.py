@@ -17,11 +17,6 @@ TEXTOS = {
     'correo.recuperacion.tu_codigo': 'رمز التحقق الخاص بك هو:',
     'correo.recuperacion.expira': 'تنتهي صلاحيته خلال 15 دقيقة',
     'correo.recuperacion.ignora': 'إذا لم تطلب هذا التغيير، فتجاهل هذه الرسالة.',
-    'correo.pagina.titulo_ok': 'تم تأكيد البريد الإلكتروني',
-    'correo.pagina.texto_ok': 'أصبح حساب {empresa} نشطًا. يمكنك تسجيل الدخول الآن.',
-    'correo.pagina.titulo_error': 'رابط غير صالح',
-    'correo.pagina.texto_error': 'انتهت صلاحية الرابط أو سبق استخدامه. سجّل الدخول أو اطلب رسالة تحقق جديدة.',
-    'correo.pagina.boton': 'تسجيل الدخول',
 
     'cobro.hola': 'مرحبًا {nombre}',
     'cobro.pago_recibido.asunto': 'استلمنا دفعتك - Last Mile',

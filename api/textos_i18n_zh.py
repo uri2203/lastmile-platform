@@ -17,11 +17,6 @@ TEXTOS = {
     'correo.recuperacion.tu_codigo': '您的验证码是：',
     'correo.recuperacion.expira': '15 分钟后失效',
     'correo.recuperacion.ignora': '如果您没有申请此更改，请忽略此邮件。',
-    'correo.pagina.titulo_ok': '邮箱已验证',
-    'correo.pagina.texto_ok': '{empresa} 的账户已激活，现在可以登录了。',
-    'correo.pagina.titulo_error': '链接无效',
-    'correo.pagina.texto_error': '该链接已过期或已被使用。请登录或重新申请验证邮件。',
-    'correo.pagina.boton': '登录',
 
     'cobro.hola': '{nombre}，您好',
     'cobro.pago_recibido.asunto': '我们已收到您的付款 - Last Mile',

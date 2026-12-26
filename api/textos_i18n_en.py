@@ -17,11 +17,6 @@ TEXTOS = {
     'correo.recuperacion.tu_codigo': 'Your verification code is:',
     'correo.recuperacion.expira': 'Expires in 15 minutes',
     'correo.recuperacion.ignora': "If you didn't request this change, please ignore this message.",
-    'correo.pagina.titulo_ok': 'Email verified',
-    'correo.pagina.texto_ok': 'The {empresa} account is now active. You can sign in.',
-    'correo.pagina.titulo_error': 'Invalid link',
-    'correo.pagina.texto_error': 'The link has expired or was already used. Sign in or request a new verification email.',
-    'correo.pagina.boton': 'Sign in',
 
     'cobro.hola': 'Hi {nombre}',
     'cobro.pago_recibido.asunto': 'We received your payment - Last Mile',

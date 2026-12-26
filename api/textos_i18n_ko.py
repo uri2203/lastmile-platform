@@ -17,11 +17,6 @@ TEXTOS = {
     'correo.recuperacion.tu_codigo': '인증 코드:',
     'correo.recuperacion.expira': '15분 후 만료',
     'correo.recuperacion.ignora': '이 변경을 요청하지 않으셨다면 이 메시지를 무시하세요.',
-    'correo.pagina.titulo_ok': '이메일 인증 완료',
-    'correo.pagina.texto_ok': '{empresa} 계정이 활성화되었습니다. 이제 로그인할 수 있습니다.',
-    'correo.pagina.titulo_error': '유효하지 않은 링크',
-    'correo.pagina.texto_error': '링크가 만료되었거나 이미 사용되었습니다. 로그인하거나 인증 메일을 다시 요청하세요.',
-    'correo.pagina.boton': '로그인',
 
     'cobro.hola': '{nombre}님, 안녕하세요',
     'cobro.pago_recibido.asunto': '결제가 완료되었습니다 - Last Mile',

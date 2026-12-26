@@ -17,11 +17,6 @@ TEXTOS = {
     'correo.recuperacion.tu_codigo': 'आपका सत्यापन कोड है:',
     'correo.recuperacion.expira': '15 मिनट में समाप्त हो जाएगा',
     'correo.recuperacion.ignora': 'यदि आपने यह बदलाव नहीं माँगा है, तो इस संदेश को अनदेखा करें।',
-    'correo.pagina.titulo_ok': 'ईमेल सत्यापित हो गया',
-    'correo.pagina.texto_ok': '{empresa} का खाता सक्रिय हो गया है। अब आप साइन इन कर सकते हैं।',
-    'correo.pagina.titulo_error': 'अमान्य लिंक',
-    'correo.pagina.texto_error': 'लिंक की समय-सीमा समाप्त हो गई है या इसका पहले ही उपयोग हो चुका है। साइन इन करें या नया सत्यापन ईमेल माँगें।',
-    'correo.pagina.boton': 'साइन इन करें',
 
     'cobro.hola': 'नमस्ते {nombre}',
     'cobro.pago_recibido.asunto': 'हमें आपका भुगतान मिल गया - Last Mile',

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Last Mile Delivery - Panel de Inteligencia Artificial</title>
+  <title data-i18n="ai.last_mile_delivery_panel_inteligencia">Last Mile Delivery - Panel de Inteligencia Artificial</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
   <link rel="stylesheet" href="css/design-system.css">
@@ -96,7 +96,7 @@ tr:hover td{background:var(--bg-card-hover)}
         <option value="it">🇮🇹 IT</option>
         <option value="nl">🇳🇱 NL</option>
       </select>
-      <span class="badge badge-success"><i class="fas fa-circle" style="font-size:6px"></i> 8 Agentes Activos</span>
+      <span class="badge badge-success"><i class="fas fa-circle" style="font-size:6px"></i> <span data-i18n="ai.8_agentes_activos">8 Agentes Activos</span></span>
       <a href="panel-admin.html" class="btn btn-ghost btn-sm"><i class="fas fa-arrow-left"></i> <span data-i18n="ai.back">Volver</span></a>
     </div>
   </div>
@@ -118,26 +118,26 @@ tr:hover td{background:var(--bg-card-hover)}
     <!-- DASHBOARD -->
     <div class="tab-panel active" id="panel-dashboard">
       <div class="grid-4" style="margin-bottom:20px">
-        <div class="card kpi-card"><div class="kpi-label">Agentes</div><div class="kpi-value" style="color:var(--accent)">8</div><div class="kpi-label">Activos</div></div>
-        <div class="card kpi-card"><div class="kpi-label">Consultas Hoy</div><div class="kpi-value" id="kpi-queries">0</div><div class="kpi-label">API Calls</div></div>
-        <div class="card kpi-card"><div class="kpi-label">Tiempo Respuesta</div><div class="kpi-value" style="color:#10b981">&lt;50ms</div><div class="kpi-label">Promedio</div></div>
-        <div class="card kpi-card"><div class="kpi-label">Precisión</div><div class="kpi-value" style="color:#f59e0b">94%</div><div class="kpi-label">Accuracy</div></div>
+        <div class="card kpi-card"><div class="kpi-label"><span data-i18n="ai.agentes">Agentes</span></div><div class="kpi-value" style="color:var(--accent)">8</div><div class="kpi-label"><span data-i18n="drivers.active">Activos</span></div></div>
+        <div class="card kpi-card"><div class="kpi-label"><span data-i18n="ai.consultas_hoy">Consultas Hoy</span></div><div class="kpi-value" id="kpi-queries">0</div><div class="kpi-label"><span data-i18n="ai.api_calls">API Calls</span></div></div>
+        <div class="card kpi-card"><div class="kpi-label"><span data-i18n="ai.tiempo_respuesta">Tiempo Respuesta</span></div><div class="kpi-value" style="color:#10b981">&lt;50ms</div><div class="kpi-label"><span data-i18n="ai.promedio">Promedio</span></div></div>
+        <div class="card kpi-card"><div class="kpi-label"><span data-i18n="ai.precision">Precisión</span></div><div class="kpi-value" style="color:#f59e0b">94%</div><div class="kpi-label"><span data-i18n="ai.accuracy">Accuracy</span></div></div>
       </div>
-      <div class="card-header"><div class="card-title"><i class="fas fa-robot"></i> Agentes Disponibles</div></div>
+      <div class="card-header"><div class="card-title"><i class="fas fa-robot"></i> <span data-i18n="ai.agentes_disponibles">Agentes Disponibles</span></div></div>
       <div class="grid-4" id="agents-grid">
-        <div class="agent-card" data-tab-target="route"><div class="agent-icon" style="background:rgba(99,102,241,0.1);color:#6366f1"><i class="fas fa-route"></i></div><div class="agent-name">Route Optimizer</div><div class="agent-desc">Optimiza rutas con nearest neighbor + 2-opt</div><span class="badge badge-success" style="margin-top:8px">Activo</span></div>
-        <div class="agent-card" data-tab-target="assign"><div class="agent-icon" style="background:rgba(16,185,129,0.1);color:#10b981"><i class="fas fa-user-check"></i></div><div class="agent-name">Smart Assignment</div><div class="agent-desc">Asigna pedidos al chofer óptimo por score</div><span class="badge badge-success" style="margin-top:8px">Activo</span></div>
-        <div class="agent-card" data-tab-target="eta"><div class="agent-icon" style="background:rgba(245,158,11,0.1);color:#f59e0b"><i class="fas fa-clock"></i></div><div class="agent-name">ETA Predictor</div><div class="agent-desc">Predice tiempo de llegada con tráfico y clima</div><span class="badge badge-success" style="margin-top:8px">Activo</span></div>
-        <div class="agent-card" data-tab-target="chatbot"><div class="agent-icon" style="background:rgba(139,92,246,0.1);color:#8b5cf6"><i class="fas fa-robot"></i></div><div class="agent-name">Support Chatbot</div><div class="agent-desc">Atención al cliente 24/7 con FAQ</div><span class="badge badge-success" style="margin-top:8px">Activo</span></div>
-        <div class="agent-card" data-tab-target="demand"><div class="agent-icon" style="background:rgba(236,72,153,0.1);color:#ec4899"><i class="fas fa-chart-line"></i></div><div class="agent-name">Demand Forecast</div><div class="agent-desc">Predice volumen por zona y hora</div><span class="badge badge-success" style="margin-top:8px">Activo</span></div>
-        <div class="agent-card" data-tab-target="pricing"><div class="agent-icon" style="background:rgba(34,197,94,0.1);color:#22c55e"><i class="fas fa-dollar-sign"></i></div><div class="agent-name">Dynamic Pricing</div><div class="agent-desc">Precio dinámico por demanda y zona</div><span class="badge badge-success" style="margin-top:8px">Activo</span></div>
-        <div class="agent-card" data-tab-target="fraud"><div class="agent-icon" style="background:rgba(239,68,68,0.1);color:#ef4444"><i class="fas fa-shield-halved"></i></div><div class="agent-name">Fraud Detection</div><div class="agent-desc">Detecta pedidos y pagos sospechosos</div><span class="badge badge-success" style="margin-top:8px">Activo</span></div>
-        <div class="agent-card" data-tab-target="sentiment"><div class="agent-icon" style="background:rgba(251,191,36,0.1);color:#fbbf24"><i class="fas fa-face-smile"></i></div><div class="agent-name">Sentiment Analysis</div><div class="agent-desc">Analiza feedback y reseñas de clientes</div><span class="badge badge-success" style="margin-top:8px">Activo</span></div>
+        <div class="agent-card" data-tab-target="route"><div class="agent-icon" style="background:rgba(99,102,241,0.1);color:#6366f1"><i class="fas fa-route"></i></div><div class="agent-name"><span data-i18n="ai.route_optimizer">Route Optimizer</span></div><div class="agent-desc"><span data-i18n="ai.optimiza_rutas_nearest_neighbor_2">Optimiza rutas con nearest neighbor + 2-opt</span></div><span class="badge badge-success" style="margin-top:8px"><span data-i18n="estado.ACTIVO">Activo</span></span></div>
+        <div class="agent-card" data-tab-target="assign"><div class="agent-icon" style="background:rgba(16,185,129,0.1);color:#10b981"><i class="fas fa-user-check"></i></div><div class="agent-name"><span data-i18n="ai.smart_assignment">Smart Assignment</span></div><div class="agent-desc"><span data-i18n="ai.asigna_pedidos_chofer_optimo_score">Asigna pedidos al chofer óptimo por score</span></div><span class="badge badge-success" style="margin-top:8px"><span data-i18n="estado.ACTIVO">Activo</span></span></div>
+        <div class="agent-card" data-tab-target="eta"><div class="agent-icon" style="background:rgba(245,158,11,0.1);color:#f59e0b"><i class="fas fa-clock"></i></div><div class="agent-name"><span data-i18n="ai.eta_predictor">ETA Predictor</span></div><div class="agent-desc"><span data-i18n="ai.predice_tiempo_llegada_trafico_clima">Predice tiempo de llegada con tráfico y clima</span></div><span class="badge badge-success" style="margin-top:8px"><span data-i18n="estado.ACTIVO">Activo</span></span></div>
+        <div class="agent-card" data-tab-target="chatbot"><div class="agent-icon" style="background:rgba(139,92,246,0.1);color:#8b5cf6"><i class="fas fa-robot"></i></div><div class="agent-name"><span data-i18n="ai.support_chatbot">Support Chatbot</span></div><div class="agent-desc"><span data-i18n="ai.atencion_cliente_24_7_faq">Atención al cliente 24/7 con FAQ</span></div><span class="badge badge-success" style="margin-top:8px"><span data-i18n="estado.ACTIVO">Activo</span></span></div>
+        <div class="agent-card" data-tab-target="demand"><div class="agent-icon" style="background:rgba(236,72,153,0.1);color:#ec4899"><i class="fas fa-chart-line"></i></div><div class="agent-name"><span data-i18n="ai.demand_forecast">Demand Forecast</span></div><div class="agent-desc"><span data-i18n="ai.predice_volumen_zona_hora">Predice volumen por zona y hora</span></div><span class="badge badge-success" style="margin-top:8px"><span data-i18n="estado.ACTIVO">Activo</span></span></div>
+        <div class="agent-card" data-tab-target="pricing"><div class="agent-icon" style="background:rgba(34,197,94,0.1);color:#22c55e"><i class="fas fa-dollar-sign"></i></div><div class="agent-name"><span data-i18n="ai.dynamic_pricing">Dynamic Pricing</span></div><div class="agent-desc"><span data-i18n="ai.precio_dinamico_demanda_zona">Precio dinámico por demanda y zona</span></div><span class="badge badge-success" style="margin-top:8px"><span data-i18n="estado.ACTIVO">Activo</span></span></div>
+        <div class="agent-card" data-tab-target="fraud"><div class="agent-icon" style="background:rgba(239,68,68,0.1);color:#ef4444"><i class="fas fa-shield-halved"></i></div><div class="agent-name"><span data-i18n="ai.fraud_detection">Fraud Detection</span></div><div class="agent-desc"><span data-i18n="ai.detecta_pedidos_pagos_sospechosos">Detecta pedidos y pagos sospechosos</span></div><span class="badge badge-success" style="margin-top:8px"><span data-i18n="estado.ACTIVO">Activo</span></span></div>
+        <div class="agent-card" data-tab-target="sentiment"><div class="agent-icon" style="background:rgba(251,191,36,0.1);color:#fbbf24"><i class="fas fa-face-smile"></i></div><div class="agent-name"><span data-i18n="ai.sentiment_analysis">Sentiment Analysis</span></div><div class="agent-desc"><span data-i18n="ai.analiza_feedback_resenas_clientes">Analiza feedback y reseñas de clientes</span></div><span class="badge badge-success" style="margin-top:8px"><span data-i18n="estado.ACTIVO">Activo</span></span></div>
       </div>
       <div class="card" style="margin-top:20px">
-        <div class="card-header"><div class="card-title"><i class="fas fa-list-check"></i> Bitácora de decisiones de IA</div>
-          <button class="btn btn-ghost btn-sm" onclick="loadAiDecisions(1)"><i class="fas fa-rotate"></i> Actualizar</button></div>
-        <div style="font-size:11px;color:var(--text-muted);margin-bottom:8px">Cada respuesta de los agentes queda registrada (quién, cuándo, entrada y salida resumidas, modelo). Solo administradores de tu empresa.</div>
+        <div class="card-header"><div class="card-title"><i class="fas fa-list-check"></i> <span data-i18n="ai.bitacora_decisiones_ia">Bitácora de decisiones de IA</span></div>
+          <button class="btn btn-ghost btn-sm" onclick="loadAiDecisions(1)"><i class="fas fa-rotate"></i> <span data-i18n="common.refresh">Actualizar</span></button></div>
+        <div style="font-size:11px;color:var(--text-muted);margin-bottom:8px"><span data-i18n="ai.cada_respuesta_agentes_queda_registrada">Cada respuesta de los agentes queda registrada (quién, cuándo, entrada y salida resumidas, modelo). Solo administradores de tu empresa.</span></div>
         <div id="ai-decisions" style="font-size:12px;overflow-x:auto"></div>
         <div style="display:flex;gap:8px;margin-top:8px"><button class="btn btn-ghost btn-sm" id="ai-dec-prev" onclick="loadAiDecisions(aiDecPage-1)">&larr;</button><span id="ai-dec-info" style="font-size:11px;color:var(--text-muted);align-self:center"></span><button class="btn btn-ghost btn-sm" id="ai-dec-next" onclick="loadAiDecisions(aiDecPage+1)">&rarr;</button></div>
       </div>
@@ -147,23 +147,23 @@ tr:hover td{background:var(--bg-card-hover)}
     <div class="tab-panel" id="panel-route">
       <div class="grid-2">
         <div class="card">
-          <div class="card-header"><div class="card-title"><i class="fas fa-route"></i> Optimizador de Rutas</div></div>
+          <div class="card-header"><div class="card-title"><i class="fas fa-route"></i> <span data-i18n="ai.optimizador_rutas">Optimizador de Rutas</span></div></div>
           <div style="display:flex;flex-direction:column;gap:10px">
-            <label style="font-size:11px;color:var(--text-muted)">Chofer real (ID): usa su posición GPS y sus pedidos activos. Déjalo vacío para simular con el JSON de abajo.</label>
-            <input class="input" id="route-cho" type="number" placeholder="ID de chofer">
-            <label style="font-size:11px;color:var(--text-muted)">Origen (lat, lng)</label>
+            <label style="font-size:11px;color:var(--text-muted)"><span data-i18n="ai.chofer_real_id_usa_posicion">Chofer real (ID): usa su posición GPS y sus pedidos activos. Déjalo vacío para simular con el JSON de abajo.</span></label>
+            <input class="input" id="route-cho" type="number" placeholder="ID de chofer" data-i18n-placeholder="ai.id_chofer">
+            <label style="font-size:11px;color:var(--text-muted)"><span data-i18n="ai.origen_lat_lng">Origen (lat, lng)</span></label>
             <div style="display:flex;gap:8px"><input class="input" id="route-lat" placeholder="19.4326" value="19.4326"><input class="input" id="route-lng" placeholder="-99.1332" value="-99.1332"></div>
-            <label style="font-size:11px;color:var(--text-muted)">Entregas (JSON: [{id, lat, lng, priority}])</label>
+            <label style="font-size:11px;color:var(--text-muted)"><span data-i18n="ai.entregas_json_id_lat_lng">Entregas (JSON: [{id, lat, lng, priority}])</span></label>
             <textarea class="input" id="route-deliveries">[
   {"id":"E1","lat":19.44,"lng":-99.15,"priority":"high"},
   {"id":"E2","lat":19.42,"lng":-99.12,"priority":"normal"},
   {"id":"E3","lat":19.45,"lng":-99.14,"priority":"urgent"}
 ]</textarea>
-            <button class="btn btn-primary" onclick="callRouteOptimizer()"><i class="fas fa-play"></i> Optimizar</button>
+            <button class="btn btn-primary" onclick="callRouteOptimizer()"><i class="fas fa-play"></i> <span data-i18n="ai.optimizar">Optimizar</span></button>
           </div>
         </div>
         <div class="card">
-          <div class="card-header"><div class="card-title"><i class="fas fa-diagram-project"></i> Resultado</div></div>
+          <div class="card-header"><div class="card-title"><i class="fas fa-diagram-project"></i> <span data-i18n="ai.resultado">Resultado</span></div></div>
           <div class="result-box" id="route-result"></div>
         </div>
       </div>
@@ -173,24 +173,24 @@ tr:hover td{background:var(--bg-card-hover)}
     <div class="tab-panel" id="panel-assign">
       <div class="grid-2">
         <div class="card">
-          <div class="card-header"><div class="card-title"><i class="fas fa-user-check"></i> Asignación Inteligente</div></div>
+          <div class="card-header"><div class="card-title"><i class="fas fa-user-check"></i> <span data-i18n="ai.asignacion_inteligente">Asignación Inteligente</span></div></div>
           <div style="display:flex;flex-direction:column;gap:10px">
-            <label style="font-size:11px;color:var(--text-muted)">Pedido real (ID): se evalúan tus choferes activos con su posición, carga y calificación.</label>
-            <input class="input" id="assign-ped" type="number" placeholder="ID de pedido">
-            <label style="font-size:11px;color:var(--text-muted)">o punto de recolección (JSON)</label>
+            <label style="font-size:11px;color:var(--text-muted)"><span data-i18n="ai.pedido_real_id_se_evaluan">Pedido real (ID): se evalúan tus choferes activos con su posición, carga y calificación.</span></label>
+            <input class="input" id="assign-ped" type="number" placeholder="ID de pedido" data-i18n-placeholder="ai.id_pedido">
+            <label style="font-size:11px;color:var(--text-muted)"><span data-i18n="ai.o_punto_recoleccion_json">o punto de recolección (JSON)</span></label>
             <textarea class="input" id="assign-order">{
   "pickup_lat": 19.4326,
   "pickup_lng": -99.1332,
   "zone": "centro",
   "priority": "normal"
 }</textarea>
-            <label style="font-size:11px;color:var(--text-muted)">Limitar a estos choferes (JSON: [{"id": 1}], opcional; vacío = todos los activos)</label>
+            <label style="font-size:11px;color:var(--text-muted)"><span data-i18n="ai.limitar_estos_choferes_json_id">Limitar a estos choferes (JSON: [{"id": 1}], opcional; vacío = todos los activos)</span></label>
             <textarea class="input" id="assign-drivers">[]</textarea>
-            <button class="btn btn-primary" onclick="callSmartAssign()"><i class="fas fa-play"></i> Asignar</button>
+            <button class="btn btn-primary" onclick="callSmartAssign()"><i class="fas fa-play"></i> <span data-i18n="ai.asignar">Asignar</span></button>
           </div>
         </div>
         <div class="card">
-          <div class="card-header"><div class="card-title"><i class="fas fa-diagram-project"></i> Resultado</div></div>
+          <div class="card-header"><div class="card-title"><i class="fas fa-diagram-project"></i> <span data-i18n="ai.resultado">Resultado</span></div></div>
           <div class="result-box" id="assign-result"></div>
         </div>
       </div>
@@ -200,19 +200,19 @@ tr:hover td{background:var(--bg-card-hover)}
     <div class="tab-panel" id="panel-eta">
       <div class="grid-2">
         <div class="card">
-          <div class="card-header"><div class="card-title"><i class="fas fa-clock"></i> Predicción de ETA</div></div>
+          <div class="card-header"><div class="card-title"><i class="fas fa-clock"></i> <span data-i18n="ai.prediccion_eta">Predicción de ETA</span></div></div>
           <div style="display:flex;flex-direction:column;gap:10px">
-            <label style="font-size:11px;color:var(--text-muted)">Pedido real (ID): origen = posición GPS del chofer asignado, destino = el del pedido.</label>
-            <input class="input" id="eta-ped" type="number" placeholder="ID de pedido">
-            <label style="font-size:11px;color:var(--text-muted)">o coordenadas: Origen (lat, lng)</label>
+            <label style="font-size:11px;color:var(--text-muted)"><span data-i18n="ai.pedido_real_id_origen_posicion">Pedido real (ID): origen = posición GPS del chofer asignado, destino = el del pedido.</span></label>
+            <input class="input" id="eta-ped" type="number" placeholder="ID de pedido" data-i18n-placeholder="ai.id_pedido">
+            <label style="font-size:11px;color:var(--text-muted)"><span data-i18n="ai.o_coordenadas_origen_lat_lng">o coordenadas: Origen (lat, lng)</span></label>
             <div style="display:flex;gap:8px"><input class="input" id="eta-origin-lat" placeholder="19.4326" value="19.4326"><input class="input" id="eta-origin-lng" placeholder="-99.1332" value="-99.1332"></div>
-            <label style="font-size:11px;color:var(--text-muted)">Destino (lat, lng)</label>
+            <label style="font-size:11px;color:var(--text-muted)"><span data-i18n="ai.destino_lat_lng">Destino (lat, lng)</span></label>
             <div style="display:flex;gap:8px"><input class="input" id="eta-dest-lat" placeholder="19.45" value="19.45"><input class="input" id="eta-dest-lng" placeholder="-99.15" value="-99.15"></div>
-            <button class="btn btn-primary" onclick="callETAPredict()"><i class="fas fa-play"></i> Predecir ETA</button>
+            <button class="btn btn-primary" onclick="callETAPredict()"><i class="fas fa-play"></i> <span data-i18n="ai.predecir_eta">Predecir ETA</span></button>
           </div>
         </div>
         <div class="card">
-          <div class="card-header"><div class="card-title"><i class="fas fa-diagram-project"></i> Resultado</div></div>
+          <div class="card-header"><div class="card-title"><i class="fas fa-diagram-project"></i> <span data-i18n="ai.resultado">Resultado</span></div></div>
           <div class="result-box" id="eta-result"></div>
         </div>
       </div>
@@ -222,28 +222,28 @@ tr:hover td{background:var(--bg-card-hover)}
     <div class="tab-panel" id="panel-chatbot">
       <div class="grid-2">
         <div class="card" style="padding:0">
-          <div class="card-header" style="padding:16px 20px;border-bottom:1px solid var(--border-primary)"><div class="card-title"><i class="fas fa-robot"></i> Chat de Soporte <span class="badge badge-success" style="margin-left:6px" title="Respuestas generadas por IA">IA</span></div></div>
+          <div class="card-header" style="padding:16px 20px;border-bottom:1px solid var(--border-primary)"><div class="card-title"><i class="fas fa-robot"></i> <span data-i18n="ai.chat_soporte">Chat de Soporte</span> <span class="badge badge-success" style="margin-left:6px" title="Respuestas generadas por IA" data-i18n-title="ai.respuestas_generadas_ia">IA</span></div></div>
           <div class="chat-container">
             <div class="chat-messages" id="chat-messages">
-              <div class="chat-msg bot">¡Hola! Soy el asistente de Last Mile. ¿En qué puedo ayudarte?</div>
-              <div class="chat-msg bot" style="font-size:11px;opacity:.8"><i class="fas fa-robot"></i> Este chat lo responde un asistente automatizado con inteligencia artificial, no una persona.</div>
+              <div class="chat-msg bot"><span data-i18n="ai.hola_soy_asistente_last_mile">¡Hola! Soy el asistente de Last Mile. ¿En qué puedo ayudarte?</span></div>
+              <div class="chat-msg bot" style="font-size:11px;opacity:.8"><i class="fas fa-robot"></i> <span data-i18n="ai.este_chat_lo_responde_asistente">Este chat lo responde un asistente automatizado con inteligencia artificial, no una persona.</span></div>
             </div>
             <div class="chat-input-row">
-              <input class="input" id="chat-input" placeholder="Escribe tu mensaje..." onkeydown="if(event.key==='Enter')sendChat()">
+              <input class="input" id="chat-input" placeholder="Escribe tu mensaje..." onkeydown="if(event.key==='Enter')sendChat()" data-i18n-placeholder="ayuda.chat_placeholder">
               <button class="btn btn-primary" onclick="sendChat()"><i class="fas fa-paper-plane"></i></button>
             </div>
           </div>
         </div>
         <div class="card">
-          <div class="card-header"><div class="card-title"><i class="fas fa-info-circle"></i> Categorías FAQ</div></div>
+          <div class="card-header"><div class="card-title"><i class="fas fa-info-circle"></i> <span data-i18n="ai.categorias_faq">Categorías FAQ</span></div></div>
           <div style="display:flex;flex-direction:column;gap:6px">
-            <div style="padding:8px 12px;background:var(--bg-primary);border-radius:6px;font-size:12px"><i class="fas fa-location-dot" style="width:18px;color:var(--accent)"></i> Tracking / Rastreo</div>
-            <div style="padding:8px 12px;background:var(--bg-primary);border-radius:6px;font-size:12px"><i class="fas fa-file-invoice" style="width:18px;color:var(--accent)"></i> Facturación CFDI</div>
-            <div style="padding:8px 12px;background:var(--bg-primary);border-radius:6px;font-size:12px"><i class="fas fa-credit-card" style="width:18px;color:var(--accent)"></i> Pagos (métodos activos de tu empresa)</div>
-            <div style="padding:8px 12px;background:var(--bg-primary);border-radius:6px;font-size:12px"><i class="fas fa-ban" style="width:18px;color:var(--accent)"></i> Cancelaciones</div>
-            <div style="padding:8px 12px;background:var(--bg-primary);border-radius:6px;font-size:12px"><i class="fas fa-dollar-sign" style="width:18px;color:var(--accent)"></i> Costos y Tarifas</div>
-            <div style="padding:8px 12px;background:var(--bg-primary);border-radius:6px;font-size:12px"><i class="fas fa-clock" style="width:18px;color:var(--accent)"></i> Horarios y ETA</div>
-            <div style="padding:8px 12px;background:var(--bg-primary);border-radius:6px;font-size:12px"><i class="fas fa-user" style="width:18px;color:var(--accent)"></i> Cuenta / Login</div>
+            <div style="padding:8px 12px;background:var(--bg-primary);border-radius:6px;font-size:12px"><i class="fas fa-location-dot" style="width:18px;color:var(--accent)"></i> <span data-i18n="ai.tracking_rastreo">Tracking / Rastreo</span></div>
+            <div style="padding:8px 12px;background:var(--bg-primary);border-radius:6px;font-size:12px"><i class="fas fa-file-invoice" style="width:18px;color:var(--accent)"></i> <span data-i18n="ai.facturacion_cfdi">Facturación CFDI</span></div>
+            <div style="padding:8px 12px;background:var(--bg-primary);border-radius:6px;font-size:12px"><i class="fas fa-credit-card" style="width:18px;color:var(--accent)"></i> <span data-i18n="ai.pagos_metodos_activos_empresa">Pagos (métodos activos de tu empresa)</span></div>
+            <div style="padding:8px 12px;background:var(--bg-primary);border-radius:6px;font-size:12px"><i class="fas fa-ban" style="width:18px;color:var(--accent)"></i> <span data-i18n="ajs.cancelaciones">Cancelaciones</span></div>
+            <div style="padding:8px 12px;background:var(--bg-primary);border-radius:6px;font-size:12px"><i class="fas fa-dollar-sign" style="width:18px;color:var(--accent)"></i> <span data-i18n="ai.costos_tarifas">Costos y Tarifas</span></div>
+            <div style="padding:8px 12px;background:var(--bg-primary);border-radius:6px;font-size:12px"><i class="fas fa-clock" style="width:18px;color:var(--accent)"></i> <span data-i18n="ai.horarios_eta">Horarios y ETA</span></div>
+            <div style="padding:8px 12px;background:var(--bg-primary);border-radius:6px;font-size:12px"><i class="fas fa-user" style="width:18px;color:var(--accent)"></i> <span data-i18n="ai.cuenta_login">Cuenta / Login</span></div>
           </div>
         </div>
       </div>
@@ -253,24 +253,24 @@ tr:hover td{background:var(--bg-card-hover)}
     <div class="tab-panel" id="panel-demand">
       <div class="grid-2">
         <div class="card">
-          <div class="card-header"><div class="card-title"><i class="fas fa-chart-line"></i> Predicción de Demanda</div></div>
+          <div class="card-header"><div class="card-title"><i class="fas fa-chart-line"></i> <span data-i18n="ai.prediccion_demanda">Predicción de Demanda</span></div></div>
           <div style="display:flex;flex-direction:column;gap:10px">
-            <label style="font-size:11px;color:var(--text-muted)">Zona (también puedes escribir una colonia o CP en el campo de abajo)</label>
+            <label style="font-size:11px;color:var(--text-muted)"><span data-i18n="ai.zona_tambien_puedes_escribir_colonia">Zona (también puedes escribir una colonia o CP en el campo de abajo)</span></label>
             <select class="input" id="demand-zone">
-              <option value="">Todas las zonas</option>
-              <option value="centro">Centro</option>
-              <option value="zona_norte">Zona Norte</option>
-              <option value="zona_sur">Zona Sur</option>
-              <option value="zona_este">Zona Este</option>
-              <option value="zona_oeste">Zona Oeste</option>
-              <option value="periferia">Periferia</option>
+              <option value="" data-i18n="ai.todas_zonas">Todas las zonas</option>
+              <option value="centro" data-i18n="ai.centro">Centro</option>
+              <option value="zona_norte" data-i18n="ai.zona_norte">Zona Norte</option>
+              <option value="zona_sur" data-i18n="ai.zona_sur">Zona Sur</option>
+              <option value="zona_este" data-i18n="ai.zona_este">Zona Este</option>
+              <option value="zona_oeste" data-i18n="ai.zona_oeste">Zona Oeste</option>
+              <option value="periferia" data-i18n="ai.periferia">Periferia</option>
             </select>
-            <input class="input" id="demand-zone-text" placeholder="Colonia, CP o nombre de tu zona (opcional)">
-            <button class="btn btn-primary" onclick="callDemandForecast()"><i class="fas fa-play"></i> Predecir</button>
+            <input class="input" id="demand-zone-text" placeholder="Colonia, CP o nombre de tu zona (opcional)" data-i18n-placeholder="ai.colonia_cp_o_nombre_zona">
+            <button class="btn btn-primary" onclick="callDemandForecast()"><i class="fas fa-play"></i> <span data-i18n="ai.predecir">Predecir</span></button>
           </div>
         </div>
         <div class="card">
-          <div class="card-header"><div class="card-title"><i class="fas fa-diagram-project"></i> Pronóstico 24h</div></div>
+          <div class="card-header"><div class="card-title"><i class="fas fa-diagram-project"></i> <span data-i18n="ai.pronostico_24h">Pronóstico 24h</span></div></div>
           <div class="result-box" id="demand-result"></div>
         </div>
       </div>
@@ -280,39 +280,39 @@ tr:hover td{background:var(--bg-card-hover)}
     <div class="tab-panel" id="panel-pricing">
       <div class="grid-2">
         <div class="card">
-          <div class="card-header"><div class="card-title"><i class="fas fa-dollar-sign"></i> Pricing Dinámico</div></div>
+          <div class="card-header"><div class="card-title"><i class="fas fa-dollar-sign"></i> <span data-i18n="ai.pricing_dinamico">Pricing Dinámico</span></div></div>
           <div style="display:flex;flex-direction:column;gap:10px">
-            <label style="font-size:11px;color:var(--text-muted)">Pedido real (ID, opcional): toma distancia, peso y zona del pedido.</label>
-            <input class="input" id="pricing-ped" type="number" placeholder="ID de pedido">
-            <label style="font-size:11px;color:var(--text-muted)">Distancia (km)</label>
+            <label style="font-size:11px;color:var(--text-muted)"><span data-i18n="ai.pedido_real_id_opcional_toma">Pedido real (ID, opcional): toma distancia, peso y zona del pedido.</span></label>
+            <input class="input" id="pricing-ped" type="number" placeholder="ID de pedido" data-i18n-placeholder="ai.id_pedido">
+            <label style="font-size:11px;color:var(--text-muted)"><span data-i18n="admin.distancia_km">Distancia (km)</span></label>
             <input class="input" id="pricing-dist" type="number" value="5">
-            <label style="font-size:11px;color:var(--text-muted)">Peso (kg)</label>
+            <label style="font-size:11px;color:var(--text-muted)"><span data-i18n="tenant.lbl_peso">Peso (kg)</span></label>
             <input class="input" id="pricing-weight" type="number" value="2">
-            <label style="font-size:11px;color:var(--text-muted)">Zona</label>
+            <label style="font-size:11px;color:var(--text-muted)"><span data-i18n="tenant.th_zona">Zona</span></label>
             <select class="input" id="pricing-zone">
-              <option value="centro">Centro</option>
-              <option value="zona_norte">Zona Norte</option>
-              <option value="zona_sur">Zona Sur</option>
-              <option value="periferia">Periferia</option>
+              <option value="centro" data-i18n="ai.centro">Centro</option>
+              <option value="zona_norte" data-i18n="ai.zona_norte">Zona Norte</option>
+              <option value="zona_sur" data-i18n="ai.zona_sur">Zona Sur</option>
+              <option value="periferia" data-i18n="ai.periferia">Periferia</option>
             </select>
-            <label style="font-size:11px;color:var(--text-muted)">Prioridad</label>
+            <label style="font-size:11px;color:var(--text-muted)"><span data-i18n="common.priority">Prioridad</span></label>
             <select class="input" id="pricing-priority">
-              <option value="normal">Normal</option>
-              <option value="urgent">Urgente</option>
-              <option value="express">Express</option>
+              <option value="normal" data-i18n="ai.normal">Normal</option>
+              <option value="urgent" data-i18n="estado.URGENTE">Urgente</option>
+              <option value="express" data-i18n="ai.express">Express</option>
             </select>
-            <label style="font-size:11px;color:var(--text-muted)">Nivel de Demanda</label>
+            <label style="font-size:11px;color:var(--text-muted)"><span data-i18n="ai.nivel_demanda">Nivel de Demanda</span></label>
             <select class="input" id="pricing-demand">
-              <option value="auto" selected>Automática (demanda real de tu empresa)</option>
-              <option value="low">Baja</option>
-              <option value="medium">Media</option>
-              <option value="high">Alta</option>
+              <option value="auto" selected data-i18n="ai.automatica_demanda_real_empresa">Automática (demanda real de tu empresa)</option>
+              <option value="low" data-i18n="estado.BAJA">Baja</option>
+              <option value="medium" data-i18n="estado.MEDIA">Media</option>
+              <option value="high" data-i18n="estado.ALTA">Alta</option>
             </select>
-            <button class="btn btn-primary" onclick="callDynamicPricing()"><i class="fas fa-play"></i> Calcular Precio</button>
+            <button class="btn btn-primary" onclick="callDynamicPricing()"><i class="fas fa-play"></i> <span data-i18n="ai.calcular_precio">Calcular Precio</span></button>
           </div>
         </div>
         <div class="card">
-          <div class="card-header"><div class="card-title"><i class="fas fa-diagram-project"></i> Desglose</div></div>
+          <div class="card-header"><div class="card-title"><i class="fas fa-diagram-project"></i> <span data-i18n="ai.desglose">Desglose</span></div></div>
           <div class="result-box" id="pricing-result"></div>
         </div>
       </div>
@@ -322,27 +322,27 @@ tr:hover td{background:var(--bg-card-hover)}
     <div class="tab-panel" id="panel-fraud">
       <div class="grid-2">
         <div class="card">
-          <div class="card-header"><div class="card-title"><i class="fas fa-shield-halved"></i> Detección de Fraude</div></div>
+          <div class="card-header"><div class="card-title"><i class="fas fa-shield-halved"></i> <span data-i18n="ai.deteccion_fraude">Detección de Fraude</span></div></div>
           <div style="display:flex;flex-direction:column;gap:10px">
-            <label style="font-size:11px;color:var(--text-muted)">Pedido real (ID): usa el historial real del cliente en tu empresa.</label>
-            <input class="input" id="fraud-ped" type="number" placeholder="ID de pedido">
-            <label style="font-size:11px;color:var(--text-muted)">o pedido a evaluar (JSON)</label>
+            <label style="font-size:11px;color:var(--text-muted)"><span data-i18n="ai.pedido_real_id_usa_historial">Pedido real (ID): usa el historial real del cliente en tu empresa.</span></label>
+            <input class="input" id="fraud-ped" type="number" placeholder="ID de pedido" data-i18n-placeholder="ai.id_pedido">
+            <label style="font-size:11px;color:var(--text-muted)"><span data-i18n="ai.o_pedido_evaluar_json">o pedido a evaluar (JSON)</span></label>
             <textarea class="input" id="fraud-order">{
   "total": 2500,
   "address": "Av. Reforma 123",
   "phone": "5551234567",
   "email": "cliente@email.com"
 }</textarea>
-            <label style="font-size:11px;color:var(--text-muted)">Historial Cliente (JSON, opcional)</label>
+            <label style="font-size:11px;color:var(--text-muted)"><span data-i18n="ai.historial_cliente_json_opcional">Historial Cliente (JSON, opcional)</span></label>
             <textarea class="input" id="fraud-history">{
   "orders_last_hour": 1,
   "fraud_flags": 0
 }</textarea>
-            <button class="btn btn-primary" onclick="callFraudDetect()"><i class="fas fa-play"></i> Analizar</button>
+            <button class="btn btn-primary" onclick="callFraudDetect()"><i class="fas fa-play"></i> <span data-i18n="ai.analizar">Analizar</span></button>
           </div>
         </div>
         <div class="card">
-          <div class="card-header"><div class="card-title"><i class="fas fa-diagram-project"></i> Resultado</div></div>
+          <div class="card-header"><div class="card-title"><i class="fas fa-diagram-project"></i> <span data-i18n="ai.resultado">Resultado</span></div></div>
           <div class="result-box" id="fraud-result"></div>
         </div>
       </div>
@@ -352,15 +352,15 @@ tr:hover td{background:var(--bg-card-hover)}
     <div class="tab-panel" id="panel-sentiment">
       <div class="grid-2">
         <div class="card">
-          <div class="card-header"><div class="card-title"><i class="fas fa-face-smile"></i> Análisis de Sentimiento</div></div>
+          <div class="card-header"><div class="card-title"><i class="fas fa-face-smile"></i> <span data-i18n="ai.analisis_sentimiento">Análisis de Sentimiento</span></div></div>
           <div style="display:flex;flex-direction:column;gap:10px">
-            <label style="font-size:11px;color:var(--text-muted)">Texto del Cliente (vacío = analizar los comentarios recientes de tus clientes)</label>
-            <textarea class="input" id="sentiment-text" placeholder="Ej: El repartidor fue muy rápido y profesional, excelente servicio!"></textarea>
-            <button class="btn btn-primary" onclick="callSentiment()"><i class="fas fa-play"></i> Analizar</button>
+            <label style="font-size:11px;color:var(--text-muted)"><span data-i18n="ai.texto_cliente_vacio_analizar_comentarios">Texto del Cliente (vacío = analizar los comentarios recientes de tus clientes)</span></label>
+            <textarea class="input" id="sentiment-text" placeholder="Ej: El repartidor fue muy rápido y profesional, excelente servicio!" data-i18n-placeholder="ai.ej_repartidor_fue_muy_rapido"></textarea>
+            <button class="btn btn-primary" onclick="callSentiment()"><i class="fas fa-play"></i> <span data-i18n="ai.analizar">Analizar</span></button>
           </div>
         </div>
         <div class="card">
-          <div class="card-header"><div class="card-title"><i class="fas fa-diagram-project"></i> Resultado</div></div>
+          <div class="card-header"><div class="card-title"><i class="fas fa-diagram-project"></i> <span data-i18n="ai.resultado">Resultado</span></div></div>
           <div class="result-box" id="sentiment-result"></div>
         </div>
       </div>
@@ -422,7 +422,7 @@ async function callRouteOptimizer(){
   const lat=parseFloat(document.getElementById('route-lat').value);
   const lng=parseFloat(document.getElementById('route-lng').value);
   let deliveries;
-  try{deliveries=JSON.parse(document.getElementById('route-deliveries').value);}catch(e){showResult('route-result',{error:'JSON inválido en entregas'});return;}
+  try{deliveries=JSON.parse(document.getElementById('route-deliveries').value);}catch(e){showResult('route-result',{error:_t('ai.json_invalido_entregas')});return;}
   const r=await apiPost('/api/ai/route',{origin:{lat,lng},deliveries});
   showResult('route-result',r);
 }
@@ -431,10 +431,10 @@ async function callRouteOptimizer(){
 async function callSmartAssign(){
   let order={},drivers;
   if(!document.getElementById('assign-ped').value.trim()){
-    try{order=JSON.parse(document.getElementById('assign-order').value);}catch(e){showResult('assign-result',{error:'JSON inválido en pedido'});return;}
+    try{order=JSON.parse(document.getElementById('assign-order').value);}catch(e){showResult('assign-result',{error:_t('ai.json_invalido_pedido')});return;}
   }
   const ped=document.getElementById('assign-ped').value.trim();
-  try{drivers=JSON.parse(document.getElementById('assign-drivers').value||'[]');}catch(e){showResult('assign-result',{error:'JSON inválido en choferes'});return;}
+  try{drivers=JSON.parse(document.getElementById('assign-drivers').value||'[]');}catch(e){showResult('assign-result',{error:_t('ai.json_invalido_choferes')});return;}
   const body=ped?{ped_id:parseInt(ped,10)}:{order};
   if(Array.isArray(drivers)&&drivers.length)body.drivers=drivers;
   const r=await apiPost('/api/ai/assign',body);
@@ -477,7 +477,7 @@ async function sendChat(){
   const r=await apiPost('/api/ai/chat',{message:msg,panel:'admin',chat_history:chatHistory.slice(-10)});
   // El blueprint responde en `data` (y `result` por compatibilidad).
   const payload=r.data||r.result;
-  const response=payload&&payload.response?payload.response:(r.error||'Error de conexión');
+  const response=payload&&payload.response?payload.response:(_srv(r.error, 'tracking.connection_error'));
   chatHistory.push({role:'user',content:msg});
   if(payload&&payload.response)chatHistory.push({role:'assistant',content:payload.response});
   appendChatMsg('bot', response);
@@ -492,13 +492,13 @@ async function loadAiDecisions(page){
   try{
     const r=await fetch(API+'/api/ai/decisions?per_page=20&page='+page,{headers:HEADERS});
     const j=await r.json();
-    if(!j.success){el.textContent=j.error||'Sin acceso a la bitácora';return;}
+    if(!j.success){el.textContent=_srv(j.error, 'ai.sin_acceso_bitacora');return;}
     aiDecPage=j.page;
-    document.getElementById('ai-dec-info').textContent=`Página ${j.page} de ${Math.max(j.pages,1)} · ${j.total} decisiones`;
-    if(!j.data.length){el.textContent='Aún no hay decisiones registradas.';return;}
-    el.innerHTML='<table style="width:100%;border-collapse:collapse"><thead><tr><th style="text-align:left">Fecha</th><th style="text-align:left">Usuario</th><th style="text-align:left">Agente</th><th style="text-align:left">Modelo</th><th style="text-align:left">Entrada</th><th style="text-align:left">Salida</th></tr></thead><tbody>'+
+    document.getElementById('ai-dec-info').textContent=_t('ai.pagina_de', { page: j.page, pages: Math.max(j.pages, 1), total: j.total });
+    if(!j.data.length){el.textContent=_t('ai.aun_no_hay_decisiones_registradas');return;}
+    el.innerHTML='<table style="width:100%;border-collapse:collapse"><thead><tr><th style="text-align:left">'+_t('common.date')+'</th><th style="text-align:left">'+_t('common.user')+'</th><th style="text-align:left">'+_t('ai.th_agente')+'</th><th style="text-align:left">'+_t('ai.th_modelo')+'</th><th style="text-align:left">'+_t('ai.th_entrada')+'</th><th style="text-align:left">'+_t('ai.th_salida')+'</th></tr></thead><tbody>'+
       j.data.map(d=>`<tr><td>${escChat(d.AIL_FECHA)}</td><td>${escChat(d.AIL_USUARIO||d.USU_ID||'')}</td><td>${escChat(d.AIL_ENDPOINT)}</td><td>${escChat(d.AIL_MODELO)}</td><td style="max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escChat(d.AIL_ENTRADA)}">${escChat(d.AIL_ENTRADA)}</td><td style="max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escChat(d.AIL_SALIDA)}">${escChat(d.AIL_SALIDA)}</td></tr>`).join('')+'</tbody></table>';
-  }catch(e){el.textContent='Error de conexión';}
+  }catch(e){el.textContent=_t('tracking.connection_error');}
 }
 document.addEventListener('DOMContentLoaded',()=>loadAiDecisions(1));
 
@@ -530,7 +530,7 @@ async function callFraudDetect(){
   let order={},history={};
   const ped=document.getElementById('fraud-ped').value.trim();
   if(ped){const r0=await apiPost('/api/ai/fraud',{ped_id:parseInt(ped,10)});showResult('fraud-result',r0);return;}
-  try{order=JSON.parse(document.getElementById('fraud-order').value);}catch(e){showResult('fraud-result',{error:'JSON inválido en pedido'});return;}
+  try{order=JSON.parse(document.getElementById('fraud-order').value);}catch(e){showResult('fraud-result',{error:_t('ai.json_invalido_pedido')});return;}
   try{const h=document.getElementById('fraud-history').value;if(h)history=JSON.parse(h);}catch(e){}
   const r=await apiPost('/api/ai/fraud',{order,customer_history:history});
   showResult('fraud-result',r);
@@ -547,12 +547,12 @@ async function callSentiment(){
   <script src="js/pwa-install.js"></script>
   <script src="js/cookie-consent.js"></script>
   <div style="text-align:center; padding:1rem; color:#666; font-size:0.75rem; border-top:1px solid #eee; margin-top:2rem;">
-    <a href="/legal/terminos-condiciones.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;">Terminos y Condiciones</a> |
-    <a href="/legal/aviso-privacidad.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;">Aviso de Privacidad</a> |
-    <a href="/legal/politica-cookies.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;">Politica de Cookies</a> |
-    <a href="/legal/politica-cobros-reembolsos.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;">Politica de Cobros</a> |
-    <a href="/legal/deslinde-responsabilidades.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;">Deslinde</a> |
-    <a href="/legal/politica-ia.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;">Politica de IA</a>
+    <a href="/legal/terminos-condiciones.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_terminos">Terminos y Condiciones</a> |
+    <a href="/legal/aviso-privacidad.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_privacidad">Aviso de Privacidad</a> |
+    <a href="/legal/politica-cookies.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_cookies">Politica de Cookies</a> |
+    <a href="/legal/politica-cobros-reembolsos.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_cobros">Politica de Cobros</a> |
+    <a href="/legal/deslinde-responsabilidades.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_deslinde">Deslinde</a> |
+    <a href="/legal/politica-ia.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_ia">Politica de IA</a>
   </div>
 <script>if(window.LMAuth)LMAuth.requireAuth();</script>
 </body>

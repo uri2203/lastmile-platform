@@ -17,12 +17,6 @@ TEXTOS = {
     'correo.recuperacion.tu_codigo': 'Je verificatiecode is:',
     'correo.recuperacion.expira': 'Verloopt over 15 minuten',
     'correo.recuperacion.ignora': 'Heb je deze wijziging niet aangevraagd? Negeer dan dit bericht.',
-    'correo.pagina.titulo_ok': 'E-mailadres bevestigd',
-    'correo.pagina.texto_ok': 'Het account van {empresa} is nu actief. Je kunt inloggen.',
-    'correo.pagina.titulo_error': 'Ongeldige link',
-    'correo.pagina.texto_error': ('De link is verlopen of al gebruikt. Log in of vraag een nieuwe '
-                                  'verificatiemail aan.'),
-    'correo.pagina.boton': 'Inloggen',
 
     'cobro.hola': 'Hallo {nombre}',
     'cobro.pago_recibido.asunto': 'We hebben je betaling ontvangen - Last Mile',

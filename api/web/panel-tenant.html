@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Panel Tenant - Sistema Integral</title>
+  <title data-i18n="tenant.title_panel">Panel Tenant - Sistema Integral</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
   <link href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" rel="stylesheet">
@@ -193,7 +193,7 @@
           <option value="it">🇮🇹 IT</option>
           <option value="nl">🇳🇱 NL</option>
         </select>
-        <button class="theme-toggle" title="Cambiar tema"><i class="fas fa-sun"></i></button>
+        <button class="theme-toggle" title="Cambiar tema" data-i18n-title="chofer.cambiar_tema"><i class="fas fa-sun"></i></button>
         <span style="font-size:12px; color:var(--text-secondary);">Tenant Demo S.A. de C.V.</span>
         <div style="width:32px; height:32px; border-radius:50%; background:var(--accent-primary); display:flex; align-items:center; justify-content:center; color:#fff; font-size:13px; font-weight:600;">TD</div>
       </div>
@@ -379,16 +379,16 @@
       <!-- SECTION: REPORTES -->
       <div class="section" id="section-reportes">
         <div class="kpi-grid" style="grid-template-columns: repeat(4, 1fr);">
-          <div class="kpi-card" style="cursor:pointer;" onclick="showToast('Generando reporte de entregas...')">
+          <div class="kpi-card" style="cursor:pointer;" onclick="showToast(_t('tenant.toast_rep_entregas'))">
             <div style="text-align:center;"><i class="fas fa-truck" style="font-size:28px; color:var(--accent-primary); margin-bottom:8px;"></i><div style="font-size:14px; font-weight:600;" data-i18n="tenant.reporte_entregas">Entregas</div><div style="font-size:11px; color:var(--text-secondary);" data-i18n="tenant.reporte_entregas_historial">Historial completo</div></div>
           </div>
-          <div class="kpi-card" style="cursor:pointer;" onclick="showToast('Generando reporte financiero...')">
+          <div class="kpi-card" style="cursor:pointer;" onclick="showToast(_t('tenant.toast_rep_financiero'))">
             <div style="text-align:center;"><i class="fas fa-dollar-sign" style="font-size:28px; color:var(--color-success); margin-bottom:8px;"></i><div style="font-size:14px; font-weight:600;" data-i18n="tenant.reporte_financiero">Financiero</div><div style="font-size:11px; color:var(--text-secondary);" data-i18n="tenant.reporte_financiero_detalle">Ingresos y gastos</div></div>
           </div>
-          <div class="kpi-card" style="cursor:pointer;" onclick="showToast('Generando reporte de rendimiento...')">
+          <div class="kpi-card" style="cursor:pointer;" onclick="showToast(_t('tenant.toast_rep_rendimiento'))">
             <div style="text-align:center;"><i class="fas fa-chart-line" style="font-size:28px; color:var(--color-warning); margin-bottom:8px;"></i><div style="font-size:14px; font-weight:600;" data-i18n="tenant.reporte_rendimiento">Rendimiento</div><div style="font-size:11px; color:var(--text-secondary);" data-i18n="tenant.reporte_rendimiento_detalle">Metricas de equipo</div></div>
           </div>
-          <div class="kpi-card" style="cursor:pointer;" onclick="showToast('Generando reporte de costos...')">
+          <div class="kpi-card" style="cursor:pointer;" onclick="showToast(_t('tenant.toast_rep_costos'))">
             <div style="text-align:center;"><i class="fas fa-calculator" style="font-size:28px; color:var(--color-danger); margin-bottom:8px;"></i><div style="font-size:14px; font-weight:600;" data-i18n="tenant.reporte_costos">Costos</div><div style="font-size:11px; color:var(--text-secondary);" data-i18n="tenant.reporte_costos_detalle">Analisis de costos</div></div>
           </div>
         </div>
@@ -401,8 +401,8 @@
             <div class="form-group"><label data-i18n="tenant.reporte_hasta">Hasta</label><input class="input" type="date"></div>
           </div>
           <div style="display:flex; gap:8px; margin-top:12px;">
-            <button class="btn btn-primary" onclick="showToast('Reporte generado')"><i class="fas fa-file-excel"></i> <span data-i18n="tenant.btn_exportar_excel">Exportar Excel</span></button>
-            <button class="btn btn-secondary" onclick="showToast('Reporte generado')"><i class="fas fa-file-pdf"></i> <span data-i18n="tenant.btn_exportar_pdf">Exportar PDF</span></button>
+            <button class="btn btn-primary" onclick="showToast(_t('tenant.toast_reporte'))"><i class="fas fa-file-excel"></i> <span data-i18n="tenant.btn_exportar_excel">Exportar Excel</span></button>
+            <button class="btn btn-secondary" onclick="showToast(_t('tenant.toast_reporte'))"><i class="fas fa-file-pdf"></i> <span data-i18n="tenant.btn_exportar_pdf">Exportar PDF</span></button>
           </div>
         </div>
         <div class="card">
@@ -410,10 +410,10 @@
           <div class="table-wrapper">
             <table>
               <thead><tr><th data-i18n="tenant.th_nombre">Nombre</th><th data-i18n="tenant.th_tipo">Tipo</th><th data-i18n="tenant.th_fecha">Fecha</th><th data-i18n="tenant.th_acciones">Acciones</th></tr></thead>
-              <tbody>
-                <tr><td>Entregas Junio 2026</td><td><span class="badge badge-info">Entregas</span></td><td>01/07/2026</td><td><button class="btn btn-sm btn-secondary"><i class="fas fa-download"></i></button></td></tr>
-                <tr><td>Facturacion Q2 2026</td><td><span class="badge badge-success">Financiero</span></td><td>01/07/2026</td><td><button class="btn btn-sm btn-secondary"><i class="fas fa-download"></i></button></td></tr>
-                <tr><td>Rendimiento Choferes Jun</td><td><span class="badge badge-warning">Rendimiento</span></td><td>28/06/2026</td><td><button class="btn btn-sm btn-secondary"><i class="fas fa-download"></i></button></td></tr>
+              <tbody class="no-i18n" data-demo="pantalla sin conectar: ver reporte ciclo-web">
+                <tr><td>Entregas Junio 2026</td><td><span class="badge badge-info"><span data-i18n="tenant.tipo_entregas">Entregas</span></span></td><td>01/07/2026</td><td><button class="btn btn-sm btn-secondary"><i class="fas fa-download"></i></button></td></tr>
+                <tr><td>Facturacion Q2 2026</td><td><span class="badge badge-success"><span data-i18n="tenant.tipo_financiero">Financiero</span></span></td><td>01/07/2026</td><td><button class="btn btn-sm btn-secondary"><i class="fas fa-download"></i></button></td></tr>
+                <tr><td>Rendimiento Choferes Jun</td><td><span class="badge badge-warning"><span data-i18n="tenant.tipo_rendimiento">Rendimiento</span></span></td><td>28/06/2026</td><td><button class="btn btn-sm btn-secondary"><i class="fas fa-download"></i></button></td></tr>
               </tbody>
             </table>
           </div>
@@ -440,10 +440,10 @@
             <table>
               <thead><tr><th data-i18n="tenant.th_rol">Rol</th><th data-i18n="tenant.th_envios">Envios</th><th data-i18n="tenant.th_choferes">Choferes</th><th data-i18n="tenant.th_facturacion">Facturacion</th><th data-i18n="tenant.th_config">Config</th><th data-i18n="tenant.th_reportes">Reportes</th></tr></thead>
               <tbody>
-                <tr><td><span class="badge badge-danger">Administrador</span></td><td><i class="fas fa-check" style="color:var(--color-success);"></i></td><td><i class="fas fa-check" style="color:var(--color-success);"></i></td><td><i class="fas fa-check" style="color:var(--color-success);"></i></td><td><i class="fas fa-check" style="color:var(--color-success);"></i></td><td><i class="fas fa-check" style="color:var(--color-success);"></i></td></tr>
-                <tr><td><span class="badge badge-info">Operador</span></td><td><i class="fas fa-check" style="color:var(--color-success);"></i></td><td><i class="fas fa-check" style="color:var(--color-success);"></i></td><td><i class="fas fa-times" style="color:var(--color-danger);"></i></td><td><i class="fas fa-times" style="color:var(--color-danger);"></i></td><td><i class="fas fa-check" style="color:var(--color-success);"></i></td></tr>
-                <tr><td><span class="badge badge-success">Chofer</span></td><td><i class="fas fa-eye" style="color:var(--color-warning);"></i></td><td><i class="fas fa-times" style="color:var(--color-danger);"></i></td><td><i class="fas fa-times" style="color:var(--color-danger);"></i></td><td><i class="fas fa-times" style="color:var(--color-danger);"></i></td><td><i class="fas fa-times" style="color:var(--color-danger);"></i></td></tr>
-                <tr><td><span class="badge badge-neutral">Visualizador</span></td><td><i class="fas fa-eye" style="color:var(--color-warning);"></i></td><td><i class="fas fa-eye" style="color:var(--color-warning);"></i></td><td><i class="fas fa-eye" style="color:var(--color-warning);"></i></td><td><i class="fas fa-times" style="color:var(--color-danger);"></i></td><td><i class="fas fa-eye" style="color:var(--color-warning);"></i></td></tr>
+                <tr><td><span class="badge badge-danger"><span data-i18n="tenant.rol_admin">Administrador</span></span></td><td><i class="fas fa-check" style="color:var(--color-success);"></i></td><td><i class="fas fa-check" style="color:var(--color-success);"></i></td><td><i class="fas fa-check" style="color:var(--color-success);"></i></td><td><i class="fas fa-check" style="color:var(--color-success);"></i></td><td><i class="fas fa-check" style="color:var(--color-success);"></i></td></tr>
+                <tr><td><span class="badge badge-info"><span data-i18n="tenant.rol_operador">Operador</span></span></td><td><i class="fas fa-check" style="color:var(--color-success);"></i></td><td><i class="fas fa-check" style="color:var(--color-success);"></i></td><td><i class="fas fa-times" style="color:var(--color-danger);"></i></td><td><i class="fas fa-times" style="color:var(--color-danger);"></i></td><td><i class="fas fa-check" style="color:var(--color-success);"></i></td></tr>
+                <tr><td><span class="badge badge-success"><span data-i18n="tenant.th_chofer">Chofer</span></span></td><td><i class="fas fa-eye" style="color:var(--color-warning);"></i></td><td><i class="fas fa-times" style="color:var(--color-danger);"></i></td><td><i class="fas fa-times" style="color:var(--color-danger);"></i></td><td><i class="fas fa-times" style="color:var(--color-danger);"></i></td><td><i class="fas fa-times" style="color:var(--color-danger);"></i></td></tr>
+                <tr><td><span class="badge badge-neutral"><span data-i18n="tenant.rol_visualizador">Visualizador</span></span></td><td><i class="fas fa-eye" style="color:var(--color-warning);"></i></td><td><i class="fas fa-eye" style="color:var(--color-warning);"></i></td><td><i class="fas fa-eye" style="color:var(--color-warning);"></i></td><td><i class="fas fa-times" style="color:var(--color-danger);"></i></td><td><i class="fas fa-eye" style="color:var(--color-warning);"></i></td></tr>
               </tbody>
             </table>
           </div>
@@ -461,13 +461,13 @@
             <div class="form-group full"><label data-i18n="tenant.lbl_direccion">Direccion</label><input class="input" type="text" value="Av. Principal 123, Col. Centro, Ciudad de Mexico"></div>
             <div class="form-group"><label>Email</label><input class="input" type="email" value="admin@tenantdemo.com"></div>
           </div>
-          <button class="btn btn-primary" style="margin-top:12px;" onclick="showToast('Informacion guardada')"><i class="fas fa-save"></i> <span data-i18n="tenant.btn_guardar">Guardar</span></button>
+          <button class="btn btn-primary" style="margin-top:12px;" onclick="showToast(_t('tenant.toast_info_guardada'))"><i class="fas fa-save"></i> <span data-i18n="tenant.btn_guardar">Guardar</span></button>
         </div>
         <div class="card">
           <h3><i class="fas fa-palette"></i> <span data-i18n="tenant.marca">Marca</span></h3>
           <div class="form-grid">
             <div class="form-group"><label data-i18n="tenant.lbl_logo">Logo de la Empresa</label>
-              <div class="upload-zone"><i class="fas fa-cloud-upload-alt"></i><div style="font-size:13px;" data-i18n="tenant.upload_arrastre">Arrastra tu logo o haz click</div><div style="font-size:11px; color:var(--text-tertiary);">PNG, JPG max 2MB</div></div>
+              <div class="upload-zone"><i class="fas fa-cloud-upload-alt"></i><div style="font-size:13px;" data-i18n="tenant.upload_arrastre">Arrastra tu logo o haz click</div><div style="font-size:11px; color:var(--text-tertiary);"><span data-i18n="tenant.png_jpg_max_2mb">PNG, JPG max 2MB</span></div></div>
             </div>
             <div class="form-group"><label data-i18n="tenant.lbl_color_primario">Color Primario</label><div style="display:flex; gap:8px; align-items:center;"><input type="color" value="#3B82F6" style="width:40px; height:36px; border:none; cursor:pointer;"><input class="input" type="text" value="#3B82F6" style="flex:1;"></div></div>
           </div>
@@ -488,7 +488,7 @@
             <div class="form-group"><label data-i18n="tenant.lbl_costo_kg">Costo por KG ($)</label><input class="input" type="number" value="2.00" step="0.01"></div>
             <div class="form-group"><label data-i18n="tenant.lbl_recargo_urgente">Recargo Urgente ($)</label><input class="input" type="number" value="50.00" step="0.01"></div>
           </div>
-          <button class="btn btn-primary" style="margin-top:12px;" onclick="showToast('Tarifas actualizadas')"><i class="fas fa-save"></i> <span data-i18n="tenant.btn_guardar_tarifas">Guardar Tarifas</span></button>
+          <button class="btn btn-primary" style="margin-top:12px;" onclick="showToast(_t('tenant.toast_tarifas'))"><i class="fas fa-save"></i> <span data-i18n="tenant.btn_guardar_tarifas">Guardar Tarifas</span></button>
         </div>
         <div class="card">
           <h3><i class="fas fa-map"></i> <span data-i18n="tenant.zonas_entrega">Zonas de Entrega</span></h3>
@@ -512,7 +512,7 @@
             <div class="form-group"><label data-i18n="tenant.lbl_telefono">Telefono</label><input class="input" type="tel" value="(55) 9876-5432"></div>
             <div class="form-group"><label data-i18n="tenant.lbl_cargo">Cargo</label><input class="input" type="text" value="Gerente de Operaciones"></div>
           </div>
-          <button class="btn btn-primary" style="margin-top:12px;" onclick="showToast('Perfil actualizado')"><i class="fas fa-save"></i> <span data-i18n="tenant.btn_guardar_cambios">Guardar Cambios</span></button>
+          <button class="btn btn-primary" style="margin-top:12px;" onclick="showToast(_t('tenant.toast_perfil'))"><i class="fas fa-save"></i> <span data-i18n="tenant.btn_guardar_cambios">Guardar Cambios</span></button>
         </div>
         <div class="card">
           <h3><i class="fas fa-gem"></i> <span data-i18n="tenant.mi_plan">Mi Plan</span></h3>
@@ -533,7 +533,7 @@
             </div>
           </div>
           <div style="display:flex; gap:8px; margin-top:12px;">
-            <button class="btn btn-primary" onclick="showToast('Redirigiendo a planes...')"><i class="fas fa-arrow-up"></i> <span data-i18n="tenant.btn_upgrade">Upgrade a Enterprise</span></button>
+            <button class="btn btn-primary" onclick="showToast(_t('tenant.toast_planes'))"><i class="fas fa-arrow-up"></i> <span data-i18n="tenant.btn_upgrade">Upgrade a Enterprise</span></button>
           </div>
         </div>
         <div class="card">
@@ -541,11 +541,11 @@
           <div class="table-wrapper">
             <table>
               <thead><tr><th data-i18n="tenant.th_fecha">Fecha</th><th data-i18n="tenant.th_descripcion">Descripcion</th><th data-i18n="tenant.th_monto">Monto</th><th data-i18n="tenant.th_estado">Estado</th><th data-i18n="tenant.th_acciones">Acciones</th></tr></thead>
-              <tbody>
-                <tr><td>01/07/2026</td><td>Plan Pro - Julio 2026</td><td>$299.00</td><td><span class="badge badge-success">Pagado</span></td><td><button class="btn btn-sm btn-secondary"><i class="fas fa-download"></i></button></td></tr>
-                <tr><td>01/06/2026</td><td>Plan Pro - Junio 2026</td><td>$299.00</td><td><span class="badge badge-success">Pagado</span></td><td><button class="btn btn-sm btn-secondary"><i class="fas fa-download"></i></button></td></tr>
-                <tr><td>01/05/2026</td><td>Plan Pro - Mayo 2026</td><td>$299.00</td><td><span class="badge badge-success">Pagado</span></td><td><button class="btn btn-sm btn-secondary"><i class="fas fa-download"></i></button></td></tr>
-                <tr><td>01/04/2026</td><td>Plan Starter - Abril 2026</td><td>$149.00</td><td><span class="badge badge-success">Pagado</span></td><td><button class="btn btn-sm btn-secondary"><i class="fas fa-download"></i></button></td></tr>
+              <tbody class="no-i18n" data-demo="pantalla sin conectar: ver reporte ciclo-web">
+                <tr><td>01/07/2026</td><td>Plan Pro - Julio 2026</td><td>$299.00</td><td><span class="badge badge-success"><span data-i18n="estado.PAGADO">Pagado</span></span></td><td><button class="btn btn-sm btn-secondary"><i class="fas fa-download"></i></button></td></tr>
+                <tr><td>01/06/2026</td><td>Plan Pro - Junio 2026</td><td>$299.00</td><td><span class="badge badge-success"><span data-i18n="estado.PAGADO">Pagado</span></span></td><td><button class="btn btn-sm btn-secondary"><i class="fas fa-download"></i></button></td></tr>
+                <tr><td>01/05/2026</td><td>Plan Pro - Mayo 2026</td><td>$299.00</td><td><span class="badge badge-success"><span data-i18n="estado.PAGADO">Pagado</span></span></td><td><button class="btn btn-sm btn-secondary"><i class="fas fa-download"></i></button></td></tr>
+                <tr><td>01/04/2026</td><td>Plan Starter - Abril 2026</td><td>$149.00</td><td><span class="badge badge-success"><span data-i18n="estado.PAGADO">Pagado</span></span></td><td><button class="btn btn-sm btn-secondary"><i class="fas fa-download"></i></button></td></tr>
               </tbody>
             </table>
           </div>
@@ -557,17 +557,17 @@
             <div class="form-group"><label data-i18n="tenant.lbl_nueva_contrasena">Nueva Contraseña</label><input class="input" type="password"></div>
             <div class="form-group"><label data-i18n="tenant.lbl_confirmar_contrasena">Confirmar Nueva Contraseña</label><input class="input" type="password"></div>
           </div>
-          <button class="btn btn-primary" style="margin-top:12px;" onclick="showToast('Contraseña actualizada')"><i class="fas fa-save"></i> <span data-i18n="tenant.btn_actualizar_contrasena">Actualizar Contraseña</span></button>
+          <button class="btn btn-primary" style="margin-top:12px;" onclick="showToast(_t('tenant.toast_contrasena'))"><i class="fas fa-save"></i> <span data-i18n="tenant.btn_actualizar_contrasena">Actualizar Contraseña</span></button>
         </div>
         <div class="card">
           <h3><i class="fas fa-key"></i> <span data-i18n="tenant.api_keys">API Keys</span></h3>
           <p style="font-size:13px; color:var(--text-secondary); margin-bottom:12px;" data-i18n="tenant.usa_keys">Usa estas keys para integrar con sistemas externos.</p>
           <div style="display:flex; gap:8px; align-items:center; margin-bottom:8px;">
             <input class="input" type="text" value="sk_tenant_demo_a1b2c3d4e5f6g7h8i9j0" style="flex:1;" readonly>
-            <button class="btn btn-secondary" onclick="showToast('API Key copiada')"><i class="fas fa-copy"></i></button>
-            <button class="btn btn-danger btn-sm" onclick="showToast('API Key revocada')"><i class="fas fa-trash"></i></button>
+            <button class="btn btn-secondary" onclick="showToast(_t('tenant.toast_key_copiada'))"><i class="fas fa-copy"></i></button>
+            <button class="btn btn-danger btn-sm" onclick="showToast(_t('tenant.toast_key_revocada'))"><i class="fas fa-trash"></i></button>
           </div>
-          <button class="btn btn-secondary" onclick="showToast('Nueva API Key generada')"><i class="fas fa-plus"></i> <span data-i18n="tenant.btn_generar_nueva_key">Generar Nueva Key</span></button>
+          <button class="btn btn-secondary" onclick="showToast(_t('tenant.toast_key_nueva'))"><i class="fas fa-plus"></i> <span data-i18n="tenant.btn_generar_nueva_key">Generar Nueva Key</span></button>
         </div>
       </div>
 
@@ -609,7 +609,7 @@
       </div>
       <div class="modal-footer">
         <button class="btn btn-secondary" onclick="closeModal('modalVehiculo')" data-i18n="tenant.btn_cancelar">Cancelar</button>
-        <button class="btn btn-primary" onclick="closeModal('modalVehiculo'); showToast('Vehiculo guardado')"><i class="fas fa-save"></i> <span data-i18n="tenant.btn_guardar">Guardar</span></button>
+        <button class="btn btn-primary" onclick="closeModal('modalVehiculo'); showToast(_t('tenant.toast_vehiculo'))"><i class="fas fa-save"></i> <span data-i18n="tenant.btn_guardar">Guardar</span></button>
       </div>
     </div>
   </div>
@@ -626,7 +626,7 @@
       </div>
       <div class="modal-footer">
         <button class="btn btn-secondary" onclick="closeModal('modalEquipo')" data-i18n="tenant.btn_cancelar">Cancelar</button>
-        <button class="btn btn-primary" onclick="closeModal('modalEquipo'); showToast('Invitacion enviada')"><i class="fas fa-paper-plane"></i> <span data-i18n="tenant.btn_enviar_invitacion">Enviar Invitacion</span></button>
+        <button class="btn btn-primary" onclick="closeModal('modalEquipo'); showToast(_t('tenant.toast_invitacion'))"><i class="fas fa-paper-plane"></i> <span data-i18n="tenant.btn_enviar_invitacion">Enviar Invitacion</span></button>
       </div>
     </div>
   </div>
@@ -685,14 +685,14 @@
     /** Codigos del backend -> etiquetas que ya conocen tEstado() y getBadgeClass(). */
     function normEstado(code) {
       const map = {
-        PENDIENTE: 'Pendiente', ASIGNADO: 'Asignado', EN_RUTA: 'En Transito',
-        ENTREGADO: 'Entregado', NO_ENTREGADO: 'No Entregado', FALLIDO: 'No Entregado',
-        CANCELADO: 'Cancelado', DEVUELTO: 'Devuelto', PAGADA: 'Pagada',
-        ELIMINADO: 'Eliminado',
-        ACTIVO: 'Activo', ACTIVA: 'Activo', INACTIVO: 'Inactivo', INACTIVA: 'Inactivo',
-        DISPONIBLE: 'Operativo', OPERATIVO: 'Operativo', EN_MANTENIMIENTO: 'Mantenimiento',
-        MANTENIMIENTO: 'Mantenimiento', TIMBRADA: 'Pagada',
-        admin: 'Administrador', operacion: 'Operador', chofer: 'Chofer',
+        PENDIENTE: _t('tenant.filtro_pendiente'), ASIGNADO: _t('tenant.filtro_asignado'), EN_RUTA: _t('tenant.kpi_en_transito'),
+        ENTREGADO: _t('tenant.filtro_entregado'), NO_ENTREGADO: _t('tenant.filtro_no_entregado'), FALLIDO: _t('tenant.filtro_no_entregado'),
+        CANCELADO: _t('tenant.filtro_cancelado'), DEVUELTO: 'Devuelto', PAGADA: 'Pagada',
+        ELIMINADO: _t('tenant.status_eliminado'),
+        ACTIVO: _t('tenant.status_activo'), ACTIVA: _t('tenant.status_activo'), INACTIVO: _t('tenant.status_inactivo'), INACTIVA: _t('tenant.status_inactivo'),
+        DISPONIBLE: 'Operativo', OPERATIVO: 'Operativo', EN_MANTENIMIENTO: _t('drivers.maintenance'),
+        MANTENIMIENTO: _t('drivers.maintenance'), TIMBRADA: 'Pagada',
+        admin: 'Administrador', operacion: _t('tenant.rol_operador'), chofer: _t('tenant.th_chofer'),
         cliente: 'Visualizador', superadmin: 'Administrador'
       };
       if (code === null || code === undefined || code === '') return SIN_DATO;
@@ -708,7 +708,7 @@
 
     function dinero(valor) {
       const n = Number(valor);
-      return '$' + (isNaN(n) ? 0 : n).toFixed(2);
+      return window.i18n.formatCurrency(isNaN(n) ? 0 : n);
     }
 
     function esc(v) {
@@ -748,7 +748,7 @@
 
     function fallo(zonaDeLaPagina, e) {
       console.error('[panel-tenant] ' + zonaDeLaPagina, e);
-      if (window.i18n) showToast(window.i18n.t('common.error') || 'Error');
+      if (window.i18n) showToast(window.i18n.t('common.error') || _t('common.error'));
     }
 
     async function cargarDashboard() {
@@ -801,7 +801,7 @@
           };
         });
         renderChoferes();
-      } catch (e) { fallo('choferes', e); }
+      } catch (e) { fallo(_t('tenant.th_choferes'), e); }
     }
 
     async function cargarVehiculos() {
@@ -843,7 +843,7 @@
           nombre: u.USU_NOMBRE || u.USU_USUARIO || SIN_DATO,
           email: u.USU_EMAIL || SIN_DATO,
           rol: normEstado(u.USU_ROL),
-          estado: u.USU_ACTIVO === 'S' ? 'Activo' : 'Inactivo'
+          estado: u.USU_ACTIVO === 'S' ? _t('tenant.status_activo') : _t('tenant.status_inactivo')
         }));
         renderEquipo();
       } catch (e) { fallo('equipo', e); }
@@ -946,7 +946,8 @@
         'Administrador': 'tenant.rol_administrador', 'Operador': 'tenant.rol_operador',
         'Chofer': 'tenant.rol_chofer', 'Visualizador': 'tenant.rol_visualizador'
       };
-      return window.i18n.t(map[estado] || 'tenant.status_' + estado);
+      // Sin mapa: es un codigo del backend (EN_RUTA, ACTIVO...) o ya una etiqueta traducida.
+      return map[estado] ? window.i18n.t(map[estado]) : _estado(estado);
     }
 
     // ========== TOAST ==========
@@ -992,7 +993,7 @@
 
       const statusCounts = {};
       enviosData.forEach(e => { statusCounts[e.estado] = (statusCounts[e.estado] || 0) + 1; });
-      const statuses = ['Pendiente', 'Asignado', 'En Transito', 'Entregado', 'No Entregado', 'Cancelado', 'Devuelto'];
+      const statuses = [_t('tenant.filtro_pendiente'), _t('tenant.filtro_asignado'), _t('tenant.kpi_en_transito'), _t('tenant.filtro_entregado'), _t('tenant.filtro_no_entregado'), _t('tenant.filtro_cancelado'), 'Devuelto'];
       document.getElementById('statusSummary').innerHTML = statuses.map(s => `
         <div class="status-card"><div class="count">${statusCounts[s] || 0}</div><div class="label">${tEstado(s)}</div></div>
       `).join('');
@@ -1004,12 +1005,12 @@
       document.getElementById('envioDetalleBody').innerHTML = `
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:16px;">
           <div><div style="font-size:11px; color:var(--text-secondary);">ID</div><div style="font-weight:600;">${esc(envio.id)}</div></div>
-          <div><div style="font-size:11px; color:var(--text-secondary);">Estado</div><div><span class="badge ${getBadgeClass(envio.estado)}">${tEstado(envio.estado)}</span></div></div>
+          <div><div style="font-size:11px; color:var(--text-secondary);">${_t('tenant.th_estado')}</div><div><span class="badge ${getBadgeClass(envio.estado)}">${tEstado(envio.estado)}</span></div></div>
           <div><div style="font-size:11px; color:var(--text-secondary);">Destinatario</div><div style="font-weight:500;">${esc(envio.destinatario)}</div></div>
-          <div><div style="font-size:11px; color:var(--text-secondary);">Telefono</div><div>${esc(envio.telefono)}</div></div>
+          <div><div style="font-size:11px; color:var(--text-secondary);">${_t('tenant.lbl_telefono')}</div><div>${esc(envio.telefono)}</div></div>
           <div style="grid-column:1/-1;"><div style="font-size:11px; color:var(--text-secondary);">Direccion</div><div>${esc(envio.direccion)}</div></div>
-          <div><div style="font-size:11px; color:var(--text-secondary);">Chofer</div><div>${esc(envio.chofer || window.i18n.t('tenant.sin_asignar'))}</div></div>
-          <div><div style="font-size:11px; color:var(--text-secondary);">Costo</div><div style="font-weight:600;">${esc(dinero(envio.costo))}</div></div>
+          <div><div style="font-size:11px; color:var(--text-secondary);">${_t('tenant.th_chofer')}</div><div>${esc(envio.chofer || window.i18n.t('tenant.sin_asignar'))}</div></div>
+          <div><div style="font-size:11px; color:var(--text-secondary);">${_t('tenant.th_costo')}</div><div style="font-weight:600;">${esc(dinero(envio.costo))}</div></div>
         </div>
         <div id="envioHistorial"></div>
       `;
@@ -1055,8 +1056,8 @@
             <div class="driver-detail"><i class="fas fa-id-card" style="width:14px;"></i> ${esc(c.vehiculo)}</div>
           </div>
           <div class="driver-stats">
-            <div class="driver-stat"><div class="val">${c.entregas}</div><div class="lbl" data-i18n="tenant.kpi_entregados">Entregados</div></div>
-            <div class="driver-stat"><div class="val" style="color:var(--color-warning);">${c.exito != null ? c.exito + '%' : SIN_DATO}</div><div class="lbl" data-i18n="tenant.tasa_exito">Tasa de exito</div></div>
+            <div class="driver-stat"><div class="val">${c.entregas}</div><div class="lbl" data-i18n="tenant.kpi_entregados">${_t('tenant.kpi_entregados')}</div></div>
+            <div class="driver-stat"><div class="val" style="color:var(--color-warning);">${c.exito != null ? c.exito + '%' : SIN_DATO}</div><div class="lbl" data-i18n="tenant.tasa_exito">${_t('tenant.tasa_exito')}</div></div>
           </div>
           <div style="display:flex; gap:6px; flex-direction:column;">
             <span class="badge ${getBadgeClass(c.estado)}">${tEstado(c.estado)}</span>
@@ -1309,7 +1310,7 @@
         await cargarDashboard();
         showSection('envios');
       } catch (err) {
-        fallo('crear envio', err);
+        fallo(_t('tenant.btn_crear_envio'), err);
       }
     }
 
@@ -1338,12 +1339,12 @@
   <script src="js/pwa-install.js"></script>
   <script src="js/cookie-consent.js"></script>
   <div style="text-align:center; padding:1rem; color:#666; font-size:0.75rem; border-top:1px solid #eee; margin-top:2rem;">
-    <a href="/legal/terminos-condiciones.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;">Terminos y Condiciones</a> |
-    <a href="/legal/aviso-privacidad.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;">Aviso de Privacidad</a> |
-    <a href="/legal/politica-cookies.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;">Politica de Cookies</a> |
-    <a href="/legal/politica-cobros-reembolsos.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;">Politica de Cobros</a> |
-    <a href="/legal/deslinde-responsabilidades.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;">Deslinde</a> |
-    <a href="/legal/politica-ia.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;">Politica de IA</a>
+    <a href="/legal/terminos-condiciones.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_terminos">Terminos y Condiciones</a> |
+    <a href="/legal/aviso-privacidad.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_privacidad">Aviso de Privacidad</a> |
+    <a href="/legal/politica-cookies.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_cookies">Politica de Cookies</a> |
+    <a href="/legal/politica-cobros-reembolsos.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_cobros">Politica de Cobros</a> |
+    <a href="/legal/deslinde-responsabilidades.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_deslinde">Deslinde</a> |
+    <a href="/legal/politica-ia.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_ia">Politica de IA</a>
   </div>
 </body>
 </html>

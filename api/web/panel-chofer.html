@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Last Mile - App Chofer</title>
+  <title data-i18n="chofer.last_mile_app_chofer">Last Mile - App Chofer</title>
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="var(--bg-primary)">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -216,10 +216,10 @@
       <span class="gps-badge online" id="gps-status" data-i18n="chofer.gps_activo">
         <i class="fas fa-satellite-dish"></i> GPS Activo
       </span>
-      <button class="theme-toggle" title="Cambiar tema" data-i18n="chofer.cambiar_tema">
+      <button class="theme-toggle" title="Cambiar tema" data-i18n="chofer.cambiar_tema" data-i18n-title="chofer.cambiar_tema">
         <i class="fas fa-sun"></i>
       </button>
-      <a href="index.html" onclick="localStorage.clear();sessionStorage.clear()" style="color:var(--text-muted);font-size:14px;" title="Cerrar sesion" data-i18n="chofer.cerrar_sesion"><i class="fas fa-sign-out-alt"></i></a>
+      <a href="index.html" onclick="localStorage.clear();sessionStorage.clear()" style="color:var(--text-muted);font-size:14px;" title="Cerrar sesion" data-i18n="chofer.cerrar_sesion" data-i18n-title="chofer.cerrar_sesion"><i class="fas fa-sign-out-alt"></i></a>
     </div>
   </header>
 
@@ -454,14 +454,14 @@
     async function loadMisEntregas() {
       const container = document.getElementById('entregas-list');
       if (!CHOFER_ACTUAL_ID) {
-        container.innerHTML = '<div class="empty-state"><i class="fas fa-exclamation-triangle"></i><p>Tu usuario no tiene un perfil de chofer vinculado. Contacta a tu administrador.</p></div>';
+        container.innerHTML = '<div class="empty-state"><i class="fas fa-exclamation-triangle"></i><p>'+_t('chofer.usuario_no_tiene_perfil_chofer')+'</p></div>';
         return;
       }
       const r = await apiCall(`/api/entregas/chofer/${CHOFER_ACTUAL_ID}`);
       if (!r.ok || !r.data.success) {
         container.innerHTML = r.network
-          ? '<div class="empty-state"><i class="fas fa-wifi"></i><p>Sin conexion y sin datos guardados todavia.</p></div>'
-          : '<div class="empty-state"><i class="fas fa-exclamation-triangle"></i><p>Error cargando entregas</p></div>';
+          ? '<div class="empty-state"><i class="fas fa-wifi"></i><p>'+_t('chofer.sin_conexion_sin_datos_guardados')+'</p></div>'
+          : '<div class="empty-state"><i class="fas fa-exclamation-triangle"></i><p>'+_t('chofer.error_cargando_entregas')+'</p></div>';
         return;
       }
       ENTREGAS = r.data.data || [];
@@ -472,7 +472,7 @@
       const container = document.getElementById('entregas-list');
       const pend = pendientes();
       if (!ENTREGAS.length) {
-        container.innerHTML = '<div class="empty-state"><i class="fas fa-inbox"></i><p>No tienes entregas asignadas</p></div>';
+        container.innerHTML = '<div class="empty-state"><i class="fas fa-inbox"></i><p>'+_t('chofer.no_tienes_entregas_asignadas')+'</p></div>';
         ['kpi-total', 'kpi-entregados', 'kpi-pendientes'].forEach(id => document.getElementById(id).textContent = 0);
         return;
       }
@@ -496,7 +496,7 @@
             <span class="delivery-number">${escHtml(e.PED_NUMERO || '')}</span>
             ${Utils.badge(estado)}
           </div>
-          ${enCola ? '<div style="font-size:12px;color:var(--warning);margin:4px 0;"><i class="fas fa-cloud-upload-alt"></i> Guardada sin conexion: se enviara al volver la senal</div>' : ''}
+          ${enCola ? '<div style="font-size:12px;color:var(--warning);margin:4px 0;"><i class="fas fa-cloud-upload-alt"></i> '+_t('chofer.guardada_sin_conexion_se_enviara')+'</div>' : ''}
           <div class="delivery-address"><i class="fas fa-map-marker-alt" style="color:var(--accent);margin-right:4px;"></i>${escHtml([e.PED_DESTINO_DIR, e.PED_DESTINO_COL].filter(Boolean).join(', '))}</div>
           <div class="delivery-client"><i class="fas fa-user" style="margin-right:4px;"></i>${escHtml(e.PED_CLIENTE_NOMBRE || '')} &middot; <a href="tel:${encodeURIComponent(e.PED_CLIENTE_TELEFONO || '')}" style="color:var(--accent);">${escHtml(e.PED_CLIENTE_TELEFONO || '')}</a></div>
           <div class="delivery-meta">
@@ -515,7 +515,7 @@
           </div>
           ` : `
           <div style="display:flex;align-items:center;gap:6px;font-size:var(--font-sm);color:${estado === 'ENTREGADO' ? 'var(--success)' : 'var(--danger)'};font-weight:600;">
-            <i class="fas fa-${estado === 'ENTREGADO' ? 'check' : 'times'}-circle"></i> ${estado === 'ENTREGADO' ? window.i18n.t('chofer.entregado_label') : 'No entregado'} ${e.ENT_HORA_ENTREGA ? escHtml(Utils.datetime(e.ENT_HORA_ENTREGA)) : ''}
+            <i class="fas fa-${estado === 'ENTREGADO' ? 'check' : 'times'}-circle"></i> ${estado === 'ENTREGADO' ? window.i18n.t('chofer.entregado_label') : _t('estado.NO_ENTREGADO')} ${e.ENT_HORA_ENTREGA ? escHtml(Utils.datetime(e.ENT_HORA_ENTREGA)) : ''}
           </div>
           `}
         `;
@@ -593,13 +593,13 @@
         Utils.toast(msgOffline, 'info');
         return;
       }
-      Utils.toast(escHtml(r.data.error || ('Error ' + r.status)), 'error');
+      Utils.toast(escHtml(r.data.error ? _srv(r.data.error, 'common.error') : (_t('common.error') + ' ' + r.status)), 'error');
     }
 
     async function markDelivered(entId) {
       const ev = EVIDENCIA[entId] || {};
       if (!ev.foto && !ev.firma) {
-        if (!confirm('No has capturado foto ni firma. ¿Registrar la entrega sin evidencia?')) return;
+        if (!confirm(_t('chofer.no_has_capturado_foto_ni'))) return;
       } else if (!confirm(window.i18n.t('chofer.confirmar_entrega'))) return;
       const payload = Object.assign({ estado: 'ENTREGADO', hora: new Date().toISOString() }, posicionActual());
       if (ev.foto) { payload.evidenciaBase64 = ev.foto; payload.evidenciaTipo = 'image/jpeg'; }
@@ -670,7 +670,7 @@
     function submitEvidence() {
       const img = document.getElementById('captured-photo');
       const data = img.dataset.pending;
-      if (!data) { Utils.toast('Toma una foto primero', 'warning'); return; }
+      if (!data) { Utils.toast(_t('chofer.toma_foto_primero'), 'warning'); return; }
       EVIDENCIA[currentDeliveryId] = Object.assign(EVIDENCIA[currentDeliveryId] || {}, { foto: data });
       delete img.dataset.pending;
       Utils.toast(window.i18n.t('chofer.evidencia_capturada'), 'success');
@@ -724,7 +724,7 @@
     }
 
     function submitSignature() {
-      if (!sigHasInk) { Utils.toast('Pide al cliente que firme primero', 'warning'); return; }
+      if (!sigHasInk) { Utils.toast(_t('chofer.pide_cliente_firme_primero'), 'warning'); return; }
       const canvas = document.getElementById('signature-canvas');
       EVIDENCIA[currentDeliveryId] = Object.assign(EVIDENCIA[currentDeliveryId] || {}, { firma: canvas.toDataURL('image/png') });
       Utils.toast(window.i18n.t('chofer.firma_capturada'), 'success');
@@ -879,8 +879,8 @@
       }
       bar.style.background = navigator.onLine ? '#d97706' : '#dc2626';
       bar.textContent = navigator.onLine
-        ? `Enviando ${n} entrega(s) guardada(s) sin conexion...`
-        : `Sin conexion: modo offline. Tus entregas y tu ubicacion se guardan y se envian al volver la senal${n ? ' (' + n + ' pendiente(s))' : ''}.`;
+        ? _t('chofer.enviando_guardadas', { n: n })
+        : _t('chofer.sin_conexion_modo_offline_tus') + (n ? ' ' + _t('chofer.n_pendientes', { n: n }) : '');
     }
 
     function sincronizarAhora() {
@@ -901,7 +901,7 @@
       if (d.type === 'DELIVERY_SYNCED') { quitarPendiente(d.entId); }
       if (d.type === 'DELIVERY_REJECTED') {
         quitarPendiente(d.entId);
-        Utils.toast('La entrega ' + Number(d.entId) + ' no se pudo registrar: ' + escHtml(d.error || ('HTTP ' + d.status)), 'error');
+        Utils.toast(_t('chofer.entrega_no_registrada', { id: Number(d.entId), error: escHtml(d.error ? _srv(d.error, 'common.error') : ('HTTP ' + d.status)) }), 'error');
       }
       if (d.type === 'SYNC_COMPLETE') { loadMisEntregas(); loadRendimiento(); loadHistorial(); }
     });
@@ -922,12 +922,12 @@
   <script src="js/pwa-install.js"></script>
   <script src="js/cookie-consent.js"></script>
   <div style="text-align:center; padding:1rem; color:#666; font-size:0.75rem; border-top:1px solid #eee; margin-top:2rem;">
-    <a href="/legal/terminos-condiciones.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;">Terminos y Condiciones</a> |
-    <a href="/legal/aviso-privacidad.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;">Aviso de Privacidad</a> |
-    <a href="/legal/politica-cookies.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;">Politica de Cookies</a> |
-    <a href="/legal/politica-cobros-reembolsos.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;">Politica de Cobros</a> |
-    <a href="/legal/deslinde-responsabilidades.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;">Deslinde</a> |
-    <a href="/legal/politica-ia.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;">Politica de IA</a> |
+    <a href="/legal/terminos-condiciones.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_terminos">Terminos y Condiciones</a> |
+    <a href="/legal/aviso-privacidad.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_privacidad">Aviso de Privacidad</a> |
+    <a href="/legal/politica-cookies.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_cookies">Politica de Cookies</a> |
+    <a href="/legal/politica-cobros-reembolsos.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_cobros">Politica de Cobros</a> |
+    <a href="/legal/deslinde-responsabilidades.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_deslinde">Deslinde</a> |
+    <a href="/legal/politica-ia.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_ia">Politica de IA</a> |
     <a href="/eliminar-cuenta.html" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="baja.enlace">Eliminar mi cuenta</a>
   </div>
 </body>

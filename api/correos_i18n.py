@@ -62,20 +62,3 @@ def correo_cobro(lang, tipo, nombre, datos):
                  t('cobro.%s.cuerpo' % tipo, lang, **seguros)))
     return t('cobro.%s.asunto' % tipo, lang), cuerpo
 
-
-def pagina_verificacion(lang, ok, empresa=''):
-    """Pagina que ve quien abre el enlace del correo (en su navegador)."""
-    lang = normalizar(lang) or POR_DEFECTO
-    clave = 'ok' if ok else 'error'
-    titulo = t('correo.pagina.titulo_' + clave, lang)
-    texto = t('correo.pagina.texto_' + clave, lang, empresa=escape(empresa or ''))
-    return ('<!DOCTYPE html><html lang="%s" dir="%s"><head><meta charset="utf-8">'
-            '<meta name="viewport" content="width=device-width,initial-scale=1"><title>%s</title>'
-            '<style>body{font-family:Arial,Helvetica,sans-serif;background:#f8f9fc;color:#111;display:flex;'
-            'align-items:center;justify-content:center;min-height:100vh;margin:0}'
-            '.c{background:#fff;border-radius:12px;padding:32px;max-width:440px;text-align:center;'
-            'box-shadow:0 4px 24px rgba(0,0,0,.08)}a{display:inline-block;margin-top:16px;background:#4F46E5;'
-            'color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600}</style></head>'
-            '<body><div class="c"><h1>%s</h1><p>%s</p><a href="/login?lang=%s">%s</a></div></body></html>'
-            % (lang, direccion(lang), escape(titulo), escape(titulo), texto, lang,
-               t('correo.pagina.boton', lang)))

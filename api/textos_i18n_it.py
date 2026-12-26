@@ -17,12 +17,6 @@ TEXTOS = {
     'correo.recuperacion.tu_codigo': 'Il tuo codice di verifica è:',
     'correo.recuperacion.expira': 'Scade tra 15 minuti',
     'correo.recuperacion.ignora': 'Se non hai richiesto questa modifica, ignora questo messaggio.',
-    'correo.pagina.titulo_ok': 'Email verificata',
-    'correo.pagina.texto_ok': "L'account di {empresa} è ora attivo. Puoi accedere.",
-    'correo.pagina.titulo_error': 'Link non valido',
-    'correo.pagina.texto_error': ("Il link è scaduto o è già stato usato. Accedi o richiedi una nuova email "
-                                  'di verifica.'),
-    'correo.pagina.boton': 'Accedi',
 
     'cobro.hola': 'Ciao {nombre}',
     'cobro.pago_recibido.asunto': 'Abbiamo ricevuto il tuo pagamento - Last Mile',

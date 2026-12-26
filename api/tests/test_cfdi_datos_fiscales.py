@@ -8,6 +8,7 @@ en EMPRESAS. Resultado: a un cliente persona fisica o en RESICO, o a un pago con
 tarjeta, el SAT le rechazaba la factura.
 """
 import os
+import re
 import sys
 import uuid
 
@@ -598,9 +599,9 @@ def test_el_panel_no_inventa_regimen_ni_uso():
     assert 'delete data.receptorRegimen' in guardar and 'delete data.receptorUsoCfdi' in guardar
     assert "'metodoPago'" in guardar, 'el metodo vacio (segun el pedido) no se debe mandar como PUE'
     html = open(os.path.join(os.path.dirname(__file__), '..', 'web', 'panel-admin.html'), encoding='utf-8').read()
-    assert '<select class="input" id="cfdiMetodoPago"><option value="">' in html
-    assert '<select class="input" id="cfdiRegimen"><option value="">' in html
-    assert '<select class="input" id="cfdiUso"><option value="">' in html
+    assert re.search(r'<select class="input" id="cfdiMetodoPago"><option value=""[ >]', html)
+    assert re.search(r'<select class="input" id="cfdiRegimen"><option value=""[ >]', html)
+    assert re.search(r'<select class="input" id="cfdiUso"><option value=""[ >]', html)
     assert 'id="cfdiPedidoPreview"' in html
 
 

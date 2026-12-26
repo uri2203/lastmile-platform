@@ -188,9 +188,11 @@ def test_pedido_contra_entrega_cobrado_completo_se_factura_pue_efectivo():
 
 
 def test_la_pagina_de_verificacion_sale_en_el_idioma_del_enlace(client):
+    # En el navegador el enlace lleva al login con el aviso (verificado=0/1) y
+    # en el idioma del enlace (lang=xx); el login lo muestra traducido.
     r = client.get('/api/auth/verify-email?token=no-existe&lang=ko', headers={'Accept': 'text/html'})
-    assert r.status_code == 400 and r.mimetype == 'text/html'
-    html = r.get_data(as_text=True)
-    assert '<html lang="ko"' in html and '/login?lang=ko' in html
+    assert r.status_code == 302
+    destino = r.headers['Location']
+    assert '/login?' in destino and 'verificado=0' in destino and 'lang=ko' in destino
     r = client.get('/api/auth/verify-email?token=no-existe&lang=ko')
     assert r.get_json()['error'] == '유효하지 않거나 만료되었거나 이미 사용된 토큰입니다'

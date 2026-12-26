@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Last Mile - Panel de Operación</title>
+  <title data-i18n="ops.last_mile_panel_operacion">Last Mile - Panel de Operación</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
@@ -207,7 +207,7 @@
         <div class="page-header">
           <h1 data-i18n="operacion.gestion_pedidos">Gestión de Pedidos</h1>
           <div class="page-header-actions">
-            <span class="text-sm text-muted" id="pedidos-count">0 pedidos</span>
+            <span class="text-sm text-muted" id="pedidos-count"><span data-i18n="ops.0_pedidos">0 pedidos</span></span>
           </div>
         </div>
 
@@ -255,7 +255,7 @@
             </table>
           </div>
           <div class="card-footer">
-            <span class="text-xs text-muted" id="pedidos-pagination-info">Mostrando 0 de 0</span>
+            <span class="text-xs text-muted" id="pedidos-pagination-info"><span data-i18n="ops.mostrando_0_0">Mostrando 0 de 0</span></span>
             <div class="pagination" id="pedidos-pagination"></div>
           </div>
         </div>
@@ -396,16 +396,16 @@
       <div class="modal-footer" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
         <button class="btn btn-ghost btn-sm" onclick="closeModal('modal-pedido')" data-i18n="operacion.cerrar">Cerrar</button>
         <select id="modal-status-select" class="input" style="width:160px;padding:6px 10px;font-size:12px;">
-          <option value="">Cambiar estado...</option>
-          <option value="PENDIENTE">Pendiente</option>
-          <option value="ASIGNADO">Asignado</option>
-          <option value="EN_RUTA">En Ruta</option>
-          <option value="ENTREGADO">Entregado</option>
-          <option value="NO_ENTREGADO">No Entregado</option>
-          <option value="CANCELADO">Cancelado</option>
+          <option value="" data-i18n="ops.cambiar_estado">Cambiar estado...</option>
+          <option value="PENDIENTE" data-i18n="orders.pending">Pendiente</option>
+          <option value="ASIGNADO" data-i18n="estado.ASIGNADO">Asignado</option>
+          <option value="EN_RUTA" data-i18n="estado.EN_RUTA">En Ruta</option>
+          <option value="ENTREGADO" data-i18n="orders.delivered">Entregado</option>
+          <option value="NO_ENTREGADO" data-i18n="estado.NO_ENTREGADO">No Entregado</option>
+          <option value="CANCELADO" data-i18n="orders.cancelled">Cancelado</option>
         </select>
         <button class="btn btn-primary btn-sm" onclick="cambiarEstadoPedido()">
-          <i class="fas fa-check"></i> Actualizar
+          <i class="fas fa-check"></i> <span data-i18n="common.refresh">Actualizar</span>
         </button>
         <button class="btn btn-ghost btn-sm" id="modal-assign-btn" onclick="asignarPedido()" style="margin-left:auto;">
           <i class="fas fa-user-plus"></i> <span data-i18n="operacion.asignar_chofer">Asignar Chofer</span>
@@ -422,12 +422,12 @@
         <button class="modal-close" onclick="closeModal('modal-asignar')">&times;</button>
       </div>
       <div class="modal-body">
-        <label class="form-label" for="asignar-chofer-select">Chofer activo</label>
+        <label class="form-label" for="asignar-chofer-select"><span data-i18n="ops.chofer_activo">Chofer activo</span></label>
         <select id="asignar-chofer-select" class="input"></select>
       </div>
       <div class="modal-footer">
         <button class="btn btn-ghost btn-sm" onclick="closeModal('modal-asignar')" data-i18n="operacion.cerrar">Cerrar</button>
-        <button class="btn btn-primary btn-sm" onclick="confirmarAsignacion()"><i class="fas fa-check"></i> Asignar</button>
+        <button class="btn btn-primary btn-sm" onclick="confirmarAsignacion()"><i class="fas fa-check"></i> <span data-i18n="ops.asignar">Asignar</span></button>
       </div>
     </div>
   </div>
@@ -545,7 +545,7 @@
         if (data.success && Array.isArray(data.data)) {
           return data.data.filter(d => d.TRK_LATITUD != null && d.TRK_LONGITUD != null).map(d => ({
             id: d.CHO_ID,
-            nombre: `${d.CHO_NOMBRE || ''} ${d.CHO_APELLIDO || ''}`.trim() || ('Chofer ' + d.CHO_ID),
+            nombre: `${d.CHO_NOMBRE || ''} ${d.CHO_APELLIDO || ''}`.trim() || (''+_t('common.driver')+' ' + d.CHO_ID),
             lat: Number(d.TRK_LATITUD),
             lng: Number(d.TRK_LONGITUD),
             speed: Number(d.TRK_VELOCIDAD || 0),
@@ -575,7 +575,7 @@
         n = document.createElement('div');
         n.className = 'map-empty-notice';
         n.style.cssText = 'position:absolute;left:0;right:0;bottom:10px;text-align:center;z-index:500;pointer-events:none;font-size:12px;color:var(--text-muted);';
-        n.textContent = 'Ningun chofer esta reportando GPS en este momento';
+        n.textContent = _t('ajs.ningun_chofer_esta_reportando_gps');
         el.appendChild(n);
       }
     }
@@ -630,7 +630,7 @@
         ]);
         if (dashResult.success && dashResult.data) data = dashResult.data;
         if (pedidosResult.success && Array.isArray(pedidosResult.data)) recentPedidos = pedidosResult.data;
-      } catch(e) { Utils.toast('Error cargando dashboard', 'error'); }
+      } catch(e) { Utils.toast(_t('ops.error_cargando_dashboard'), 'error'); }
 
       data = data || {};
       DASH_DATA = data;
@@ -650,7 +650,7 @@
     function loadDashboardPedidos(pedidos) {
       const tbody = document.getElementById('dashboard-pedidos-tbody');
       if (!pedidos || !pedidos.length) {
-        tbody.innerHTML = `<tr><td colspan="5" class="table-empty">Aun no hay pedidos</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="5" class="table-empty">${_t('ops.aun_no_hay_pedidos')}</td></tr>`;
         return;
       }
       tbody.innerHTML = pedidos.slice(0, 5).map(p => {
@@ -737,7 +737,7 @@
         const endpoint = estado ? `/api/pedidos?estado=${estado}&limite=100` : '/api/pedidos?limite=100';
         const result = await api(endpoint);
         if (result.success) data = result.data;
-      } catch(e) { Utils.toast('Error cargando pedidos', 'error'); }
+      } catch(e) { Utils.toast(_t('ops.error_cargando_pedidos'), 'error'); }
 
       allPedidos = data || [];
       if (estado) {
@@ -790,7 +790,7 @@
           <td class="text-xs text-muted">${escHtml(Utils.relative(p.PED_FECHA_PEDIDO))}</td>
           <td>
             <div class="flex gap-xs">
-              <button class="btn btn-sm btn-ghost" onclick="event.stopPropagation();verPedido(${Number(p.PED_ID)})" title="Ver">
+              <button class="btn btn-sm btn-ghost" onclick="event.stopPropagation();verPedido(${Number(p.PED_ID)})" title="${_t('common.view')}">
                 <i class="fas fa-eye"></i>
               </button>
               <button class="btn btn-sm btn-ghost" onclick="event.stopPropagation();asignarPedido(${Number(p.PED_ID)})" title="Asignar">
@@ -871,23 +871,23 @@
       if (!pendingPedidoId) return;
       const select = document.getElementById('modal-status-select');
       const nuevoEstado = select ? select.value : '';
-      if (!nuevoEstado) { Utils.toast('Selecciona un estado', 'warning'); return; }
+      if (!nuevoEstado) { Utils.toast(_t('ops.selecciona_estado'), 'warning'); return; }
       try {
         const result = await api(`/api/pedidos/${pendingPedidoId}/estado`, {
           method: 'PUT',
           body: JSON.stringify({ estado: nuevoEstado, usuario: localStorage.getItem('user') || 'operator' })
         });
         if (result.success) {
-          Utils.toast(`Estado cambiado a ${nuevoEstado}`, 'success');
+          Utils.toast(_t('ops.estado_cambiado', { estado: _estado(nuevoEstado) }), 'success');
           closeModal('modal-pedido');
           loadDashboard();
           loadPedidos();
           select.value = '';
         } else {
-          Utils.toast(escHtml(result.error || 'Error al cambiar estado'), 'error');
+          Utils.toast(escHtml(_srv(result.error, 'ops.error_cambiar_estado')), 'error');
         }
       } catch(e) {
-        Utils.toast('Error de conexion', 'error');
+        Utils.toast(_t('tracking.connection_error'), 'error');
       }
     }
 
@@ -895,7 +895,7 @@
     async function asignarPedido(pedId) {
       // Desde la tabla llega el id; desde el modal de detalle se usa el pedido abierto.
       pedidoAsignar = Number(pedId || pendingPedidoId) || null;
-      if (!pedidoAsignar) { Utils.toast('Abre un pedido para asignarlo', 'warning'); return; }
+      if (!pedidoAsignar) { Utils.toast(_t('ops.abre_pedido_asignarlo'), 'warning'); return; }
       let choferes = [];
       try {
         const result = await api('/api/choferes');
@@ -903,7 +903,7 @@
       } catch(e) {}
       const activos = choferes.filter(c => (c.CHO_ESTATUS || 'ACTIVO') === 'ACTIVO');
       if (activos.length === 0) {
-        Utils.toast(choferes.length ? 'No hay choferes activos' : 'No hay choferes registrados', 'warning');
+        Utils.toast(choferes.length ? _t('ops.no_hay_choferes_activos') : _t('ops.no_hay_choferes_registrados'), 'warning');
         return;
       }
       const sel = document.getElementById('asignar-chofer-select');
@@ -922,16 +922,16 @@
           body: JSON.stringify({ cho_id: choId, usuario: localStorage.getItem('user') || 'operator' })
         });
         if (result.success) {
-          Utils.toast('Pedido asignado', 'success');
+          Utils.toast(_t('ops.pedido_asignado'), 'success');
           closeModal('modal-asignar');
           pedidoAsignar = null;
           loadDashboard();
           loadPedidos();
         } else {
-          Utils.toast(escHtml(result.error || 'Error al asignar'), 'error');
+          Utils.toast(escHtml(_srv(result.error, 'ops.error_asignar')), 'error');
         }
       } catch(e) {
-        Utils.toast('Error de conexion', 'error');
+        Utils.toast(_t('tracking.connection_error'), 'error');
       }
     }
 
@@ -944,7 +944,7 @@
       try {
         const result = await api('/api/choferes/rendimiento');
         if (result.success && Array.isArray(result.data)) data = result.data;
-      } catch(e) { Utils.toast('Error cargando choferes', 'error'); }
+      } catch(e) { Utils.toast(_t('ops.error_cargando_choferes'), 'error'); }
       CHOFERES_DATA = data;
 
       const activos = data.filter(d => (d.CHO_ESTATUS || 'ACTIVO') === 'ACTIVO').length;
@@ -953,11 +953,11 @@
 
       const tbody = document.getElementById('choferes-tbody');
       if (!data.length) {
-        tbody.innerHTML = `<tr><td colspan="7" class="table-empty">No hay choferes registrados</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" class="table-empty">${_t('ops.no_hay_choferes_registrados')}</td></tr>`;
         return;
       }
       tbody.innerHTML = data.map(d => {
-        const nombre = `${d.CHO_NOMBRE || ''} ${d.CHO_APELLIDO || ''}`.trim() || ('Chofer ' + d.CHO_ID);
+        const nombre = `${d.CHO_NOMBRE || ''} ${d.CHO_APELLIDO || ''}`.trim() || (''+_t('common.driver')+' ' + d.CHO_ID);
         const choId = Number(d.CHO_ID);
         const livePos = liveDriverPositions[choId];
         const isOnline = !!livePos;
@@ -966,7 +966,7 @@
           : '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#6b7280;margin-right:6px;" title="Offline"></span>';
         const lat = livePos ? livePos.lat : d.CHO_LAT_ACTUAL;
         const lng = livePos ? livePos.lng : d.CHO_LNG_ACTUAL;
-        const ubic = (lat != null && lng != null) ? `${Number(lat).toFixed(4)}, ${Number(lng).toFixed(4)}` : 'Sin GPS';
+        const ubic = (lat != null && lng != null) ? `${Number(lat).toFixed(4)}, ${Number(lng).toFixed(4)}` : _t('chofer.sin_gps');
         const tasa = d.TASA_EXITO != null ? Math.round(Number(d.TASA_EXITO)) : null;
         const tasaClass = tasa == null ? 'text-muted' : tasa >= 85 ? 'text-success' : tasa >= 70 ? 'text-warning' : 'text-danger';
         const tel = String(d.CHO_TELEFONO || '').replace(/[^\d+]/g, '');
@@ -980,16 +980,16 @@
               <strong>${onlineDot}${escHtml(nombre)}</strong>
             </div>
           </td>
-          <td>${Utils.badge(isOnline ? 'EN LINEA' : (d.CHO_ESTATUS || 'ACTIVO'))}</td>
+          <td>${Utils.badge(isOnline ? _t('chat.en_linea') : (d.CHO_ESTATUS || 'ACTIVO'))}</td>
           <td class="text-xs text-muted">${ubic}</td>
           <td><strong>${Number(d.ENTREGAS_HOY) || 0}</strong></td>
           <td class="${tasaClass} font-semibold">${tasa == null ? '--' : tasa + '%'}</td>
           <td>${d.TIEMPO_PROM_MIN != null ? d.TIEMPO_PROM_MIN + ' min' : '--'}</td>
           <td>
             <div class="flex gap-xs">
-              ${tel ? `<a class="btn btn-sm btn-ghost" href="tel:${escHtml(tel)}" title="Llamar"><i class="fas fa-phone"></i></a>` : `<button class="btn btn-sm btn-ghost" disabled title="Sin telefono registrado"><i class="fas fa-phone"></i></button>`}
-              ${wa ? `<a class="btn btn-sm btn-ghost" href="https://wa.me/${wa.length === 10 ? '52' + wa : wa}" target="_blank" rel="noopener" title="Mensaje por WhatsApp"><i class="fas fa-comment"></i></a>` : `<button class="btn btn-sm btn-ghost" disabled title="Sin telefono registrado"><i class="fas fa-comment"></i></button>`}
-              <button class="btn btn-sm btn-ghost" onclick="verPedidosDeChofer(${escHtml(JSON.stringify(nombre))})" title="Ver y reasignar sus pedidos">
+              ${tel ? `<a class="btn btn-sm btn-ghost" href="tel:${escHtml(tel)}" title="Llamar"><i class="fas fa-phone"></i></a>` : `<button class="btn btn-sm btn-ghost" disabled title="${_t('ops.sin_telefono_registrado')}"><i class="fas fa-phone"></i></button>`}
+              ${wa ? `<a class="btn btn-sm btn-ghost" href="https://wa.me/${wa.length === 10 ? '52' + wa : wa}" target="_blank" rel="noopener" title="${_t('ops.mensaje_whatsapp')}"><i class="fas fa-comment"></i></a>` : `<button class="btn btn-sm btn-ghost" disabled title="${_t('ops.sin_telefono_registrado')}"><i class="fas fa-comment"></i></button>`}
+              <button class="btn btn-sm btn-ghost" onclick="verPedidosDeChofer(${escHtml(JSON.stringify(nombre))})" title="${_t('ops.ver_reasignar_sus_pedidos')}">
                 <i class="fas fa-exchange-alt"></i>
               </button>
             </div>
@@ -1012,7 +1012,7 @@
     async function loadReportes() {
       const desde = (document.getElementById('reporte-fecha-inicio') || {}).value || '';
       const hasta = (document.getElementById('reporte-fecha-fin') || {}).value || '';
-      if (desde && hasta && desde > hasta) { Utils.toast('La fecha inicio es posterior a la fecha fin', 'warning'); return; }
+      if (desde && hasta && desde > hasta) { Utils.toast(_t('ops.fecha_inicio_es_posterior_fecha'), 'warning'); return; }
       const qs = new URLSearchParams();
       if (desde) qs.set('desde', desde);
       if (hasta) qs.set('hasta', hasta);
@@ -1023,9 +1023,9 @@
           api('/api/reportes/rendimiento-choferes')
         ]);
         if (entregasRes.success) entregas = entregasRes.data || [];
-        else Utils.toast(escHtml(entregasRes.error || 'Error cargando reportes'), 'error');
+        else Utils.toast(escHtml(_srv(entregasRes.error, 'ops.error_cargando_reportes')), 'error');
         if (rendRes.success) choferesRend = rendRes.data || [];
-      } catch(e) { Utils.toast('Error cargando reportes', 'error'); }
+      } catch(e) { Utils.toast(_t('ops.error_cargando_reportes'), 'error'); }
       REP_ENTREGAS = entregas; REP_CHOFERES = choferesRend;
 
       const totalEnvios = entregas.length;
@@ -1156,10 +1156,10 @@
         const pend = (stats && stats.data && Number(stats.data.pendientes)) || 0;
         const abiertas = ((inc && inc.data) || []).filter(i => (i.INC_RESUELTA || 'N') !== 'S').length;
         const partes = [];
-        if (pend) partes.push(pend + ' pedido(s) pendiente(s) de asignar');
-        if (abiertas) partes.push(abiertas + ' incidencia(s) abierta(s)');
-        Utils.toast(partes.length ? partes.join(' · ') : 'Sin avisos pendientes', partes.length ? 'warning' : 'info');
-      } catch (e) { Utils.toast('No se pudieron cargar los avisos', 'error'); }
+        if (pend) partes.push(_t('ops.pendientes_asignar', { n: pend }));
+        if (abiertas) partes.push(_t('ops.incidencias_abiertas', { n: abiertas }));
+        Utils.toast(partes.length ? partes.join(' · ') : _t('ops.sin_avisos_pendientes'), partes.length ? 'warning' : 'info');
+      } catch (e) { Utils.toast(_t('ops.no_se_pudieron_cargar_avisos'), 'error'); }
     }
 
     async function exportReport(type) {
@@ -1173,9 +1173,9 @@
       try {
         const resp = await fetch(API_BASE + '/api/export/pedidos?' + qs.toString(), { headers: { 'X-Emp-Id': HEADERS['X-Emp-Id'] } });
         if (!resp.ok) {
-          let msg = 'No se pudo exportar';
+          let msg = _t('ajs.no_se_pudo_exportar');
           try { const j = await resp.json(); msg = j.error || msg; } catch (e) {}
-          Utils.toast(escHtml(resp.status === 404 ? 'No hay datos para exportar' : msg), 'error');
+          Utils.toast(escHtml(resp.status === 404 ? _t('ajs.no_hay_datos_exportar') : msg), 'error');
           return;
         }
         const blob = await resp.blob();
@@ -1185,7 +1185,7 @@
         a.download = m ? m[1].replace(/"/g, '').trim() : ('pedidos.' + (type === 'pdf' ? 'pdf' : 'csv'));
         document.body.appendChild(a); a.click(); a.remove();
         setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-      } catch (e) { Utils.toast('Error de conexion al exportar', 'error'); }
+      } catch (e) { Utils.toast(_t('ajs.error_conexion_exportar'), 'error'); }
     }
 
     // ========================================
@@ -1193,7 +1193,7 @@
     // ========================================
     document.addEventListener('DOMContentLoaded', () => {
       const empName = localStorage.getItem('empNombre') || localStorage.getItem('emp-name') || ((window.LMBrand && LMBrand.cached()) || {}).nombre || '';
-      const userName = localStorage.getItem('user') || 'Operador';
+      const userName = localStorage.getItem('user') || _t('tenant.rol_operador');
       document.getElementById('sidebar-empresa').textContent = empName;
       const iso = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
       const ri = document.getElementById('reporte-fecha-inicio'), rf = document.getElementById('reporte-fecha-fin');
@@ -1227,12 +1227,12 @@
   <script src="js/pwa-install.js"></script>
   <script src="js/cookie-consent.js"></script>
   <div style="text-align:center; padding:1rem; color:#666; font-size:0.75rem; border-top:1px solid #eee; margin-top:2rem;">
-    <a href="/legal/terminos-condiciones.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;">Terminos y Condiciones</a> |
-    <a href="/legal/aviso-privacidad.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;">Aviso de Privacidad</a> |
-    <a href="/legal/politica-cookies.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;">Politica de Cookies</a> |
-    <a href="/legal/politica-cobros-reembolsos.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;">Politica de Cobros</a> |
-    <a href="/legal/deslinde-responsabilidades.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;">Deslinde</a> |
-    <a href="/legal/politica-ia.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;">Politica de IA</a>
+    <a href="/legal/terminos-condiciones.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_terminos">Terminos y Condiciones</a> |
+    <a href="/legal/aviso-privacidad.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_privacidad">Aviso de Privacidad</a> |
+    <a href="/legal/politica-cookies.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_cookies">Politica de Cookies</a> |
+    <a href="/legal/politica-cobros-reembolsos.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_cobros">Politica de Cobros</a> |
+    <a href="/legal/deslinde-responsabilidades.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_deslinde">Deslinde</a> |
+    <a href="/legal/politica-ia.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_ia">Politica de IA</a>
   </div>
 </body>
 </html>

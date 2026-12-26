@@ -1,4 +1,4 @@
-const CACHE_NAME = 'lastmile-v4';
+const CACHE_NAME = 'lastmile-v5';
 const CACHE_API = 'lastmile-api-v1';
 const urlsToCache = [
   '/',
@@ -63,7 +63,7 @@ self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys().then(keys =>
       Promise.all(
-        keys.filter(k => k !== CACHE_NAME && k !== CACHE_API).map(k => {
+        keys.filter(k => k !== CACHE_NAME && k !== CACHE_API && k !== LANG_CACHE).map(k => {
           console.log('[SW] Deleting old cache:', k);
           return caches.delete(k);
         })
@@ -178,61 +178,113 @@ async function refreshPedidos() {
 // ========================================
 // PUSH NOTIFICATIONS - multi-language
 // ========================================
+// Idioma elegido en la pagina (i18n.js lo manda con postMessage). El SW no ve
+// localStorage, asi que lo guarda en Cache Storage para sobrevivir reinicios.
+let swLang = null;
+const LANG_CACHE = 'lm-prefs';
+async function getSwLang() {
+  if (swLang) return swLang;
+  try {
+    const c = await caches.open(LANG_CACHE);
+    const r = await c.match('/__lang');
+    if (r) swLang = (await r.text()) || 'es';
+  } catch (e) {}
+  return swLang || 'es';
+}
+self.addEventListener('message', event => {
+  const d = event.data || {};
+  if (d.type === 'SET_LANG' && typeof d.lang === 'string' && /^[a-z]{2}$/.test(d.lang)) {
+    swLang = d.lang;
+    event.waitUntil(caches.open(LANG_CACHE).then(c => c.put('/__lang', new Response(d.lang))).catch(() => {}));
+  }
+});
+
+// Tipos de aviso que el servidor manda en data.type -> texto en el idioma del usuario.
+const PUSH_TYPE_MAP = {
+  assignment: 'assignment', asignacion: 'assignment', pedido_asignado: 'assignment',
+  delivery: 'delivery', pedido_entregado: 'delivery',
+  cancelled: 'cancelled', pedido_cancelado: 'cancelled',
+  payment: 'payment', pago: 'payment',
+  route: 'route', pedido_en_ruta: 'on_route'
+};
+
 self.addEventListener('push', event => {
-  const data = event.data ? event.data.json() : {};
-  const lang = data.lang || 'es';
+  event.waitUntil(getSwLang().then(storedLang => showPush(event, storedLang)));
+});
+
+function showPush(event, storedLang) {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch (e) { data = { body: event.data ? event.data.text() : '' }; }
+  const extra = data.data || {};
+  const lang = data.lang || extra.lang || storedLang || 'es';
 
   const titles = {
-    es: { assignment: 'Nueva asignación', delivery: 'Entrega completada', cancelled: 'Pedido cancelado', payment: 'Pago recibido', route: 'Nueva ruta optimizada' },
-    en: { assignment: 'New assignment', delivery: 'Delivery completed', cancelled: 'Order cancelled', payment: 'Payment received', route: 'New optimized route' },
-    pt: { assignment: 'Nova atribuição', delivery: 'Entrega concluída', cancelled: 'Pedido cancelado', payment: 'Pagamento recebido', route: 'Nova rota otimizada' },
-    fr: { assignment: 'Nouvelle attribution', delivery: 'Livraison terminée', cancelled: 'Commande annulée', payment: 'Paiement reçu', route: 'Nouvelle route optimisée' },
-    de: { assignment: 'Neue Zuweisung', delivery: 'Lieferung abgeschlossen', cancelled: 'Bestellung storniert', payment: 'Zahlung erhalten', route: 'Neue optimierte Route' },
-    zh: { assignment: '新分配', delivery: '配送完成', cancelled: '订单取消', payment: '收到付款', route: '新优化路线' },
-    ja: { assignment: '新しい割り当て', delivery: '配達完了', cancelled: '注文キャンセル', payment: '支払い受信', route: '新しい最適化ルート' },
-    ko: { assignment: '새 할당', delivery: '배송 완료', cancelled: '주문 취소', payment: '결제 수신', route: '새 최적화 경로' },
-    ar: { assignment: 'تعيين جديد', delivery: 'اكتملت التوصيل', cancelled: 'تم إلغاء الطلب', payment: 'تم استلام الدفع', route: 'مسار محسّن جديد' },
-    hi: { assignment: 'नई सौंपी गई', delivery: 'डिलीवरी पूर्ण', cancelled: 'ऑर्डर रद्द', payment: 'भुगतान प्राप्त', route: 'नया अनुकूलित मार्ग' },
-    it: { assignment: 'Nuova assegnazione', delivery: 'Consegna completata', cancelled: 'Ordine annullato', payment: 'Pagamento ricevuto', route: 'Nuovo percorso ottimizzato' },
-    nl: { assignment: 'Nieuwe toewijzing', delivery: 'Levering voltooid', cancelled: 'Bestelling geannuleerd', payment: 'Betaling ontvangen', route: 'Nieuwe geoptimaliseerde route' }
+    es: { assignment: 'Nueva asignación', delivery: 'Entrega completada', cancelled: 'Pedido cancelado', payment: 'Pago recibido', route: 'Nueva ruta optimizada', on_route: 'Tu pedido va en camino' },
+    en: { assignment: 'New assignment', delivery: 'Delivery completed', cancelled: 'Order cancelled', payment: 'Payment received', route: 'New optimized route', on_route: 'Your order is on its way' },
+    pt: { assignment: 'Nova atribuição', delivery: 'Entrega concluída', cancelled: 'Pedido cancelado', payment: 'Pagamento recebido', route: 'Nova rota otimizada', on_route: 'Seu pedido está a caminho' },
+    fr: { assignment: 'Nouvelle attribution', delivery: 'Livraison terminée', cancelled: 'Commande annulée', payment: 'Paiement reçu', route: 'Nouvelle route optimisée', on_route: 'Votre commande est en route' },
+    de: { assignment: 'Neue Zuweisung', delivery: 'Lieferung abgeschlossen', cancelled: 'Bestellung storniert', payment: 'Zahlung erhalten', route: 'Neue optimierte Route', on_route: 'Ihre Bestellung ist unterwegs' },
+    zh: { assignment: '新分配', delivery: '配送完成', cancelled: '订单取消', payment: '收到付款', route: '新优化路线', on_route: '您的订单正在配送中' },
+    ja: { assignment: '新しい割り当て', delivery: '配達完了', cancelled: '注文キャンセル', payment: '支払い受信', route: '新しい最適化ルート', on_route: 'ご注文の商品は配送中です' },
+    ko: { assignment: '새 할당', delivery: '배송 완료', cancelled: '주문 취소', payment: '결제 수신', route: '새 최적화 경로', on_route: '주문하신 상품이 배송 중입니다' },
+    ar: { assignment: 'تعيين جديد', delivery: 'اكتملت التوصيل', cancelled: 'تم إلغاء الطلب', payment: 'تم استلام الدفع', route: 'مسار محسّن جديد', on_route: 'طلبك في الطريق' },
+    hi: { assignment: 'नई सौंपी गई', delivery: 'डिलीवरी पूर्ण', cancelled: 'ऑर्डर रद्द', payment: 'भुगतान प्राप्त', route: 'नया अनुकूलित मार्ग', on_route: 'आपका ऑर्डर रास्ते में है' },
+    it: { assignment: 'Nuova assegnazione', delivery: 'Consegna completata', cancelled: 'Ordine annullato', payment: 'Pagamento ricevuto', route: 'Nuovo percorso ottimizzato', on_route: 'Il tuo ordine è in viaggio' },
+    nl: { assignment: 'Nieuwe toewijzing', delivery: 'Levering voltooid', cancelled: 'Bestelling geannuleerd', payment: 'Betaling ontvangen', route: 'Nieuwe geoptimaliseerde route', on_route: 'Je bestelling is onderweg' }
   };
 
   const bodies = {
-    es: { assignment: 'Tienes un nuevo paquete para entregar', delivery: 'La entrega se registró exitosamente', cancelled: 'El pedido fue cancelado', payment: 'Se recibió el pago del pedido', route: 'Se calculó una ruta más eficiente' },
-    en: { assignment: 'You have a new package to deliver', delivery: 'Delivery was registered successfully', cancelled: 'The order has been cancelled', payment: 'Payment for the order was received', route: 'A more efficient route has been calculated' },
-    pt: { assignment: 'Você tem um novo pacote para entregar', delivery: 'A entrega foi registrada com sucesso', cancelled: 'O pedido foi cancelado', payment: 'O pagamento foi recebido', route: 'Uma rota mais eficiente foi calculada' },
-    fr: { assignment: 'Vous avez un nouveau colis à livrer', delivery: 'La livraison a été enregistrée', cancelled: 'La commande a été annulée', payment: 'Le paiement a été reçu', route: 'Un itinéraire plus efficace a été calculé' },
-    de: { assignment: 'Sie haben ein neues Paket zu liefern', delivery: 'Die Lieferung wurde erfolgreich registriert', cancelled: 'Die Bestellung wurde storniert', payment: 'Die Zahlung wurde erhalten', route: 'Eine effizientere Route wurde berechnet' },
-    zh: { assignment: '您有一个新包裹要配送', delivery: '配送已成功登记', cancelled: '订单已取消', payment: '已收到订单付款', route: '已计算出更高效的路线' },
-    ja: { assignment: '新しい荷物の配達があります', delivery: '配達が正常に記録されました', cancelled: '注文がキャンセルされました', payment: '支払いを受け取りました', route: 'より効率的なルートが計算されました' },
-    ko: { assignment: '새 배달 패키지가 있습니다', delivery: '배송이 성공적으로 기록되었습니다', cancelled: '주문이 취소되었습니다', payment: '결제가 수신되었습니다', route: '더 효율적인 경로가 계산되었습니다' },
-    ar: { assignment: 'لديك طرد جديد للتوصيل', delivery: 'تم تسجيل التوصيل بنجاح', cancelled: 'تم إلغاء الطلب', payment: 'تم استلام الدفع', route: 'تم حساب مسار أكثر كفاءة' },
-    hi: { assignment: 'आपके पास एक नया पैकेज है', delivery: 'डिलीवरी सफलतापूर्वक दर्ज की गई', cancelled: 'ऑर्डर रद्द कर दिया गया', payment: 'भुगतान प्राप्त हो गया', route: 'अधिक कुशल मार्ग की गणना की गई' },
-    it: { assignment: 'Hai un nuovo pacco da consegnare', delivery: 'La consegna è stata registrata', cancelled: 'L\'ordine è stato annullato', payment: 'Il pagamento è stato ricevuto', route: 'È stato calcolato un percorso più efficiente' },
-    nl: { assignment: 'U heeft een nieuw pakket te bezorgen', delivery: 'De levering is geregistreerd', cancelled: 'De bestelling is geannuleerd', payment: 'De betaling is ontvangen', route: 'Er is een efficiëntere route berekend' }
+    es: { assignment: 'Tienes un nuevo paquete para entregar', delivery: 'La entrega se registró exitosamente', cancelled: 'El pedido fue cancelado', payment: 'Se recibió el pago del pedido', route: 'Se calculó una ruta más eficiente', on_route: 'El repartidor ya salió con tu paquete' },
+    en: { assignment: 'You have a new package to deliver', delivery: 'Delivery was registered successfully', cancelled: 'The order has been cancelled', payment: 'Payment for the order was received', route: 'A more efficient route has been calculated', on_route: 'The driver has left with your package' },
+    pt: { assignment: 'Você tem um novo pacote para entregar', delivery: 'A entrega foi registrada com sucesso', cancelled: 'O pedido foi cancelado', payment: 'O pagamento foi recebido', route: 'Uma rota mais eficiente foi calculada', on_route: 'O entregador já saiu com seu pacote' },
+    fr: { assignment: 'Vous avez un nouveau colis à livrer', delivery: 'La livraison a été enregistrée', cancelled: 'La commande a été annulée', payment: 'Le paiement a été reçu', route: 'Un itinéraire plus efficace a été calculé', on_route: 'Le livreur est parti avec votre colis' },
+    de: { assignment: 'Sie haben ein neues Paket zu liefern', delivery: 'Die Lieferung wurde erfolgreich registriert', cancelled: 'Die Bestellung wurde storniert', payment: 'Die Zahlung wurde erhalten', route: 'Eine effizientere Route wurde berechnet', on_route: 'Der Fahrer ist mit Ihrem Paket unterwegs' },
+    zh: { assignment: '您有一个新包裹要配送', delivery: '配送已成功登记', cancelled: '订单已取消', payment: '已收到订单付款', route: '已计算出更高效的路线', on_route: '配送员已带着您的包裹出发' },
+    ja: { assignment: '新しい荷物の配達があります', delivery: '配達が正常に記録されました', cancelled: '注文がキャンセルされました', payment: '支払いを受け取りました', route: 'より効率的なルートが計算されました', on_route: '配達員がお荷物を持って出発しました' },
+    ko: { assignment: '새 배달 패키지가 있습니다', delivery: '배송이 성공적으로 기록되었습니다', cancelled: '주문이 취소되었습니다', payment: '결제가 수신되었습니다', route: '더 효율적인 경로가 계산되었습니다', on_route: '배송 기사가 고객님의 소포를 가지고 출발했습니다' },
+    ar: { assignment: 'لديك طرد جديد للتوصيل', delivery: 'تم تسجيل التوصيل بنجاح', cancelled: 'تم إلغاء الطلب', payment: 'تم استلام الدفع', route: 'تم حساب مسار أكثر كفاءة', on_route: 'غادر السائق ومعه طردك' },
+    hi: { assignment: 'आपके पास एक नया पैकेज है', delivery: 'डिलीवरी सफलतापूर्वक दर्ज की गई', cancelled: 'ऑर्डर रद्द कर दिया गया', payment: 'भुगतान प्राप्त हो गया', route: 'अधिक कुशल मार्ग की गणना की गई', on_route: 'डिलीवरी पार्टनर आपका पैकेज लेकर निकल चुका है' },
+    it: { assignment: 'Hai un nuovo pacco da consegnare', delivery: 'La consegna è stata registrata', cancelled: 'L\'ordine è stato annullato', payment: 'Il pagamento è stato ricevuto', route: 'È stato calcolato un percorso più efficiente', on_route: 'Il corriere è partito con il tuo pacco' },
+    nl: { assignment: 'U heeft een nieuw pakket te bezorgen', delivery: 'De levering is geregistreerd', cancelled: 'De bestelling is geannuleerd', payment: 'De betaling is ontvangen', route: 'Er is een efficiëntere route berekend', on_route: 'De bezorger is vertrokken met je pakket' }
   };
 
-  const type = data.type || 'assignment';
-  const title = (titles[lang] || titles.es)[type] || data.title || 'Last Mile';
-  const body = (bodies[lang] || bodies.es)[type] || data.body || '';
+  // Antes todo aviso sin "type" salia como "Nueva asignacion" (el servidor
+  // manda el tipo dentro de data). Tipo conocido -> texto traducido; si no, el
+  // titulo y cuerpo que mando el servidor.
+  const rawType = data.type || extra.type || '';
+  const type = PUSH_TYPE_MAP[rawType] || null;
+  const tl = titles[lang] || titles.es;
+  const bl = bodies[lang] || bodies.es;
+  const title = (type && tl[type]) || data.title || 'Last Mile';
+  const body = (type && bl[type]) || data.body || '';
+  const act = PUSH_ACTIONS[lang] || PUSH_ACTIONS.es;
 
-  event.waitUntil(
+  return (
     self.registration.showNotification(title, {
       body,
       icon: '/img/icon-192.svg',
       badge: '/img/icon-192.svg',
       vibrate: [200, 100, 200],
       data: data.url || '/panel-chofer.html',
-      tag: data.tag || type,
+      tag: data.tag || rawType || 'lastmile',
       renotify: true,
       requireInteraction: type === 'assignment',
       actions: type === 'assignment' ? [
-        { action: 'view', title: lang === 'en' ? 'View' : 'Ver' },
-        { action: 'dismiss', title: lang === 'en' ? 'Dismiss' : 'Cerrar' }
+        { action: 'view', title: act.view },
+        { action: 'dismiss', title: act.dismiss }
       ] : []
     })
   );
-});
+}
+
+const PUSH_ACTIONS = {
+  es: { view: 'Ver', dismiss: 'Cerrar' }, en: { view: 'View', dismiss: 'Dismiss' },
+  pt: { view: 'Ver', dismiss: 'Fechar' }, fr: { view: 'Voir', dismiss: 'Fermer' },
+  de: { view: 'Ansehen', dismiss: 'Schließen' }, zh: { view: '查看', dismiss: '关闭' },
+  ja: { view: '表示', dismiss: '閉じる' }, ko: { view: '보기', dismiss: '닫기' },
+  ar: { view: 'عرض', dismiss: 'إغلاق' }, hi: { view: 'देखें', dismiss: 'बंद करें' },
+  it: { view: 'Vedi', dismiss: 'Chiudi' }, nl: { view: 'Bekijken', dismiss: 'Sluiten' }
+};
 
 // ========================================
 // NOTIFICATION CLICK

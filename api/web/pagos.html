@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Política de Pagos y Reembolsos - LastMile Platform</title>
+    <title data-i18n="pagos.title" data-i18n-suffix=" - LastMile Platform">Política de Pagos y Reembolsos - LastMile Platform</title>
     <link rel="stylesheet" href="css/design-system.css">
     <script src="js/i18n.js"></script>
     <style>
@@ -27,7 +27,7 @@
 <script src="js/esc.js"></script>
 </head>
 <body>
-    <div class="legal-container">
+    <div class="legal-container" data-legal-es lang="es" dir="ltr">
         <select id="lang-select" onchange="window.i18n.setLanguage(this.value);location.reload()" style="background-color:var(--bg-secondary);color:var(--text-primary);border:1px solid var(--border-secondary);border-radius:6px;padding:4px 8px;font-size:12px;cursor:pointer;position:fixed;top:16px;right:16px;z-index:100;">
           <option value="es">🇲🇽 ES</option>
           <option value="en">🇺🇸 EN</option>
@@ -42,7 +42,8 @@
           <option value="it">🇮🇹 IT</option>
           <option value="nl">🇳🇱 NL</option>
         </select>
-        <a href="/" class="back-link">← Volver al inicio</a>
+        <a href="/" class="back-link">← <span data-i18n="ui.volver_inicio">Volver al inicio</span></a>
+        <div class="legal-lang-notice" data-legal-notice hidden style="margin:0 0 20px;padding:10px 14px;border-left:4px solid #6366f1;background:rgba(99,102,241,.08);border-radius:4px;font-size:.9rem;line-height:1.5" data-i18n="legal.aviso_idioma"></div>
         <div class="legal-header">
             <h1 data-i18n="pagos.title">Política de Pagos y Reembolsos</h1>
             <p class="subtitle">LastMile Platform — Última actualización: Julio 2026</p>
@@ -196,12 +197,12 @@
 
     <script src="js/cookie-consent.js"></script>
     <div style="text-align:center; padding:1rem; color:#666; font-size:0.75rem; border-top:1px solid #eee; margin-top:2rem;">
-      <a href="/legal/terminos-condiciones.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;">Terminos y Condiciones</a> |
-      <a href="/legal/aviso-privacidad.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;">Aviso de Privacidad</a> |
-      <a href="/legal/politica-cookies.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;">Politica de Cookies</a> |
-      <a href="/legal/politica-cobros-reembolsos.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;">Politica de Cobros</a> |
-      <a href="/legal/deslinde-responsabilidades.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;">Deslinde</a> |
-      <a href="/legal/politica-ia.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;">Politica de IA</a>
+      <a href="/legal/terminos-condiciones.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_terminos">Terminos y Condiciones</a> |
+      <a href="/legal/aviso-privacidad.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_privacidad">Aviso de Privacidad</a> |
+      <a href="/legal/politica-cookies.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_cookies">Politica de Cookies</a> |
+      <a href="/legal/politica-cobros-reembolsos.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_cobros">Politica de Cobros</a> |
+      <a href="/legal/deslinde-responsabilidades.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_deslinde">Deslinde</a> |
+      <a href="/legal/politica-ia.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_ia">Politica de IA</a>
     </div>
     <script>
       if(window.i18n) window.i18n.init().then(() => {

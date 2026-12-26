@@ -17,11 +17,6 @@ TEXTOS = {
     'correo.recuperacion.tu_codigo': 'Votre code de vérification est :',
     'correo.recuperacion.expira': 'Expire dans 15 minutes',
     'correo.recuperacion.ignora': "Si vous n'avez pas demandé ce changement, ignorez ce message.",
-    'correo.pagina.titulo_ok': 'E-mail vérifié',
-    'correo.pagina.texto_ok': 'Le compte de {empresa} est actif. Vous pouvez vous connecter.',
-    'correo.pagina.titulo_error': 'Lien non valide',
-    'correo.pagina.texto_error': 'Le lien a expiré ou a déjà été utilisé. Connectez-vous ou demandez un nouvel e-mail de vérification.',
-    'correo.pagina.boton': 'Se connecter',
 
     'cobro.hola': 'Bonjour {nombre}',
     'cobro.pago_recibido.asunto': 'Nous avons reçu votre paiement - Last Mile',

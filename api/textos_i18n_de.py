@@ -17,11 +17,6 @@ TEXTOS = {
     'correo.recuperacion.tu_codigo': 'Dein Bestätigungscode lautet:',
     'correo.recuperacion.expira': 'Läuft in 15 Minuten ab',
     'correo.recuperacion.ignora': 'Wenn du diese Änderung nicht angefordert hast, ignoriere diese Nachricht.',
-    'correo.pagina.titulo_ok': 'E-Mail bestätigt',
-    'correo.pagina.texto_ok': 'Das Konto von {empresa} ist jetzt aktiv. Du kannst dich anmelden.',
-    'correo.pagina.titulo_error': 'Ungültiger Link',
-    'correo.pagina.texto_error': 'Der Link ist abgelaufen oder wurde bereits verwendet. Melde dich an oder fordere eine neue Bestätigungs-E-Mail an.',
-    'correo.pagina.boton': 'Anmelden',
 
     'cobro.hola': 'Hallo {nombre}',
     'cobro.pago_recibido.asunto': 'Wir haben deine Zahlung erhalten - Last Mile',

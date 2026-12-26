@@ -18,11 +18,6 @@ TEXTOS = {
     'correo.recuperacion.tu_codigo': 'Tu código de verificación es:',
     'correo.recuperacion.expira': 'Expira en 15 minutos',
     'correo.recuperacion.ignora': 'Si no solicitaste este cambio, ignora este mensaje.',
-    'correo.pagina.titulo_ok': 'Correo verificado',
-    'correo.pagina.texto_ok': 'La cuenta de {empresa} quedó activa. Ya puedes iniciar sesión.',
-    'correo.pagina.titulo_error': 'Enlace no válido',
-    'correo.pagina.texto_error': 'El enlace expiró o ya se usó. Inicia sesión o pide un nuevo correo de verificación.',
-    'correo.pagina.boton': 'Iniciar sesión',
 
     # ---- correos del cobro del plan
     'cobro.hola': 'Hola {nombre}',

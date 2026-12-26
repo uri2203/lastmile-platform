@@ -17,11 +17,6 @@ TEXTOS = {
     'correo.recuperacion.tu_codigo': '確認コード：',
     'correo.recuperacion.expira': '有効期限は 15 分です',
     'correo.recuperacion.ignora': 'この変更をリクエストしていない場合は、このメールを無視してください。',
-    'correo.pagina.titulo_ok': 'メールアドレスを確認しました',
-    'correo.pagina.texto_ok': '{empresa} のアカウントが有効になりました。ログインできます。',
-    'correo.pagina.titulo_error': '無効なリンクです',
-    'correo.pagina.texto_error': 'リンクの有効期限が切れているか、すでに使用されています。ログインするか、確認メールを再送してください。',
-    'correo.pagina.boton': 'ログイン',
 
     'cobro.hola': '{nombre} 様',
     'cobro.pago_recibido.asunto': 'お支払いを受け付けました - Last Mile',

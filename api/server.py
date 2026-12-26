@@ -6,7 +6,7 @@ Multi-tenant: cada request lleva X-Emp-Id
 Produccion-ready: HTTPS, rate limiting, logging, CORS restricciones
 """
 
-from flask import Flask, Request, request, jsonify, send_from_directory, g, Response
+from flask import Flask, Request, request, jsonify, send_from_directory, g, Response, redirect
 from werkzeug.exceptions import HTTPException
 from flask_cors import CORS
 from flask_limiter import Limiter
@@ -2739,17 +2739,16 @@ def verify_email():
     except Exception:
         return send_from_directory('web', 'landing.html')
 
-    # Quien abre el enlace del correo es una persona en su navegador: se le
-    # contesta con una pagina en su idioma y un boton para entrar (antes veia el
-    # JSON crudo). Un cliente de la API sigue recibiendo JSON.
+    # Quien abre el enlace del correo es una persona en su navegador: en vez del
+    # JSON crudo se le lleva al login, que le avisa en su idioma si quedo
+    # verificada (verificado=1/0) y abre en el idioma de la cuenta (lang=xx).
+    # Un cliente de la API sigue recibiendo JSON.
     import idiomas as _idiomas
-    navegador = request.accept_mimetypes.best_match(['application/json', 'text/html']) == 'text/html'
+    desde_navegador = request.accept_mimetypes.best_match(['application/json', 'text/html']) == 'text/html'
 
     if not rows:
-        if navegador:
-            from correos_i18n import pagina_verificacion
-            return pagina_verificacion(_idiomas.idioma_respuesta(), False), 400, {
-                'Content-Type': 'text/html; charset=utf-8'}
+        if desde_navegador:
+            return redirect('/login?verificado=0&lang=%s' % _idiomas.idioma_respuesta())
         return jsonify({'success': False, 'error': 'Token inválido, expirado o ya utilizado'}), 400
 
     empresa = rows[0]
@@ -2763,11 +2762,9 @@ def verify_email():
     except Exception:
         return jsonify({'success': False, 'error': 'Error activando cuenta'}), 500
 
-    if navegador:
-        from correos_i18n import pagina_verificacion
+    if desde_navegador:
         lang = _idiomas.idioma_de_pantalla() or _idiomas.idioma_empresa(empresa['EMP_ID'])
-        return pagina_verificacion(lang, True, empresa.get('EMP_NOMBRE', '')), 200, {
-            'Content-Type': 'text/html; charset=utf-8'}
+        return redirect('/login?verificado=1&lang=%s' % lang)
     return jsonify({
         'success': True,
         'message': 'Email verificado. Ya puedes iniciar sesión.',
