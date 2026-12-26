@@ -998,7 +998,7 @@
           if (decimal) {
             el.textContent = current.toFixed(decimal);
           } else {
-            el.textContent = Math.floor(current).toLocaleString();
+            el.textContent = Math.floor(current).toLocaleString(window.i18n ? window.i18n._getLocale() : undefined);
           }
           if (progress < 1) requestAnimationFrame(update);
         }
@@ -1027,7 +1027,7 @@
         const elapsed = now - start;
         const progress = Math.min(elapsed / duration, 1);
         const eased = 1 - Math.pow(1 - progress, 3);
-        el.textContent = Math.floor(eased * target).toLocaleString();
+        el.textContent = Math.floor(eased * target).toLocaleString(window.i18n ? window.i18n._getLocale() : undefined);
         if (progress < 1) requestAnimationFrame(update);
       }
       requestAnimationFrame(update);

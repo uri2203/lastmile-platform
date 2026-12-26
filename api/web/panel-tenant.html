@@ -708,7 +708,7 @@
 
     function dinero(valor) {
       const n = Number(valor);
-      return '$' + (isNaN(n) ? 0 : n).toFixed(2);
+      return window.i18n.formatCurrency(isNaN(n) ? 0 : n);
     }
 
     function esc(v) {

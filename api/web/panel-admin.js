@@ -1542,7 +1542,7 @@ function calcularEjemploTarifa(serv){
   const costo=vals.monto_base+(peso*vals.monto_por_kg)+(km*vals.monto_por_km);
   const total=Math.max(costo,vals.monto_minimo);
   const el=document.getElementById('ejemplo-'+serv);
-  if(el)el.textContent='$'+total.toFixed(2);
+  if(el)el.textContent=window.i18n.formatCurrency(total);
 }
 
 function calcularEjemplo(){
@@ -1566,13 +1566,13 @@ function calcularEjemplo(){
   const seguro=valor*(vals.seguro_pct||0)/100;
   const total=Math.max(subtotal+seguro,vals.monto_minimo);
   document.getElementById('res-peso-real').textContent=peso+' kg';
-  document.getElementById('res-peso-vol').textContent=pesoVol.toFixed(2)+' kg';
-  document.getElementById('res-base').textContent='$'+costoBase.toFixed(2);
-  document.getElementById('res-peso').textContent='$'+costoKg.toFixed(2);
-  document.getElementById('res-km').textContent='$'+costoKm.toFixed(2);
-  document.getElementById('res-vol').textContent='$'+costoVol.toFixed(2);
-  document.getElementById('res-seguro').textContent='$'+seguro.toFixed(2);
-  document.getElementById('res-total').textContent='$'+total.toFixed(2);
+  document.getElementById('res-peso-vol').textContent=window.i18n.formatNumber(Math.round(pesoVol*100)/100)+' kg';
+  document.getElementById('res-base').textContent=window.i18n.formatCurrency(costoBase);
+  document.getElementById('res-peso').textContent=window.i18n.formatCurrency(costoKg);
+  document.getElementById('res-km').textContent=window.i18n.formatCurrency(costoKm);
+  document.getElementById('res-vol').textContent=window.i18n.formatCurrency(costoVol);
+  document.getElementById('res-seguro').textContent=window.i18n.formatCurrency(seguro);
+  document.getElementById('res-total').textContent=window.i18n.formatCurrency(total);
   document.getElementById('cotizador-resultado').style.display='block';
 }
 
@@ -2270,7 +2270,7 @@ function abrirCancelarPedido(id){
   const monto=dentro?(Number(p.PED_COSTO_TOTAL||0)*pol.penalizacion_pct/100):0;
   document.getElementById('penaltyWindowText').textContent=dentro?_t('ajs.este_pedido_esta_dentro_ventana')+pol.ventana_horas+' h).':_t('ajs.este_pedido_esta_fuera_ventana');
   document.getElementById('penaltyPct').textContent=(dentro?pol.penalizacion_pct:0)+'%';
-  document.getElementById('penaltyAmount').textContent=monto.toFixed(2);
+  document.getElementById('penaltyAmount').textContent=window.i18n.formatCurrency(monto);
   const sel=document.getElementById('cancel-motivo');
   sel.innerHTML='<option value="">'+_t('common.seleccionar')+'</option>'+pol.motivos.map(m=>'<option>'+escHtml(m)+'</option>').join('');
   document.getElementById('cancel-notas').value='';
