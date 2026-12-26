@@ -211,7 +211,7 @@ function createTenant(){
       document.getElementById('nt-email').value='';
       document.getElementById('nt-telefono').value='';
     }else{
-      showToast(res.error||window.i18n.t('common.error'),'error');
+      showToast(_srv(res.error,'common.error'),'error');
     }
   });
 }
@@ -244,7 +244,7 @@ function updateTenant(){
       closeModal('modalEditarTenant');
       loadTenants();
     }else{
-      showToast(res.error||window.i18n.t('common.error'),'error');
+      showToast(_srv(res.error,'common.error'),'error');
     }
   });
 }
@@ -253,14 +253,14 @@ function suspendTenant(id){
   if(!confirm(window.i18n.t('saas.kpi_suspendidos')+'? '+window.i18n.t('saas.modal_detalle_tenant')))return;
   apiPost('/api/saas/tenants/'+id+'/suspend',{}).then(res=>{
     if(res.success){showToast(window.i18n.t('saas.kpi_suspendidos'),'success');loadTenants();}
-    else showToast(res.error||window.i18n.t('common.error'),'error');
+    else showToast(_srv(res.error,'common.error'),'error');
   });
 }
 
 function activateTenant(id){
   apiPost('/api/saas/tenants/'+id+'/activate',{}).then(res=>{
     if(res.success){showToast(window.i18n.t('saas.kpi_activos'),'success');loadTenants();}
-    else showToast(res.error||window.i18n.t('common.error'),'error');
+    else showToast(_srv(res.error,'common.error'),'error');
   });
 }
 

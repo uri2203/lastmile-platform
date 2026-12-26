@@ -1023,7 +1023,7 @@
           api('/api/reportes/rendimiento-choferes')
         ]);
         if (entregasRes.success) entregas = entregasRes.data || [];
-        else Utils.toast(escHtml(entregasRes.error || _t('ops.error_cargando_reportes')), 'error');
+        else Utils.toast(escHtml(_srv(entregasRes.error, 'ops.error_cargando_reportes')), 'error');
         if (rendRes.success) choferesRend = rendRes.data || [];
       } catch(e) { Utils.toast(_t('ops.error_cargando_reportes'), 'error'); }
       REP_ENTREGAS = entregas; REP_CHOFERES = choferesRend;

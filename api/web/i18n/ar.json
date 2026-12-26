@@ -1909,7 +1909,28 @@
     "pedido_creado": "تم إنشاء الطلب",
     "usuario_creado": "تم إنشاء المستخدم",
     "chofer_creado": "تم إنشاء السائق",
-    "cliente_creado": "تم إنشاء العميل"
+    "cliente_creado": "تم إنشاء العميل",
+    "cfdi_regimen_receptor": "النظام الضريبي للمستلم غير صالح",
+    "cfdi_rfc_receptor": "رقم RFC للمستلم غير صالح",
+    "cfdi_razon_receptor": "الاسم القانوني للمستلم مفقود (كما يظهر في شهادته الضريبية)",
+    "cfdi_cp_receptor": "الرمز البريدي الضريبي للمستلم غير صالح (5 أرقام)",
+    "cfdi_uso": "استخدام CFDI غير صالح",
+    "cfdi_pg_cp": "للجمهور العام يُستخدم الرمز البريدي للمُصدِر: أدخل رمزك البريدي الضريبي في البيانات الضريبية",
+    "cfdi_faltan_datos": "البيانات الضريبية للعميل ناقصة: {detalle}",
+    "cfdi_sin_uso": "لا يوجد استخدام CFDI مسجل للعميل: سيُستخدم G03 (مصروفات عامة).",
+    "factura_creada": "تم إنشاء الفاتورة {folio}",
+    "factura_prueba": "تم إنشاء فاتورة اختبار: دون مفتاح FacturAPI لم تُختم لدى SAT وليست لها صلاحية ضريبية",
+    "factura_timbrada": "تم ختم الفاتورة لدى SAT",
+    "stripe_no_configurado": "لم يتم إعداد الدفع بالبطاقة (Stripe) بعد",
+    "mp_no_configurado": "لم يتم إعداد Mercado Pago بعد",
+    "baja_ok": "تم إغلاق حسابك. لم يعد بإمكان أحد الدخول وتوقف التحصيل.",
+    "baja_conservado": "تُحفظ الفواتير (CFDI) والمبالغ لمدة 5 سنوات بموجب الالتزام الضريبي (المادة 30 من CFF)، دون ربطها بأي شخص.",
+    "baja_ya_cerrada": "هذا الحساب مغلق بالفعل",
+    "baja_contrasena": "كلمة المرور غير صحيحة",
+    "baja_nombre": "اكتب اسم شركتك كما هو تمامًا للتأكيد: {nombre}",
+    "baja_en_camino": "لديك {n} من الشحنات في الطريق. يمكنك إغلاق الحساب بعد تسليمها.",
+    "cuenta_no_encontrada": "الحساب غير موجود",
+    "calificacion_gracias": "شكرًا على تقييمك"
   },
   "admin": {
     "servicio_envio_entrega_ultima_milla": "خدمة الشحن والتوصيل للميل الأخير",
@@ -2458,7 +2479,12 @@
     "destinatario_destino_son_obligatorios": "المستلم والوجهة مطلوبان",
     "tal_cual": "كما هو:",
     "actividad_pedido": "الطلب {pedido}: {estado}",
-    "actividad_pedido_por": "الطلب {pedido}: {estado} بواسطة {usuario}"
+    "actividad_pedido_por": "الطلب {pedido}: {estado} بواسطة {usuario}",
+    "pue_pagado": "PUE (مدفوع)",
+    "uso_cfdi_corto": "الاستخدام:",
+    "cp_corto": "الرمز البريدي:",
+    "subtotal_iva": "المجموع الفرعي {subtotal} + ضريبة القيمة المضافة (IVA) 16% {iva}",
+    "factura_creada": "تم إنشاء الفاتورة"
   },
   "referrals": {
     "title": "برنامج الإحالة"

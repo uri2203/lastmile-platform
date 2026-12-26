@@ -1909,7 +1909,28 @@
     "pedido_creado": "订单已创建",
     "usuario_creado": "用户已创建",
     "chofer_creado": "司机已创建",
-    "cliente_creado": "客户已创建"
+    "cliente_creado": "客户已创建",
+    "cfdi_regimen_receptor": "收票方税务制度无效",
+    "cfdi_rfc_receptor": "收票方 RFC 无效",
+    "cfdi_razon_receptor": "缺少收票方的法定名称（须与其税务登记证明一致）",
+    "cfdi_cp_receptor": "收票方税务邮编无效（5 位数字）",
+    "cfdi_uso": "CFDI 用途无效",
+    "cfdi_pg_cp": "面向公众开票时使用开票方邮编：请在“税务信息”中填写您的税务邮编",
+    "cfdi_faltan_datos": "客户税务信息不完整：{detalle}",
+    "cfdi_sin_uso": "客户未填写 CFDI 用途：将使用 G03（一般费用）。",
+    "factura_creada": "发票 {folio} 已创建",
+    "factura_prueba": "已生成测试发票：没有 FacturAPI 密钥，未经 SAT 盖章，不具税务效力",
+    "factura_timbrada": "发票已在 SAT 盖章",
+    "stripe_no_configurado": "银行卡支付（Stripe）尚未配置",
+    "mp_no_configurado": "Mercado Pago 尚未配置",
+    "baja_ok": "您的账户已关闭。任何人都无法再登录，扣费已停止。",
+    "baja_conservado": "根据税法规定（CFF 第 30 条），发票（CFDI）和金额将保存 5 年，且不与任何个人关联。",
+    "baja_ya_cerrada": "该账户已关闭",
+    "baja_contrasena": "密码错误",
+    "baja_nombre": "请完全按照以下内容输入公司名称以确认：{nombre}",
+    "baja_en_camino": "您有 {n} 件包裹正在配送中。送达后才能关闭账户。",
+    "cuenta_no_encontrada": "未找到账户",
+    "calificacion_gracias": "感谢您的评分"
   },
   "admin": {
     "servicio_envio_entrega_ultima_milla": "最后一公里运输与配送服务",
@@ -2458,7 +2479,12 @@
     "destinatario_destino_son_obligatorios": "收件人和目的地为必填项",
     "tal_cual": "原样：",
     "actividad_pedido": "订单 {pedido}：{estado}",
-    "actividad_pedido_por": "订单 {pedido}：{estado}（操作人 {usuario}）"
+    "actividad_pedido_por": "订单 {pedido}：{estado}（操作人 {usuario}）",
+    "pue_pagado": "PUE（已付款）",
+    "uso_cfdi_corto": "用途：",
+    "cp_corto": "邮编：",
+    "subtotal_iva": "小计 {subtotal} + 16% 增值税（IVA）{iva}",
+    "factura_creada": "发票已创建"
   },
   "referrals": {
     "title": "推荐计划"

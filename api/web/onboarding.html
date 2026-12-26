@@ -792,7 +792,7 @@
           goStep(5);
           if(window.Utils&&Utils.toast)Utils.toast(window.i18n.t('onboarding.empresa_creada'), 'success');
         } else {
-          if(window.Utils&&Utils.toast)Utils.toast(data.error || window.i18n.t('onboarding.error_crear'), 'error');
+          if(window.Utils&&Utils.toast)Utils.toast(_srv(data.error, 'onboarding.error_crear'), 'error');
           else alert(_srv(data.error, 'onboarding.error_crear'));
           btn.disabled = false;
           btn.innerHTML = '<i class="fas fa-rocket"></i> ' + window.i18n.t('onboarding.crear_mi_empresa');

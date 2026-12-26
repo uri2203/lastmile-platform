@@ -151,14 +151,15 @@ class I18n {
                 const m = texto.match(p.re);
                 if (m) {
                     const vars = {};
-                    p.names.forEach((n, i) => { vars[n] = m[i + 1]; });
+                    // Un dato que a su vez es un mensaje del servidor ("Faltan datos
+                    // fiscales del cliente: {detalle}") tambien se traduce.
+                    p.names.forEach((n, i) => { vars[n] = this.srv(m[i + 1]); });
                     return this.t('srv.' + p.key, vars);
                 }
             }
         }
         if (this.lang === 'es' || !fallbackKey) return texto;
-        // El servidor ya contesta en el idioma de la pantalla (cabecera X-Lang):
-        // un mensaje que no parece espanol se muestra tal cual.
+        // Un mensaje que no parece espanol (un dato, un nombre) se muestra tal cual.
         if (!this._pareceEspanol(texto)) return texto;
         try { console.info('[i18n] mensaje del servidor sin traducir:', texto); } catch (e) {}
         return this.t(fallbackKey);

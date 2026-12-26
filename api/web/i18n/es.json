@@ -1909,7 +1909,28 @@
     "pedido_creado": "Pedido creado",
     "usuario_creado": "Usuario creado",
     "chofer_creado": "Chofer creado",
-    "cliente_creado": "Cliente creado"
+    "cliente_creado": "Cliente creado",
+    "cfdi_regimen_receptor": "Regimen fiscal del receptor invalido",
+    "cfdi_rfc_receptor": "RFC del receptor invalido",
+    "cfdi_razon_receptor": "Falta la razon social del receptor (tal como aparece en su constancia)",
+    "cfdi_cp_receptor": "Codigo postal fiscal del receptor invalido (5 digitos)",
+    "cfdi_uso": "Uso de CFDI invalido",
+    "cfdi_pg_cp": "Para publico en general se usa el CP del emisor: captura tu codigo postal fiscal en Datos fiscales",
+    "cfdi_faltan_datos": "Faltan datos fiscales del cliente: {detalle}",
+    "cfdi_sin_uso": "El cliente no tiene uso de CFDI capturado: se usara G03 (Gastos en general).",
+    "factura_creada": "Factura {folio} creada",
+    "factura_prueba": "Factura de PRUEBA generada: sin llave de FacturAPI no se timbro ante el SAT y no tiene validez fiscal",
+    "factura_timbrada": "Factura timbrada ante el SAT",
+    "stripe_no_configurado": "Stripe no configurado",
+    "mp_no_configurado": "MercadoPago no configurado",
+    "baja_ok": "Tu cuenta quedo cerrada. Ya nadie puede entrar y el cobro se detuvo.",
+    "baja_conservado": "Las facturas (CFDI) y los importes se conservan 5 anos por obligacion fiscal (CFF art. 30), sin vinculo con ninguna persona.",
+    "baja_ya_cerrada": "Esta cuenta ya esta cerrada",
+    "baja_contrasena": "Contrasena incorrecta",
+    "baja_nombre": "Escribe el nombre de tu empresa tal cual para confirmar: {nombre}",
+    "baja_en_camino": "Tienes {n} envio(s) en camino. Podras cerrar la cuenta cuando se entreguen.",
+    "cuenta_no_encontrada": "Cuenta no encontrada",
+    "calificacion_gracias": "Gracias por tu calificación"
   },
   "admin": {
     "servicio_envio_entrega_ultima_milla": "Servicio de envío y entrega de última milla",
@@ -2458,7 +2479,12 @@
     "destinatario_destino_son_obligatorios": "El destinatario y el destino son obligatorios",
     "tal_cual": "Tal cual:",
     "actividad_pedido": "Pedido {pedido}: {estado}",
-    "actividad_pedido_por": "Pedido {pedido}: {estado} por {usuario}"
+    "actividad_pedido_por": "Pedido {pedido}: {estado} por {usuario}",
+    "pue_pagado": "PUE (pagado)",
+    "uso_cfdi_corto": "Uso:",
+    "cp_corto": "CP:",
+    "subtotal_iva": "subtotal {subtotal} + IVA 16% {iva}",
+    "factura_creada": "Factura creada"
   },
   "referrals": {
     "title": "Programa de referidos"

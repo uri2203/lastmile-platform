@@ -1909,7 +1909,28 @@
     "pedido_creado": "注文を作成しました",
     "usuario_creado": "ユーザーを作成しました",
     "chofer_creado": "ドライバーを作成しました",
-    "cliente_creado": "顧客を作成しました"
+    "cliente_creado": "顧客を作成しました",
+    "cfdi_regimen_receptor": "受領者の税制が無効です",
+    "cfdi_rfc_receptor": "受領者の RFC が無効です",
+    "cfdi_razon_receptor": "受領者の法人名がありません（税務証明書の記載どおりに）",
+    "cfdi_cp_receptor": "受領者の税務上の郵便番号が無効です（5 桁）",
+    "cfdi_uso": "CFDI の用途が無効です",
+    "cfdi_pg_cp": "一般向けには発行者の郵便番号を使います：「税務情報」で税務上の郵便番号を入力してください",
+    "cfdi_faltan_datos": "顧客の税務情報が不足しています：{detalle}",
+    "cfdi_sin_uso": "顧客に CFDI の用途が登録されていません：G03（一般経費）を使用します。",
+    "factura_creada": "請求書 {folio} を作成しました",
+    "factura_prueba": "テスト請求書を作成しました：FacturAPI のキーがないため SAT での発行はされず、税務上の効力はありません",
+    "factura_timbrada": "SAT で請求書を発行しました",
+    "stripe_no_configurado": "カード決済（Stripe）はまだ設定されていません",
+    "mp_no_configurado": "Mercado Pago はまだ設定されていません",
+    "baja_ok": "アカウントを閉鎖しました。今後は誰もログインできず、請求も停止しました。",
+    "baja_conservado": "請求書（CFDI）と金額は税法上の義務（CFF 第 30 条）により 5 年間保存され、個人とは紐付けられません。",
+    "baja_ya_cerrada": "このアカウントはすでに閉鎖されています",
+    "baja_contrasena": "パスワードが正しくありません",
+    "baja_nombre": "確認のため、会社名を次のとおり正確に入力してください：{nombre}",
+    "baja_en_camino": "配送中の荷物が {n} 件あります。配達完了後にアカウントを閉鎖できます。",
+    "cuenta_no_encontrada": "アカウントが見つかりません",
+    "calificacion_gracias": "評価ありがとうございます"
   },
   "admin": {
     "servicio_envio_entrega_ultima_milla": "ラストワンマイルの配送サービス",
@@ -2458,7 +2479,12 @@
     "destinatario_destino_son_obligatorios": "受取人と届け先は必須です",
     "tal_cual": "そのまま：",
     "actividad_pedido": "注文 {pedido}：{estado}",
-    "actividad_pedido_por": "注文 {pedido}：{estado}（{usuario}）"
+    "actividad_pedido_por": "注文 {pedido}：{estado}（{usuario}）",
+    "pue_pagado": "PUE（支払済み）",
+    "uso_cfdi_corto": "用途：",
+    "cp_corto": "郵便番号：",
+    "subtotal_iva": "小計 {subtotal} + 付加価値税（IVA）16% {iva}",
+    "factura_creada": "請求書を作成しました"
   },
   "referrals": {
     "title": "紹介プログラム"

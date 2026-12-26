@@ -1909,7 +1909,28 @@
     "pedido_creado": "Ordine creato",
     "usuario_creado": "Utente creato",
     "chofer_creado": "Autista creato",
-    "cliente_creado": "Cliente creato"
+    "cliente_creado": "Cliente creato",
+    "cfdi_regimen_receptor": "Il regime fiscale del destinatario non è valido",
+    "cfdi_rfc_receptor": "L'RFC del destinatario non è valido",
+    "cfdi_razon_receptor": "Manca la ragione sociale del destinatario (come appare nel suo certificato fiscale)",
+    "cfdi_cp_receptor": "Il CAP fiscale del destinatario non è valido (5 cifre)",
+    "cfdi_uso": "Uso CFDI non valido",
+    "cfdi_pg_cp": "Per il pubblico generico si usa il CAP dell'emittente: inserisci il tuo CAP fiscale in Dati fiscali",
+    "cfdi_faltan_datos": "Mancano dati fiscali del cliente: {detalle}",
+    "cfdi_sin_uso": "Il cliente non ha un uso CFDI registrato: verrà usato G03 (Spese generali).",
+    "factura_creada": "Fattura {folio} creata",
+    "factura_prueba": "Fattura di PROVA generata: senza chiave FacturAPI non è stata timbrata presso il SAT e non ha validità fiscale",
+    "factura_timbrada": "Fattura timbrata presso il SAT",
+    "stripe_no_configurado": "Pagamenti con carta (Stripe) non ancora configurati",
+    "mp_no_configurado": "Mercado Pago non è ancora configurato",
+    "baja_ok": "Il tuo account è stato chiuso. Nessuno può più accedere e l'addebito è stato interrotto.",
+    "baja_conservado": "Le fatture (CFDI) e gli importi vengono conservati 5 anni per obbligo fiscale (CFF art. 30), senza legame con alcuna persona.",
+    "baja_ya_cerrada": "Questo account è già chiuso",
+    "baja_contrasena": "Password errata",
+    "baja_nombre": "Scrivi il nome della tua azienda esattamente così per confermare: {nombre}",
+    "baja_en_camino": "Hai {n} spedizione/i in viaggio. Potrai chiudere l'account quando saranno consegnate.",
+    "cuenta_no_encontrada": "Account non trovato",
+    "calificacion_gracias": "Grazie per la tua valutazione"
   },
   "admin": {
     "servicio_envio_entrega_ultima_milla": "Servizio di spedizione e consegna dell'ultimo miglio",
@@ -2458,7 +2479,12 @@
     "destinatario_destino_son_obligatorios": "Destinatario e destinazione sono obbligatori",
     "tal_cual": "Così com'è:",
     "actividad_pedido": "Ordine {pedido}: {estado}",
-    "actividad_pedido_por": "Ordine {pedido}: {estado} da {usuario}"
+    "actividad_pedido_por": "Ordine {pedido}: {estado} da {usuario}",
+    "pue_pagado": "PUE (pagato)",
+    "uso_cfdi_corto": "Uso:",
+    "cp_corto": "CAP:",
+    "subtotal_iva": "subtotale {subtotal} + IVA 16% {iva}",
+    "factura_creada": "Fattura creata"
   },
   "referrals": {
     "title": "Programma referral"

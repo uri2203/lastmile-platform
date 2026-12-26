@@ -1909,7 +1909,28 @@
     "pedido_creado": "Bestelling aangemaakt",
     "usuario_creado": "Gebruiker aangemaakt",
     "chofer_creado": "Chauffeur aangemaakt",
-    "cliente_creado": "Klant aangemaakt"
+    "cliente_creado": "Klant aangemaakt",
+    "cfdi_regimen_receptor": "Het belastingregime van de ontvanger is ongeldig",
+    "cfdi_rfc_receptor": "De RFC van de ontvanger is ongeldig",
+    "cfdi_razon_receptor": "De statutaire naam van de ontvanger ontbreekt (zoals op het fiscale certificaat)",
+    "cfdi_cp_receptor": "De fiscale postcode van de ontvanger is ongeldig (5 cijfers)",
+    "cfdi_uso": "Ongeldig CFDI-gebruik",
+    "cfdi_pg_cp": "Voor het algemene publiek geldt de postcode van de uitgever: vul je fiscale postcode in bij Belastinggegevens",
+    "cfdi_faltan_datos": "Fiscale gegevens van de klant ontbreken: {detalle}",
+    "cfdi_sin_uso": "De klant heeft geen CFDI-gebruik vastgelegd: G03 (Algemene kosten) wordt gebruikt.",
+    "factura_creada": "Factuur {folio} aangemaakt",
+    "factura_prueba": "TEST-factuur aangemaakt: zonder FacturAPI-sleutel is die niet bij de SAT gestempeld en heeft geen fiscale geldigheid",
+    "factura_timbrada": "Factuur bij de SAT gestempeld",
+    "stripe_no_configurado": "Kaartbetalingen (Stripe) zijn nog niet ingesteld",
+    "mp_no_configurado": "Mercado Pago is nog niet ingesteld",
+    "baja_ok": "Je account is gesloten. Niemand kan meer inloggen en de facturering is gestopt.",
+    "baja_conservado": "Facturen (CFDI) en bedragen worden vanwege fiscale verplichting 5 jaar bewaard (CFF art. 30), zonder koppeling aan een persoon.",
+    "baja_ya_cerrada": "Dit account is al gesloten",
+    "baja_contrasena": "Onjuist wachtwoord",
+    "baja_nombre": "Typ de naam van je bedrijf precies zo om te bevestigen: {nombre}",
+    "baja_en_camino": "Je hebt {n} zending(en) onderweg. Je kunt het account sluiten zodra ze zijn bezorgd.",
+    "cuenta_no_encontrada": "Account niet gevonden",
+    "calificacion_gracias": "Bedankt voor je beoordeling"
   },
   "admin": {
     "servicio_envio_entrega_ultima_milla": "Verzend- en bezorgservice voor de laatste kilometer",
@@ -2458,7 +2479,12 @@
     "destinatario_destino_son_obligatorios": "Ontvanger en bestemming zijn verplicht",
     "tal_cual": "Zoals het is:",
     "actividad_pedido": "Bestelling {pedido}: {estado}",
-    "actividad_pedido_por": "Bestelling {pedido}: {estado} door {usuario}"
+    "actividad_pedido_por": "Bestelling {pedido}: {estado} door {usuario}",
+    "pue_pagado": "PUE (betaald)",
+    "uso_cfdi_corto": "Gebruik:",
+    "cp_corto": "Postcode:",
+    "subtotal_iva": "subtotaal {subtotal} + 16% btw (IVA) {iva}",
+    "factura_creada": "Factuur aangemaakt"
   },
   "referrals": {
     "title": "Doorverwijsprogramma"

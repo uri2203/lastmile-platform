@@ -1909,7 +1909,28 @@
     "pedido_creado": "Commande créée",
     "usuario_creado": "Utilisateur créé",
     "chofer_creado": "Chauffeur créé",
-    "cliente_creado": "Client créé"
+    "cliente_creado": "Client créé",
+    "cfdi_regimen_receptor": "Le régime fiscal du destinataire est invalide",
+    "cfdi_rfc_receptor": "Le RFC du destinataire est invalide",
+    "cfdi_razon_receptor": "La raison sociale du destinataire manque (telle qu'elle figure sur son attestation fiscale)",
+    "cfdi_cp_receptor": "Le code postal fiscal du destinataire est invalide (5 chiffres)",
+    "cfdi_uso": "Usage CFDI invalide",
+    "cfdi_pg_cp": "Pour le grand public, on utilise le code postal de l'émetteur : saisissez votre code postal fiscal dans Données fiscales",
+    "cfdi_faltan_datos": "Données fiscales du client incomplètes : {detalle}",
+    "cfdi_sin_uso": "Le client n'a pas d'usage CFDI enregistré : G03 (Dépenses générales) sera utilisé.",
+    "factura_creada": "Facture {folio} créée",
+    "factura_prueba": "Facture de TEST générée : sans clé FacturAPI, elle n'a pas été scellée auprès du SAT et n'a aucune valeur fiscale",
+    "factura_timbrada": "Facture scellée auprès du SAT",
+    "stripe_no_configurado": "Paiements par carte (Stripe) pas encore configurés",
+    "mp_no_configurado": "Mercado Pago n'est pas encore configuré",
+    "baja_ok": "Votre compte est fermé. Plus personne ne peut s'y connecter et la facturation est arrêtée.",
+    "baja_conservado": "Les factures (CFDI) et les montants sont conservés 5 ans au titre de l'obligation fiscale (CFF art. 30), sans lien avec aucune personne.",
+    "baja_ya_cerrada": "Ce compte est déjà fermé",
+    "baja_contrasena": "Mot de passe incorrect",
+    "baja_nombre": "Saisissez le nom de votre entreprise tel quel pour confirmer : {nombre}",
+    "baja_en_camino": "Vous avez {n} envoi(s) en cours. Vous pourrez fermer le compte une fois livrés.",
+    "cuenta_no_encontrada": "Compte introuvable",
+    "calificacion_gracias": "Merci pour votre note"
   },
   "admin": {
     "servicio_envio_entrega_ultima_milla": "Service d'expédition et de livraison du dernier kilomètre",
@@ -2458,7 +2479,12 @@
     "destinatario_destino_son_obligatorios": "Le destinataire et la destination sont obligatoires",
     "tal_cual": "Tel quel :",
     "actividad_pedido": "Commande {pedido} : {estado}",
-    "actividad_pedido_por": "Commande {pedido} : {estado} par {usuario}"
+    "actividad_pedido_por": "Commande {pedido} : {estado} par {usuario}",
+    "pue_pagado": "PUE (payé)",
+    "uso_cfdi_corto": "Usage :",
+    "cp_corto": "CP :",
+    "subtotal_iva": "sous-total {subtotal} + TVA (IVA) 16 % {iva}",
+    "factura_creada": "Facture créée"
   },
   "referrals": {
     "title": "Programme de parrainage"

@@ -1909,7 +1909,28 @@
     "pedido_creado": "Pedido criado",
     "usuario_creado": "Usuário criado",
     "chofer_creado": "Motorista criado",
-    "cliente_creado": "Cliente criado"
+    "cliente_creado": "Cliente criado",
+    "cfdi_regimen_receptor": "O regime fiscal do destinatário é inválido",
+    "cfdi_rfc_receptor": "O RFC do destinatário é inválido",
+    "cfdi_razon_receptor": "Falta a razão social do destinatário (exatamente como na constância fiscal)",
+    "cfdi_cp_receptor": "O CEP fiscal do destinatário é inválido (5 dígitos)",
+    "cfdi_uso": "Uso de CFDI inválido",
+    "cfdi_pg_cp": "Para o público em geral usa-se o CEP do emissor: informe seu CEP fiscal em Dados fiscais",
+    "cfdi_faltan_datos": "Faltam dados fiscais do cliente: {detalle}",
+    "cfdi_sin_uso": "O cliente não tem uso de CFDI cadastrado: será usado G03 (Despesas em geral).",
+    "factura_creada": "Fatura {folio} criada",
+    "factura_prueba": "Fatura de TESTE gerada: sem chave da FacturAPI não foi emitida perante o SAT e não tem validade fiscal",
+    "factura_timbrada": "Fatura emitida perante o SAT",
+    "stripe_no_configurado": "Pagamentos com cartão (Stripe) ainda não configurados",
+    "mp_no_configurado": "O Mercado Pago ainda não está configurado",
+    "baja_ok": "Sua conta foi encerrada. Ninguém pode mais entrar e a cobrança foi interrompida.",
+    "baja_conservado": "As faturas (CFDI) e os valores são mantidos por 5 anos por obrigação fiscal (CFF art. 30), sem vínculo com nenhuma pessoa.",
+    "baja_ya_cerrada": "Esta conta já está encerrada",
+    "baja_contrasena": "Senha incorreta",
+    "baja_nombre": "Digite o nome da sua empresa exatamente assim para confirmar: {nombre}",
+    "baja_en_camino": "Você tem {n} envio(s) a caminho. Poderá encerrar a conta quando forem entregues.",
+    "cuenta_no_encontrada": "Conta não encontrada",
+    "calificacion_gracias": "Obrigado pela sua avaliação"
   },
   "admin": {
     "servicio_envio_entrega_ultima_milla": "Serviço de envio e entrega de última milha",
@@ -2458,7 +2479,12 @@
     "destinatario_destino_son_obligatorios": "Destinatário e destino são obrigatórios",
     "tal_cual": "Como está:",
     "actividad_pedido": "Pedido {pedido}: {estado}",
-    "actividad_pedido_por": "Pedido {pedido}: {estado} por {usuario}"
+    "actividad_pedido_por": "Pedido {pedido}: {estado} por {usuario}",
+    "pue_pagado": "PUE (pago)",
+    "uso_cfdi_corto": "Uso:",
+    "cp_corto": "CEP:",
+    "subtotal_iva": "subtotal {subtotal} + IVA 16% {iva}",
+    "factura_creada": "Fatura criada"
   },
   "referrals": {
     "title": "Programa de indicações"

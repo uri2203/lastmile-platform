@@ -1909,7 +1909,28 @@
     "pedido_creado": "Order created",
     "usuario_creado": "User created",
     "chofer_creado": "Driver created",
-    "cliente_creado": "Customer created"
+    "cliente_creado": "Customer created",
+    "cfdi_regimen_receptor": "The recipient's tax regime is invalid",
+    "cfdi_rfc_receptor": "The recipient's RFC is invalid",
+    "cfdi_razon_receptor": "The recipient's legal name is missing (exactly as on their tax certificate)",
+    "cfdi_cp_receptor": "The recipient's tax ZIP code is invalid (5 digits)",
+    "cfdi_uso": "Invalid CFDI use",
+    "cfdi_pg_cp": "For the general public the issuer's ZIP code is used: enter your tax ZIP code in Tax details",
+    "cfdi_faltan_datos": "The customer's tax details are incomplete: {detalle}",
+    "cfdi_sin_uso": "The customer has no CFDI use on file: G03 (General expenses) will be used.",
+    "factura_creada": "Invoice {folio} created",
+    "factura_prueba": "TEST invoice generated: without a FacturAPI key it was not stamped with the SAT and has no tax validity",
+    "factura_timbrada": "Invoice stamped with the SAT",
+    "stripe_no_configurado": "Card payments (Stripe) are not set up yet",
+    "mp_no_configurado": "Mercado Pago is not set up yet",
+    "baja_ok": "Your account is closed. Nobody can sign in anymore and billing has stopped.",
+    "baja_conservado": "Invoices (CFDI) and amounts are kept for 5 years as required by tax law (CFF art. 30), not linked to any person.",
+    "baja_ya_cerrada": "This account is already closed",
+    "baja_contrasena": "Incorrect password",
+    "baja_nombre": "Type your company name exactly as shown to confirm: {nombre}",
+    "baja_en_camino": "You have {n} shipment(s) on the way. You can close the account once they are delivered.",
+    "cuenta_no_encontrada": "Account not found",
+    "calificacion_gracias": "Thanks for your rating"
   },
   "admin": {
     "servicio_envio_entrega_ultima_milla": "Last-mile shipping and delivery service",
@@ -2458,7 +2479,12 @@
     "destinatario_destino_son_obligatorios": "Recipient and destination are required",
     "tal_cual": "As is:",
     "actividad_pedido": "Order {pedido}: {estado}",
-    "actividad_pedido_por": "Order {pedido}: {estado} by {usuario}"
+    "actividad_pedido_por": "Order {pedido}: {estado} by {usuario}",
+    "pue_pagado": "PUE (paid)",
+    "uso_cfdi_corto": "Use:",
+    "cp_corto": "ZIP:",
+    "subtotal_iva": "subtotal {subtotal} + 16% VAT (IVA) {iva}",
+    "factura_creada": "Invoice created"
   },
   "referrals": {
     "title": "Referral program"

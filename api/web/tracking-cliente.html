@@ -590,7 +590,7 @@
           body: JSON.stringify({ token: trackingToken, rating: rateValue, comment: document.getElementById('rateComment').value })
         });
         const d = await r.json();
-        Utils.toast(d.success ? (d.message || 'Gracias') : (d.error || _t('tracking.no_se_pudo_guardar')), d.success ? 'success' : 'error');
+        Utils.toast(d.success ? _srv(d.message, 'srv.calificacion_gracias') : _srv(d.error, 'tracking.no_se_pudo_guardar'), d.success ? 'success' : 'error');
         if (d.success) document.getElementById('rateBox').style.display = 'none';
       } catch (e) { Utils.toast(window.i18n.t('tracking.connection_error'), 'error'); }
     }

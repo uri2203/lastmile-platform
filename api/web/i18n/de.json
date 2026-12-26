@@ -1909,7 +1909,28 @@
     "pedido_creado": "Bestellung erstellt",
     "usuario_creado": "Benutzer erstellt",
     "chofer_creado": "Fahrer erstellt",
-    "cliente_creado": "Kunde erstellt"
+    "cliente_creado": "Kunde erstellt",
+    "cfdi_regimen_receptor": "Die Steuerregelung des Empfängers ist ungültig",
+    "cfdi_rfc_receptor": "Die RFC des Empfängers ist ungültig",
+    "cfdi_razon_receptor": "Der Firmenname des Empfängers fehlt (genau wie in seiner Steuerbescheinigung)",
+    "cfdi_cp_receptor": "Die steuerliche PLZ des Empfängers ist ungültig (5 Ziffern)",
+    "cfdi_uso": "Ungültige CFDI-Verwendung",
+    "cfdi_pg_cp": "Für die Allgemeinheit gilt die PLZ des Ausstellers: Geben Sie Ihre steuerliche PLZ unter Steuerdaten ein",
+    "cfdi_faltan_datos": "Steuerdaten des Kunden fehlen: {detalle}",
+    "cfdi_sin_uso": "Für den Kunden ist keine CFDI-Verwendung hinterlegt: Es wird G03 (Allgemeine Ausgaben) verwendet.",
+    "factura_creada": "Rechnung {folio} erstellt",
+    "factura_prueba": "TEST-Rechnung erstellt: Ohne FacturAPI-Schlüssel wurde sie nicht beim SAT gestempelt und ist steuerlich ungültig",
+    "factura_timbrada": "Rechnung beim SAT gestempelt",
+    "stripe_no_configurado": "Kartenzahlungen (Stripe) noch nicht eingerichtet",
+    "mp_no_configurado": "Mercado Pago ist noch nicht eingerichtet",
+    "baja_ok": "Ihr Konto ist geschlossen. Niemand kann sich mehr anmelden und die Abrechnung wurde gestoppt.",
+    "baja_conservado": "Rechnungen (CFDI) und Beträge werden aus steuerlichen Gründen 5 Jahre aufbewahrt (CFF Art. 30), ohne Bezug zu einer Person.",
+    "baja_ya_cerrada": "Dieses Konto ist bereits geschlossen",
+    "baja_contrasena": "Falsches Passwort",
+    "baja_nombre": "Geben Sie zur Bestätigung den Firmennamen genau so ein: {nombre}",
+    "baja_en_camino": "Sie haben {n} Sendung(en) unterwegs. Sie können das Konto schließen, sobald sie zugestellt sind.",
+    "cuenta_no_encontrada": "Konto nicht gefunden",
+    "calificacion_gracias": "Danke für Ihre Bewertung"
   },
   "admin": {
     "servicio_envio_entrega_ultima_milla": "Versand- und Zustellservice auf der letzten Meile",
@@ -2458,7 +2479,12 @@
     "destinatario_destino_son_obligatorios": "Empfänger und Ziel sind erforderlich",
     "tal_cual": "Unverändert:",
     "actividad_pedido": "Bestellung {pedido}: {estado}",
-    "actividad_pedido_por": "Bestellung {pedido}: {estado} von {usuario}"
+    "actividad_pedido_por": "Bestellung {pedido}: {estado} von {usuario}",
+    "pue_pagado": "PUE (bezahlt)",
+    "uso_cfdi_corto": "Verwendung:",
+    "cp_corto": "PLZ:",
+    "subtotal_iva": "Zwischensumme {subtotal} + 16 % MwSt. (IVA) {iva}",
+    "factura_creada": "Rechnung erstellt"
   },
   "referrals": {
     "title": "Empfehlungsprogramm"

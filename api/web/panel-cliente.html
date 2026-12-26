@@ -653,7 +653,7 @@
         document.getElementById('nuevo-peso').value = '1';
         document.getElementById('nuevo-prioridad').value = 'NORMAL';
       } else {
-        Utils.toast(escHtml((result && result.error) || window.i18n.t('cliente.error_crear_envio')), 'error');
+        Utils.toast(escHtml(_srv(result && result.error, 'cliente.error_crear_envio')), 'error');
       }
     }
 

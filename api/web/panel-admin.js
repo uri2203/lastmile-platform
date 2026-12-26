@@ -909,12 +909,12 @@ function cfdiPreviewPedido(){
   const v=p.VISTA;const rec=v.receptor||{};
   const quien=rec.publico_general?_t('ajs.publico_general_2')+escHtml(rec.rfc||'')+')':escHtml(rec.nombre||'')+' ('+escHtml(rec.rfc||'')+')';
   const forma=v.forma_pago?escHtml(v.forma_pago+' '+(v.forma_pago_desc||'')):_t('ajs.sin_reconocer');
-  const metodo=v.metodo_pago==='PPD'?_t('ajs.ppd_pendiente_pago'):(v.metodo_pago==='PUE'?'PUE (pagado)':'-');
+  const metodo=v.metodo_pago==='PPD'?_t('ajs.ppd_pendiente_pago'):(v.metodo_pago==='PUE'?_t('ajs.pue_pagado'):'-');
   let h='<b>'+_t('ajs.se_factura')+'</b> '+quien+'<br>';
-  if(!rec.publico_general)h+='<b>'+_t('ajs.regimen')+'</b> '+escHtml(cfdiDescSAT('regimenes',rec.regimen)||_t('ajs.sin_capturar'))+' &middot; <b>Uso:</b> '+escHtml(cfdiDescSAT('usos_cfdi',rec.uso_cfdi)||'-')+' &middot; <b>CP:</b> '+escHtml(rec.cp||_t('ajs.sin_capturar'))+'<br>';
-  h+='<b>'+_t('fiscal.amount')+'</b> '+cfdiMoney(v.total)+' (subtotal '+cfdiMoney(v.subtotal)+' + IVA 16% '+cfdiMoney(v.iva)+')<br>'+
+  if(!rec.publico_general)h+='<b>'+_t('ajs.regimen')+'</b> '+escHtml(cfdiDescSAT('regimenes',rec.regimen)||_t('ajs.sin_capturar'))+' &middot; <b>'+_t('ajs.uso_cfdi_corto')+'</b> '+escHtml(cfdiDescSAT('usos_cfdi',rec.uso_cfdi)||'-')+' &middot; <b>'+_t('ajs.cp_corto')+'</b> '+escHtml(rec.cp||_t('ajs.sin_capturar'))+'<br>';
+  h+='<b>'+_t('fiscal.amount')+'</b> '+cfdiMoney(v.total)+' ('+_t('ajs.subtotal_iva',{subtotal:cfdiMoney(v.subtotal),iva:cfdiMoney(v.iva)})+')<br>'+
     '<b>'+_t('ajs.pago')+'</b> '+forma+' &middot; '+metodo;
-  (v.avisos||[]).forEach(a=>{h+='<br><span style="color:var(--warning,#f59e0b);">'+escHtml(a)+'</span>';});
+  (v.avisos||[]).forEach(a=>{h+='<br><span style="color:var(--warning,#f59e0b);">'+escHtml(_srv(a))+'</span>';});
   h+='<div style="font-size:11px;color:var(--text-muted);margin-top:4px;">'+_t('ajs.si_capturas_rfc_abajo_se')+'</div>';
   pv.innerHTML=h;
 }
@@ -953,7 +953,7 @@ function guardarFacturaCFDI(timbrar){
   apiPost('/api/cfdi/facturas',data).then(res=>{
     if(!res.success){showToast(escHtml(_srv(res.error,'ajs.no_se_pudo_crear_factura')),'error');return;}
     closeModal('modalNuevaFacturaCFDI');
-    showToast(escHtml(res.message+' - total '+cfdiMoney(res.total)),'success');
+    showToast(escHtml(_srv(res.message,'ajs.factura_creada')+' - '+_t('common.total')+' '+cfdiMoney(res.total)),'success');
     if(timbrar&&res.fac_id)timbrarCFDI(res.fac_id);else renderCFDI();
   });
 }
@@ -1054,7 +1054,7 @@ function loadBilling() {
     if (alerta) {
       if (!lic.ok && lic.mensaje) {
         alerta.style.display = '';
-        alerta.textContent = lic.mensaje + (lic.pagable ? ' '+_t('ajs.usa_pagar_ahora_reactivar_cuenta')+'' : '');
+        alerta.textContent = _srv(lic.mensaje) + (lic.pagable ? ' '+_t('ajs.usa_pagar_ahora_reactivar_cuenta')+'' : '');
       } else if (billingData.estado_suscripcion === 'EN_MORA') {
         alerta.style.display = '';
         alerta.textContent = _t('ajs.no_pudimos_cobrar_plan_reintentaremos');
@@ -2123,7 +2123,7 @@ async function saveAdminConfig() {
   document.querySelectorAll('#section-config [data-cfg]').forEach(el=>{config[el.getAttribute('data-cfg')]=leerCampoCfg(el);});
   const result = await apiPost('/api/tenant/config', config);
   if (result && result.success) showToast(_t('ajs.configuracion_guardada'), 'success');
-  else showToast((result&&result.error)||_t('ajs.error_guardar'), 'error');
+  else showToast(_srv(result&&result.error, 'ajs.error_guardar'), 'error');
 }
 
 let TENANT_CFG={};
@@ -2229,7 +2229,7 @@ async function guardarNotificaciones(){
   });
   const r=await apiPost('/api/tenant/config',{notif_canales,notif_eventos});
   if(r&&r.success){TENANT_CFG.notif_canales=notif_canales;TENANT_CFG.notif_eventos=notif_eventos;showToast(_t('ajs.preferencias_notificacion_guardadas'),'success');}
-  else showToast((r&&r.error)||_t('ajs.error_guardar'),'error');
+  else showToast(_srv(r&&r.error, 'ajs.error_guardar'),'error');
 }
 
 /* ==========================================
@@ -2257,7 +2257,7 @@ async function guardarPoliticaCancelacion(){
   };
   const r=await apiPost('/api/tenant/config',{cancel_policy});
   if(r&&r.success){TENANT_CFG.cancel_policy=cancel_policy;showToast(_t('ajs.politica_actualizada'),'success');initCharts();}
-  else showToast((r&&r.error)||_t('ajs.error_guardar'),'error');
+  else showToast(_srv(r&&r.error, 'ajs.error_guardar'),'error');
 }
 let pedidoACancelar=null;
 function abrirCancelarPedido(id){
@@ -2283,7 +2283,7 @@ async function confirmarCancelacion(){
   const notas=document.getElementById('cancel-notas').value.trim();
   const r=await apiPut('/api/pedidos/'+Number(pedidoACancelar.PED_ID)+'/estado',{estado:'CANCELADO',razon:motivo+(notas?' - '+notas:''),usuario:localStorage.getItem('user')||'admin'});
   if(r&&r.success){showToast(_t('admin.pedido_cancelado'),'success');closeModal('modalCancelarPedido');pedidoACancelar=null;renderPedidos();loadDashboard();initCharts();}
-  else showToast((r&&r.error)||_t('ajs.no_se_pudo_cancelar'),'error');
+  else showToast(_srv(r&&r.error, 'ajs.no_se_pudo_cancelar'),'error');
 }
 
 /* ==========================================
@@ -2362,11 +2362,11 @@ async function crearPedidoAdmin(){
   };
   try{
     const r=await apiPost('/api/pedidos',body);
-    if(!r||!r.success){showToast((r&&r.error)||_t('ajs.no_se_pudo_crear_pedido'),'error');return;}
+    if(!r||!r.success){showToast(_srv(r&&r.error, 'ajs.no_se_pudo_crear_pedido'),'error');return;}
     const cho=v('np-chofer');
     if(cho&&r.ped_id){
       const a=await apiPost('/api/pedidos/'+Number(r.ped_id)+'/asignar',{cho_id:Number(cho),usuario:localStorage.getItem('user')||'admin'});
-      if(!a||!a.success)showToast(''+_t('ajs.pedido_creado_pero_no_se')+' '+((a&&a.error)||''),'error');
+      if(!a||!a.success)showToast(_t('ajs.pedido_creado_pero_no_se')+' '+_srv(a&&a.error,'common.error'),'error');
     }
     showToast(_t('ajs.pedido_creado'),'success');closeModal('modalNuevoPedido');renderPedidos();loadDashboard();initCharts();
   }finally{btn.disabled=false;}
@@ -2393,7 +2393,7 @@ async function guardarLinkUsuario(){
   if(!usu||!choferAVincular){showToast(_t('ajs.selecciona_usuario_rol_chofer'),'error');return;}
   const r=await apiPut('/api/choferes/'+Number(choferAVincular.CHO_ID)+'/link-usuario',{usu_id:Number(usu)});
   if(r&&r.success){showToast(_t('ajs.chofer_vinculado_cuenta_acceso'),'success');closeModal('modalLinkUsuario');renderChoferes();}
-  else showToast((r&&r.error)||_t('ajs.no_se_pudo_vincular'),'error');
+  else showToast(_srv(r&&r.error, 'ajs.no_se_pudo_vincular'),'error');
 }
 
 /* ==========================================
@@ -2401,7 +2401,7 @@ async function guardarLinkUsuario(){
    ========================================== */
 async function generarTrackingLink(pedId){
   const r=await apiPost('/api/cliente-final',{pedId:Number(pedId)});
-  if(!r||!r.success||!r.url){showToast((r&&r.error)||_t('ajs.no_se_pudo_generar_link'),'error');return;}
+  if(!r||!r.success||!r.url){showToast(_srv(r&&r.error, 'ajs.no_se_pudo_generar_link'),'error');return;}
   document.getElementById('tl-pedido').textContent=r.pedido||('#'+pedId);
   document.getElementById('tl-url').value=r.url;
   document.getElementById('tl-abrir').href=r.url;
@@ -2464,7 +2464,7 @@ async function guardarMarca(){
   const body={nombre:g('wl-nombre'),logo_url:g('wl-logo'),color_primary:g('wl-color-primary'),color_secondary:g('wl-color-secondary'),
     color_bg:g('wl-color-bg'),footer_text:g('wl-footer'),dominio:g('wl-dominio')};
   const r=await apiPost('/api/whitelabel/config',body);
-  if(!r||!r.success){showToast((r&&r.error)||_t('ajs.no_se_pudo_guardar_marca'),'error');return;}
+  if(!r||!r.success){showToast(_srv(r&&r.error, 'ajs.no_se_pudo_guardar_marca'),'error');return;}
   const tel=document.getElementById('wl-tel-chofer');
   await apiPost('/api/tenant/config',{tracking_mostrar_telefono_chofer:!!(tel&&tel.classList.contains('active'))});
   showToast(_t('ajs.marca_guardada'),'success');
@@ -2515,7 +2515,7 @@ async function confirmarBajaEmpresa() {
     const r = await apiPost('/api/empresa/baja', { confirmacion: confirmacion, password: password });
     if (r && r.success) {
       // Ya no hay sesion que valga: se avisa y se sale.
-      pintarBajaMsg(r.message + ' ' + (r.conservado || ''), 'ok');
+      pintarBajaMsg(_srv(r.message, 'srv.baja_ok') + ' ' + _srv(r.conservado || ''), 'ok');
       setTimeout(function () { window.location.href = '/login'; }, 4000);
     } else {
       pintarBajaMsg(_srv(r && r.error, 'ajs.no_se_pudo_cerrar_cuenta'), 'err');
