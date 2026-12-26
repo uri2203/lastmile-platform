@@ -696,7 +696,7 @@ function renderCFDI(){
       const e=est(f);
       const folio=(f.FAC_SERIE||'')+'-'+(f.FAC_FOLIO||id);
       const uuid=(f.FAC_UUID||'').substring(0,8);
-      const fecha=String(f.FAC_FECHA_TIMBRADO||f.FAC_FECHA_EMISION||'-').substring(0,16);
+      const fecha=(f.FAC_FECHA_TIMBRADO||f.FAC_FECHA_EMISION)?_fmtDateTime(f.FAC_FECHA_TIMBRADO||f.FAC_FECHA_EMISION):'-';
       const msg=f.FAC_MENSAJE_PAC&&e==='PENDIENTE'?'<div style="font-size:10px;color:var(--danger);max-width:220px;">'+escHtml(f.FAC_MENSAJE_PAC)+'</div>':'';
       let acc='';
       if(e==='PENDIENTE')acc+='<button class="btn btn-success btn-sm" onclick="timbrarCFDI('+id+')" title="'+_t('ajs.timbrar')+'"><i class="fas fa-stamp" style="font-size:10px;"></i></button>';
@@ -980,7 +980,7 @@ function renderPagos(){
       const monto=p.TRP_MONTO||p.PAG_MONTO||p.monto||0;
       const metodo=p.TRP_METODO||p.PAG_METODO||p.metodo||'-';
       const ref=p.TRP_NUM_REFERENCIA||p.PAG_REFERENCIA||p.referencia||'-';
-      const fecha=p.TRP_FECHA_REGISTRO||p.PAG_FECHA||p.fecha||'-';
+      const fecha=(p.TRP_FECHA_REGISTRO||p.PAG_FECHA||p.fecha)?_fmtDateTime(p.TRP_FECHA_REGISTRO||p.PAG_FECHA||p.fecha):'-';
       const estado=(p.TRP_ESTATUS||p.PAG_ESTADO||p.estado||'PENDIENTE');
       return '<tr>'+
         '<td>#'+id+'</td>'+

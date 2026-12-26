@@ -114,7 +114,7 @@ function loadDashboard(){
       const color=a.AUD_ACCION==='LOGIN'?'var(--success)':a.AUD_ACCION==='DELETE'?'var(--danger)':'var(--accent)';
       return '<div style="display:flex;align-items:flex-start;gap:10px;padding:8px 0;border-bottom:1px solid var(--border-primary);">'+
         '<div style="width:6px;height:6px;border-radius:50%;background:'+color+';margin-top:5px;flex-shrink:0;"></div>'+
-        '<div><div style="font-size:12px;">'+escHtml(a.AUD_ACCION||'')+'</div><div style="font-size:10px;color:var(--text-muted);">'+escHtml(a.AUD_FECHA||'')+'</div></div></div>';
+        '<div><div style="font-size:12px;">'+escHtml(a.AUD_ACCION||'')+'</div><div style="font-size:10px;color:var(--text-muted);">'+escHtml(_fmtDateTime(a.AUD_FECHA))+'</div></div></div>';
     }).join(''):'<div style="text-align:center;padding:20px;color:var(--text-muted);font-size:12px;">'+window.i18n.t('saas.actividad_reciente')+'</div>';
   });
 }
@@ -303,7 +303,7 @@ function renderLicencias(){
     const diasTxt=dias===null||dias===undefined?'—':(dias<0?dias+' d (vencida)':dias+' d');
     const diasColor=dias===null||dias===undefined?'':(dias<0?'color:var(--danger);font-weight:600;':(dias<=7?'color:var(--warning);font-weight:600;':''));
     const bloqueo=l.ACCESO_BLOQUEADO?'<span class="badge badge-danger">Bloqueado</span>':'<span class="badge badge-success">OK</span>';
-    const vence=l.SUS_FECHA_FIN?(String(l.SUS_FECHA_FIN).substring(0,10)):'—';
+    const vence=l.SUS_FECHA_FIN?_fmtDate(String(l.SUS_FECHA_FIN).substring(0,10)):'—';
     const morosaBadge=l.MOROSA?' <span class="badge badge-warning">Mora</span>':'';
     return '<tr>'+
       '<td style="padding:10px 12px;">#'+l.EMP_ID+'</td>'+
@@ -312,7 +312,7 @@ function renderLicencias(){
       '<td style="padding:10px 12px;">'+licEstadoBadge(l.ESTADO_LICENCIA)+morosaBadge+'</td>'+
       '<td style="padding:10px 12px;">'+escHtml(vence)+'</td>'+
       '<td style="padding:10px 12px;'+diasColor+'">'+diasTxt+'</td>'+
-      '<td style="padding:10px 12px;">'+(l.ULTIMO_COBRO_FECHA?escHtml(String(l.ULTIMO_COBRO_FECHA).substring(0,10))+' ('+escHtml(l.ULTIMO_COBRO_ESTADO||'?')+')':'—')+'</td>'+
+      '<td style="padding:10px 12px;">'+(l.ULTIMO_COBRO_FECHA?escHtml(_fmtDate(String(l.ULTIMO_COBRO_FECHA).substring(0,10)))+' ('+escHtml(_estado(l.ULTIMO_COBRO_ESTADO||'?'))+')':'—')+'</td>'+
       '<td style="padding:10px 12px;text-align:center;">'+bloqueo+'</td>'+
       '<td style="padding:10px 12px;"><div style="display:flex;gap:4px;">'+
         (l.EMP_ESTATUS==='ACTIVA'
@@ -369,7 +369,7 @@ function viewTenant(id){
       '</div>'+
       (t.pagos_recientes&&t.pagos_recientes.length?'<h4 style="font-size:12px;font-weight:600;margin-bottom:8px;">'+window.i18n.t('saas.cobros_titulo')+'</h4>'+
         '<table><thead><tr><th>'+window.i18n.t('saas.col_fecha')+'</th><th>'+window.i18n.t('saas.col_total')+'</th><th>'+window.i18n.t('saas.col_estado')+'</th></tr></thead><tbody>'+
-        t.pagos_recientes.map(p=>'<tr><td>'+escHtml(p.COB_FECHA_COBRO||'-')+'</td><td style="font-weight:500;color:var(--success);">'+formatCurrency(p.COB_MONTO)+'</td><td>'+statusBadge(p.COB_ESTATUS||'PENDIENTE')+'</td></tr>').join('')+
+        t.pagos_recientes.map(p=>'<tr><td>'+escHtml(p.COB_FECHA_COBRO?_fmtDateTime(p.COB_FECHA_COBRO):'-')+'</td><td style="font-weight:500;color:var(--success);">'+formatCurrency(p.COB_MONTO)+'</td><td>'+statusBadge(p.COB_ESTATUS||'PENDIENTE')+'</td></tr>').join('')+
         '</tbody></table>':'')+
       '</div>';
     openModal('modalDetalleTenant');
@@ -448,7 +448,7 @@ function renderPedidosGlobal(){
     '<td>'+escHtml(p.PED_CLIENTE_NOMBRE||'-')+'</td>'+
     '<td style="font-size:12px;">'+escHtml(p.PED_DESTINO_DIR||'')+'</td>'+
     '<td>'+statusBadge((p.PED_ESTADO||'').toLowerCase())+'</td>'+
-    '<td style="font-size:11px;">'+escHtml(p.PED_FECHA_PEDIDO||'')+'</td>'+
+    '<td style="font-size:11px;">'+escHtml(_fmtDateTime(p.PED_FECHA_PEDIDO))+'</td>'+
     '<td style="font-weight:500;">'+formatCurrency(p.PED_COSTO_TOTAL||p.PED_TOTAL||0)+'</td>'+
   '</tr>').join('');
 }
@@ -480,8 +480,8 @@ function renderSuscripciones(){
     '<td>'+planBadge(s.PLAN_NOMBRE||'')+'</td>'+
     '<td style="font-weight:500;">'+formatCurrency(s.PLAN_PRECIO_MENSUAL||0)+'/'+window.i18n.t('saas.kpi_pagos_pend').split('.')[0].toLowerCase()+'</td>'+
     '<td>'+statusBadge(s.SUS_ESTADO||'')+'</td>'+
-    '<td style="font-size:11px;">'+escHtml(s.SUS_FECHA_INICIO||'-')+'</td>'+
-    '<td style="font-size:11px;">'+escHtml(s.SUS_FECHA_PROXIMO_COBRO||'-')+'</td>'+
+    '<td style="font-size:11px;">'+escHtml(s.SUS_FECHA_INICIO?_fmtDate(String(s.SUS_FECHA_INICIO).substring(0,10)):'-')+'</td>'+
+    '<td style="font-size:11px;">'+escHtml(s.SUS_FECHA_PROXIMO_COBRO?_fmtDate(String(s.SUS_FECHA_PROXIMO_COBRO).substring(0,10)):'-')+'</td>'+
     '<td><div style="display:flex;gap:4px;">'+
       '<button class="btn btn-ghost btn-sm" onclick="showToast(\''+window.i18n.t('saas.col_detalle')+' '+s.SUS_ID+'\',\'info\')" title="'+window.i18n.t('common.view')+'"><i class="fas fa-eye" style="font-size:10px;"></i></button>'+
     '</div></td>'+
@@ -519,7 +519,7 @@ function renderCobros(){
     '<td style="font-size:12px;">'+escHtml(c.COB_CONCEPTO||'-')+'</td>'+
     '<td style="font-size:12px;">'+escHtml(c.COB_METODO_PAGO||'-')+'</td>'+
     '<td>'+statusBadge(c.COB_ESTATUS||'PENDIENTE')+'</td>'+
-    '<td style="font-size:11px;">'+escHtml(c.COB_FECHA_COBRO||'')+'</td>'+
+    '<td style="font-size:11px;">'+escHtml(_fmtDateTime(c.COB_FECHA_COBRO))+'</td>'+
   '</tr>').join('');
 }
 
@@ -601,7 +601,7 @@ function loadAuditoria(){
       '<td><span class="badge badge-info">'+escHtml(a.AUD_ACCION||'-')+'</span></td>'+
       '<td style="font-size:12px;">'+escHtml(a.AUD_TABLA||'-')+'</td>'+
       '<td style="font-size:11px;max-width:200px;overflow:hidden;text-overflow:ellipsis;">'+escHtml(a.AUD_DETALLE||'-')+'</td>'+
-      '<td style="font-size:11px;">'+escHtml(a.AUD_FECHA||'')+'</td>'+
+      '<td style="font-size:11px;">'+escHtml(_fmtDateTime(a.AUD_FECHA))+'</td>'+
     '</tr>').join('');
   });
 }
