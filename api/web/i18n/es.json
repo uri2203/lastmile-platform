@@ -2484,7 +2484,10 @@
     "uso_cfdi_corto": "Uso:",
     "cp_corto": "CP:",
     "subtotal_iva": "subtotal {subtotal} + IVA 16% {iva}",
-    "factura_creada": "Factura creada"
+    "factura_creada": "Factura creada",
+    "te_lleva_paso_a_paso": "(te lleva paso a paso).",
+    "de_n_registrados": "de {n} registrados",
+    "pct_fallo": "{pct}% de fallo"
   },
   "referrals": {
     "title": "Programa de referidos"

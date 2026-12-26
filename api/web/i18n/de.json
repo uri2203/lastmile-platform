@@ -2484,7 +2484,10 @@
     "uso_cfdi_corto": "Verwendung:",
     "cp_corto": "PLZ:",
     "subtotal_iva": "Zwischensumme {subtotal} + 16 % MwSt. (IVA) {iva}",
-    "factura_creada": "Rechnung erstellt"
+    "factura_creada": "Rechnung erstellt",
+    "te_lleva_paso_a_paso": "(führt Sie Schritt für Schritt).",
+    "de_n_registrados": "von {n} registriert",
+    "pct_fallo": "{pct} % fehlgeschlagen"
   },
   "referrals": {
     "title": "Empfehlungsprogramm"

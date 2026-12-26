@@ -2484,7 +2484,10 @@
     "uso_cfdi_corto": "الاستخدام:",
     "cp_corto": "الرمز البريدي:",
     "subtotal_iva": "المجموع الفرعي {subtotal} + ضريبة القيمة المضافة (IVA) 16% {iva}",
-    "factura_creada": "تم إنشاء الفاتورة"
+    "factura_creada": "تم إنشاء الفاتورة",
+    "te_lleva_paso_a_paso": "(يرشدك خطوة بخطوة).",
+    "de_n_registrados": "من أصل {n} مسجلين",
+    "pct_fallo": "نسبة الفشل {pct}%"
   },
   "referrals": {
     "title": "برنامج الإحالة"

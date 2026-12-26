@@ -2484,7 +2484,10 @@
     "uso_cfdi_corto": "用途：",
     "cp_corto": "邮编：",
     "subtotal_iva": "小计 {subtotal} + 16% 增值税（IVA）{iva}",
-    "factura_creada": "发票已创建"
+    "factura_creada": "发票已创建",
+    "te_lleva_paso_a_paso": "（会一步步引导您）。",
+    "de_n_registrados": "共 {n} 名已登记",
+    "pct_fallo": "失败率 {pct}%"
   },
   "referrals": {
     "title": "推荐计划"

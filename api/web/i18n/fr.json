@@ -2484,7 +2484,10 @@
     "uso_cfdi_corto": "Usage :",
     "cp_corto": "CP :",
     "subtotal_iva": "sous-total {subtotal} + TVA (IVA) 16 % {iva}",
-    "factura_creada": "Facture créée"
+    "factura_creada": "Facture créée",
+    "te_lleva_paso_a_paso": "(vous guide pas à pas).",
+    "de_n_registrados": "sur {n} enregistrés",
+    "pct_fallo": "{pct} % d'échec"
   },
   "referrals": {
     "title": "Programme de parrainage"

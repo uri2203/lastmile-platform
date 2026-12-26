@@ -2484,7 +2484,10 @@
     "uso_cfdi_corto": "Uso:",
     "cp_corto": "CAP:",
     "subtotal_iva": "subtotale {subtotal} + IVA 16% {iva}",
-    "factura_creada": "Fattura creata"
+    "factura_creada": "Fattura creata",
+    "te_lleva_paso_a_paso": "(ti guida passo dopo passo).",
+    "de_n_registrados": "su {n} registrati",
+    "pct_fallo": "{pct}% non riusciti"
   },
   "referrals": {
     "title": "Programma referral"

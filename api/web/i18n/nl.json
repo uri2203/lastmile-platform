@@ -2484,7 +2484,10 @@
     "uso_cfdi_corto": "Gebruik:",
     "cp_corto": "Postcode:",
     "subtotal_iva": "subtotaal {subtotal} + 16% btw (IVA) {iva}",
-    "factura_creada": "Factuur aangemaakt"
+    "factura_creada": "Factuur aangemaakt",
+    "te_lleva_paso_a_paso": "(leidt je stap voor stap).",
+    "de_n_registrados": "van {n} geregistreerd",
+    "pct_fallo": "{pct}% mislukt"
   },
   "referrals": {
     "title": "Doorverwijsprogramma"

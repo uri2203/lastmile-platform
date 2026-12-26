@@ -2484,7 +2484,10 @@
     "uso_cfdi_corto": "用途：",
     "cp_corto": "郵便番号：",
     "subtotal_iva": "小計 {subtotal} + 付加価値税（IVA）16% {iva}",
-    "factura_creada": "請求書を作成しました"
+    "factura_creada": "請求書を作成しました",
+    "te_lleva_paso_a_paso": "（手順どおりに案内します）。",
+    "de_n_registrados": "登録 {n} 人中",
+    "pct_fallo": "失敗率 {pct}%"
   },
   "referrals": {
     "title": "紹介プログラム"

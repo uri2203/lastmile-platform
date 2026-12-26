@@ -103,9 +103,9 @@ function loadDashboard(){
     let x=deltaTxt(d.PEDIDOS_PERIODO,d.PEDIDOS_PERIODO_ANTERIOR);setSub('kpi-pedidos-sub',x.txt,x.cls);
     const intentos=(d.ENTREGAS_PERIODO||0)+(d.FALLIDOS_PERIODO||0);
     setSub('kpi-entregas-sub',intentos?(d.TASA_EXITO_PERIODO+'% exitosa'):_t('ajs.sin_intentos_entrega'),intentos?'var(--success)':'');
-    setSub('kpi-fallidos-sub',intentos?(Math.round((d.FALLIDOS_PERIODO||0)*1000/intentos)/10+'% fallo'):_t('ajs.sin_fallos_registrados'),intentos&&d.FALLIDOS_PERIODO?'var(--danger)':'');
+    setSub('kpi-fallidos-sub',intentos?_t('ajs.pct_fallo',{pct:window.i18n.formatNumber(Math.round((d.FALLIDOS_PERIODO||0)*1000/intentos)/10)}):_t('ajs.sin_fallos_registrados'),intentos&&d.FALLIDOS_PERIODO?'var(--danger)':'');
     x=deltaTxt(d.INGRESOS_PERIODO,d.INGRESOS_PERIODO_ANTERIOR);setSub('kpi-revenue-sub',x.txt,x.cls);
-    setSub('kpi-choferes-sub','de '+(d.CHOFERES_TOTAL||0)+' registrados','var(--text-secondary)');
+    setSub('kpi-choferes-sub',_t('ajs.de_n_registrados',{n:d.CHOFERES_TOTAL||0}),'var(--text-secondary)');
     if(d.TIEMPO_PROMEDIO_MIN!=null&&d.TIEMPO_PROMEDIO_MIN_ANTERIOR!=null){
       const diff=Math.round(d.TIEMPO_PROMEDIO_MIN-d.TIEMPO_PROMEDIO_MIN_ANTERIOR);
       setSub('kpi-tiempo-sub',(diff>0?'+':'')+diff+' '+_t('ajs.min_vs_periodo_anterior')+'',diff<=0?'var(--success)':'var(--danger)');
@@ -669,7 +669,7 @@ function renderCFDIModo(){
   apiGet('/api/cfdi/status').then(res=>{
     const d=(res&&res.data)||{};
     if(!res.success){el.innerHTML='';return;}
-    if(d.mode==='mock'){el.innerHTML='<div class="card" style="border-left:3px solid var(--danger);padding:12px 16px;margin-bottom:16px;font-size:13px;"><strong style="color:var(--danger);">'+_t('ajs.modo_prueba')+'</strong> '+_t('ajs.no_hay_llave_facturapi_facturas')+' <a href="fiscal-onboarding.html" style="color:var(--accent);text-decoration:underline;">'+_t('ajs.configuracion_fiscal')+'</a> (te lleva paso a paso).</div>';}
+    if(d.mode==='mock'){el.innerHTML='<div class="card" style="border-left:3px solid var(--danger);padding:12px 16px;margin-bottom:16px;font-size:13px;"><strong style="color:var(--danger);">'+_t('ajs.modo_prueba')+'</strong> '+_t('ajs.no_hay_llave_facturapi_facturas')+' <a href="fiscal-onboarding.html" style="color:var(--accent);text-decoration:underline;">'+_t('ajs.configuracion_fiscal')+'</a> '+_t('ajs.te_lleva_paso_a_paso')+'</div>';}
     else if(d.mode==='test'){el.innerHTML='<div class="card" style="border-left:3px solid var(--warning);padding:12px 16px;margin-bottom:16px;font-size:13px;"><strong style="color:var(--warning);">'+_t('ajs.llave_pruebas_facturapi')+'</strong> '+_t('ajs.se_timbra_certificados_prueba_sin')+''+(d.ok?'':' '+escHtml(d.message||''))+'</div>';}
     else if(d.ok===false){el.innerHTML='<div class="card" style="border-left:3px solid var(--danger);padding:12px 16px;margin-bottom:16px;font-size:13px;">FacturAPI: '+escHtml(_srv(d.message,'tracking.connection_error'))+'</div>';}
     else{el.innerHTML='';}
@@ -1117,7 +1117,7 @@ function renderPlanesBilling(planes) {
     return '<div class="plan-card' + (esActual ? ' featured' : '') + '">' +
       '<h3 style="font-size:15px;font-weight:600;margin-bottom:4px;">' + t(p.name) + '</h3>' +
       '<div style="font-size:28px;font-weight:600;">' + formatCurrency(p.price_mxn) +
-      '<span style="font-size:12px;color:var(--text-muted);font-weight:400;">/mes</span></div>' +
+      '<span style="font-size:12px;color:var(--text-muted);font-weight:400;">'+_t('ui.por_mes')+'</span></div>' +
       '<div style="text-align:left;font-size:12px;color:var(--text-secondary);line-height:2.2;margin-top:12px;">' +
       '<div>' + n(p.max_pedidos_mes) + ' '+_t('ajs.pedidos_mes')+'</div>' +
       '<div>' + n(p.max_choferes) + ' '+_t('nav.drivers')+'</div>' +
@@ -1394,7 +1394,7 @@ function filterAudit(){
   if (user) filtered = filtered.filter(a => (a.AUD_USUARIO||'') === user);
   if (date) filtered = filtered.filter(a => a.AUD_FECHA && a.AUD_FECHA.startsWith(date));
   tbody.innerHTML = filtered.slice(0,50).map(a=>{
-    const ts=a.AUD_FECHA||a.timestamp||'-';
+    const ts=(a.AUD_FECHA||a.timestamp)?_fmtDateTime(a.AUD_FECHA||a.timestamp):'-';
     const usuario=a.AUD_USUARIO||a.usuario||'-';
     const accion=a.AUD_ACCION||a.accion||'-';
     const entidad=a.AUD_TABLA||a.AUD_ENTIDAD||a.entidad||'-';

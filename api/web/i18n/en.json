@@ -2484,7 +2484,10 @@
     "uso_cfdi_corto": "Use:",
     "cp_corto": "ZIP:",
     "subtotal_iva": "subtotal {subtotal} + 16% VAT (IVA) {iva}",
-    "factura_creada": "Invoice created"
+    "factura_creada": "Invoice created",
+    "te_lleva_paso_a_paso": "(it guides you step by step).",
+    "de_n_registrados": "of {n} registered",
+    "pct_fallo": "{pct}% failed"
   },
   "referrals": {
     "title": "Referral program"

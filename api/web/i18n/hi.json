@@ -2484,7 +2484,10 @@
     "uso_cfdi_corto": "उपयोग:",
     "cp_corto": "पिन:",
     "subtotal_iva": "उप-योग {subtotal} + 16% वैट (IVA) {iva}",
-    "factura_creada": "चालान बनाया गया"
+    "factura_creada": "चालान बनाया गया",
+    "te_lleva_paso_a_paso": "(आपको कदम-दर-कदम ले जाता है)।",
+    "de_n_registrados": "{n} पंजीकृत में से",
+    "pct_fallo": "{pct}% विफल"
   },
   "referrals": {
     "title": "रेफ़रल प्रोग्राम"

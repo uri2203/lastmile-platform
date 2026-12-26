@@ -2484,7 +2484,10 @@
     "uso_cfdi_corto": "용도:",
     "cp_corto": "우편번호:",
     "subtotal_iva": "소계 {subtotal} + 부가세(IVA) 16% {iva}",
-    "factura_creada": "청구서가 생성되었습니다"
+    "factura_creada": "청구서가 생성되었습니다",
+    "te_lleva_paso_a_paso": "(단계별로 안내합니다).",
+    "de_n_registrados": "등록된 {n}명 중",
+    "pct_fallo": "실패율 {pct}%"
   },
   "referrals": {
     "title": "추천 프로그램"

@@ -257,6 +257,9 @@ def test_js_de_cliente_sin_mensajes_fijos_en_espanol(archivo):
 @pytest.mark.parametrize('pagina', PAGINAS_CLIENTE + PAGINAS_LEGALES)
 def test_pagina_carga_i18n_y_tiene_selector_de_idioma(pagina):
     src = _leer(pagina)
+    # Un documento por archivo: una edicion masiva que duplique la pagina carga
+    # todo el JS dos veces ("Identifier ... has already been declared").
+    assert src.count('<html') == 1 and src.count('</html>') == 1, '%s tiene el documento duplicado' % pagina
     assert 'js/i18n.js' in src, '%s no carga js/i18n.js' % pagina
     assert re.search(r'id="lang-select"|data-lang-mount|data-lang-select|lang-dropdown|setLanguage\(', src), (
         '%s no tiene selector de idioma' % pagina)
