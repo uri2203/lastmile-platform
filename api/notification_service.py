@@ -816,11 +816,12 @@ def send_push_to_chofer(cho_id, emp_id, title, body, data=None, clave=None, vars
         logger.warning(f'[EXPO PUSH] Error enviando a chofer {cho_id}: {str(e)}')
 
 
-def send_push_to_admins(emp_id, title, body, data=None):
+def send_push_to_admins(emp_id, title, body, data=None, clave=None, vars=None):
     """Envia una notificacion push a todos los usuarios admin/operacion del
     tenant que tengan un dispositivo Expo registrado, en CUALQUIERA de las dos
     fuentes: NOTIF_DISPOSITIVOS (via USR_ID) o MOBILE_PUSH_TOKENS (apps nativas),
-    y Web Push a sus suscripciones de la PWA. Best-effort."""
+    y Web Push a sus suscripciones de la PWA. Best-effort.
+    Con `clave` (push.<clave>.titulo/cuerpo) cada admin lo recibe en su idioma."""
     if not emp_id:
         return
     try:
@@ -832,13 +833,24 @@ def send_push_to_admins(emp_id, title, body, data=None):
         usu_ids = [u['USU_ID'] for u in usuarios if u.get('USU_ID')]
         if not usu_ids:
             return
-        send_web_push_to_users(emp_id, usu_ids, title, body, '/panel-admin.html', data)
-        tokens = _mobile_tokens_de_usuarios(emp_id, usu_ids)
-        if not tokens:
-            return
-        _send_expo_messages(tokens, title, body, data)
+        _push_por_idioma(emp_id, usu_ids, title, body, data, '/panel-admin.html', clave, vars)
     except Exception as e:
         logger.warning(f'[EXPO PUSH] Error enviando a admins de emp {emp_id}: {str(e)}')
+
+
+def _push_por_idioma(emp_id, usu_ids, title, body, data, url, clave=None, vars=None):
+    """Web Push + Expo a `usu_ids`, cada grupo en su idioma si hay `clave`.
+    Un mismo dispositivo (token) recibe UN solo aviso aunque lo compartan dos
+    cuentas con idiomas distintos."""
+    grupos = _por_idioma(emp_id, usu_ids) if clave else {None: usu_ids}
+    vistos = set()
+    for lang, ids in grupos.items():
+        t_title, t_body = textos_push(clave, lang, vars) if clave else (title, body)
+        send_web_push_to_users(emp_id, ids, t_title, t_body, url, data)
+        tokens = [tk for tk in _mobile_tokens_de_usuarios(emp_id, ids) if tk not in vistos]
+        vistos.update(tokens)
+        if tokens:
+            _send_expo_messages(tokens, t_title, t_body, data)
 
 
 def usuarios_cliente_del_pedido(emp_id, ped_id):
@@ -894,13 +906,7 @@ def send_push_to_clientes(emp_id, title, body, ped_id=None, clave=None, vars=Non
             return
         data = {'ped_id': ped_id, 'cho_id': cho_id, 'type': tipo}
         # Con `clave` cada cliente lo recibe en su idioma.
-        grupos = _por_idioma(emp_id, usu_ids) if clave else {None: usu_ids}
-        for lang, ids in grupos.items():
-            t_title, t_body = textos_push(clave, lang, vars) if clave else (title, body)
-            send_web_push_to_users(emp_id, ids, t_title, t_body, '/panel-cliente.html', data)
-            tokens = _mobile_tokens_de_usuarios(emp_id, ids)
-            if tokens:
-                _send_expo_messages(tokens, t_title, t_body, data)
+        _push_por_idioma(emp_id, usu_ids, title, body, data, '/panel-cliente.html', clave, vars)
     except Exception as e:
         logger.warning(f'[EXPO PUSH] Error enviando al cliente del pedido {ped_id}: {str(e)}')
 

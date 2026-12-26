@@ -4496,7 +4496,8 @@ def reportar_percance(cho_id):
             return jsonify({'success': False, 'error': 'No autorizado'}), 403
 
     data = request.json or {}
-    motivo = (data.get('motivo') or '').strip() or 'Percance reportado por el chofer'
+    motivo_chofer = (data.get('motivo') or '').strip()[:500]
+    motivo = motivo_chofer or 'Percance reportado por el chofer'
 
     pendientes = query(
         "SELECT ENT_ID, PED_ID FROM ENTREGAS WHERE CHO_ID=? AND EMP_ID=? AND ENT_ESTADO='PENDIENTE'",
@@ -4518,7 +4519,9 @@ def reportar_percance(cho_id):
         send_push_to_admins(
             emp_id, 'Percance reportado',
             f'{chofer_nombre}: {motivo}. Tiene {len(pendientes)} pedido(s) pendientes de reasignar.',
-            {'cho_id': cho_id, 'tipo': 'percance', 'pedidos_afectados': len(pendientes)}
+            {'cho_id': cho_id, 'tipo': 'percance', 'pedidos_afectados': len(pendientes)},
+            clave='percance' if motivo_chofer else 'percance_sin_motivo',
+            vars={'chofer': chofer_nombre, 'motivo': motivo_chofer, 'n': len(pendientes)}
         )
     except Exception as e:
         app.logger.warning(f'send_push_to_admins error: {str(e)}')
