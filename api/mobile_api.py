@@ -1555,7 +1555,8 @@ def mobile_account_delete():
             from notification_service import send_push_to_admins
             send_push_to_admins(emp_id, 'Baja de cuenta de chofer',
                                 'Un chofer elimino su cuenta de acceso; su perfil quedo sin usuario vinculado.',
-                                {'tipo': 'baja_chofer', 'cho_id': detalle['perfil_chofer']})
+                                {'tipo': 'baja_chofer', 'cho_id': detalle['perfil_chofer']},
+                                clave='baja_chofer')
         except Exception:
             pass
 

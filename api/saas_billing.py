@@ -735,12 +735,17 @@ def enviar_correo_cobro(emp_id, tipo, **ctx):
     if not getattr(email_service, 'enabled', False):
         print(f'[BILLING] correo {tipo} a emp {emp_id} NO enviado: RESEND_API_KEY no configurada')
         return {'enviado': False, 'estado': 'no_configurado'}
-    asunto, cuerpo = _PLANTILLAS[tipo]
+    if tipo not in _PLANTILLAS:
+        return {'enviado': False, 'estado': 'error', 'detalle': f'plantilla {tipo} inexistente'}
+    # En el idioma de la empresa (EMP_IDIOMA): el aviso de cobro lo lee su admin.
+    from idiomas import idioma_empresa, traducir
+    from correos_i18n import correo_cobro
+    lang = idioma_empresa(emp_id)
     datos = {'plan': '', 'monto': '', 'fin': '', 'detalle': '', 'url': _app_url() + '/panel-admin.html#billing'}
     datos.update({k: v for k, v in ctx.items() if v is not None})
-    html = (f'<div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;">'
-            f'<h2>Hola {nombre}</h2>{cuerpo.format(**datos)}'
-            f'<p style="color:#999;font-size:12px;">Last Mile Delivery Platform</p></div>')
+    if datos.get('detalle'):
+        datos['detalle'] = traducir(datos['detalle'], lang)[0]
+    asunto, html = correo_cobro(lang, tipo, nombre, datos)
     try:
         res = email_service.send(to=email, subject=asunto, html_body=html)
     except Exception as e:
@@ -823,9 +828,13 @@ def crear_checkout_stripe(emp_id, plan_codigo, metodo, success_url, cancel_url, 
     if not plan or not plan['activo']:
         raise ValueError('Plan no disponible')
     meta = {'emp_id': str(emp_id), 'plan': plan['codigo'], 'origen': 'lastmile_saas'}
+    # La pagina de pago de Stripe en el idioma de quien paga.
+    from idiomas import idioma_respuesta, locale_stripe
+    locale = locale_stripe(idioma_respuesta(emp_id))
     if metodo == 'oxxo':
         sesion = stripe.checkout.Session.create(
             mode='payment',
+            locale=locale,
             payment_method_types=['oxxo'],
             line_items=[{'price_data': {
                 'currency': MONEDA, 'unit_amount': to_minor_units(plan['precio'], MONEDA),
@@ -846,6 +855,7 @@ def crear_checkout_stripe(emp_id, plan_codigo, metodo, success_url, cancel_url, 
 
     params = dict(
         mode='subscription',
+        locale=locale,
         payment_method_types=['card'],
         line_items=[{'price': stripe_price_id(plan['codigo']), 'quantity': 1}],
         client_reference_id=str(emp_id),
@@ -891,7 +901,12 @@ def crear_portal_stripe(emp_id, return_url):
     customer = (sus or {}).get('SUS_STRIPE_CUSTOMER_ID')
     if not customer:
         raise LookupError('Aun no tienes una tarjeta registrada con Stripe')
-    sesion = _stripe().billing_portal.Session.create(customer=customer, return_url=return_url)
+    from idiomas import idioma_respuesta, locale_stripe
+    locale = locale_stripe(idioma_respuesta(emp_id))
+    portal = {'customer': customer, 'return_url': return_url}
+    if locale != 'auto':
+        portal['locale'] = locale
+    sesion = _stripe().billing_portal.Session.create(**portal)
     return sesion['url']
 
 

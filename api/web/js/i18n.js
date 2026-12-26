@@ -6,6 +6,12 @@ const I18N_LANGS = ['es', 'en', 'pt', 'fr', 'de', 'zh', 'ja', 'ko', 'ar', 'hi', 
 
 class I18n {
     constructor(defaultLang = 'es') {
+        // ?lang=xx manda (lo traen los enlaces de los correos); luego lo guardado.
+        let deUrl = null;
+        try { deUrl = (new URLSearchParams(window.location.search).get('lang') || '').slice(0, 2).toLowerCase(); } catch (e) {}
+        if (I18N_LANGS.includes(deUrl)) {
+            try { localStorage.setItem('lastmile_lang', deUrl); } catch (e) {}
+        }
         const guardado = localStorage.getItem('lastmile_lang');
         this.lang = I18N_LANGS.includes(guardado) ? guardado : defaultLang;
         this.translations = {};
@@ -44,6 +50,17 @@ class I18n {
         // Se guarda ANTES de cualquier await: las pantallas hacen
         // setLanguage(...) seguido de location.reload() y la eleccion se perderia.
         localStorage.setItem('lastmile_lang', lang);
+        // Con sesion abierta, el servidor guarda el idioma del usuario: sus
+        // correos, SMS/WhatsApp y push le llegan en el mismo idioma que la pantalla.
+        let token = '';
+        try { token = sessionStorage.getItem('lm_token') || ''; } catch (e) {}
+        if (token) {
+            fetch('/api/auth/idioma', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+                body: JSON.stringify({ idioma: lang })
+            }).catch(() => {});
+        }
         if (!this.translations[lang]) {
             this.load(lang).then(() => {
                 this.applyTranslations();
@@ -173,3 +190,20 @@ class I18n {
 }
 
 window.i18n = new I18n();
+
+// Toda llamada a /api lleva el idioma de la pantalla (X-Lang): el servidor
+// contesta sus mensajes en ese idioma.
+(function () {
+    if (typeof window.fetch !== 'function') return;
+    const _fetch = window.fetch.bind(window);
+    window.fetch = function (input, init) {
+        const url = (typeof input === 'string') ? input : (input && input.url) || '';
+        if (url.indexOf('/api/') !== -1 && window.i18n && window.i18n.lang) {
+            init = init || {};
+            const headers = new Headers(init.headers || (typeof input !== 'string' && input.headers) || {});
+            if (!headers.has('X-Lang')) headers.set('X-Lang', window.i18n.lang);
+            init.headers = headers;
+        }
+        return _fetch(input, init);
+    };
+})();

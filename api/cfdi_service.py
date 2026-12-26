@@ -1058,7 +1058,8 @@ class CFDIService:
         from sat_catalogos import DatoFiscalFaltante, datos_pago, FORMAS_PAGO as FORMAS_DESC
         filas = query(
             "SELECT P.PED_ID, P.PED_NUMERO, P.PED_CLIENTE_NOMBRE, P.PED_CLIENTE_EMAIL, P.PED_COSTO_TOTAL, "
-            "P.PED_FORMA_PAGO, P.PED_PAGO_ESTATUS, P.PED_FECHA_PEDIDO, P.CLI_ID, C.CLI_RAZON_SOCIAL, C.CLI_RFC, "
+            "P.PED_FORMA_PAGO, P.PED_PAGO_ESTATUS, P.PED_CANTIDAD_COBRADA, P.PED_FECHA_PEDIDO, P.CLI_ID, "
+            "C.CLI_RAZON_SOCIAL, C.CLI_RFC, "
             "C.CLI_REGIMEN_FISCAL, C.CLI_CP, C.CLI_USO_CFDI, C.CLI_EMAIL "
             "FROM PEDIDOS P LEFT JOIN CLIENTES_LM C ON C.CLI_ID = P.CLI_ID AND C.EMP_ID = P.EMP_ID "
             "WHERE P.EMP_ID = ? AND UPPER(COALESCE(P.PED_ESTADO, '')) = 'ENTREGADO' "
@@ -1107,15 +1108,26 @@ class CFDIService:
         return filas
 
     # ---------- representacion impresa ----------
-    def representacion_html(self, emp_id, fac_id):
+    def representacion_html(self, emp_id, fac_id, lang=None):
         """Representacion impresa de la factura para ver, imprimir o guardar como
         PDF. Sale tambien en modo PRUEBA (y lo dice en grande). Todo va escapado:
-        son datos capturados por usuarios. None si la factura no es del tenant."""
+        son datos capturados por usuarios. None si la factura no es del tenant.
+
+        Idioma: las etiquetas salen en el idioma del emisor (EMP_IDIOMA) o en el
+        `lang` que se pida; las claves y descripciones de los catalogos del SAT
+        (regimen, forma y metodo de pago, uso de CFDI) se quedan como las publica
+        el SAT, y el pie legal va siempre tambien en espanol: el comprobante
+        fiscal valido es el XML timbrado ante el SAT, que es en espanol."""
         import html as _html
+        import idiomas as _idiomas
         from sat_catalogos import REGIMENES_FISCALES, FORMAS_PAGO as FORMAS, USOS_CFDI, METODOS_PAGO
         fac = _factura(emp_id, fac_id)
         if not fac:
             return None
+        lang = _idiomas.normalizar(lang) or _idiomas.idioma_empresa(emp_id)
+
+        def L(clave, **kw):
+            return _html.escape(_idiomas.t('cfdi.' + clave, lang, **kw))
         fis = query("SELECT * FROM CFDI_EMPRESA_FISCAL WHERE EMP_ID=?", [emp_id])
         fis = fis[0] if fis else {}
         emp = query("SELECT EMP_NOMBRE FROM EMPRESAS WHERE EMP_ID=?", [emp_id])
@@ -1138,31 +1150,40 @@ class CFDIService:
         modo = (fac.get('FAC_MODO') or '').upper()
         aviso = ''
         if modo == 'PRUEBA':
-            aviso = 'FACTURA DE PRUEBA - SIN VALIDEZ FISCAL: no fue timbrada ante el SAT por un PAC.'
+            aviso = 'aviso_prueba'
         elif modo == 'SANDBOX':
-            aviso = 'FACTURA DE PRUEBA - SIN VALIDEZ FISCAL: timbrada con la llave de pruebas de FacturAPI.'
+            aviso = 'aviso_sandbox'
         elif estatus in ('PENDIENTE', 'POR_CONFIRMAR'):
-            aviso = 'FACTURA SIN TIMBRAR - SIN VALIDEZ FISCAL: todavia no tiene folio fiscal del SAT.'
+            aviso = 'aviso_sin_timbrar'
         elif estatus == 'CANCELADA':
-            aviso = 'FACTURA CANCELADA'
+            aviso = 'aviso_cancelada'
         elif estatus == 'CANCELACION_PENDIENTE':
-            aviso = 'CANCELACION EN PROCESO ANTE EL SAT'
+            aviso = 'aviso_cancelacion'
+        if aviso:
+            # El aviso de validez fiscal va en el idioma y, si no es espanol, tambien en espanol.
+            aviso_txt = _idiomas.t('cfdi.' + aviso, lang)
+            if lang != 'es':
+                aviso_txt += ' / ' + _idiomas.t('cfdi.' + aviso, 'es')
+            aviso = aviso_txt
         tipo = (fac.get('FAC_TIPO') or 'I').upper()
         folio = '%s-%s' % (fac.get('FAC_SERIE') or '', fac.get('FAC_FOLIO') or '')
+        estatus_txt = _idiomas.t('cfdi.estatus.' + estatus, lang)
+        if estatus_txt.startswith('cfdi.estatus.'):
+            estatus_txt = estatus
         filas = [
-            ('Folio fiscal (UUID)', e(fac.get('FAC_UUID'))),
-            ('Serie y folio', e(folio)),
-            ('Tipo de comprobante', e({'I': 'I - Ingreso', 'T': 'T - Traslado'}.get(tipo, tipo))),
-            ('Fecha', e(str(fac.get('FAC_FECHA_TIMBRADO') or fac.get('FAC_FECHA_EMISION') or '')[:19])),
-            ('Estatus', e(estatus)),
-            ('Forma de pago', clave(FORMAS, fac.get('FAC_FORMA_PAGO'))),
-            ('Metodo de pago', clave(METODOS_PAGO, fac.get('FAC_METODO_PAGO'))),
-            ('Uso de CFDI', clave(USOS_CFDI, fac.get('FAC_RECEPTOR_USO_CFDI'))),
-            ('Moneda', e(fac.get('FAC_MONEDA') or 'MXN')),
+            (L('uuid'), e(fac.get('FAC_UUID'))),
+            (L('serie_folio'), e(folio)),
+            (L('tipo'), e(_idiomas.t('cfdi.tipo_' + tipo, lang) if tipo in ('I', 'T') else tipo)),
+            (L('fecha'), e(str(fac.get('FAC_FECHA_TIMBRADO') or fac.get('FAC_FECHA_EMISION') or '')[:19])),
+            (L('estatus'), e(estatus_txt)),
+            (L('forma_pago'), clave(FORMAS, fac.get('FAC_FORMA_PAGO'))),
+            (L('metodo_pago'), clave(METODOS_PAGO, fac.get('FAC_METODO_PAGO'))),
+            (L('uso_cfdi'), clave(USOS_CFDI, fac.get('FAC_RECEPTOR_USO_CFDI'))),
+            (L('moneda'), e(fac.get('FAC_MONEDA') or 'MXN')),
         ]
         verif = str(fac.get('FAC_VERIFICACION_URL') or '')
         if verif.startswith('https://'):
-            filas.append(('Verificacion SAT', '<a href="%s">%s</a>' % (_html.escape(verif, quote=True), e(verif))))
+            filas.append((L('verificacion'), '<a href="%s">%s</a>' % (_html.escape(verif, quote=True), e(verif))))
         detalle = ''.join('<tr><th>%s</th><td>%s</td></tr>' % (k, v) for k, v in filas)
         try:
             conceptos = json.loads(fac.get('FAC_CONCEPTOS') or '[]')
@@ -1173,10 +1194,15 @@ class CFDIService:
                 e(c.get('clave_prod_serv')), e(c.get('cantidad')), e(c.get('descripcion')),
                 dinero(c.get('precio_unitario')), dinero(c.get('importe')))
             for c in (conceptos if isinstance(conceptos, list) else []) if isinstance(c, dict))
-        tabla_conceptos = ('<h2>Conceptos</h2><table class="con"><tr><th>Clave</th><th>Cant.</th><th>Descripcion</th>'
-                           '<th>Precio unit.</th><th>Importe</th></tr>%s</table>' % lineas) if lineas else ''
-        return """<!DOCTYPE html><html lang="es"><head><meta charset="utf-8">
-<title>Factura %(folio)s</title>
+        tabla_conceptos = ('<h2>%s</h2><table class="con"><tr><th>%s</th><th>%s</th><th>%s</th>'
+                           '<th>%s</th><th>%s</th></tr>%s</table>'
+                           % (L('conceptos'), L('clave'), L('cantidad'), L('descripcion'), L('precio'),
+                              L('importe'), lineas)) if lineas else ''
+        pie = L('pie')
+        if lang != 'es':
+            pie += '<br>' + _html.escape(_idiomas.t('cfdi.pie', 'es'))
+        return """<!DOCTYPE html><html lang="%(lang)s" dir="%(dir)s"><head><meta charset="utf-8">
+<title>%(titulo)s</title>
 <style>
  body{font-family:Arial,Helvetica,sans-serif;color:#111;margin:32px;font-size:13px}
  h1{font-size:18px;margin:0 0 4px} h2{font-size:13px;margin:22px 0 8px;color:#444;text-transform:uppercase;letter-spacing:.5px}
@@ -1187,22 +1213,26 @@ class CFDIService:
  @media print{body{margin:0}}
 </style></head><body>
 %(aviso)s<h1>%(emisor)s</h1>
-<div>RFC %(emisor_rfc)s &middot; Regimen %(emisor_reg)s &middot; Lugar de expedicion %(emisor_cp)s</div>
-<h2>Receptor</h2>
-<table><tr><th>Razon social</th><td>%(rec_razon)s</td></tr>
-<tr><th>RFC</th><td>%(rec_rfc)s</td></tr>
-<tr><th>Regimen fiscal</th><td>%(rec_reg)s</td></tr>
-<tr><th>Codigo postal</th><td>%(rec_cp)s</td></tr></table>
-<h2>Comprobante</h2>
+<div>%(l_rfc)s %(emisor_rfc)s &middot; %(l_regimen)s %(emisor_reg)s &middot; %(l_lugar)s %(emisor_cp)s</div>
+<h2>%(l_receptor)s</h2>
+<table><tr><th>%(l_razon)s</th><td>%(rec_razon)s</td></tr>
+<tr><th>%(l_rfc)s</th><td>%(rec_rfc)s</td></tr>
+<tr><th>%(l_regimen_fiscal)s</th><td>%(rec_reg)s</td></tr>
+<tr><th>%(l_cp)s</th><td>%(rec_cp)s</td></tr></table>
+<h2>%(l_comprobante)s</h2>
 <table>%(detalle)s</table>
 %(conceptos)s
-<h2>Importes</h2>
-<table><tr><th>Subtotal</th><td>%(subtotal)s</td></tr>
-<tr><th>IVA</th><td>%(iva)s</td></tr>
-<tr><th class="tot">Total</th><td class="tot">%(total)s</td></tr></table>
-<div class="pie">Representacion impresa de un CFDI 4.0 generada por el sistema; el comprobante fiscal valido es el XML timbrado.</div>
+<h2>%(l_importes)s</h2>
+<table><tr><th>%(l_subtotal)s</th><td>%(subtotal)s</td></tr>
+<tr><th>%(l_iva)s</th><td>%(iva)s</td></tr>
+<tr><th class="tot">%(l_total)s</th><td class="tot">%(total)s</td></tr></table>
+<div class="pie">%(pie)s</div>
 </body></html>""" % {
-            'folio': e(folio),
+            'lang': lang, 'dir': _idiomas.direccion(lang), 'titulo': L('titulo', folio=folio), 'pie': pie,
+            'l_rfc': L('rfc'), 'l_regimen': L('regimen'), 'l_lugar': L('lugar'), 'l_receptor': L('receptor'),
+            'l_razon': L('razon_social'), 'l_regimen_fiscal': L('regimen_fiscal'), 'l_cp': L('cp'),
+            'l_comprobante': L('comprobante'), 'l_importes': L('importes'), 'l_subtotal': L('subtotal'),
+            'l_iva': L('iva'), 'l_total': L('total'),
             'aviso': '<div class="aviso">%s</div>' % e(aviso) if aviso else '',
             'emisor': e(fis.get('FISC_RAZON_SOCIAL') or emp.get('EMP_NOMBRE')),
             'emisor_rfc': e(fis.get('FISC_RFC')),

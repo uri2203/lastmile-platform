@@ -511,7 +511,9 @@
                     razon_social: document.getElementById('empRazon').value.trim(),
                     ciudad: document.getElementById('empCiudad').value.trim(),
                     cp: document.getElementById('empCp').value.trim(),
-                    referral_code: document.getElementById('empReferral').value.trim().toUpperCase() || referralCodeFromURL
+                    referral_code: document.getElementById('empReferral').value.trim().toUpperCase() || referralCodeFromURL,
+                    // Idioma de la pantalla: el de los correos, avisos y facturas de la empresa.
+                    idioma: (window.i18n && window.i18n.lang) || 'es'
                 },
                 usuario: {
                     nombre: document.getElementById('usrNombre').value.trim(),

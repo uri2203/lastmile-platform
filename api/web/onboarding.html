@@ -756,6 +756,7 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             empresa: {
+              idioma: (window.i18n && window.i18n.lang) || 'es',
               nombre: nombre,
               rfc: rfc,
               razon_social: razon,
