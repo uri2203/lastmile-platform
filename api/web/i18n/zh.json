@@ -2221,7 +2221,12 @@
     "mantto_prompt_km": "当前里程表读数（公里）：",
     "mantto_prompt_servicio": "保养时的里程是多少？",
     "mantto_km_ok": "里程表已更新",
-    "mantto_servicio_ok": "保养已登记"
+    "mantto_servicio_ok": "保养已登记",
+    "cfdi_registrar_pago": "登记付款（付款补充）",
+    "cfdi_ya_pagada": "该发票已全部付清",
+    "cfdi_prompt_monto": "收款金额（余额：{saldo}）：",
+    "cfdi_prompt_forma": "SAT 付款方式（01 现金、02 支票、03 转账、04 信用卡、28 借记卡）：",
+    "cfdi_pago_ok": "已登记付款"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "上一周期无变动",

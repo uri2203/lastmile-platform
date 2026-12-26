@@ -385,6 +385,10 @@ def construir_payload_traslado(fac, emisor):
 def construir_payload(fac, emisor):
     if (fac.get('FAC_TIPO') or 'I') == 'T':
         return construir_payload_traslado(fac, emisor)
+    if (fac.get('FAC_TIPO') or 'I') == 'P':
+        # CFDI de pago (reintento de un complemento que quedo pendiente).
+        from complemento_pago import construir_payload_pago
+        return construir_payload_pago(fac, emisor)
     customer, uso = construir_customer(fac, emisor)
     conceptos = json.loads(fac.get('FAC_CONCEPTOS') or '[]')
     iva_incluido = (fac.get('FAC_IVA_INCLUIDO') or 'S') == 'S'
@@ -424,6 +428,9 @@ def construir_payload(fac, emisor):
 # ARTEFACTOS DE PRUEBA (sin PAC)
 # ========================================
 def xml_prueba(fac):
+    if (fac.get('FAC_TIPO') or 'I') == 'P':
+        from complemento_pago import xml_prueba_pago
+        return xml_prueba_pago(fac)
     conceptos = json.loads(fac.get('FAC_CONCEPTOS') or '[]')
     partes = [
         '<?xml version="1.0" encoding="UTF-8"?>',

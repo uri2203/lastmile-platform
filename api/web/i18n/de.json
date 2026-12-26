@@ -2221,7 +2221,12 @@
     "mantto_prompt_km": "Aktueller Kilometerstand:",
     "mantto_prompt_servicio": "Bei welchem Kilometerstand wurde gewartet?",
     "mantto_km_ok": "Kilometerstand aktualisiert",
-    "mantto_servicio_ok": "Wartung erfasst"
+    "mantto_servicio_ok": "Wartung erfasst",
+    "cfdi_registrar_pago": "Zahlung erfassen (Zahlungskomplement)",
+    "cfdi_ya_pagada": "Diese Rechnung ist bereits vollständig bezahlt",
+    "cfdi_prompt_monto": "Erhaltener Betrag (Restbetrag: {saldo}):",
+    "cfdi_prompt_forma": "SAT-Zahlungsart (01 bar, 02 Scheck, 03 Überweisung, 04 Kreditkarte, 28 Debitkarte):",
+    "cfdi_pago_ok": "Zahlung erfasst"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "Keine Aktivität im Vorzeitraum",

@@ -2221,7 +2221,12 @@
     "mantto_prompt_km": "Huidige kilometerstand:",
     "mantto_prompt_servicio": "Bij welke kilometerstand is het onderhoud gedaan?",
     "mantto_km_ok": "Kilometerstand bijgewerkt",
-    "mantto_servicio_ok": "Onderhoud geregistreerd"
+    "mantto_servicio_ok": "Onderhoud geregistreerd",
+    "cfdi_registrar_pago": "Betaling registreren (betalingscomplement)",
+    "cfdi_ya_pagada": "Deze factuur is al volledig betaald",
+    "cfdi_prompt_monto": "Ontvangen bedrag (saldo: {saldo}):",
+    "cfdi_prompt_forma": "SAT-betaalwijze (01 contant, 02 cheque, 03 overboeking, 04 creditcard, 28 debetkaart):",
+    "cfdi_pago_ok": "Betaling geregistreerd"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "Geen activiteit in de vorige periode",

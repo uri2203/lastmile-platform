@@ -780,6 +780,15 @@ MENSAJES = [
     'El odometro no puede bajar',
     'Kilometraje actualizado',
     'Servicio registrado',
+    'Solo se registra el pago de una factura de ingreso timbrada',
+    'La factura es PUE (pagada en una exhibicion): no lleva complemento de pago',
+    'La factura ya esta pagada por completo',
+    'El monto del pago tiene que ser mayor a 0 y no pasar del saldo de {saldo}',
+    'Forma de pago invalida (catalogo c_FormaPago del SAT, distinta de 99)',
+    'Fecha de pago invalida (AAAA-MM-DD)',
+    'Pago registrado. CFDI de pago de PRUEBA: sin llave de FacturAPI no tiene validez fiscal',
+    'El PAC rechazo el CFDI de pago: {detalle}',
+    'Pago registrado y CFDI de pago timbrado',
 ]
 
 API = {m: m for m in MENSAJES}

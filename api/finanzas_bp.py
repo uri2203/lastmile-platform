@@ -153,6 +153,29 @@ def timbrar_factura(fac_id):
     return jsonify(body), status
 
 
+@finanzas_bp.route('/api/cfdi/facturas/<int:fac_id>/pago', methods=['POST'])
+@requiere_rol(*ADMIN)
+def registrar_pago_factura(fac_id):
+    """Cobro de una factura PPD con su CFDI de pago (complemento de pagos)."""
+    from complemento_pago import registrar_pago
+    body, status = registrar_pago(_emp(), fac_id, request.get_json(silent=True) or {})
+    if body.get('success'):
+        _audit('cfdi_pago', 'fac=%s rep=%s saldo_insoluto=%s' % (fac_id, body.get('fac_id'), body.get('saldo_insoluto')),
+               'CFDI_FACTURAS', fac_id)
+    return jsonify(body), status
+
+
+@finanzas_bp.route('/api/cfdi/facturas/<int:fac_id>/pagos', methods=['GET'])
+@requiere_rol(*ADMIN)
+def pagos_factura(fac_id):
+    from cfdi_service import _factura
+    from complemento_pago import resumen
+    fac = _factura(_emp(), fac_id)
+    if not fac:
+        return jsonify({'success': False, 'error': 'Factura no encontrada'}), 404
+    return jsonify({'success': True, 'data': resumen(_emp(), fac)})
+
+
 @finanzas_bp.route('/api/cfdi/facturas/<int:fac_id>/cancelar', methods=['POST'])
 @requiere_rol(*ADMIN)
 def cancelar_factura(fac_id):

@@ -2221,7 +2221,12 @@
     "mantto_prompt_km": "現在の走行距離（km）：",
     "mantto_prompt_servicio": "整備時の走行距離は？",
     "mantto_km_ok": "走行距離を更新しました",
-    "mantto_servicio_ok": "整備を記録しました"
+    "mantto_servicio_ok": "整備を記録しました",
+    "cfdi_registrar_pago": "支払いを記録（支払補足）",
+    "cfdi_ya_pagada": "この請求書はすでに全額支払い済みです",
+    "cfdi_prompt_monto": "受領額（残高：{saldo}）：",
+    "cfdi_prompt_forma": "SATの支払方法（01 現金、02 小切手、03 振込、04 クレジットカード、28 デビットカード）：",
+    "cfdi_pago_ok": "支払いを記録しました"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "前期間の動きなし",

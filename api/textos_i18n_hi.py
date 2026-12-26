@@ -779,4 +779,13 @@ API = {
     'El odometro no puede bajar': 'ओडोमीटर कम नहीं हो सकता',
     'Kilometraje actualizado': 'किलोमीटर अपडेट हो गए',
     'Servicio registrado': 'सर्विस दर्ज हो गई',
+    'Solo se registra el pago de una factura de ingreso timbrada': 'भुगतान सिर्फ़ स्टैम्प किए गए आय इनवॉइस का दर्ज होता है',
+    'La factura es PUE (pagada en una exhibicion): no lleva complemento de pago': 'यह इनवॉइस PUE (एक बार में भुगतान) है: इसमें भुगतान पूरक नहीं लगता',
+    'La factura ya esta pagada por completo': 'इस इनवॉइस का पूरा भुगतान हो चुका है',
+    'El monto del pago tiene que ser mayor a 0 y no pasar del saldo de {saldo}': 'भुगतान राशि 0 से ज़्यादा और बकाया {saldo} से कम या बराबर होनी चाहिए',
+    'Forma de pago invalida (catalogo c_FormaPago del SAT, distinta de 99)': 'भुगतान का तरीका अमान्य है (SAT का c_FormaPago कैटलॉग, 99 के अलावा)',
+    'Fecha de pago invalida (AAAA-MM-DD)': 'भुगतान की तारीख़ अमान्य है (YYYY-MM-DD)',
+    'Pago registrado. CFDI de pago de PRUEBA: sin llave de FacturAPI no tiene validez fiscal': 'भुगतान दर्ज हो गया। टेस्ट भुगतान CFDI: FacturAPI कुंजी के बिना इसकी कोई कर मान्यता नहीं है',
+    'El PAC rechazo el CFDI de pago: {detalle}': 'PAC ने भुगतान CFDI अस्वीकार कर दिया: {detalle}',
+    'Pago registrado y CFDI de pago timbrado': 'भुगतान दर्ज हुआ और भुगतान CFDI स्टैम्प हो गया',
 }

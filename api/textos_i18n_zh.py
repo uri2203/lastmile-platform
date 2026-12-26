@@ -761,4 +761,13 @@ API = {
     'El odometro no puede bajar': '里程表读数不能减少',
     'Kilometraje actualizado': '里程已更新',
     'Servicio registrado': '保养已登记',
+    'Solo se registra el pago de una factura de ingreso timbrada': '只能为已盖章的收入发票登记付款',
+    'La factura es PUE (pagada en una exhibicion): no lleva complemento de pago': '该发票为 PUE（一次性付清）：不需要付款补充',
+    'La factura ya esta pagada por completo': '该发票已全部付清',
+    'El monto del pago tiene que ser mayor a 0 y no pasar del saldo de {saldo}': '付款金额必须大于 0 且不超过余额 {saldo}',
+    'Forma de pago invalida (catalogo c_FormaPago del SAT, distinta de 99)': '付款方式无效（SAT c_FormaPago 目录，且不能为 99）',
+    'Fecha de pago invalida (AAAA-MM-DD)': '付款日期无效（YYYY-MM-DD）',
+    'Pago registrado. CFDI de pago de PRUEBA: sin llave de FacturAPI no tiene validez fiscal': '已登记付款。测试付款 CFDI：没有 FacturAPI 密钥，不具税务效力',
+    'El PAC rechazo el CFDI de pago: {detalle}': 'PAC 拒绝了付款 CFDI：{detalle}',
+    'Pago registrado y CFDI de pago timbrado': '已登记付款并为付款 CFDI 盖章',
 }

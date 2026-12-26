@@ -2221,7 +2221,12 @@
     "mantto_prompt_km": "قراءة العداد الحالية (كم):",
     "mantto_prompt_servicio": "عند أي عدد كيلومترات تمت الصيانة؟",
     "mantto_km_ok": "تم تحديث العداد",
-    "mantto_servicio_ok": "تم تسجيل الصيانة"
+    "mantto_servicio_ok": "تم تسجيل الصيانة",
+    "cfdi_registrar_pago": "تسجيل دفعة (متمم الدفع)",
+    "cfdi_ya_pagada": "هذه الفاتورة مدفوعة بالكامل بالفعل",
+    "cfdi_prompt_monto": "المبلغ المحصّل (الرصيد: {saldo}):",
+    "cfdi_prompt_forma": "طريقة الدفع حسب SAT (01 نقدًا، 02 شيك، 03 تحويل، 04 بطاقة ائتمان، 28 بطاقة خصم):",
+    "cfdi_pago_ok": "تم تسجيل الدفعة"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "لا يوجد نشاط في الفترة السابقة",

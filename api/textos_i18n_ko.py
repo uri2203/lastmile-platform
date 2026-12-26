@@ -776,4 +776,13 @@ API = {
     'El odometro no puede bajar': '주행 거리계는 줄어들 수 없습니다',
     'Kilometraje actualizado': '주행 거리를 업데이트했습니다',
     'Servicio registrado': '정비를 기록했습니다',
+    'Solo se registra el pago de una factura de ingreso timbrada': '스탬프가 찍힌 수입 인보이스에만 결제를 기록할 수 있습니다',
+    'La factura es PUE (pagada en una exhibicion): no lleva complemento de pago': '이 인보이스는 PUE(일시불)이므로 결제 보완 CFDI가 필요 없습니다',
+    'La factura ya esta pagada por completo': '이 인보이스는 이미 전액 결제되었습니다',
+    'El monto del pago tiene que ser mayor a 0 y no pasar del saldo de {saldo}': '결제 금액은 0보다 크고 잔액 {saldo}을(를) 넘을 수 없습니다',
+    'Forma de pago invalida (catalogo c_FormaPago del SAT, distinta de 99)': '결제 방식이 올바르지 않습니다(SAT c_FormaPago 카탈로그, 99 제외)',
+    'Fecha de pago invalida (AAAA-MM-DD)': '결제 날짜가 올바르지 않습니다(YYYY-MM-DD)',
+    'Pago registrado. CFDI de pago de PRUEBA: sin llave de FacturAPI no tiene validez fiscal': '결제를 기록했습니다. 테스트 결제 CFDI: FacturAPI 키가 없어 세무상 효력이 없습니다',
+    'El PAC rechazo el CFDI de pago: {detalle}': 'PAC가 결제 CFDI를 거부했습니다: {detalle}',
+    'Pago registrado y CFDI de pago timbrado': '결제를 기록하고 결제 CFDI에 스탬프를 찍었습니다',
 }

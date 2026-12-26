@@ -788,4 +788,13 @@ API = {
     'El odometro no puede bajar': "The odometer can't go down",
     'Kilometraje actualizado': 'Mileage updated',
     'Servicio registrado': 'Service recorded',
+    'Solo se registra el pago de una factura de ingreso timbrada': 'Payments can only be recorded for a stamped income invoice',
+    'La factura es PUE (pagada en una exhibicion): no lleva complemento de pago': "The invoice is PUE (paid in a single payment): it doesn't need a payment complement",
+    'La factura ya esta pagada por completo': 'The invoice is already fully paid',
+    'El monto del pago tiene que ser mayor a 0 y no pasar del saldo de {saldo}': 'The payment amount must be greater than 0 and not exceed the balance of {saldo}',
+    'Forma de pago invalida (catalogo c_FormaPago del SAT, distinta de 99)': 'Invalid payment form (SAT c_FormaPago catalog, other than 99)',
+    'Fecha de pago invalida (AAAA-MM-DD)': 'Invalid payment date (YYYY-MM-DD)',
+    'Pago registrado. CFDI de pago de PRUEBA: sin llave de FacturAPI no tiene validez fiscal': 'Payment recorded. TEST payment CFDI: without a FacturAPI key it has no tax validity',
+    'El PAC rechazo el CFDI de pago: {detalle}': 'The PAC rejected the payment CFDI: {detalle}',
+    'Pago registrado y CFDI de pago timbrado': 'Payment recorded and payment CFDI stamped',
 }

@@ -2221,7 +2221,12 @@
     "mantto_prompt_km": "ओडोमीटर की मौजूदा रीडिंग (किमी):",
     "mantto_prompt_servicio": "सर्विस कितने किलोमीटर पर हुई?",
     "mantto_km_ok": "ओडोमीटर अपडेट हो गया",
-    "mantto_servicio_ok": "सर्विस दर्ज हो गई"
+    "mantto_servicio_ok": "सर्विस दर्ज हो गई",
+    "cfdi_registrar_pago": "भुगतान दर्ज करें (भुगतान पूरक)",
+    "cfdi_ya_pagada": "इस इनवॉइस का पूरा भुगतान हो चुका है",
+    "cfdi_prompt_monto": "मिली राशि (बकाया: {saldo}):",
+    "cfdi_prompt_forma": "SAT भुगतान तरीका (01 नकद, 02 चेक, 03 ट्रांसफ़र, 04 क्रेडिट कार्ड, 28 डेबिट कार्ड):",
+    "cfdi_pago_ok": "भुगतान दर्ज हो गया"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "पिछली अवधि में कोई गतिविधि नहीं",

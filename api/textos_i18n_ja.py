@@ -776,4 +776,13 @@ API = {
     'El odometro no puede bajar': '走行距離計の値は減らせません',
     'Kilometraje actualizado': '走行距離を更新しました',
     'Servicio registrado': '整備を記録しました',
+    'Solo se registra el pago de una factura de ingreso timbrada': '支払いを記録できるのはスタンプ済みの収入請求書のみです',
+    'La factura es PUE (pagada en una exhibicion): no lleva complemento de pago': 'この請求書はPUE（一括払い）のため、支払い補足は不要です',
+    'La factura ya esta pagada por completo': 'この請求書はすでに全額支払い済みです',
+    'El monto del pago tiene que ser mayor a 0 y no pasar del saldo de {saldo}': '支払額は0より大きく、残高 {saldo} 以下にしてください',
+    'Forma de pago invalida (catalogo c_FormaPago del SAT, distinta de 99)': '支払方法が無効です（SATのc_FormaPagoカタログ、99以外）',
+    'Fecha de pago invalida (AAAA-MM-DD)': '支払日が無効です（YYYY-MM-DD）',
+    'Pago registrado. CFDI de pago de PRUEBA: sin llave de FacturAPI no tiene validez fiscal': '支払いを記録しました。テスト用の支払CFDIです。FacturAPIのキーがないため税務上の効力はありません',
+    'El PAC rechazo el CFDI de pago: {detalle}': 'PACが支払CFDIを拒否しました：{detalle}',
+    'Pago registrado y CFDI de pago timbrado': '支払いを記録し、支払CFDIをスタンプしました',
 }

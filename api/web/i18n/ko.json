@@ -2221,7 +2221,12 @@
     "mantto_prompt_km": "현재 주행 거리(km):",
     "mantto_prompt_servicio": "정비 시 주행 거리는 얼마였나요?",
     "mantto_km_ok": "주행 거리를 업데이트했습니다",
-    "mantto_servicio_ok": "정비를 기록했습니다"
+    "mantto_servicio_ok": "정비를 기록했습니다",
+    "cfdi_registrar_pago": "결제 기록(결제 보완)",
+    "cfdi_ya_pagada": "이 인보이스는 이미 전액 결제되었습니다",
+    "cfdi_prompt_monto": "받은 금액(잔액: {saldo}):",
+    "cfdi_prompt_forma": "SAT 결제 방식(01 현금, 02 수표, 03 이체, 04 신용카드, 28 체크카드):",
+    "cfdi_pago_ok": "결제를 기록했습니다"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "이전 기간 활동 없음",

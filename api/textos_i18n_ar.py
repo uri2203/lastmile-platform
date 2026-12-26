@@ -779,4 +779,13 @@ API = {
     'El odometro no puede bajar': 'لا يمكن أن ينخفض عداد المسافة',
     'Kilometraje actualizado': 'تم تحديث عدد الكيلومترات',
     'Servicio registrado': 'تم تسجيل الصيانة',
+    'Solo se registra el pago de una factura de ingreso timbrada': 'لا يُسجَّل الدفع إلا لفاتورة دخل مختومة',
+    'La factura es PUE (pagada en una exhibicion): no lleva complemento de pago': 'الفاتورة PUE (مدفوعة دفعة واحدة): لا تحتاج إلى متمم دفع',
+    'La factura ya esta pagada por completo': 'الفاتورة مدفوعة بالكامل بالفعل',
+    'El monto del pago tiene que ser mayor a 0 y no pasar del saldo de {saldo}': 'يجب أن يكون مبلغ الدفع أكبر من 0 وألا يتجاوز الرصيد {saldo}',
+    'Forma de pago invalida (catalogo c_FormaPago del SAT, distinta de 99)': 'طريقة دفع غير صالحة (كتالوج c_FormaPago من SAT، غير 99)',
+    'Fecha de pago invalida (AAAA-MM-DD)': 'تاريخ الدفع غير صالح (YYYY-MM-DD)',
+    'Pago registrado. CFDI de pago de PRUEBA: sin llave de FacturAPI no tiene validez fiscal': 'تم تسجيل الدفع. CFDI دفع تجريبي: بدون مفتاح FacturAPI ليست له قيمة ضريبية',
+    'El PAC rechazo el CFDI de pago: {detalle}': 'رفض PAC وثيقة CFDI الخاصة بالدفع: {detalle}',
+    'Pago registrado y CFDI de pago timbrado': 'تم تسجيل الدفع وختم CFDI الدفع',
 }

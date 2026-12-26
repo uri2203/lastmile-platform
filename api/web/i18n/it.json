@@ -2221,7 +2221,12 @@
     "mantto_prompt_km": "Chilometraggio attuale:",
     "mantto_prompt_servicio": "A quale chilometraggio è stato fatto il tagliando?",
     "mantto_km_ok": "Contachilometri aggiornato",
-    "mantto_servicio_ok": "Tagliando registrato"
+    "mantto_servicio_ok": "Tagliando registrato",
+    "cfdi_registrar_pago": "Registra pagamento (complemento di pagamento)",
+    "cfdi_ya_pagada": "Questa fattura è già pagata per intero",
+    "cfdi_prompt_monto": "Importo incassato (saldo: {saldo}):",
+    "cfdi_prompt_forma": "Forma di pagamento SAT (01 contanti, 02 assegno, 03 bonifico, 04 carta di credito, 28 carta di debito):",
+    "cfdi_pago_ok": "Pagamento registrato"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "Nessun movimento nel periodo precedente",

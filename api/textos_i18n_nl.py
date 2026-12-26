@@ -796,4 +796,13 @@ API = {
     'El odometro no puede bajar': 'De kilometerteller kan niet dalen',
     'Kilometraje actualizado': 'Kilometerstand bijgewerkt',
     'Servicio registrado': 'Onderhoud geregistreerd',
+    'Solo se registra el pago de una factura de ingreso timbrada': 'Een betaling kan alleen worden geregistreerd bij een gestempelde inkomstenfactuur',
+    'La factura es PUE (pagada en una exhibicion): no lleva complemento de pago': 'De factuur is PUE (in één keer betaald): er hoort geen betalingscomplement bij',
+    'La factura ya esta pagada por completo': 'De factuur is al volledig betaald',
+    'El monto del pago tiene que ser mayor a 0 y no pasar del saldo de {saldo}': 'Het betalingsbedrag moet groter zijn dan 0 en mag het saldo van {saldo} niet overschrijden',
+    'Forma de pago invalida (catalogo c_FormaPago del SAT, distinta de 99)': 'Ongeldige betaalwijze (SAT-catalogus c_FormaPago, anders dan 99)',
+    'Fecha de pago invalida (AAAA-MM-DD)': 'Ongeldige betaaldatum (JJJJ-MM-DD)',
+    'Pago registrado. CFDI de pago de PRUEBA: sin llave de FacturAPI no tiene validez fiscal': 'Betaling geregistreerd. TEST-betalings-CFDI: zonder FacturAPI-sleutel heeft het geen fiscale geldigheid',
+    'El PAC rechazo el CFDI de pago: {detalle}': 'De PAC heeft de betalings-CFDI geweigerd: {detalle}',
+    'Pago registrado y CFDI de pago timbrado': 'Betaling geregistreerd en betalings-CFDI gestempeld',
 }

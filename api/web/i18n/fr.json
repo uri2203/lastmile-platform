@@ -2221,7 +2221,12 @@
     "mantto_prompt_km": "Kilométrage actuel du compteur :",
     "mantto_prompt_servicio": "À quel kilométrage l'entretien a-t-il été fait ?",
     "mantto_km_ok": "Compteur mis à jour",
-    "mantto_servicio_ok": "Entretien enregistré"
+    "mantto_servicio_ok": "Entretien enregistré",
+    "cfdi_registrar_pago": "Enregistrer un paiement (complément de paiement)",
+    "cfdi_ya_pagada": "Cette facture est déjà entièrement payée",
+    "cfdi_prompt_monto": "Montant encaissé (solde : {saldo}) :",
+    "cfdi_prompt_forma": "Mode de paiement SAT (01 espèces, 02 chèque, 03 virement, 04 carte de crédit, 28 carte de débit) :",
+    "cfdi_pago_ok": "Paiement enregistré"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "Aucune activité sur la période précédente",

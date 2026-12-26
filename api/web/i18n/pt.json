@@ -2221,7 +2221,12 @@
     "mantto_prompt_km": "Quilometragem atual do hodômetro:",
     "mantto_prompt_servicio": "Com qual quilometragem foi feita a revisão?",
     "mantto_km_ok": "Hodômetro atualizado",
-    "mantto_servicio_ok": "Revisão registrada"
+    "mantto_servicio_ok": "Revisão registrada",
+    "cfdi_registrar_pago": "Registrar pagamento (complemento de pagamento)",
+    "cfdi_ya_pagada": "Esta fatura já está totalmente paga",
+    "cfdi_prompt_monto": "Valor recebido (saldo: {saldo}):",
+    "cfdi_prompt_forma": "Forma de pagamento do SAT (01 dinheiro, 02 cheque, 03 transferência, 04 cartão de crédito, 28 cartão de débito):",
+    "cfdi_pago_ok": "Pagamento registrado"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "Sem movimento no período anterior",

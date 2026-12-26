@@ -862,6 +862,8 @@ function renderCFDI(){
       if(e==='PENDIENTE')acc+='<button class="btn btn-success btn-sm" onclick="timbrarCFDI('+id+')" title="'+_t('ajs.timbrar')+'"><i class="fas fa-stamp" style="font-size:10px;"></i></button>';
       if(e==='POR_CONFIRMAR')acc+='<button class="btn btn-ghost btn-sm" onclick="timbrarCFDI('+id+',true)" title="'+_t('ajs.reintentar_timbrado_verifica_antes_factu')+'"><i class="fas fa-redo" style="font-size:10px;"></i></button>';
       acc+='<button class="btn btn-ghost btn-sm" onclick="verFacturaCFDI('+id+')" title="'+_t('ajs.ver_o_imprimir')+'"><i class="fas fa-print" style="font-size:10px;"></i></button>';
+      if(e==='TIMBRADA'&&String(f.FAC_METODO_PAGO||'').toUpperCase()==='PPD'&&(f.FAC_TIPO||'I')==='I')
+        acc+='<button class="btn btn-ghost btn-sm" onclick="registrarPagoCFDI('+id+')" title="'+_t('admin.cfdi_registrar_pago')+'"><i class="fas fa-hand-holding-usd" style="font-size:10px;"></i></button>';
       if(['TIMBRADA','CANCELADA','CANCELACION_PENDIENTE'].includes(e)){
         acc+='<button class="btn btn-ghost btn-sm" onclick="cfdiDescargar('+id+',\'pdf\')" title="PDF"><i class="fas fa-file-pdf" style="font-size:10px;"></i></button>';
         acc+='<button class="btn btn-ghost btn-sm" onclick="cfdiDescargar('+id+',\'xml\')" title="XML"><i class="fas fa-file-code" style="font-size:10px;"></i></button>';
@@ -2896,4 +2898,16 @@ function registrarServicioVehiculo(id,actual){
     if(res&&res.success){showToast(_t('admin.mantto_servicio_ok'),'success');cargarMantenimiento();}
     else showToast(_srv(res&&res.error,'ajs.error_guardar'),'error');
   });
+}
+
+/* Complemento de pagos: cobro de una factura PPD con su CFDI tipo P. */
+async function registrarPagoCFDI(id){
+  const r=await apiGet('/api/cfdi/facturas/'+id+'/pagos');
+  const saldo=(r&&r.success&&r.data)?r.data.saldo:0;
+  if(!(saldo>0)){showToast(_t('admin.cfdi_ya_pagada'),'info');return;}
+  const monto=prompt(_t('admin.cfdi_prompt_monto',{saldo:formatCurrency(saldo)}),String(saldo));if(monto===null)return;
+  const forma=prompt(_t('admin.cfdi_prompt_forma'),'03');if(forma===null)return;
+  const res=await apiPost('/api/cfdi/facturas/'+id+'/pago',{monto:parseFloat(String(monto).replace(',','.')),formaPago:String(forma).trim()});
+  if(res&&res.success){showToast(_srv(res.message,'admin.cfdi_pago_ok'),'success');renderCFDI();}
+  else showToast(_srv(res&&res.error,'ajs.error_guardar'),'error');
 }

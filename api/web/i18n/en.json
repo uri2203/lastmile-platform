@@ -2221,7 +2221,12 @@
     "mantto_prompt_km": "Current odometer reading (km):",
     "mantto_prompt_servicio": "At what mileage was the service done?",
     "mantto_km_ok": "Odometer updated",
-    "mantto_servicio_ok": "Service recorded"
+    "mantto_servicio_ok": "Service recorded",
+    "cfdi_registrar_pago": "Record payment (payment complement)",
+    "cfdi_ya_pagada": "This invoice is already fully paid",
+    "cfdi_prompt_monto": "Amount received (balance: {saldo}):",
+    "cfdi_prompt_forma": "SAT payment form (01 cash, 02 check, 03 transfer, 04 credit card, 28 debit card):",
+    "cfdi_pago_ok": "Payment recorded"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "No activity in the previous period",

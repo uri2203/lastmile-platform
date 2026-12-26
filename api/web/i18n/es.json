@@ -2221,7 +2221,12 @@
     "mantto_prompt_km": "Kilometraje actual del odómetro:",
     "mantto_prompt_servicio": "¿A qué kilometraje se hizo el servicio?",
     "mantto_km_ok": "Odómetro actualizado",
-    "mantto_servicio_ok": "Servicio registrado"
+    "mantto_servicio_ok": "Servicio registrado",
+    "cfdi_registrar_pago": "Registrar pago (complemento de pagos)",
+    "cfdi_ya_pagada": "Esta factura ya está pagada por completo",
+    "cfdi_prompt_monto": "Monto cobrado (saldo: {saldo}):",
+    "cfdi_prompt_forma": "Forma de pago del SAT (01 efectivo, 02 cheque, 03 transferencia, 04 tarjeta de crédito, 28 tarjeta de débito):",
+    "cfdi_pago_ok": "Pago registrado"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "Sin movimiento en el periodo anterior",
