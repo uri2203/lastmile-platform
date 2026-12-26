@@ -1902,7 +1902,7 @@ async function loadNotifications(){
   const list=document.getElementById('notif-list');
   const empty=document.getElementById('notif-empty');
   if(!list)return;
-  list.innerHTML='<div style="padding:16px;text-align:center;font-size:12px;color:var(--text-muted);">Cargando...</div>';
+  list.innerHTML='<div style="padding:16px;text-align:center;font-size:12px;color:var(--text-muted);">'+_t('common.loading')+'</div>';
   empty.style.display='none';
   const notifs=[];
   try{
@@ -2272,7 +2272,7 @@ function abrirCancelarPedido(id){
   document.getElementById('penaltyPct').textContent=(dentro?pol.penalizacion_pct:0)+'%';
   document.getElementById('penaltyAmount').textContent=monto.toFixed(2);
   const sel=document.getElementById('cancel-motivo');
-  sel.innerHTML='<option value="">Seleccionar...</option>'+pol.motivos.map(m=>'<option>'+escHtml(m)+'</option>').join('');
+  sel.innerHTML='<option value="">'+_t('common.seleccionar')+'</option>'+pol.motivos.map(m=>'<option>'+escHtml(m)+'</option>').join('');
   document.getElementById('cancel-notas').value='';
   openModal('modalCancelarPedido');
 }

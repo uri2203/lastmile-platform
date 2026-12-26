@@ -366,7 +366,8 @@
     "total": "合計",
     "user": "ユーザー",
     "vehicle": "車両",
-    "calculate": "計算"
+    "calculate": "計算",
+    "seleccionar": "選択..."
   },
   "currency": {
     "MXN": "メキシコペソ",
@@ -1750,7 +1751,8 @@
     "debes_ingresar_fecha_nacimiento": "生年月日を入力してください。",
     "debes_ser_mayor_18_anos": "このプラットフォームの利用には 18 歳以上である必要があります。",
     "debes_confirmar_tienes_18_anos": "18 歳以上であることを確認し、利用規約とプライバシー通知に同意してください。",
-    "error_crear_cuenta": "アカウントの作成中にエラーが発生しました"
+    "error_crear_cuenta": "アカウントの作成中にエラーが発生しました",
+    "creando": "作成中..."
   },
   "steps": {
     "desc": "配送プラットフォームの構築は数週間ではなく数分です。",

@@ -221,7 +221,7 @@ class _TextoFijo(HTMLParser):
 # Lo que un mensaje al usuario muestra tal cual, escrito en espanol dentro del JS.
 JS_FIJO = re.compile(
     r'(?:toast|showToast|alert|confirm|prompt)\(\s*([\'"`])((?:(?!\1).){3,}?)\1'
-    r'|\.(?:textContent|innerText|placeholder|title)\s*=\s*([\'"`])((?:(?!\3).){3,}?)\3')
+    r'|\.(?:textContent|innerText|innerHTML|placeholder|title)\s*=\s*([\'"`])((?:(?!\3).){3,}?)\3')
 
 
 def _js_fijo(src):

@@ -366,7 +366,8 @@
     "total": "合计",
     "user": "用户",
     "vehicle": "车辆",
-    "calculate": "计算"
+    "calculate": "计算",
+    "seleccionar": "请选择..."
   },
   "currency": {
     "MXN": "墨西哥比索",
@@ -1750,7 +1751,8 @@
     "debes_ingresar_fecha_nacimiento": "请输入您的出生日期。",
     "debes_ser_mayor_18_anos": "您必须年满 18 岁才能使用本平台。",
     "debes_confirmar_tienes_18_anos": "您必须确认已年满 18 岁，并接受条款与条件和隐私声明。",
-    "error_crear_cuenta": "创建账户时出错"
+    "error_crear_cuenta": "创建账户时出错",
+    "creando": "正在创建..."
   },
   "steps": {
     "desc": "几分钟搭好你的配送平台，而不是几周。",

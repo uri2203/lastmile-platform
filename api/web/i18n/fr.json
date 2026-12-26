@@ -366,7 +366,8 @@
     "total": "Total",
     "user": "Utilisateur",
     "vehicle": "Véhicule",
-    "calculate": "Calculer"
+    "calculate": "Calculer",
+    "seleccionar": "Sélectionner..."
   },
   "currency": {
     "MXN": "Peso Mexicain",
@@ -1750,7 +1751,8 @@
     "debes_ingresar_fecha_nacimiento": "Veuillez saisir votre date de naissance.",
     "debes_ser_mayor_18_anos": "Vous devez avoir plus de 18 ans pour utiliser cette plateforme.",
     "debes_confirmar_tienes_18_anos": "Vous devez confirmer avoir 18 ans ou plus et accepter les Conditions générales et l'Avis de confidentialité.",
-    "error_crear_cuenta": "Erreur lors de la création du compte"
+    "error_crear_cuenta": "Erreur lors de la création du compte",
+    "creando": "Création..."
   },
   "steps": {
     "desc": "Configurez votre plateforme de livraison en quelques minutes, pas en semaines.",

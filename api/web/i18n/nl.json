@@ -366,7 +366,8 @@
     "total": "Totaal",
     "user": "Gebruiker",
     "vehicle": "Voertuig",
-    "calculate": "Berekenen"
+    "calculate": "Berekenen",
+    "seleccionar": "Selecteren..."
   },
   "currency": {
     "MXN": "Mexicaanse Peso",
@@ -1750,7 +1751,8 @@
     "debes_ingresar_fecha_nacimiento": "Vul je geboortedatum in.",
     "debes_ser_mayor_18_anos": "Je moet ouder zijn dan 18 jaar om dit platform te gebruiken.",
     "debes_confirmar_tienes_18_anos": "Je moet bevestigen dat je 18 jaar of ouder bent en akkoord gaan met de algemene voorwaarden en de privacyverklaring.",
-    "error_crear_cuenta": "Fout bij het aanmaken van het account"
+    "error_crear_cuenta": "Fout bij het aanmaken van het account",
+    "creando": "Bezig met aanmaken..."
   },
   "steps": {
     "desc": "Zet je bezorgplatform op in minuten, niet in weken.",

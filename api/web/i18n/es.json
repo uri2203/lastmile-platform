@@ -366,7 +366,8 @@
     "total": "Total",
     "user": "Usuario",
     "vehicle": "Vehículo",
-    "calculate": "Calcular"
+    "calculate": "Calcular",
+    "seleccionar": "Seleccionar..."
   },
   "currency": {
     "MXN": "Peso Mexicano",
@@ -1750,7 +1751,8 @@
     "debes_ingresar_fecha_nacimiento": "Debes ingresar tu fecha de nacimiento.",
     "debes_ser_mayor_18_anos": "Debes ser mayor de 18 años para usar esta plataforma.",
     "debes_confirmar_tienes_18_anos": "Debes confirmar que tienes 18 años o más y aceptar los Términos y Condiciones y el Aviso de Privacidad.",
-    "error_crear_cuenta": "Error al crear la cuenta"
+    "error_crear_cuenta": "Error al crear la cuenta",
+    "creando": "Creando..."
   },
   "steps": {
     "desc": "Configura tu plataforma de delivery en minutos, no en semanas.",

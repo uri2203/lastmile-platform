@@ -366,7 +366,8 @@
     "total": "합계",
     "user": "사용자",
     "vehicle": "차량",
-    "calculate": "계산"
+    "calculate": "계산",
+    "seleccionar": "선택..."
   },
   "currency": {
     "MXN": "멕시코 페소",
@@ -1750,7 +1751,8 @@
     "debes_ingresar_fecha_nacimiento": "생년월일을 입력하세요.",
     "debes_ser_mayor_18_anos": "이 플랫폼을 이용하려면 만 18세 이상이어야 합니다.",
     "debes_confirmar_tienes_18_anos": "만 18세 이상임을 확인하고 이용약관 및 개인정보 고지에 동의해야 합니다.",
-    "error_crear_cuenta": "계정 생성 중 오류가 발생했습니다"
+    "error_crear_cuenta": "계정 생성 중 오류가 발생했습니다",
+    "creando": "생성 중..."
   },
   "steps": {
     "desc": "배송 플랫폼 구축은 몇 주가 아니라 몇 분이면 됩니다.",

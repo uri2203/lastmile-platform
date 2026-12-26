@@ -366,7 +366,8 @@
     "total": "Total",
     "user": "User",
     "vehicle": "Vehicle",
-    "calculate": "Calculate"
+    "calculate": "Calculate",
+    "seleccionar": "Select..."
   },
   "currency": {
     "MXN": "Mexican Peso",
@@ -1750,7 +1751,8 @@
     "debes_ingresar_fecha_nacimiento": "Please enter your date of birth.",
     "debes_ser_mayor_18_anos": "You must be over 18 to use this platform.",
     "debes_confirmar_tienes_18_anos": "You must confirm that you are 18 or older and accept the Terms and Conditions and the Privacy Notice.",
-    "error_crear_cuenta": "Error creating the account"
+    "error_crear_cuenta": "Error creating the account",
+    "creando": "Creating..."
   },
   "steps": {
     "desc": "Set up your delivery platform in minutes, not weeks.",
