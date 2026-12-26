@@ -2190,7 +2190,19 @@
     "idioma_empresa_ayuda": "Idioma de la empresa: correos, facturas impresas y avisos a clientes y choferes",
     "estado_servicio": "Estado del servicio",
     "estado_servicio_ok": "Operando con normalidad",
-    "estado_servicio_falla": "Con problemas. Si persiste, abre un ticket aquí abajo."
+    "estado_servicio_falla": "Con problemas. Si persiste, abre un ticket aquí abajo.",
+    "sucursal": "Sucursal",
+    "sucursales": "Sucursales",
+    "sucursal_todas": "Todas las sucursales",
+    "sucursal_ninguna": "Sin sucursal",
+    "sucursal_agregar": "Agregar sucursal",
+    "sucursal_plan": "Multi-sucursal es del plan Enterprise: sube de plan para dar de alta sucursales.",
+    "sucursal_conteo": "{choferes} choferes · {pedidos} pedidos",
+    "sucursal_sin": "Aún no tienes sucursales.",
+    "sucursal_nombre_obligatorio": "Escribe el nombre de la sucursal",
+    "sucursal_creada": "Sucursal creada",
+    "sucursal_confirmar_baja": "¿Dar de baja la sucursal {nombre}? Sus pedidos y choferes se conservan, sin sucursal.",
+    "sucursal_baja": "Sucursal dada de baja"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "Sin movimiento en el periodo anterior",

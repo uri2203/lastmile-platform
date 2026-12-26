@@ -2190,7 +2190,19 @@
     "idioma_empresa_ayuda": "회사 언어: 이메일, 인쇄용 인보이스, 고객과 기사에게 보내는 알림",
     "estado_servicio": "서비스 상태",
     "estado_servicio_ok": "정상 운영 중",
-    "estado_servicio_falla": "문제가 있습니다. 계속되면 아래에서 티켓을 여세요."
+    "estado_servicio_falla": "문제가 있습니다. 계속되면 아래에서 티켓을 여세요.",
+    "sucursal": "지점",
+    "sucursales": "지점",
+    "sucursal_todas": "모든 지점",
+    "sucursal_ninguna": "지점 없음",
+    "sucursal_agregar": "지점 추가",
+    "sucursal_plan": "다중 지점은 Enterprise 요금제 기능입니다. 지점을 추가하려면 업그레이드하세요.",
+    "sucursal_conteo": "기사 {choferes}명 · 주문 {pedidos}건",
+    "sucursal_sin": "아직 지점이 없습니다.",
+    "sucursal_nombre_obligatorio": "지점 이름을 입력하세요",
+    "sucursal_creada": "지점을 만들었습니다",
+    "sucursal_confirmar_baja": "{nombre} 지점을 비활성화할까요? 주문과 기사는 지점 없이 유지됩니다.",
+    "sucursal_baja": "지점을 비활성화했습니다"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "이전 기간 활동 없음",

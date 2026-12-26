@@ -2190,7 +2190,19 @@
     "idioma_empresa_ayuda": "Taal van het bedrijf: e-mails, afgedrukte facturen en meldingen aan klanten en chauffeurs",
     "estado_servicio": "Status van de dienst",
     "estado_servicio_ok": "Werkt normaal",
-    "estado_servicio_falla": "Storing. Blijft het, open hieronder een ticket."
+    "estado_servicio_falla": "Storing. Blijft het, open hieronder een ticket.",
+    "sucursal": "Vestiging",
+    "sucursales": "Vestigingen",
+    "sucursal_todas": "Alle vestigingen",
+    "sucursal_ninguna": "Geen vestiging",
+    "sucursal_agregar": "Vestiging toevoegen",
+    "sucursal_plan": "Meerdere vestigingen hoort bij het Enterprise-abonnement: stap over om vestigingen toe te voegen.",
+    "sucursal_conteo": "{choferes} chauffeurs · {pedidos} orders",
+    "sucursal_sin": "Je hebt nog geen vestigingen.",
+    "sucursal_nombre_obligatorio": "Vul de naam van de vestiging in",
+    "sucursal_creada": "Vestiging aangemaakt",
+    "sucursal_confirmar_baja": "Vestiging {nombre} uitschakelen? De orders en chauffeurs blijven bewaard, zonder vestiging.",
+    "sucursal_baja": "Vestiging uitgeschakeld"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "Geen activiteit in de vorige periode",

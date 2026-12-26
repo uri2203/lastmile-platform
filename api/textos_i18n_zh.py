@@ -748,4 +748,13 @@ API = {
     'Deja tu email para poder responderte': '请留下邮箱以便我们回复您',
     'No pudimos enviar tu mensaje. Intenta mas tarde.': '无法发送您的留言，请稍后再试。',
     'Mensaje enviado. Te responderemos pronto.': '留言已发送，我们会尽快回复您。',
+    'Multi-sucursal es del plan Enterprise: sube de plan para dar de alta sucursales': '多网点属于 Enterprise 套餐：请升级后添加网点',
+    'El nombre de la sucursal es obligatorio': '网点名称为必填项',
+    'Ya tienes una sucursal con ese nombre': '已有同名网点',
+    'Sucursal creada': '网点已创建',
+    'Sucursal no encontrada': '未找到网点',
+    'Sucursal actualizada': '网点已更新',
+    'Sucursal dada de baja': '网点已停用',
+    'Sucursal asignada': '已分配网点',
+    'No encontrado': '未找到',
 }

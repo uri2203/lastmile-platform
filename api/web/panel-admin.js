@@ -281,7 +281,8 @@ function loadDashboard(){
    PEDIDOS
    ========================================== */
 function renderPedidos(){
-  apiGet('/api/pedidos?limite=500').then(res=>{
+  const sucF=(document.getElementById('pedSucursalFilter')||{}).value||'';
+  apiGet('/api/pedidos?limite=500'+(sucF?'&sucursal='+encodeURIComponent(sucF):'')).then(res=>{
     if(!res.data)return;
     DB_PEDIDOS=res.data;
     const st=p=>(p.PED_ESTADO||'').toUpperCase();
@@ -452,8 +453,13 @@ function saveChofer(){
   const editingId=modal.getAttribute('data-editing');
   const isEdit=editingId&&editingId!=='';
   const promise=isEdit?apiPut('/api/choferes/'+editingId,data):apiPost('/api/choferes',data);
+  const sucSel=document.getElementById('cho-sucursal');
+  if(sucSel&&!isEdit)data.sucId=sucSel.value?Number(sucSel.value):null;
   promise.then(res=>{
-    if(res.success){showToast(isEdit?_t('ajs.chofer_actualizado'):_t('ajs.chofer_creado'),'success');closeModal('modalNuevoChofer');modal.removeAttribute('data-editing');renderChoferes();}
+    if(res.success){
+      // Al editar, la sucursal se asigna aparte (multi-sucursal).
+      if(isEdit&&sucSel&&(DB_SUCURSALES||[]).length)apiPost('/api/sucursales/asignar',{cho_id:Number(editingId),suc_id:sucSel.value||null});
+      showToast(isEdit?_t('ajs.chofer_actualizado'):_t('ajs.chofer_creado'),'success');closeModal('modalNuevoChofer');modal.removeAttribute('data-editing');renderChoferes();}
     else showToast(_srv(res.error,'ajs.error_guardar'),'error');
   });
 }
@@ -1956,7 +1962,7 @@ function refreshData(){
   showToast(_t('ajs.actualizando_datos'),'info');
   setTimeout(()=>{
     loadDashboard();renderPedidos();renderChoferes();renderVehiculos();
-    renderClientes();renderCFDI();renderCartaPorte();renderEmpresaFiscal();renderFolios();renderPagos();loadBilling();renderUsuarios();renderAudit();
+    renderClientes();renderCFDI();renderCartaPorte();renderEmpresaFiscal();renderFolios();renderPagos();loadBilling();renderUsuarios();renderAudit();cargarSucursales();
     renderReferidos();loadNotifications();
     showToast(_t('ajs.datos_actualizados'),'success');
   },800);
@@ -1995,7 +2001,7 @@ function copyRefLink(){navigator.clipboard.writeText(document.getElementById('re
    ========================================== */
 window.addEventListener('load',()=>{
   loadDashboard();renderPedidos();renderChoferes();renderVehiculos();
-  renderClientes();renderCFDI();renderCartaPorte();renderEmpresaFiscal();renderFolios();renderPagos();loadBilling();renderUsuarios();renderAudit();
+  renderClientes();renderCFDI();renderCartaPorte();renderEmpresaFiscal();renderFolios();renderPagos();loadBilling();renderUsuarios();renderAudit();cargarSucursales();
   renderReferidos();
   initCharts();initCancelChart();initActivityFeed();loadNotifications();
   setTimeout(()=>{initDashboardMap();initDashboardMapFromChofres();},500);
@@ -2557,7 +2563,8 @@ async function crearPedidoAdmin(){
     fechaEntregaEst:v('np-fecha')?v('np-fecha')+' 23:59:00':'', bultos:Math.max(1,parseInt(v('np-bultos'))||1),
     pesoKg:parseFloat(v('np-peso'))||0, costoTotal:parseFloat(v('np-monto'))||0, formaPago:v('np-pago')||'EFECTIVO',
     instrucciones:v('np-notas'), tipoEnvio:v('np-servicio')||'ESTANDAR', referencia:v('np-referencia'),
-    descripcion:v('np-descripcion'), valorDeclarado:parseFloat(v('np-valor'))||0
+    descripcion:v('np-descripcion'), valorDeclarado:parseFloat(v('np-valor'))||0,
+    sucId:v('np-sucursal')?Number(v('np-sucursal')):null
   };
   try{
     const r=await apiPost('/api/pedidos',body);
@@ -2805,5 +2812,47 @@ function cargarEstadoServicio(){
   }).catch(()=>{
     document.getElementById('estado-servicio-punto').style.background='var(--danger)';
     document.getElementById('estado-servicio-texto').textContent=_t('admin.estado_servicio_falla');
+  });
+}
+
+/* ==========================================
+   MULTI-SUCURSAL (plan Enterprise)
+   ========================================== */
+let DB_SUCURSALES=[];
+function cargarSucursales(){
+  apiGet('/api/sucursales').then(res=>{
+    if(!res||!res.success)return;
+    DB_SUCURSALES=res.data||[];
+    const opciones=DB_SUCURSALES.map(x=>'<option value="'+Number(x.SUC_ID)+'">'+escHtml(x.SUC_NOMBRE)+'</option>').join('');
+    const hay=DB_SUCURSALES.length>0;
+    [['pedSucursalFilter','admin.sucursal_todas'],['np-sucursal','admin.sucursal_ninguna'],['cho-sucursal','admin.sucursal_ninguna']].forEach(([id,k])=>{
+      const el=document.getElementById(id);if(!el)return;
+      const val=el.value;el.innerHTML='<option value="">'+_t(k)+'</option>'+opciones;el.value=val;
+    });
+    const f=document.getElementById('pedSucursalFilter');if(f)f.style.display=hay?'':'none';
+    ['np-sucursal-box','cho-sucursal-box'].forEach(id=>{const b=document.getElementById(id);if(b)b.style.display=hay?'':'none';});
+    const lista=document.getElementById('suc-lista');
+    if(lista)lista.innerHTML=hay?DB_SUCURSALES.map(x=>'<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border-primary);font-size:12px;">'+
+      '<div><b>'+escHtml(x.SUC_NOMBRE)+'</b> <span style="color:var(--text-muted);">'+escHtml(x.SUC_DIRECCION||'')+'</span>'+
+      '<div style="font-size:11px;color:var(--text-muted);">'+_t('admin.sucursal_conteo',{choferes:window.i18n.formatNumber(x.CHOFERES||0),pedidos:window.i18n.formatNumber(x.PEDIDOS||0)})+'</div></div>'+
+      '<button class="btn btn-ghost btn-sm" style="color:var(--danger,#ef4444);" onclick="bajaSucursal('+Number(x.SUC_ID)+','+jsArg(x.SUC_NOMBRE)+')" title="'+_t('common.delete')+'"><i class="fas fa-trash" style="font-size:10px;"></i></button></div>').join('')
+      :'<div style="font-size:12px;color:var(--text-muted);">'+_t('admin.sucursal_sin')+'</div>';
+    const plan=document.getElementById('suc-plan');if(plan)plan.style.display=res.permitida?'none':'';
+    const btn=document.getElementById('suc-agregar');if(btn)btn.disabled=!res.permitida;
+  });
+}
+function agregarSucursal(){
+  const v=id=>(document.getElementById(id).value||'').trim();
+  if(!v('suc-nombre')){showToast(_t('admin.sucursal_nombre_obligatorio'),'error');return;}
+  apiPost('/api/sucursales',{nombre:v('suc-nombre'),direccion:v('suc-direccion'),telefono:v('suc-telefono')}).then(res=>{
+    if(res&&res.success){['suc-nombre','suc-direccion','suc-telefono'].forEach(id=>{document.getElementById(id).value='';});showToast(_t('admin.sucursal_creada'),'success');cargarSucursales();}
+    else showToast(_srv(res&&res.error,'ajs.error_guardar'),'error');
+  });
+}
+function bajaSucursal(id,nombre){
+  if(!confirm(_t('admin.sucursal_confirmar_baja',{nombre:nombre})))return;
+  apiDelete('/api/sucursales/'+id).then(res=>{
+    if(res&&res.success){showToast(_t('admin.sucursal_baja'),'success');cargarSucursales();renderPedidos();}
+    else showToast(_srv(res&&res.error,'ajs.error_eliminar'),'error');
   });
 }

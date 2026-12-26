@@ -2190,7 +2190,19 @@
     "idioma_empresa_ayuda": "कंपनी की भाषा: ईमेल, प्रिंट इनवॉइस और ग्राहकों व ड्राइवरों को सूचनाएँ",
     "estado_servicio": "सेवा की स्थिति",
     "estado_servicio_ok": "सामान्य रूप से चल रही है",
-    "estado_servicio_falla": "दिक्कत है। अगर बनी रहे तो नीचे टिकट खोलें।"
+    "estado_servicio_falla": "दिक्कत है। अगर बनी रहे तो नीचे टिकट खोलें।",
+    "sucursal": "ब्रांच",
+    "sucursales": "ब्रांच",
+    "sucursal_todas": "सभी ब्रांच",
+    "sucursal_ninguna": "कोई ब्रांच नहीं",
+    "sucursal_agregar": "ब्रांच जोड़ें",
+    "sucursal_plan": "मल्टी-ब्रांच Enterprise प्लान में है: ब्रांच जोड़ने के लिए प्लान बदलें।",
+    "sucursal_conteo": "{choferes} ड्राइवर · {pedidos} ऑर्डर",
+    "sucursal_sin": "अभी आपकी कोई ब्रांच नहीं है।",
+    "sucursal_nombre_obligatorio": "ब्रांच का नाम लिखें",
+    "sucursal_creada": "ब्रांच बन गई",
+    "sucursal_confirmar_baja": "{nombre} ब्रांच बंद करें? इसके ऑर्डर और ड्राइवर बिना ब्रांच के बने रहेंगे।",
+    "sucursal_baja": "ब्रांच बंद कर दी गई"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "पिछली अवधि में कोई गतिविधि नहीं",

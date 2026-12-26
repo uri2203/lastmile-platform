@@ -123,6 +123,8 @@ from finanzas_bp import finanzas_bp  # noqa: E402
 app.register_blueprint(finanzas_bp)
 app.register_blueprint(mobile_bp)
 app.register_blueprint(paneles_bp)
+from sucursales import sucursales_bp  # noqa: E402
+app.register_blueprint(sucursales_bp)
 
 # ========================================
 # MONITORING: Sentry + metrics
@@ -3744,6 +3746,11 @@ def get_pedidos():
     if numero:
         sql += ' AND UPPER(PED_NUMERO) = UPPER(?)'
         params.append(numero)
+    # Multi-sucursal: la vista no trae la columna nueva, se filtra por PEDIDOS.
+    suc = (request.args.get('sucursal') or '').strip()
+    if suc.isdigit():
+        sql += ' AND PED_ID IN (SELECT PED_ID FROM PEDIDOS WHERE EMP_ID = ? AND PED_SUC_ID = ?)'
+        params += [emp_id, int(suc)]
     sql += f' ORDER BY PED_FECHA_PEDIDO DESC LIMIT {limite_int}'
 
     data = query(sql, params)
@@ -3857,6 +3864,10 @@ def create_pedido():
                   'PED_DISTANCIA_KM': p.get('distanciaKm'),
                   # Lo que captura "Nuevo envio" con cotizacion por zona.
                   'PED_DESCRIPCION': p.get('descripcion'), 'PED_VALOR_DECLARADO': p.get('valorDeclarado')}
+        from sucursales import sucursal_valida
+        suc = sucursal_valida(emp_id, p.get('sucId'))
+        if suc:
+            extras['PED_SUC_ID'] = suc
         extras = {k: str(v)[:500] for k, v in extras.items() if v not in (None, '')}
         if new_id and extras:
             execute("UPDATE PEDIDOS SET " + ', '.join(f'{k}=?' for k in extras) + " WHERE PED_ID=? AND EMP_ID=?",
@@ -4430,6 +4441,10 @@ def get_choferes():
     (antes leia RFC, licencia y telefono de todos los choferes)."""
     emp_id = get_emp_id()
     if g.rol in _STAFF_ROLES:
+        suc = (request.args.get('sucursal') or '').strip()
+        if suc.isdigit():  # multi-sucursal
+            return jsonify({'success': True, 'data': query('SELECT * FROM CHOFERES WHERE EMP_ID = ? AND CHO_SUC_ID = ? '
+                                                           'ORDER BY CHO_NOMBRE', [emp_id, int(suc)])})
         return jsonify({'success': True, 'data': query('SELECT * FROM CHOFERES WHERE EMP_ID = ? ORDER BY CHO_NOMBRE', [emp_id])})
     if g.rol == 'chofer':
         return jsonify({'success': True, 'data': query('SELECT * FROM CHOFERES WHERE EMP_ID = ? AND CHO_USU_ID = ?', [emp_id, g.usu_id])})
@@ -4504,6 +4519,10 @@ def create_chofer():
         )
         nuevo = query("SELECT MAX(CHO_ID) as M FROM CHOFERES WHERE EMP_ID=?", [emp_id])
         cho_id = nuevo[0].get('M') if nuevo else None
+        from sucursales import sucursal_valida
+        suc = sucursal_valida(emp_id, c.get('sucId'))
+        if suc and cho_id:
+            execute("UPDATE CHOFERES SET CHO_SUC_ID=? WHERE CHO_ID=? AND EMP_ID=?", [suc, cho_id, emp_id])
         if 'veh_id' in c and cho_id:
             _set_chofer_vehiculo(cho_id, emp_id, c.get('veh_id'))
         # El id sirve a las integraciones por API (llaves de API) y al panel.

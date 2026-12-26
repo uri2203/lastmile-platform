@@ -2190,7 +2190,19 @@
     "idioma_empresa_ayuda": "Lingua dell'azienda: email, fatture stampate e avvisi a clienti e autisti",
     "estado_servicio": "Stato del servizio",
     "estado_servicio_ok": "Funzionamento regolare",
-    "estado_servicio_falla": "Problemi in corso. Se persistono, apri un ticket qui sotto."
+    "estado_servicio_falla": "Problemi in corso. Se persistono, apri un ticket qui sotto.",
+    "sucursal": "Filiale",
+    "sucursales": "Filiali",
+    "sucursal_todas": "Tutte le filiali",
+    "sucursal_ninguna": "Nessuna filiale",
+    "sucursal_agregar": "Aggiungi filiale",
+    "sucursal_plan": "Il multi-filiale fa parte del piano Enterprise: passa di piano per aggiungere filiali.",
+    "sucursal_conteo": "{choferes} autisti · {pedidos} ordini",
+    "sucursal_sin": "Non hai ancora filiali.",
+    "sucursal_nombre_obligatorio": "Inserisci il nome della filiale",
+    "sucursal_creada": "Filiale creata",
+    "sucursal_confirmar_baja": "Disattivare la filiale {nombre}? Ordini e autisti restano, senza filiale.",
+    "sucursal_baja": "Filiale disattivata"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "Nessun movimento nel periodo precedente",

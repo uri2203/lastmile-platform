@@ -763,4 +763,13 @@ API = {
     'Deja tu email para poder responderte': '返信のためにメールアドレスを入力してください',
     'No pudimos enviar tu mensaje. Intenta mas tarde.': 'メッセージを送信できませんでした。しばらくしてからもう一度お試しください。',
     'Mensaje enviado. Te responderemos pronto.': 'メッセージを送信しました。折り返しご連絡します。',
+    'Multi-sucursal es del plan Enterprise: sube de plan para dar de alta sucursales': '複数拠点はEnterpriseプランの機能です。拠点を追加するにはアップグレードしてください',
+    'El nombre de la sucursal es obligatorio': '拠点名は必須です',
+    'Ya tienes una sucursal con ese nombre': '同じ名前の拠点がすでにあります',
+    'Sucursal creada': '拠点を作成しました',
+    'Sucursal no encontrada': '拠点が見つかりません',
+    'Sucursal actualizada': '拠点を更新しました',
+    'Sucursal dada de baja': '拠点を無効にしました',
+    'Sucursal asignada': '拠点を割り当てました',
+    'No encontrado': '見つかりません',
 }

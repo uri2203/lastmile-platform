@@ -2190,7 +2190,19 @@
     "idioma_empresa_ayuda": "Langue de l'entreprise : e-mails, factures imprimées et avis aux clients et chauffeurs",
     "estado_servicio": "État du service",
     "estado_servicio_ok": "Fonctionnement normal",
-    "estado_servicio_falla": "Problèmes en cours. Si cela persiste, ouvrez un ticket ci-dessous."
+    "estado_servicio_falla": "Problèmes en cours. Si cela persiste, ouvrez un ticket ci-dessous.",
+    "sucursal": "Agence",
+    "sucursales": "Agences",
+    "sucursal_todas": "Toutes les agences",
+    "sucursal_ninguna": "Sans agence",
+    "sucursal_agregar": "Ajouter une agence",
+    "sucursal_plan": "Le multi-agences fait partie du forfait Enterprise : changez de forfait pour ajouter des agences.",
+    "sucursal_conteo": "{choferes} chauffeurs · {pedidos} commandes",
+    "sucursal_sin": "Vous n'avez encore aucune agence.",
+    "sucursal_nombre_obligatorio": "Saisissez le nom de l'agence",
+    "sucursal_creada": "Agence créée",
+    "sucursal_confirmar_baja": "Désactiver l'agence {nombre} ? Ses commandes et chauffeurs sont conservés, sans agence.",
+    "sucursal_baja": "Agence désactivée"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "Aucune activité sur la période précédente",

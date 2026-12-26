@@ -783,4 +783,13 @@ API = {
     'Deja tu email para poder responderte': 'Laat je e-mailadres achter zodat we kunnen antwoorden',
     'No pudimos enviar tu mensaje. Intenta mas tarde.': 'We konden je bericht niet versturen. Probeer het later opnieuw.',
     'Mensaje enviado. Te responderemos pronto.': 'Bericht verzonden. We reageren snel.',
+    'Multi-sucursal es del plan Enterprise: sube de plan para dar de alta sucursales': 'Meerdere vestigingen hoort bij het Enterprise-abonnement: stap over om vestigingen toe te voegen',
+    'El nombre de la sucursal es obligatorio': 'De naam van de vestiging is verplicht',
+    'Ya tienes una sucursal con ese nombre': 'Je hebt al een vestiging met die naam',
+    'Sucursal creada': 'Vestiging aangemaakt',
+    'Sucursal no encontrada': 'Vestiging niet gevonden',
+    'Sucursal actualizada': 'Vestiging bijgewerkt',
+    'Sucursal dada de baja': 'Vestiging uitgeschakeld',
+    'Sucursal asignada': 'Vestiging toegewezen',
+    'No encontrado': 'Niet gevonden',
 }

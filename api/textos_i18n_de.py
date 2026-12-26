@@ -777,4 +777,13 @@ API = {
     'Deja tu email para poder responderte': 'Hinterlasse deine E-Mail, damit wir antworten können',
     'No pudimos enviar tu mensaje. Intenta mas tarde.': 'Wir konnten deine Nachricht nicht senden. Versuch es später noch einmal.',
     'Mensaje enviado. Te responderemos pronto.': 'Nachricht gesendet. Wir melden uns bald.',
+    'Multi-sucursal es del plan Enterprise: sube de plan para dar de alta sucursales': 'Mehrere Filialen gibt es im Enterprise-Tarif: Wechsle den Tarif, um Filialen anzulegen',
+    'El nombre de la sucursal es obligatorio': 'Der Name der Filiale ist erforderlich',
+    'Ya tienes una sucursal con ese nombre': 'Du hast bereits eine Filiale mit diesem Namen',
+    'Sucursal creada': 'Filiale angelegt',
+    'Sucursal no encontrada': 'Filiale nicht gefunden',
+    'Sucursal actualizada': 'Filiale aktualisiert',
+    'Sucursal dada de baja': 'Filiale deaktiviert',
+    'Sucursal asignada': 'Filiale zugewiesen',
+    'No encontrado': 'Nicht gefunden',
 }

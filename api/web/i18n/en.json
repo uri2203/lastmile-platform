@@ -2190,7 +2190,19 @@
     "idioma_empresa_ayuda": "Company language: emails, printed invoices and notices to clients and drivers",
     "estado_servicio": "Service status",
     "estado_servicio_ok": "Operating normally",
-    "estado_servicio_falla": "Having issues. If it continues, open a ticket below."
+    "estado_servicio_falla": "Having issues. If it continues, open a ticket below.",
+    "sucursal": "Branch",
+    "sucursales": "Branches",
+    "sucursal_todas": "All branches",
+    "sucursal_ninguna": "No branch",
+    "sucursal_agregar": "Add branch",
+    "sucursal_plan": "Multi-branch is part of the Enterprise plan: upgrade to add branches.",
+    "sucursal_conteo": "{choferes} drivers · {pedidos} orders",
+    "sucursal_sin": "You don't have any branches yet.",
+    "sucursal_nombre_obligatorio": "Enter the branch name",
+    "sucursal_creada": "Branch created",
+    "sucursal_confirmar_baja": "Remove the branch {nombre}? Its orders and drivers are kept, without a branch.",
+    "sucursal_baja": "Branch removed"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "No activity in the previous period",

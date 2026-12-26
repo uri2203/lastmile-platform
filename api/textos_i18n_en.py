@@ -775,4 +775,13 @@ API = {
     'Deja tu email para poder responderte': 'Leave your email so we can reply',
     'No pudimos enviar tu mensaje. Intenta mas tarde.': "We couldn't send your message. Please try again later.",
     'Mensaje enviado. Te responderemos pronto.': "Message sent. We'll get back to you soon.",
+    'Multi-sucursal es del plan Enterprise: sube de plan para dar de alta sucursales': 'Multi-branch is part of the Enterprise plan: upgrade to add branches',
+    'El nombre de la sucursal es obligatorio': 'The branch name is required',
+    'Ya tienes una sucursal con ese nombre': 'You already have a branch with that name',
+    'Sucursal creada': 'Branch created',
+    'Sucursal no encontrada': 'Branch not found',
+    'Sucursal actualizada': 'Branch updated',
+    'Sucursal dada de baja': 'Branch removed',
+    'Sucursal asignada': 'Branch assigned',
+    'No encontrado': 'Not found',
 }

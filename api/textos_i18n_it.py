@@ -782,4 +782,13 @@ API = {
     'Deja tu email para poder responderte': 'Lascia la tua email per poterti rispondere',
     'No pudimos enviar tu mensaje. Intenta mas tarde.': 'Non siamo riusciti a inviare il tuo messaggio. Riprova più tardi.',
     'Mensaje enviado. Te responderemos pronto.': 'Messaggio inviato. Ti risponderemo presto.',
+    'Multi-sucursal es del plan Enterprise: sube de plan para dar de alta sucursales': 'Il multi-filiale fa parte del piano Enterprise: passa di piano per aggiungere filiali',
+    'El nombre de la sucursal es obligatorio': 'Il nome della filiale è obbligatorio',
+    'Ya tienes una sucursal con ese nombre': 'Hai già una filiale con questo nome',
+    'Sucursal creada': 'Filiale creata',
+    'Sucursal no encontrada': 'Filiale non trovata',
+    'Sucursal actualizada': 'Filiale aggiornata',
+    'Sucursal dada de baja': 'Filiale disattivata',
+    'Sucursal asignada': 'Filiale assegnata',
+    'No encontrado': 'Non trovato',
 }

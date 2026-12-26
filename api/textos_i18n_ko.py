@@ -763,4 +763,13 @@ API = {
     'Deja tu email para poder responderte': '답변을 받을 이메일을 남겨 주세요',
     'No pudimos enviar tu mensaje. Intenta mas tarde.': '메시지를 보내지 못했습니다. 나중에 다시 시도하세요.',
     'Mensaje enviado. Te responderemos pronto.': '메시지를 보냈습니다. 곧 답변드리겠습니다.',
+    'Multi-sucursal es del plan Enterprise: sube de plan para dar de alta sucursales': '다중 지점은 Enterprise 요금제 기능입니다. 지점을 추가하려면 업그레이드하세요',
+    'El nombre de la sucursal es obligatorio': '지점 이름은 필수입니다',
+    'Ya tienes una sucursal con ese nombre': '같은 이름의 지점이 이미 있습니다',
+    'Sucursal creada': '지점을 만들었습니다',
+    'Sucursal no encontrada': '지점을 찾을 수 없습니다',
+    'Sucursal actualizada': '지점을 업데이트했습니다',
+    'Sucursal dada de baja': '지점을 비활성화했습니다',
+    'Sucursal asignada': '지점을 배정했습니다',
+    'No encontrado': '찾을 수 없습니다',
 }

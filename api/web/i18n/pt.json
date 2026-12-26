@@ -2190,7 +2190,19 @@
     "idioma_empresa_ayuda": "Idioma da empresa: e-mails, faturas impressas e avisos a clientes e motoristas",
     "estado_servicio": "Status do serviço",
     "estado_servicio_ok": "Funcionando normalmente",
-    "estado_servicio_falla": "Com problemas. Se continuar, abra um chamado aqui embaixo."
+    "estado_servicio_falla": "Com problemas. Se continuar, abra um chamado aqui embaixo.",
+    "sucursal": "Filial",
+    "sucursales": "Filiais",
+    "sucursal_todas": "Todas as filiais",
+    "sucursal_ninguna": "Sem filial",
+    "sucursal_agregar": "Adicionar filial",
+    "sucursal_plan": "Multifilial faz parte do plano Enterprise: mude de plano para cadastrar filiais.",
+    "sucursal_conteo": "{choferes} motoristas · {pedidos} pedidos",
+    "sucursal_sin": "Você ainda não tem filiais.",
+    "sucursal_nombre_obligatorio": "Digite o nome da filial",
+    "sucursal_creada": "Filial criada",
+    "sucursal_confirmar_baja": "Desativar a filial {nombre}? Seus pedidos e motoristas são mantidos, sem filial.",
+    "sucursal_baja": "Filial desativada"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "Sem movimento no período anterior",

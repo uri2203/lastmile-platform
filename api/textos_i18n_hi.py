@@ -766,4 +766,13 @@ API = {
     'Deja tu email para poder responderte': 'जवाब देने के लिए अपना ईमेल छोड़ें',
     'No pudimos enviar tu mensaje. Intenta mas tarde.': 'हम आपका संदेश नहीं भेज सके। बाद में फिर कोशिश करें।',
     'Mensaje enviado. Te responderemos pronto.': 'संदेश भेज दिया गया। हम जल्द जवाब देंगे।',
+    'Multi-sucursal es del plan Enterprise: sube de plan para dar de alta sucursales': 'मल्टी-ब्रांच Enterprise प्लान में है: ब्रांच जोड़ने के लिए प्लान बदलें',
+    'El nombre de la sucursal es obligatorio': 'ब्रांच का नाम ज़रूरी है',
+    'Ya tienes una sucursal con ese nombre': 'इस नाम की ब्रांच पहले से है',
+    'Sucursal creada': 'ब्रांच बन गई',
+    'Sucursal no encontrada': 'ब्रांच नहीं मिली',
+    'Sucursal actualizada': 'ब्रांच अपडेट हो गई',
+    'Sucursal dada de baja': 'ब्रांच बंद कर दी गई',
+    'Sucursal asignada': 'ब्रांच तय कर दी गई',
+    'No encontrado': 'नहीं मिला',
 }

@@ -767,6 +767,15 @@ MENSAJES = [
     'Deja tu email para poder responderte',
     'No pudimos enviar tu mensaje. Intenta mas tarde.',
     'Mensaje enviado. Te responderemos pronto.',
+    'Multi-sucursal es del plan Enterprise: sube de plan para dar de alta sucursales',
+    'El nombre de la sucursal es obligatorio',
+    'Ya tienes una sucursal con ese nombre',
+    'Sucursal creada',
+    'Sucursal no encontrada',
+    'Sucursal actualizada',
+    'Sucursal dada de baja',
+    'Sucursal asignada',
+    'No encontrado',
 ]
 
 API = {m: m for m in MENSAJES}

@@ -778,4 +778,13 @@ API = {
     'Deja tu email para poder responderte': 'Laissez votre e-mail pour que nous puissions vous répondre',
     'No pudimos enviar tu mensaje. Intenta mas tarde.': "Nous n'avons pas pu envoyer votre message. Réessayez plus tard.",
     'Mensaje enviado. Te responderemos pronto.': 'Message envoyé. Nous vous répondrons bientôt.',
+    'Multi-sucursal es del plan Enterprise: sube de plan para dar de alta sucursales': 'Le multi-agences fait partie du forfait Enterprise : changez de forfait pour ajouter des agences',
+    'El nombre de la sucursal es obligatorio': "Le nom de l'agence est obligatoire",
+    'Ya tienes una sucursal con ese nombre': 'Vous avez déjà une agence portant ce nom',
+    'Sucursal creada': 'Agence créée',
+    'Sucursal no encontrada': 'Agence introuvable',
+    'Sucursal actualizada': 'Agence mise à jour',
+    'Sucursal dada de baja': 'Agence désactivée',
+    'Sucursal asignada': 'Agence attribuée',
+    'No encontrado': 'Introuvable',
 }

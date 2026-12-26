@@ -766,4 +766,13 @@ API = {
     'Deja tu email para poder responderte': 'اترك بريدك الإلكتروني لنتمكن من الرد عليك',
     'No pudimos enviar tu mensaje. Intenta mas tarde.': 'تعذّر إرسال رسالتك. حاول لاحقًا.',
     'Mensaje enviado. Te responderemos pronto.': 'تم إرسال الرسالة. سنرد عليك قريبًا.',
+    'Multi-sucursal es del plan Enterprise: sube de plan para dar de alta sucursales': 'تعدد الفروع جزء من خطة Enterprise: قم بالترقية لإضافة فروع',
+    'El nombre de la sucursal es obligatorio': 'اسم الفرع مطلوب',
+    'Ya tienes una sucursal con ese nombre': 'لديك بالفعل فرع بهذا الاسم',
+    'Sucursal creada': 'تم إنشاء الفرع',
+    'Sucursal no encontrada': 'الفرع غير موجود',
+    'Sucursal actualizada': 'تم تحديث الفرع',
+    'Sucursal dada de baja': 'تم إيقاف الفرع',
+    'Sucursal asignada': 'تم تعيين الفرع',
+    'No encontrado': 'غير موجود',
 }
