@@ -2187,7 +2187,10 @@
     "recorrido_resumen": "{puntos} punti · {km} km",
     "recorrido_sin_datos": "Nessuna posizione registrata quel giorno",
     "recorrido_hora": "Ora di registrazione: {hora}",
-    "idioma_empresa_ayuda": "Lingua dell'azienda: email, fatture stampate e avvisi a clienti e autisti"
+    "idioma_empresa_ayuda": "Lingua dell'azienda: email, fatture stampate e avvisi a clienti e autisti",
+    "estado_servicio": "Stato del servizio",
+    "estado_servicio_ok": "Funzionamento regolare",
+    "estado_servicio_falla": "Problemi in corso. Se persistono, apri un ticket qui sotto."
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "Nessun movimento nel periodo precedente",

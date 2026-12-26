@@ -2187,7 +2187,10 @@
     "recorrido_resumen": "{puntos} 个点 · {km} 公里",
     "recorrido_sin_datos": "当天没有位置记录",
     "recorrido_hora": "记录时间：{hora}",
-    "idioma_empresa_ayuda": "公司语言：邮件、打印发票以及发给客户和司机的通知"
+    "idioma_empresa_ayuda": "公司语言：邮件、打印发票以及发给客户和司机的通知",
+    "estado_servicio": "服务状态",
+    "estado_servicio_ok": "运行正常",
+    "estado_servicio_falla": "出现问题。如果持续，请在下方提交工单。"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "上一周期无变动",

@@ -2187,7 +2187,10 @@
     "recorrido_resumen": "{puntos}개 지점 · {km}km",
     "recorrido_sin_datos": "그날 기록된 위치가 없습니다",
     "recorrido_hora": "기록 시각: {hora}",
-    "idioma_empresa_ayuda": "회사 언어: 이메일, 인쇄용 인보이스, 고객과 기사에게 보내는 알림"
+    "idioma_empresa_ayuda": "회사 언어: 이메일, 인쇄용 인보이스, 고객과 기사에게 보내는 알림",
+    "estado_servicio": "서비스 상태",
+    "estado_servicio_ok": "정상 운영 중",
+    "estado_servicio_falla": "문제가 있습니다. 계속되면 아래에서 티켓을 여세요."
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "이전 기간 활동 없음",

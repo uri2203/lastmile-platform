@@ -504,6 +504,7 @@ html[data-theme="dark"]{color-scheme:dark}
     </div>
   </div>
   <div class="section" id="section-soporte">
+    <div class="card" id="estado-servicio" style="margin-bottom:16px;padding:12px 16px;display:flex;align-items:center;gap:10px;font-size:12px;"><span id="estado-servicio-punto" style="width:10px;height:10px;border-radius:50%;background:var(--text-muted);display:inline-block;"></span><b data-i18n="admin.estado_servicio">Estado del servicio</b>: <span id="estado-servicio-texto">-</span> <span style="color:var(--text-muted);" id="estado-servicio-hora"></span></div>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:28px;"><h2 style="font-size:18px;font-weight:600;" data-i18n="settings.support">Soporte y Tickets</h2><button class="btn btn-primary" onclick="openModal('modalNuevoTicket')" data-i18n="settings.newTicket"><i class="fas fa-plus" style="font-size:10px;"></i> Nuevo Ticket</button></div>
     <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px;">
       <div class="kpi-card" style="padding:14px;text-align:center;"><div style="font-size:22px;font-weight:600;color:var(--danger);" id="tickets-abiertos">0</div><div style="font-size:11px;color:var(--text-muted);font-weight:500;"><span data-i18n="saas.kpi_abiertos">Abiertos</span></div></div>

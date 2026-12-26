@@ -19,6 +19,7 @@ document.querySelectorAll('.nav-item[data-section]').forEach(item=>{
     this.classList.add('active');
     if(sec==='rutas') setTimeout(initRutasMap,100);
     if(sec==='cuenta') cargarMiCuenta();
+    if(sec==='soporte') cargarEstadoServicio();
   });
 });
 
@@ -2792,4 +2793,17 @@ function reproducirRecorrido(){
     i=Math.min(recPuntos.length-1,i+paso);moverRecorrido(i);
     if(i>=recPuntos.length-1)pararRecorrido();
   },60);
+}
+
+/* Estado del servicio en tiempo real (sla.html lo promete en la plataforma). */
+function cargarEstadoServicio(){
+  fetch(API_BASE+'/api/health').then(r=>r.json().then(j=>({ok:r.ok,j}))).then(({ok,j})=>{
+    const bien=ok&&j&&j.status==='OK'&&(!j.database||j.database.status==='OK');
+    document.getElementById('estado-servicio-punto').style.background=bien?'var(--success)':'var(--danger)';
+    document.getElementById('estado-servicio-texto').textContent=bien?_t('admin.estado_servicio_ok'):_t('admin.estado_servicio_falla');
+    document.getElementById('estado-servicio-hora').textContent='· '+new Date().toLocaleTimeString(window.i18n.getLanguage());
+  }).catch(()=>{
+    document.getElementById('estado-servicio-punto').style.background='var(--danger)';
+    document.getElementById('estado-servicio-texto').textContent=_t('admin.estado_servicio_falla');
+  });
 }

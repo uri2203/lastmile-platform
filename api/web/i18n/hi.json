@@ -2187,7 +2187,10 @@
     "recorrido_resumen": "{puntos} पॉइंट · {km} किमी",
     "recorrido_sin_datos": "उस दिन कोई लोकेशन दर्ज नहीं है",
     "recorrido_hora": "दर्ज होने का समय: {hora}",
-    "idioma_empresa_ayuda": "कंपनी की भाषा: ईमेल, प्रिंट इनवॉइस और ग्राहकों व ड्राइवरों को सूचनाएँ"
+    "idioma_empresa_ayuda": "कंपनी की भाषा: ईमेल, प्रिंट इनवॉइस और ग्राहकों व ड्राइवरों को सूचनाएँ",
+    "estado_servicio": "सेवा की स्थिति",
+    "estado_servicio_ok": "सामान्य रूप से चल रही है",
+    "estado_servicio_falla": "दिक्कत है। अगर बनी रहे तो नीचे टिकट खोलें।"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "पिछली अवधि में कोई गतिविधि नहीं",

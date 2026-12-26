@@ -2187,7 +2187,10 @@
     "recorrido_resumen": "{puntos} 地点 · {km} km",
     "recorrido_sin_datos": "その日の位置情報はありません",
     "recorrido_hora": "記録時刻：{hora}",
-    "idioma_empresa_ayuda": "会社の言語：メール、印刷用請求書、顧客とドライバーへの通知"
+    "idioma_empresa_ayuda": "会社の言語：メール、印刷用請求書、顧客とドライバーへの通知",
+    "estado_servicio": "サービスの状態",
+    "estado_servicio_ok": "正常に稼働中",
+    "estado_servicio_falla": "不具合が発生しています。続く場合は下でチケットを作成してください。"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "前期間の動きなし",

@@ -2187,7 +2187,10 @@
     "recorrido_resumen": "{puntos} نقطة · {km} كم",
     "recorrido_sin_datos": "لا توجد مواقع مسجلة في ذلك اليوم",
     "recorrido_hora": "وقت التسجيل: {hora}",
-    "idioma_empresa_ayuda": "لغة الشركة: الرسائل والفواتير المطبوعة والإشعارات للعملاء والسائقين"
+    "idioma_empresa_ayuda": "لغة الشركة: الرسائل والفواتير المطبوعة والإشعارات للعملاء والسائقين",
+    "estado_servicio": "حالة الخدمة",
+    "estado_servicio_ok": "تعمل بشكل طبيعي",
+    "estado_servicio_falla": "توجد مشكلات. إذا استمرت، افتح تذكرة بالأسفل."
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "لا يوجد نشاط في الفترة السابقة",
