@@ -1930,7 +1930,14 @@
     "baja_nombre": "Geben Sie zur Bestätigung den Firmennamen genau so ein: {nombre}",
     "baja_en_camino": "Sie haben {n} Sendung(en) unterwegs. Sie können das Konto schließen, sobald sie zugestellt sind.",
     "cuenta_no_encontrada": "Konto nicht gefunden",
-    "calificacion_gracias": "Danke für Ihre Bewertung"
+    "calificacion_gracias": "Danke für Ihre Bewertung",
+    "falta_campo": "{campo} fehlt.",
+    "campo_regimen_empresa": "Steuerregelung Ihres Unternehmens",
+    "campo_cp_empresa": "PLZ Ihres Unternehmens (Ausstellungsort)",
+    "campo_regimen_receptor": "Steuerregelung des Empfängers",
+    "falta_rfc_empresa": "Die RFC Ihres Unternehmens fehlt. Ergänzen Sie sie unter Einstellungen > Steuerdaten.",
+    "sin_datos_fiscales": "Ihr Unternehmen hat noch keine Steuerdaten. Erfassen Sie sie unter Einstellungen > Steuerdaten (Steuerregelung und PLZ).",
+    "sin_folios": "Keine Belegnummern verfügbar: Legen Sie eine aktive Serie an"
   },
   "admin": {
     "servicio_envio_entrega_ultima_milla": "Versand- und Zustellservice auf der letzten Meile",

@@ -1930,7 +1930,14 @@
     "baja_nombre": "확인을 위해 회사 이름을 그대로 입력하세요: {nombre}",
     "baja_en_camino": "배송 중인 물건이 {n}건 있습니다. 배송이 끝나면 계정을 해지할 수 있습니다.",
     "cuenta_no_encontrada": "계정을 찾을 수 없습니다",
-    "calificacion_gracias": "평가해 주셔서 감사합니다"
+    "calificacion_gracias": "평가해 주셔서 감사합니다",
+    "falta_campo": "{campo}이(가) 없습니다.",
+    "campo_regimen_empresa": "회사의 세무 체계",
+    "campo_cp_empresa": "회사 우편번호(발행 장소)",
+    "campo_regimen_receptor": "수신자의 세무 체계",
+    "falta_rfc_empresa": "회사 RFC가 없습니다. 설정 > 세무 정보에서 입력하세요.",
+    "sin_datos_fiscales": "회사 세무 정보가 아직 없습니다. 설정 > 세무 정보에서 입력하세요(세무 체계 및 우편번호).",
+    "sin_folios": "사용 가능한 송장 번호가 없습니다: 활성 시리즈를 등록하세요"
   },
   "admin": {
     "servicio_envio_entrega_ultima_milla": "라스트마일 배송 서비스",

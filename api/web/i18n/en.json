@@ -1930,7 +1930,14 @@
     "baja_nombre": "Type your company name exactly as shown to confirm: {nombre}",
     "baja_en_camino": "You have {n} shipment(s) on the way. You can close the account once they are delivered.",
     "cuenta_no_encontrada": "Account not found",
-    "calificacion_gracias": "Thanks for your rating"
+    "calificacion_gracias": "Thanks for your rating",
+    "falta_campo": "The {campo} is missing.",
+    "campo_regimen_empresa": "your company's tax regime",
+    "campo_cp_empresa": "your company's ZIP code (place of issue)",
+    "campo_regimen_receptor": "recipient's tax regime",
+    "falta_rfc_empresa": "Your company's RFC is missing. Add it in Settings > Tax details.",
+    "sin_datos_fiscales": "Your company has no tax details yet. Enter them in Settings > Tax details (tax regime and ZIP code).",
+    "sin_folios": "No invoice numbers available: create an active series"
   },
   "admin": {
     "servicio_envio_entrega_ultima_milla": "Last-mile shipping and delivery service",

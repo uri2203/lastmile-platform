@@ -1930,7 +1930,14 @@
     "baja_nombre": "Saisissez le nom de votre entreprise tel quel pour confirmer : {nombre}",
     "baja_en_camino": "Vous avez {n} envoi(s) en cours. Vous pourrez fermer le compte une fois livrés.",
     "cuenta_no_encontrada": "Compte introuvable",
-    "calificacion_gracias": "Merci pour votre note"
+    "calificacion_gracias": "Merci pour votre note",
+    "falta_campo": "Le {campo} est manquant.",
+    "campo_regimen_empresa": "régime fiscal de votre entreprise",
+    "campo_cp_empresa": "code postal de votre entreprise (lieu d'émission)",
+    "campo_regimen_receptor": "régime fiscal du destinataire",
+    "falta_rfc_empresa": "Le RFC de votre entreprise manque. Complétez-le dans Paramètres > Données fiscales.",
+    "sin_datos_fiscales": "Votre entreprise n'a pas encore de données fiscales. Saisissez-les dans Paramètres > Données fiscales (régime fiscal et code postal).",
+    "sin_folios": "Aucun numéro de facture disponible : créez une série active"
   },
   "admin": {
     "servicio_envio_entrega_ultima_milla": "Service d'expédition et de livraison du dernier kilomètre",

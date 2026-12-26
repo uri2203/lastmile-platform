@@ -1930,7 +1930,14 @@
     "baja_nombre": "確認のため、会社名を次のとおり正確に入力してください：{nombre}",
     "baja_en_camino": "配送中の荷物が {n} 件あります。配達完了後にアカウントを閉鎖できます。",
     "cuenta_no_encontrada": "アカウントが見つかりません",
-    "calificacion_gracias": "評価ありがとうございます"
+    "calificacion_gracias": "評価ありがとうございます",
+    "falta_campo": "{campo}がありません。",
+    "campo_regimen_empresa": "貴社の税制区分",
+    "campo_cp_empresa": "貴社の郵便番号（発行場所）",
+    "campo_regimen_receptor": "受領者の税制区分",
+    "falta_rfc_empresa": "貴社の RFC がありません。「設定 > 税務情報」で入力してください。",
+    "sin_datos_fiscales": "貴社の税務情報がまだありません。「設定 > 税務情報」で入力してください（税制区分と郵便番号）。",
+    "sin_folios": "利用できる請求書番号がありません：有効なシリーズを登録してください"
   },
   "admin": {
     "servicio_envio_entrega_ultima_milla": "ラストワンマイルの配送サービス",

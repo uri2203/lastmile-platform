@@ -1930,7 +1930,14 @@
     "baja_nombre": "Escribe el nombre de tu empresa tal cual para confirmar: {nombre}",
     "baja_en_camino": "Tienes {n} envio(s) en camino. Podras cerrar la cuenta cuando se entreguen.",
     "cuenta_no_encontrada": "Cuenta no encontrada",
-    "calificacion_gracias": "Gracias por tu calificación"
+    "calificacion_gracias": "Gracias por tu calificación",
+    "falta_campo": "Falta el {campo}.",
+    "campo_regimen_empresa": "regimen fiscal de tu empresa",
+    "campo_cp_empresa": "codigo postal de tu empresa (lugar de expedicion)",
+    "campo_regimen_receptor": "regimen fiscal del receptor",
+    "falta_rfc_empresa": "Falta el RFC de tu empresa. Completalo en Configuracion > Datos fiscales.",
+    "sin_datos_fiscales": "Tu empresa todavia no tiene datos fiscales. Capturalos en Configuracion > Datos fiscales (regimen fiscal y codigo postal).",
+    "sin_folios": "No hay folios disponibles: da de alta una serie activa"
   },
   "admin": {
     "servicio_envio_entrega_ultima_milla": "Servicio de envío y entrega de última milla",

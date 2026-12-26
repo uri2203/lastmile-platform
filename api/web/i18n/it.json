@@ -1930,7 +1930,14 @@
     "baja_nombre": "Scrivi il nome della tua azienda esattamente così per confermare: {nombre}",
     "baja_en_camino": "Hai {n} spedizione/i in viaggio. Potrai chiudere l'account quando saranno consegnate.",
     "cuenta_no_encontrada": "Account non trovato",
-    "calificacion_gracias": "Grazie per la tua valutazione"
+    "calificacion_gracias": "Grazie per la tua valutazione",
+    "falta_campo": "Manca il {campo}.",
+    "campo_regimen_empresa": "regime fiscale della tua azienda",
+    "campo_cp_empresa": "CAP della tua azienda (luogo di emissione)",
+    "campo_regimen_receptor": "regime fiscale del destinatario",
+    "falta_rfc_empresa": "Manca l'RFC della tua azienda. Completalo in Impostazioni > Dati fiscali.",
+    "sin_datos_fiscales": "La tua azienda non ha ancora dati fiscali. Inseriscili in Impostazioni > Dati fiscali (regime fiscale e CAP).",
+    "sin_folios": "Nessun numero di fattura disponibile: crea una serie attiva"
   },
   "admin": {
     "servicio_envio_entrega_ultima_milla": "Servizio di spedizione e consegna dell'ultimo miglio",

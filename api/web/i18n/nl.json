@@ -1930,7 +1930,14 @@
     "baja_nombre": "Typ de naam van je bedrijf precies zo om te bevestigen: {nombre}",
     "baja_en_camino": "Je hebt {n} zending(en) onderweg. Je kunt het account sluiten zodra ze zijn bezorgd.",
     "cuenta_no_encontrada": "Account niet gevonden",
-    "calificacion_gracias": "Bedankt voor je beoordeling"
+    "calificacion_gracias": "Bedankt voor je beoordeling",
+    "falta_campo": "{campo} ontbreekt.",
+    "campo_regimen_empresa": "belastingregime van je bedrijf",
+    "campo_cp_empresa": "postcode van je bedrijf (plaats van uitgifte)",
+    "campo_regimen_receptor": "belastingregime van de ontvanger",
+    "falta_rfc_empresa": "De RFC van je bedrijf ontbreekt. Vul die in bij Instellingen > Belastinggegevens.",
+    "sin_datos_fiscales": "Je bedrijf heeft nog geen belastinggegevens. Vul ze in bij Instellingen > Belastinggegevens (belastingregime en postcode).",
+    "sin_folios": "Geen factuurnummers beschikbaar: maak een actieve reeks aan"
   },
   "admin": {
     "servicio_envio_entrega_ultima_milla": "Verzend- en bezorgservice voor de laatste kilometer",

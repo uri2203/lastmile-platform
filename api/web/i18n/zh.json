@@ -1930,7 +1930,14 @@
     "baja_nombre": "请完全按照以下内容输入公司名称以确认：{nombre}",
     "baja_en_camino": "您有 {n} 件包裹正在配送中。送达后才能关闭账户。",
     "cuenta_no_encontrada": "未找到账户",
-    "calificacion_gracias": "感谢您的评分"
+    "calificacion_gracias": "感谢您的评分",
+    "falta_campo": "缺少{campo}。",
+    "campo_regimen_empresa": "贵公司的税务制度",
+    "campo_cp_empresa": "贵公司的邮编（开票地点）",
+    "campo_regimen_receptor": "收票方的税务制度",
+    "falta_rfc_empresa": "缺少贵公司的 RFC。请在“设置 > 税务信息”中填写。",
+    "sin_datos_fiscales": "贵公司尚无税务信息。请在“设置 > 税务信息”中填写（税务制度和邮编）。",
+    "sin_folios": "没有可用的发票编号：请添加一个启用的序列"
   },
   "admin": {
     "servicio_envio_entrega_ultima_milla": "最后一公里运输与配送服务",
