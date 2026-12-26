@@ -5778,6 +5778,22 @@ except Exception as _export_err:
 _EXPORT_OPERACION = ('pedidos', 'clientes', 'choferes', 'vehiculos')
 
 
+def _marca_pdf(emp_id):
+    """Nombre, logo y color de la empresa para sus reportes en PDF."""
+    try:
+        from paneles import branding_for
+        b = branding_for(emp_id=emp_id) or {}
+    except Exception:
+        b = {}
+    if not b.get('nombre'):
+        try:
+            fila = query('SELECT EMP_NOMBRE FROM EMPRESAS WHERE EMP_ID=?', [emp_id])
+            b['nombre'] = fila[0]['EMP_NOMBRE'] if fila else ''
+        except Exception:
+            pass
+    return b
+
+
 @app.route('/api/export/<entity>', methods=['GET'])
 @requiere_rol('admin', 'operacion', 'superadmin')
 def export_entity(entity):
@@ -5842,7 +5858,7 @@ def export_entity(entity):
     elif fmt == 'pdf':
         if not data:
             return jsonify({'success': False, 'error': 'No hay datos para exportar'}), 404
-        result = export_service.to_pdf(data, config['columns'], title=config['title'])
+        result = export_service.to_pdf(data, config['columns'], title=config['title'], marca=_marca_pdf(emp_id))
     elif not data:
         # CSV vacio pero valido (solo encabezados) en vez de un error 400.
         result = {'success': True, 'content': ','.join(config['columns'].keys()) + '\n',
@@ -5893,7 +5909,7 @@ def export_custom():
         return safe_error(e, 'export_custom')
 
     if fmt == 'pdf':
-        result = export_service.to_pdf(result_data, columns, title=title)
+        result = export_service.to_pdf(result_data, columns, title=title, marca=_marca_pdf(emp_id))
     else:
         result = export_service.to_csv(result_data, list(columns.keys()) if columns else None)
 

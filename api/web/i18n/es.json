@@ -2178,7 +2178,8 @@
     "cuenta_pass_requeridas": "Escribe tu contraseña actual y la nueva",
     "np_sin_zona": "Sin zona (monto manual)",
     "np_servicio": "Servicio",
-    "np_sin_tarifa": "Esta zona no tiene tarifa para ese servicio"
+    "np_sin_tarifa": "Esta zona no tiene tarifa para ese servicio",
+    "np_incluye_urgente": "incluye recargo urgente de {monto}"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "Sin movimiento en el periodo anterior",

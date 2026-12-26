@@ -2178,7 +2178,8 @@
     "cuenta_pass_requeridas": "Gib dein aktuelles und das neue Passwort ein",
     "np_sin_zona": "Keine Zone (Betrag manuell)",
     "np_servicio": "Service",
-    "np_sin_tarifa": "Für diesen Service gibt es in dieser Zone keinen Tarif"
+    "np_sin_tarifa": "Für diesen Service gibt es in dieser Zone keinen Tarif",
+    "np_incluye_urgente": "inkl. Eilzuschlag von {monto}"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "Keine Aktivität im Vorzeitraum",

@@ -2524,7 +2524,7 @@ function npCotizar(){
     document.getElementById('np-monto').value=d.total;
     cot.style.color='var(--text-secondary)';
     cot.textContent=_t('tenant.costo_estimado')+' '+formatCurrency(d.total)+
-      (d.recargo_urgente?' ('+_t('admin.recargo_urgente')+': '+formatCurrency(d.recargo_urgente)+')':'');
+      (d.recargo_urgente?' · '+_t('admin.np_incluye_urgente',{monto:formatCurrency(d.recargo_urgente)}):'');
   });
 }
 function npClienteCambio(){

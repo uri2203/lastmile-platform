@@ -2178,7 +2178,8 @@
     "cuenta_pass_requeridas": "現在のパスワードと新しいパスワードを入力してください",
     "np_sin_zona": "ゾーンなし（金額を手入力）",
     "np_servicio": "サービス",
-    "np_sin_tarifa": "このゾーンにはそのサービスの料金がありません"
+    "np_sin_tarifa": "このゾーンにはそのサービスの料金がありません",
+    "np_incluye_urgente": "至急料金 {monto} を含む"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "前期間の動きなし",

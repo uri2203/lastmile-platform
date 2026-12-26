@@ -2178,7 +2178,8 @@
     "cuenta_pass_requeridas": "اكتب كلمة المرور الحالية والجديدة",
     "np_sin_zona": "بدون منطقة (مبلغ يدوي)",
     "np_servicio": "الخدمة",
-    "np_sin_tarifa": "لا توجد تعرفة لهذه الخدمة في هذه المنطقة"
+    "np_sin_tarifa": "لا توجد تعرفة لهذه الخدمة في هذه المنطقة",
+    "np_incluye_urgente": "يشمل رسوم استعجال بقيمة {monto}"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "لا يوجد نشاط في الفترة السابقة",

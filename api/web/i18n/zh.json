@@ -2178,7 +2178,8 @@
     "cuenta_pass_requeridas": "请输入当前密码和新密码",
     "np_sin_zona": "无区域（手动填写金额）",
     "np_servicio": "服务",
-    "np_sin_tarifa": "该区域没有此服务的价格"
+    "np_sin_tarifa": "该区域没有此服务的价格",
+    "np_incluye_urgente": "含加急附加费 {monto}"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "上一周期无变动",

@@ -2178,7 +2178,8 @@
     "cuenta_pass_requeridas": "Digite sua senha atual e a nova",
     "np_sin_zona": "Sem zona (valor manual)",
     "np_servicio": "Serviço",
-    "np_sin_tarifa": "Esta zona não tem tarifa para esse serviço"
+    "np_sin_tarifa": "Esta zona não tem tarifa para esse serviço",
+    "np_incluye_urgente": "inclui acréscimo urgente de {monto}"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "Sem movimento no período anterior",

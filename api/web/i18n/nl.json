@@ -2178,7 +2178,8 @@
     "cuenta_pass_requeridas": "Vul je huidige en je nieuwe wachtwoord in",
     "np_sin_zona": "Geen zone (bedrag handmatig)",
     "np_servicio": "Dienst",
-    "np_sin_tarifa": "Deze zone heeft geen tarief voor die dienst"
+    "np_sin_tarifa": "Deze zone heeft geen tarief voor die dienst",
+    "np_incluye_urgente": "inclusief spoedtoeslag van {monto}"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "Geen activiteit in de vorige periode",

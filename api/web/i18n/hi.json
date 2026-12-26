@@ -2178,7 +2178,8 @@
     "cuenta_pass_requeridas": "अपना मौजूदा और नया पासवर्ड लिखें",
     "np_sin_zona": "कोई ज़ोन नहीं (राशि खुद लिखें)",
     "np_servicio": "सेवा",
-    "np_sin_tarifa": "इस ज़ोन में उस सेवा की कोई दर नहीं है"
+    "np_sin_tarifa": "इस ज़ोन में उस सेवा की कोई दर नहीं है",
+    "np_incluye_urgente": "इसमें {monto} का अर्जेंट शुल्क शामिल है"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "पिछली अवधि में कोई गतिविधि नहीं",
