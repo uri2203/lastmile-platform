@@ -135,61 +135,15 @@ class I18n {
         return out;
     }
 
-    // Mensajes que manda el servidor (en espanol): se buscan en srv.* por su
-    // texto exacto y se muestran en el idioma activo. Si no estan catalogados y
-    // el idioma no es espanol se usa la clave de respaldo (mensaje generico
-    // traducido) y el original queda en la consola para soporte.
+    // Mensajes que manda el servidor (error, message...). Llegan ya en el
+    // idioma de la pantalla: cada fetch a /api/ lleva X-Lang y el servidor los
+    // traduce con su catalogo (api/textos_i18n_*.py, una sola fuente para la
+    // web y las apps). Aqui solo se cubre el mensaje vacio con la clave de
+    // respaldo de la pantalla.
     srv(msg, fallbackKey) {
         const texto = (msg === undefined || msg === null) ? '' : String(msg).trim();
         if (!texto) return fallbackKey ? this.t(fallbackKey) : '';
-        const es = this.translations.es && this.translations.es.srv;
-        if (es) {
-            if (!this._srvIdx) {
-                this._srvIdx = {};
-                const norm = x => String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[\s.!¡¿?]+/g, ' ').trim();
-                this._srvNorm = norm;
-                Object.keys(es).forEach(k => { this._srvIdx[norm(es[k])] = k; });
-            }
-            const k = this._srvIdx[this._srvNorm(texto)];
-            if (k) return this.t('srv.' + k);
-            // Mensajes con datos ("...en {n} segundos"): la plantilla en es.json
-            // con {var} se compara como patron y los valores pasan a la traduccion.
-            if (!this._srvPat) {
-                this._srvPat = [];
-                Object.keys(es).forEach(key => {
-                    const tpl = String(es[key]);
-                    const names = [];
-                    if (tpl.indexOf('{') === -1) return;
-                    const re = tpl.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{(\w+)\}/g, (m, n) => { names.push(n); return '(.+?)'; });
-                    this._srvPat.push({ key, names, re: new RegExp('^' + re + '$') });
-                });
-            }
-            for (const p of this._srvPat) {
-                const m = texto.match(p.re);
-                if (m) {
-                    const vars = {};
-                    // Un dato que a su vez es un mensaje del servidor ("Faltan datos
-                    // fiscales del cliente: {detalle}") tambien se traduce.
-                    p.names.forEach((n, i) => { vars[n] = this.srv(m[i + 1]); });
-                    return this.t('srv.' + p.key, vars);
-                }
-            }
-        }
-        if (this.lang === 'es' || !fallbackKey) return texto;
-        // Un mensaje que no parece espanol (un dato, un nombre) se muestra tal cual.
-        if (!this._pareceEspanol(texto)) return texto;
-        try { console.info('[i18n] mensaje del servidor sin traducir:', texto); } catch (e) {}
-        return this.t(fallbackKey);
-    }
-
-    _pareceEspanol(texto) {
-        const s = String(texto || '').toLowerCase();
-        if (/[ñ¿¡]/.test(s)) return true;
-        if (this.lang !== 'pt' && this.lang !== 'it' && /[áéíóú]/.test(s) && !/[àâçèêëîïôûùœäöüßãõ]/.test(s)) return true;
-        const pal = s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').match(/[a-z]+/g) || [];
-        const es = ['el', 'la', 'los', 'las', 'de', 'del', 'que', 'no', 'se', 'por', 'para', 'con', 'una', 'un', 'tu', 'su', 'es', 'esta', 'pedido', 'cuenta', 'usuario', 'contrasena', 'correo', 'invalido', 'requerido', 'encontrado', 'error', 'debe', 'puedes', 'ya', 'sin', 'al'];
-        const hits = pal.filter(w => es.indexOf(w) !== -1).length;
-        return hits >= 2 || (pal.length <= 3 && hits >= 1 && this.lang !== 'pt' && this.lang !== 'it');
+        return texto;
     }
 
     // Codigo de estado del backend (EN_RUTA, pendiente, TIMBRADA, admin...) ->

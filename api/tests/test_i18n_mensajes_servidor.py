@@ -221,3 +221,21 @@ def test_mensaje_en_ingles_sale_en_espanol(client):
     with app.test_request_context('/api/x', headers={'X-Lang': 'es'}):
         resp = app.response_class(json.dumps({'error': 'Pedido no encontrado'}), mimetype='application/json')
         assert json.loads(idiomas.traducir_respuesta(resp).get_data(as_text=True)) == {'error': 'Pedido no encontrado'}
+
+
+def test_la_web_no_tiene_un_segundo_catalogo_de_mensajes_del_servidor():
+    """Los mensajes del servidor se traducen solo en el backend. En los JSON de
+    la web, srv.* guarda unicamente los avisos propios de una pantalla que el
+    codigo usa por su clave (p. ej. el aviso de verificacion del login)."""
+    import json
+    web = os.path.join(API_DIR, 'web')
+    codigo = ''
+    for ruta in glob.glob(os.path.join(web, '**', '*.html'), recursive=True) + \
+            glob.glob(os.path.join(web, '**', '*.js'), recursive=True):
+        codigo += open(ruta, encoding='utf-8').read()
+    usadas = set(re.findall(r"['\"]srv\.([a-z0-9_]+)['\"]", codigo))
+    for lg in IDIOMAS:
+        srv = json.load(open(os.path.join(web, 'i18n', lg + '.json'), encoding='utf-8')).get('srv', {})
+        assert set(srv) == usadas, (lg, sorted(set(srv) ^ usadas))
+    i18n_js = open(os.path.join(web, 'js', 'i18n.js'), encoding='utf-8').read()
+    assert 'X-Lang' in i18n_js and 'translations.es.srv' not in i18n_js
