@@ -627,7 +627,7 @@ function cfdiMoney(v){return window.i18n.formatCurrency(v)}
 function cfdiBadge(estado,modo){
   const e=(estado||'PENDIENTE').toUpperCase();
   const c={PENDIENTE:'badge-warning',TIMBRADA:'badge-success',CANCELADA:'badge-danger',CANCELACION_PENDIENTE:'badge-info',POR_CONFIRMAR:'badge-warning'};
-  const txt={CANCELACION_PENDIENTE:_t('ajs.cancelacion_pendiente'),POR_CONFIRMAR:_t('ajs.confirmar')}[e]||e.toLowerCase();
+  const txt={CANCELACION_PENDIENTE:_t('ajs.cancelacion_pendiente'),POR_CONFIRMAR:_t('ajs.confirmar')}[e]||_estado(e);
   let h='<span class="badge '+(c[e]||'badge-gray')+'">'+escHtml(txt)+'</span>';
   if(modo==='PRUEBA'||modo==='SANDBOX')h+=' <span class="badge badge-danger" title="'+_t('ajs.sin_validez_fiscal')+'">'+_t('cliente.badge_prueba')+'</span>';
   return h;
