@@ -125,6 +125,8 @@ app.register_blueprint(mobile_bp)
 app.register_blueprint(paneles_bp)
 from sucursales import sucursales_bp  # noqa: E402
 app.register_blueprint(sucursales_bp)
+from mantenimiento import mantenimiento_bp  # noqa: E402
+app.register_blueprint(mantenimiento_bp)
 
 # ========================================
 # MONITORING: Sentry + metrics
@@ -7660,16 +7662,8 @@ def run_migration():
 
 
 # ========================================
-# MANTENIMIENTO (EDGAR data - simulado)
+# MANTENIMIENTO: ver mantenimiento.py (antes devolvia listas vacias fijas)
 # ========================================
-@app.route('/api/mantenimiento/unidades', methods=['GET'])
-def get_unidades_mantto():
-    return jsonify({'success': True, 'data': []})
-
-
-@app.route('/api/mantenimiento/ots', methods=['GET'])
-def get_ots_mantto():
-    return jsonify({'success': True, 'data': []})
 
 
 # ========================================

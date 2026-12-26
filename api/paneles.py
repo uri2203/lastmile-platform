@@ -613,6 +613,11 @@ def ensure_panel_columns():
         _sucursales()
     except Exception:
         pass
+    try:
+        from mantenimiento import ensure_esquema as _mantto
+        _mantto()
+    except Exception:
+        pass
     if USE_POSTGRES:
         from db import run_setup_sql
         run_setup_sql(stmts_pg)

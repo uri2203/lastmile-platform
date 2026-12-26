@@ -772,4 +772,8 @@ API = {
     'Sucursal dada de baja': '지점을 비활성화했습니다',
     'Sucursal asignada': '지점을 배정했습니다',
     'No encontrado': '찾을 수 없습니다',
+    'Kilometraje invalido': '주행 거리가 올바르지 않습니다',
+    'El odometro no puede bajar': '주행 거리계는 줄어들 수 없습니다',
+    'Kilometraje actualizado': '주행 거리를 업데이트했습니다',
+    'Servicio registrado': '정비를 기록했습니다',
 }

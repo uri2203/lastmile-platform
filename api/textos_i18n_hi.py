@@ -775,4 +775,8 @@ API = {
     'Sucursal dada de baja': 'ब्रांच बंद कर दी गई',
     'Sucursal asignada': 'ब्रांच तय कर दी गई',
     'No encontrado': 'नहीं मिला',
+    'Kilometraje invalido': 'किलोमीटर अमान्य है',
+    'El odometro no puede bajar': 'ओडोमीटर कम नहीं हो सकता',
+    'Kilometraje actualizado': 'किलोमीटर अपडेट हो गए',
+    'Servicio registrado': 'सर्विस दर्ज हो गई',
 }

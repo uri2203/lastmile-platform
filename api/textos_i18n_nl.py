@@ -792,4 +792,8 @@ API = {
     'Sucursal dada de baja': 'Vestiging uitgeschakeld',
     'Sucursal asignada': 'Vestiging toegewezen',
     'No encontrado': 'Niet gevonden',
+    'Kilometraje invalido': 'Ongeldige kilometerstand',
+    'El odometro no puede bajar': 'De kilometerteller kan niet dalen',
+    'Kilometraje actualizado': 'Kilometerstand bijgewerkt',
+    'Servicio registrado': 'Onderhoud geregistreerd',
 }

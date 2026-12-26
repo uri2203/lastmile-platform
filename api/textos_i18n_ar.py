@@ -775,4 +775,8 @@ API = {
     'Sucursal dada de baja': 'تم إيقاف الفرع',
     'Sucursal asignada': 'تم تعيين الفرع',
     'No encontrado': 'غير موجود',
+    'Kilometraje invalido': 'عدد الكيلومترات غير صالح',
+    'El odometro no puede bajar': 'لا يمكن أن ينخفض عداد المسافة',
+    'Kilometraje actualizado': 'تم تحديث عدد الكيلومترات',
+    'Servicio registrado': 'تم تسجيل الصيانة',
 }

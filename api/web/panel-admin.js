@@ -480,6 +480,7 @@ function eliminarChofer(id,nombre){
    VEHICULOS
    ========================================== */
 function renderVehiculos(){
+  cargarMantenimiento();
   apiGet('/api/vehiculos').then(res=>{
     if(!res.data)return;
     DB_VEHICULOS=res.data;
@@ -2854,5 +2855,45 @@ function bajaSucursal(id,nombre){
   apiDelete('/api/sucursales/'+id).then(res=>{
     if(res&&res.success){showToast(_t('admin.sucursal_baja'),'success');cargarSucursales();renderPedidos();}
     else showToast(_srv(res&&res.error,'ajs.error_eliminar'),'error');
+  });
+}
+
+/* ==========================================
+   MANTENIMIENTO PREVENTIVO (odometro, servicios y ordenes reales)
+   ========================================== */
+function cargarMantenimiento(){
+  const tb=document.getElementById('manttoTableBody');if(!tb)return;
+  const n=v=>window.i18n.formatNumber(Math.round(Number(v)||0));
+  apiGet('/api/mantenimiento/unidades').then(res=>{
+    if(!res||!res.success)return;
+    const aj=res.ajustes||{};
+    document.getElementById('mantto-ajustes').textContent=_t('admin.mantto_ajustes',{intervalo:n(aj.intervalo_km),alerta:n(aj.alerta_km)});
+    const est={AL_CORRIENTE:['admin.mantto_al_corriente','var(--success)'],PROXIMO:['admin.mantto_proximo_estado','var(--warning)'],VENCIDO:['admin.mantto_vencido','var(--danger)']};
+    const filas=res.data||[];
+    tb.innerHTML=filas.length?filas.map(u=>{const e=est[u.estado]||est.AL_CORRIENTE;return '<tr><td>'+escHtml(u.VEH_UNIDAD||u.VEH_PLACAS||('#'+u.VEH_ID))+'</td><td>'+n(u.km)+'</td><td>'+n(u.proximo_servicio_km)+'</td><td>'+n(u.faltan_km)+'</td>'+
+      '<td><span style="color:'+e[1]+';font-weight:600;">'+_t(e[0])+'</span></td><td><div style="display:flex;gap:4px;">'+
+      '<button class="btn btn-ghost btn-sm" onclick="actualizarKmVehiculo('+Number(u.VEH_ID)+','+Number(u.km||0)+')" title="'+_t('admin.mantto_actualizar_km')+'"><i class="fas fa-tachometer-alt" style="font-size:10px;"></i></button>'+
+      '<button class="btn btn-ghost btn-sm" onclick="registrarServicioVehiculo('+Number(u.VEH_ID)+','+Number(u.km||0)+')" title="'+_t('admin.mantto_registrar')+'"><i class="fas fa-wrench" style="font-size:10px;"></i></button></div></td></tr>';}).join('')
+      :'<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:14px;">'+_t('admin.mantto_sin_unidades')+'</td></tr>';
+  });
+  apiGet('/api/mantenimiento/ots').then(res=>{
+    const ob=document.getElementById('manttoOtsBody');if(!ob)return;
+    const filas=((res&&res.data)||[]).slice(0,10);
+    ob.innerHTML=filas.length?filas.map(o=>'<tr><td>'+escHtml(o.OT_FECHA||'')+'</td><td>'+escHtml(o.VEH_UNIDAD||o.VEH_PLACAS||'')+'</td><td>'+_t(o.OT_TIPO==='REVISION'?'admin.mantto_revision':'admin.mantto_servicio')+'</td><td>'+n(o.OT_KM)+'</td><td>'+statusBadge(String(o.OT_ESTADO||'').toLowerCase())+'</td></tr>').join('')
+      :'<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:14px;">'+_t('admin.mantto_sin_ordenes')+'</td></tr>';
+  });
+}
+function actualizarKmVehiculo(id,actual){
+  const v=prompt(_t('admin.mantto_prompt_km'),String(actual||0));if(v===null)return;
+  apiPost('/api/mantenimiento/unidades/'+id+'/km',{km:parseFloat(String(v).replace(',','.'))}).then(res=>{
+    if(res&&res.success){showToast(_t('admin.mantto_km_ok'),'success');cargarMantenimiento();}
+    else showToast(_srv(res&&res.error,'ajs.error_guardar'),'error');
+  });
+}
+function registrarServicioVehiculo(id,actual){
+  const v=prompt(_t('admin.mantto_prompt_servicio'),String(actual||0));if(v===null)return;
+  apiPost('/api/mantenimiento/unidades/'+id+'/servicio',{km:parseFloat(String(v).replace(',','.'))}).then(res=>{
+    if(res&&res.success){showToast(_t('admin.mantto_servicio_ok'),'success');cargarMantenimiento();}
+    else showToast(_srv(res&&res.error,'ajs.error_guardar'),'error');
   });
 }

@@ -785,4 +785,8 @@ API = {
     'Sucursal dada de baja': 'Filial desativada',
     'Sucursal asignada': 'Filial atribuída',
     'No encontrado': 'Não encontrado',
+    'Kilometraje invalido': 'Quilometragem inválida',
+    'El odometro no puede bajar': 'O hodômetro não pode diminuir',
+    'Kilometraje actualizado': 'Quilometragem atualizada',
+    'Servicio registrado': 'Serviço registrado',
 }

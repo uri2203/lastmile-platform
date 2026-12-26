@@ -772,4 +772,8 @@ API = {
     'Sucursal dada de baja': '拠点を無効にしました',
     'Sucursal asignada': '拠点を割り当てました',
     'No encontrado': '見つかりません',
+    'Kilometraje invalido': '走行距離が無効です',
+    'El odometro no puede bajar': '走行距離計の値は減らせません',
+    'Kilometraje actualizado': '走行距離を更新しました',
+    'Servicio registrado': '整備を記録しました',
 }

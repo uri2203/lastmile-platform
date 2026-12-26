@@ -786,4 +786,8 @@ API = {
     'Sucursal dada de baja': 'Filiale deaktiviert',
     'Sucursal asignada': 'Filiale zugewiesen',
     'No encontrado': 'Nicht gefunden',
+    'Kilometraje invalido': 'Ungültiger Kilometerstand',
+    'El odometro no puede bajar': 'Der Kilometerzähler kann nicht sinken',
+    'Kilometraje actualizado': 'Kilometerstand aktualisiert',
+    'Servicio registrado': 'Wartung erfasst',
 }

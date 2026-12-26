@@ -757,4 +757,8 @@ API = {
     'Sucursal dada de baja': '网点已停用',
     'Sucursal asignada': '已分配网点',
     'No encontrado': '未找到',
+    'Kilometraje invalido': '里程无效',
+    'El odometro no puede bajar': '里程表读数不能减少',
+    'Kilometraje actualizado': '里程已更新',
+    'Servicio registrado': '保养已登记',
 }

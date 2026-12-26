@@ -784,4 +784,8 @@ API = {
     'Sucursal dada de baja': 'Branch removed',
     'Sucursal asignada': 'Branch assigned',
     'No encontrado': 'Not found',
+    'Kilometraje invalido': 'Invalid mileage',
+    'El odometro no puede bajar': "The odometer can't go down",
+    'Kilometraje actualizado': 'Mileage updated',
+    'Servicio registrado': 'Service recorded',
 }

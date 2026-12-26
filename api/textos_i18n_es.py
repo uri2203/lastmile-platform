@@ -776,6 +776,10 @@ MENSAJES = [
     'Sucursal dada de baja',
     'Sucursal asignada',
     'No encontrado',
+    'Kilometraje invalido',
+    'El odometro no puede bajar',
+    'Kilometraje actualizado',
+    'Servicio registrado',
 ]
 
 API = {m: m for m in MENSAJES}
