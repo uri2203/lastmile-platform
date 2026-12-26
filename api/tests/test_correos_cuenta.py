@@ -14,7 +14,11 @@ def test_email_service_existe_y_es_el_de_notificaciones():
 
 def test_recuperar_contrasena_manda_el_correo(client, _seed):
     from db import query
-    fila = query("SELECT USU_EMAIL FROM USUARIOS WHERE USU_EMAIL IS NOT NULL AND USU_EMAIL <> '' LIMIT 1")
+    # Una cuenta ACTIVA (la recuperacion no se manda a cuentas cerradas) y en
+    # orden fijo: sin ORDER BY, Postgres devolvia a veces una cuenta dada de
+    # baja por otra prueba y esta fallaba segun el orden de la suite.
+    fila = query("SELECT USU_EMAIL FROM USUARIOS WHERE USU_EMAIL IS NOT NULL AND USU_EMAIL <> '' "
+                 "AND COALESCE(USU_ACTIVO,'S')='S' ORDER BY USU_ID LIMIT 1")
     assert fila, 'la semilla debe tener al menos un usuario con correo'
     row = fila[0]
     email = row.get('USU_EMAIL') or row.get('usu_email')
