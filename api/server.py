@@ -1674,8 +1674,8 @@ def onboarding_register():
         try:
             execute(
                 "INSERT INTO REFERRALS (REF_REFERRER_EMP_ID, REFREFERRED_EMP_ID, REFREFERRED_USR_ID, "
-                "REFREFERRED_NAME, REFREFERRED_EMAIL, REF_BONUS_DAYS) "
-                "VALUES (?, ?, 0, ?, ?, 14)",
+                "REFREFERRED_NAME, REFREFERRED_EMAIL, REF_BONUS_DAYS, REF_STATUS) "
+                "VALUES (?, ?, 0, ?, ?, 14, 'PENDIENTE')",
                 [referrer_emp_id, emp_id, emp_data['nombre'], usr_data.get('email', '')]
             )
         except Exception:
@@ -1734,6 +1734,12 @@ def onboarding_register():
                 trial_days = int(cfg[0]['CONFIG_VALUE'])
         except Exception:
             pass
+        # Referidos: la empresa que llega con codigo valido gana 2 semanas
+        # extra de prueba (register.html lo promete). La que refirio las gana
+        # al verificarse el correo (referidos.bono_al_referente).
+        if referrer_emp_id:
+            from referidos import BONO_DIAS
+            trial_days += BONO_DIAS
         fin = (datetime.utcnow() + timedelta(days=trial_days)).strftime('%Y-%m-%d')
         execute(
             "INSERT INTO SAAS_SUSCRIPCIONES (EMP_ID, PLAN_ID, SUS_ESTADO, SUS_FECHA_INICIO, "
@@ -2821,6 +2827,11 @@ def verify_email():
         )
     except Exception:
         return jsonify({'success': False, 'error': 'Error activando cuenta'}), 500
+    try:
+        from referidos import bono_al_referente
+        bono_al_referente(empresa['EMP_ID'])
+    except Exception as e:
+        print(f'[REFERIDOS] bono omitido: {e}')
 
     if desde_navegador:
         lang = _idiomas.idioma_de_pantalla() or _idiomas.idioma_empresa(empresa['EMP_ID'])

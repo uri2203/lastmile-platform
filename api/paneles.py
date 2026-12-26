@@ -603,6 +603,11 @@ def ensure_panel_columns():
         _api_keys()
     except Exception:
         pass
+    try:
+        from referidos import ensure_tabla as _referidos
+        _referidos()
+    except Exception:
+        pass
     if USE_POSTGRES:
         from db import run_setup_sql
         run_setup_sql(stmts_pg)
