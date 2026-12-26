@@ -750,4 +750,5 @@ API = {
     'La imagen excede {mb} MB': 'छवि {mb} MB से बड़ी है',
     'El archivo no es una imagen JPEG o PNG valida': 'फ़ाइल मान्य JPEG या PNG छवि नहीं है',
     'base64 invalido': 'base64 अमान्य है',
+    'Datos de muestra borrados': 'नमूना डेटा हटा दिया गया',
 }

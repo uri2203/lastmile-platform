@@ -747,4 +747,5 @@ API = {
     'La imagen excede {mb} MB': '画像が {mb} MB を超えています',
     'El archivo no es una imagen JPEG o PNG valida': 'ファイルが有効な JPEG または PNG 画像ではありません',
     'base64 invalido': 'base64 が無効です',
+    'Datos de muestra borrados': 'サンプルデータを削除しました',
 }

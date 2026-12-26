@@ -747,4 +747,5 @@ API = {
     'La imagen excede {mb} MB': '이미지가 {mb}MB를 초과합니다',
     'El archivo no es una imagen JPEG o PNG valida': '파일이 올바른 JPEG 또는 PNG 이미지가 아닙니다',
     'base64 invalido': 'base64가 잘못되었습니다',
+    'Datos de muestra borrados': '샘플 데이터를 삭제했습니다',
 }

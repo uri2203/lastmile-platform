@@ -751,6 +751,7 @@ MENSAJES = [
     'La imagen excede {mb} MB',
     'El archivo no es una imagen JPEG o PNG valida',
     'base64 invalido',
+    'Datos de muestra borrados',
 ]
 
 API = {m: m for m in MENSAJES}

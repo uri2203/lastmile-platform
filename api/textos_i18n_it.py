@@ -766,4 +766,5 @@ API = {
     'La imagen excede {mb} MB': "L'immagine supera {mb} MB",
     'El archivo no es una imagen JPEG o PNG valida': "Il file non è un'immagine JPEG o PNG valida",
     'base64 invalido': 'base64 non valido',
+    'Datos de muestra borrados': 'Dati di esempio eliminati',
 }

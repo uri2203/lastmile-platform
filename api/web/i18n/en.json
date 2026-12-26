@@ -2149,7 +2149,15 @@
     "col_concepto": "Description col.",
     "conciliar": "Reconcile",
     "recargo_urgente": "Urgent surcharge ($)",
-    "recargo_urgente_ayuda": "Added to the shipment when the priority is Urgent"
+    "recargo_urgente_ayuda": "Added to the shipment when the priority is Urgent",
+    "muestra_titulo": "Your account has sample data",
+    "muestra_conteo": "{clientes} clients, {choferes} drivers and {pedidos} orders as examples.",
+    "muestra_no_cuentan": "They don't count toward your plan limit.",
+    "muestra_borrar": "Delete sample data",
+    "muestra_confirmar": "Delete the sample clients, drivers and orders? Anything you've already used (invoiced or paid orders, drivers with real orders) is kept.",
+    "muestra_borrados": "Sample data deleted",
+    "muestra_borrados_conservados": "Sample data deleted. {n} that you were already using were kept.",
+    "muestra_error": "The sample data could not be deleted"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "No activity in the previous period",

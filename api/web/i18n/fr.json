@@ -2149,7 +2149,15 @@
     "col_concepto": "Col. libellé",
     "conciliar": "Rapprocher",
     "recargo_urgente": "Supplément urgent ($)",
-    "recargo_urgente_ayuda": "Ajouté à l'envoi lorsque la priorité est Urgente"
+    "recargo_urgente_ayuda": "Ajouté à l'envoi lorsque la priorité est Urgente",
+    "muestra_titulo": "Votre compte contient des données d'exemple",
+    "muestra_conteo": "{clientes} clients, {choferes} chauffeurs et {pedidos} commandes d'exemple.",
+    "muestra_no_cuentan": "Elles ne comptent pas dans la limite de votre forfait.",
+    "muestra_borrar": "Supprimer les données d'exemple",
+    "muestra_confirmar": "Supprimer les clients, chauffeurs et commandes d'exemple ? Ce que vous avez déjà utilisé (commandes facturées ou payées, chauffeurs avec de vraies commandes) est conservé.",
+    "muestra_borrados": "Données d'exemple supprimées",
+    "muestra_borrados_conservados": "Données d'exemple supprimées. {n} que vous utilisiez déjà ont été conservées.",
+    "muestra_error": "Impossible de supprimer les données d'exemple"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "Aucune activité sur la période précédente",

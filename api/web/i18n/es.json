@@ -2149,7 +2149,15 @@
     "col_concepto": "Col. concepto",
     "conciliar": "Conciliar",
     "recargo_urgente": "Recargo urgente ($)",
-    "recargo_urgente_ayuda": "Se suma al envío cuando la prioridad es Urgente"
+    "recargo_urgente_ayuda": "Se suma al envío cuando la prioridad es Urgente",
+    "muestra_titulo": "Tu cuenta tiene datos de muestra",
+    "muestra_conteo": "{clientes} clientes, {choferes} choferes y {pedidos} pedidos de ejemplo.",
+    "muestra_no_cuentan": "No cuentan contra el límite de tu plan.",
+    "muestra_borrar": "Borrar datos de muestra",
+    "muestra_confirmar": "¿Borrar los clientes, choferes y pedidos de muestra? Lo que ya hayas usado (pedidos facturados o cobrados, choferes con pedidos reales) se conserva.",
+    "muestra_borrados": "Datos de muestra borrados",
+    "muestra_borrados_conservados": "Datos de muestra borrados. Se conservaron {n} que ya estabas usando.",
+    "muestra_error": "No se pudieron borrar los datos de muestra"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "Sin movimiento en el periodo anterior",

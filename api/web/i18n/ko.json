@@ -2149,7 +2149,15 @@
     "col_concepto": "내용 열",
     "conciliar": "대사",
     "recargo_urgente": "긴급 추가 요금($)",
-    "recargo_urgente_ayuda": "우선순위가 긴급일 때 배송비에 더해집니다"
+    "recargo_urgente_ayuda": "우선순위가 긴급일 때 배송비에 더해집니다",
+    "muestra_titulo": "계정에 샘플 데이터가 있습니다",
+    "muestra_conteo": "예시 고객 {clientes}명, 기사 {choferes}명, 주문 {pedidos}건.",
+    "muestra_no_cuentan": "요금제 한도에 포함되지 않습니다.",
+    "muestra_borrar": "샘플 데이터 삭제",
+    "muestra_confirmar": "샘플 고객, 기사, 주문을 삭제할까요? 이미 사용한 데이터(청구되었거나 결제된 주문, 실제 주문이 있는 기사)는 유지됩니다.",
+    "muestra_borrados": "샘플 데이터를 삭제했습니다",
+    "muestra_borrados_conservados": "샘플 데이터를 삭제했습니다. 이미 사용 중인 {n}건은 유지했습니다.",
+    "muestra_error": "샘플 데이터를 삭제하지 못했습니다"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "이전 기간 활동 없음",

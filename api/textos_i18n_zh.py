@@ -732,4 +732,5 @@ API = {
     'La imagen excede {mb} MB': '图片超过 {mb} MB',
     'El archivo no es una imagen JPEG o PNG valida': '该文件不是有效的 JPEG 或 PNG 图片',
     'base64 invalido': 'base64 无效',
+    'Datos de muestra borrados': '示例数据已删除',
 }

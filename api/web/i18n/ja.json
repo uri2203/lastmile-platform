@@ -2149,7 +2149,15 @@
     "col_concepto": "摘要列",
     "conciliar": "照合",
     "recargo_urgente": "至急料金（$）",
-    "recargo_urgente_ayuda": "優先度が「至急」のときに配送料に加算されます"
+    "recargo_urgente_ayuda": "優先度が「至急」のときに配送料に加算されます",
+    "muestra_titulo": "アカウントにサンプルデータがあります",
+    "muestra_conteo": "サンプルの顧客 {clientes} 件、ドライバー {choferes} 人、注文 {pedidos} 件。",
+    "muestra_no_cuentan": "プランの上限にはカウントされません。",
+    "muestra_borrar": "サンプルデータを削除",
+    "muestra_confirmar": "サンプルの顧客・ドライバー・注文を削除しますか？すでに使ったもの（請求済み・支払い済みの注文、実際の注文があるドライバー）は残ります。",
+    "muestra_borrados": "サンプルデータを削除しました",
+    "muestra_borrados_conservados": "サンプルデータを削除しました。使用中の {n} 件は残しました。",
+    "muestra_error": "サンプルデータを削除できませんでした"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "前期間の動きなし",

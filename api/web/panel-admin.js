@@ -88,7 +88,35 @@ function deltaTxt(act,ant,sufijo){
   return {txt:(pct>=0?'+':'')+pct+_t('ajs.vs_periodo_anterior')+(sufijo||''),cls:pct>=0?'var(--success)':'var(--danger)'};
 }
 function setSub(id,txt,color){const e=document.getElementById(id);if(e){e.textContent=txt;e.style.color=color||'var(--text-muted)';}}
+/* Datos de muestra del alta: aviso con su conteo y borrado de un clic. */
+function cargarDatosMuestra(){
+  const ban=document.getElementById('muestra-banner');
+  if(!ban)return;
+  apiGet('/api/empresa/datos-muestra').then(res=>{
+    const d=(res&&res.success&&res.data)||{};
+    if(!d.total){ban.style.display='none';return;}
+    document.getElementById('muestra-detalle').textContent=_t('admin.muestra_conteo')
+      .replace('{clientes}',window.i18n.formatNumber(d.clientes||0))
+      .replace('{choferes}',window.i18n.formatNumber(d.choferes||0))
+      .replace('{pedidos}',window.i18n.formatNumber(d.pedidos||0));
+    ban.style.display='flex';
+  });
+}
+function borrarDatosMuestra(){
+  if(!confirm(_t('admin.muestra_confirmar')))return;
+  const btn=document.getElementById('muestra-borrar');if(btn)btn.disabled=true;
+  apiDelete('/api/empresa/datos-muestra').then(res=>{
+    if(btn)btn.disabled=false;
+    if(!res||!res.success){showToast(_srv(res&&res.error,'admin.muestra_error'),'error');return;}
+    const c=(res.data&&res.data.conservados)||{};
+    const kept=(c.clientes||0)+(c.choferes||0)+(c.pedidos||0);
+    showToast(kept?_t('admin.muestra_borrados_conservados').replace('{n}',kept):_t('admin.muestra_borrados'),'success');
+    cargarDatosMuestra();loadDashboard();
+    try{renderPedidos();}catch(e){}try{renderChoferes();}catch(e){}try{renderClientes();}catch(e){}
+  });
+}
 function loadDashboard(){
+  cargarDatosMuestra();
   const periodo=(document.getElementById('dash-periodo')||{}).value||'hoy';
   apiGet(`/api/dashboard/${HEADERS['X-Emp-Id']}?periodo=${encodeURIComponent(periodo)}`).then(res=>{
     if(!res.success||!res.data)return;

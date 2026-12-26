@@ -410,10 +410,13 @@ def inicio_mes(d=None):
 
 def uso_actual(emp_id, recurso):
     if recurso == 'choferes':
+        # Los datos de muestra del alta no ocupan lugar del plan (datos_muestra.py).
         r = query("SELECT COUNT(*) AS N FROM CHOFERES WHERE EMP_ID=? "
-                  "AND UPPER(COALESCE(CHO_ESTATUS,'ACTIVO')) <> 'INACTIVO'", [emp_id])
+                  "AND UPPER(COALESCE(CHO_ESTATUS,'ACTIVO')) <> 'INACTIVO' "
+                  "AND COALESCE(CHO_MUESTRA,'N') <> 'S'", [emp_id])
     elif recurso == 'pedidos_mes':
-        r = query("SELECT COUNT(*) AS N FROM PEDIDOS WHERE EMP_ID=? AND PED_FECHA_PEDIDO >= ?",
+        r = query("SELECT COUNT(*) AS N FROM PEDIDOS WHERE EMP_ID=? AND PED_FECHA_PEDIDO >= ? "
+                  "AND COALESCE(PED_MUESTRA,'N') <> 'S'",
                   [emp_id, inicio_mes()])
     elif recurso == 'usuarios':
         r = query("SELECT COUNT(*) AS N FROM USUARIOS WHERE USU_EMP_ID=? "

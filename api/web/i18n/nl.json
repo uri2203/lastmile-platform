@@ -2149,7 +2149,15 @@
     "col_concepto": "Kol. omschrijving",
     "conciliar": "Afstemmen",
     "recargo_urgente": "Spoedtoeslag ($)",
-    "recargo_urgente_ayuda": "Wordt bij de zending opgeteld als de prioriteit Spoed is"
+    "recargo_urgente_ayuda": "Wordt bij de zending opgeteld als de prioriteit Spoed is",
+    "muestra_titulo": "Je account bevat voorbeeldgegevens",
+    "muestra_conteo": "{clientes} klanten, {choferes} chauffeurs en {pedidos} orders als voorbeeld.",
+    "muestra_no_cuentan": "Ze tellen niet mee voor de limiet van je abonnement.",
+    "muestra_borrar": "Voorbeeldgegevens verwijderen",
+    "muestra_confirmar": "De voorbeeldklanten, -chauffeurs en -orders verwijderen? Wat je al hebt gebruikt (gefactureerde of betaalde orders, chauffeurs met echte orders) blijft bewaard.",
+    "muestra_borrados": "Voorbeeldgegevens verwijderd",
+    "muestra_borrados_conservados": "Voorbeeldgegevens verwijderd. {n} die je al gebruikte, zijn bewaard.",
+    "muestra_error": "De voorbeeldgegevens konden niet worden verwijderd"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "Geen activiteit in de vorige periode",

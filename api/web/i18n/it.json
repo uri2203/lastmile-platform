@@ -2149,7 +2149,15 @@
     "col_concepto": "Col. causale",
     "conciliar": "Riconcilia",
     "recargo_urgente": "Supplemento urgente ($)",
-    "recargo_urgente_ayuda": "Si aggiunge alla spedizione quando la priorità è Urgente"
+    "recargo_urgente_ayuda": "Si aggiunge alla spedizione quando la priorità è Urgente",
+    "muestra_titulo": "Il tuo account contiene dati di esempio",
+    "muestra_conteo": "{clientes} clienti, {choferes} autisti e {pedidos} ordini di esempio.",
+    "muestra_no_cuentan": "Non contano nel limite del tuo piano.",
+    "muestra_borrar": "Elimina dati di esempio",
+    "muestra_confirmar": "Eliminare clienti, autisti e ordini di esempio? Ciò che hai già usato (ordini fatturati o pagati, autisti con ordini reali) viene conservato.",
+    "muestra_borrados": "Dati di esempio eliminati",
+    "muestra_borrados_conservados": "Dati di esempio eliminati. Ne sono stati conservati {n} che stavi già usando.",
+    "muestra_error": "Impossibile eliminare i dati di esempio"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "Nessun movimento nel periodo precedente",

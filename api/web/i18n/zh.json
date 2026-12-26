@@ -2149,7 +2149,15 @@
     "col_concepto": "摘要列",
     "conciliar": "核对",
     "recargo_urgente": "加急附加费（$）",
-    "recargo_urgente_ayuda": "优先级为“加急”时加收"
+    "recargo_urgente_ayuda": "优先级为“加急”时加收",
+    "muestra_titulo": "您的账户中有示例数据",
+    "muestra_conteo": "示例客户 {clientes} 个、司机 {choferes} 名、订单 {pedidos} 个。",
+    "muestra_no_cuentan": "它们不计入您套餐的限额。",
+    "muestra_borrar": "删除示例数据",
+    "muestra_confirmar": "要删除示例客户、司机和订单吗？您已使用的数据（已开票或已付款的订单、有真实订单的司机）会保留。",
+    "muestra_borrados": "示例数据已删除",
+    "muestra_borrados_conservados": "示例数据已删除。保留了您正在使用的 {n} 条。",
+    "muestra_error": "无法删除示例数据"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "上一周期无变动",

@@ -2149,7 +2149,15 @@
     "col_concepto": "Spalte Verwendungszweck",
     "conciliar": "Abgleichen",
     "recargo_urgente": "Eilzuschlag ($)",
-    "recargo_urgente_ayuda": "Wird zur Sendung addiert, wenn die Priorität Dringend ist"
+    "recargo_urgente_ayuda": "Wird zur Sendung addiert, wenn die Priorität Dringend ist",
+    "muestra_titulo": "Dein Konto enthält Beispieldaten",
+    "muestra_conteo": "{clientes} Kunden, {choferes} Fahrer und {pedidos} Aufträge als Beispiel.",
+    "muestra_no_cuentan": "Sie zählen nicht zum Limit deines Tarifs.",
+    "muestra_borrar": "Beispieldaten löschen",
+    "muestra_confirmar": "Beispielkunden, -fahrer und -aufträge löschen? Was du schon benutzt hast (abgerechnete oder bezahlte Aufträge, Fahrer mit echten Aufträgen), bleibt erhalten.",
+    "muestra_borrados": "Beispieldaten gelöscht",
+    "muestra_borrados_conservados": "Beispieldaten gelöscht. {n}, die du schon benutzt hast, wurden behalten.",
+    "muestra_error": "Die Beispieldaten konnten nicht gelöscht werden"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "Keine Aktivität im Vorzeitraum",

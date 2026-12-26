@@ -2149,7 +2149,15 @@
     "col_concepto": "Col. descrição",
     "conciliar": "Conciliar",
     "recargo_urgente": "Acréscimo urgente ($)",
-    "recargo_urgente_ayuda": "Somado ao envio quando a prioridade é Urgente"
+    "recargo_urgente_ayuda": "Somado ao envio quando a prioridade é Urgente",
+    "muestra_titulo": "Sua conta tem dados de exemplo",
+    "muestra_conteo": "{clientes} clientes, {choferes} motoristas e {pedidos} pedidos de exemplo.",
+    "muestra_no_cuentan": "Eles não contam para o limite do seu plano.",
+    "muestra_borrar": "Excluir dados de exemplo",
+    "muestra_confirmar": "Excluir os clientes, motoristas e pedidos de exemplo? O que você já usou (pedidos faturados ou pagos, motoristas com pedidos reais) será mantido.",
+    "muestra_borrados": "Dados de exemplo excluídos",
+    "muestra_borrados_conservados": "Dados de exemplo excluídos. {n} que você já estava usando foram mantidos.",
+    "muestra_error": "Não foi possível excluir os dados de exemplo"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "Sem movimento no período anterior",

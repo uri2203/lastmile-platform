@@ -591,6 +591,11 @@ def ensure_panel_columns():
         # Recargo por prioridad URGENTE de cada tarifa (Zonas y tarifas).
         "ALTER TABLE ZONA_TARIFAS ADD COLUMN IF NOT EXISTS ZTA_RECARGO_URGENTE REAL DEFAULT 50",
     ]
+    try:
+        from datos_muestra import ensure_columnas as _muestra
+        _muestra()
+    except Exception:
+        pass
     if USE_POSTGRES:
         from db import run_setup_sql
         run_setup_sql(stmts_pg)

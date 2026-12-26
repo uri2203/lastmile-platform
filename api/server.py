@@ -1801,54 +1801,31 @@ def onboarding_register():
 
 
 def _seed_demo_data(emp_id):
-    """Seed demo data for new tenant."""
-    import random
+    """Datos de muestra de una empresa nueva (marcados: no cuentan contra el
+    plan y se borran de un clic; ver datos_muestra.py)."""
+    from datos_muestra import sembrar
+    sembrar(emp_id)
 
-    clients = [
-        ('Distribuidora Norte', 'DNO230303', 'Pedro Hernandez', 'pedidos@distnorte.mx', '5551111113', 'CDMX'),
-        ('Tienda Express', 'TEX230303', 'Laura Sanchez', 'contacto@tienda.mx', '5551111114', 'CDMX'),
-        ('Comercializadora Sur', 'CSU230303', 'Roberto Diaz', 'ventas@sur.mx', '5551111115', 'CDMX'),
-    ]
-    for rfc, nombre, contacto, email, tel, ciudad in clients:
-        try:
-            execute(
-                "INSERT INTO CLIENTES_LM (EMP_ID, CLI_RAZON_SOCIAL, CLI_RFC, CLI_CONTACTO, "
-                "CLI_EMAIL, CLI_TELEFONO, CLI_CIUDAD, CLI_ESTATUS) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, 'ACTIVO')",
-                [emp_id, nombre, rfc, contacto, email, tel, ciudad]
-            )
-        except Exception:
-            pass
 
-    choferes = [
-        ('Carlos', 'Rodriguez', '5551001001', 'carlos@delivery.mx', 'LIC-001'),
-        ('Maria', 'Lopez', '5551001002', 'maria@delivery.mx', 'LIC-002'),
-        ('Ana', 'Martinez', '5551001003', 'ana@delivery.mx', 'LIC-003'),
-    ]
-    for nombre, apellido, tel, email, lic in choferes:
-        try:
-            execute(
-                "INSERT INTO CHOFERES (EMP_ID, CHO_NOMBRE, CHO_APELLIDO, CHO_TELEFONO, "
-                "CHO_EMAIL, CHO_LICENCIA, CHO_ESTATUS) "
-                "VALUES (?, ?, ?, ?, ?, ?, 'ACTIVO')",
-                [emp_id, nombre, apellido, tel, email, lic]
-            )
-        except Exception:
-            pass
+@app.route('/api/empresa/datos-muestra', methods=['GET'])
+@requiere_rol('admin', 'operacion', 'superadmin')
+def datos_muestra_resumen():
+    from datos_muestra import contar
+    return jsonify({'success': True, 'data': contar(get_emp_id())})
 
-    for i in range(5):
-        try:
-            execute(
-                "INSERT INTO PEDIDOS (EMP_ID, PED_CLIENTE_NOMBRE, PED_DESTINO_DIR, "
-                "PED_DESTINO_CIUDAD, PED_BULTOS, PED_COSTO_TOTAL, PED_FORMA_PAGO, "
-                "PED_ESTADO, PED_FECHA_PEDIDO) "
-                "VALUES (?, ?, ?, ?, ?, ?, 'EFECTIVO', 'PENDIENTE', "
-                "CURRENT_TIMESTAMP - INTERVAL '1 day' * %s)",
-                [emp_id, f'Cliente Demo {i + 1}', f'Direccion {i + 1}, Col. Centro',
-                 'CDMX', random.randint(1, 3), round(random.uniform(150, 800), 2), i]
-            )
-        except Exception:
-            pass
+
+@app.route('/api/empresa/datos-muestra', methods=['DELETE'])
+@requiere_rol('admin', 'superadmin')
+def datos_muestra_borrar():
+    from datos_muestra import borrar, contar
+    emp_id = get_emp_id()
+    try:
+        res = borrar(emp_id)
+    except Exception as e:
+        return safe_error(e, 'datos_muestra_borrar')
+    log_audit('datos_muestra_borrados', json.dumps(res))
+    res['restantes'] = contar(emp_id)
+    return jsonify({'success': True, 'data': res, 'message': 'Datos de muestra borrados'})
 
 
 # ========================================

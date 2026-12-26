@@ -750,4 +750,5 @@ API = {
     'La imagen excede {mb} MB': 'تتجاوز الصورة {mb} ميغابايت',
     'El archivo no es una imagen JPEG o PNG valida': 'الملف ليس صورة JPEG أو PNG صالحة',
     'base64 invalido': 'base64 غير صالح',
+    'Datos de muestra borrados': 'تم حذف البيانات التجريبية',
 }
