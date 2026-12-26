@@ -405,7 +405,7 @@ function renderUsuarios(){
       '<td>#'+u.USU_ID+'</td>'+
       '<td><div style="display:flex;align-items:center;gap:8px;"><div class="avatar" style="background:var(--accent-bg);color:var(--accent);">'+escHtml((u.USU_NOMBRE||'?').substring(0,2).toUpperCase())+'</div><span style="font-weight:500;">'+escHtml(u.USU_NOMBRE||'-')+'</span></div></td>'+
       '<td>'+escHtml(u.USU_USUARIO||'-')+'</td>'+
-      '<td>'+planBadge(u.USU_ROL||'')+'</td>'+
+      '<td><span class="badge badge-gray">'+escHtml(_estado(u.USU_ROL||''))+'</span></td>'+
       '<td style="font-size:12px;">'+escHtml(u.EMP_NOMBRE||'-')+'</td>'+
       '<td style="font-size:12px;">'+escHtml(u.USU_EMAIL||'-')+'</td>'+
       '<td>'+(activo?statusBadge('activo'):statusBadge('inactivo'))+'</td></tr>';
