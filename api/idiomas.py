@@ -299,12 +299,84 @@ def marcar_localizado(texto):
     return texto
 
 
-CAMPOS_TRADUCIBLES = ('error', 'message', 'mensaje', 'detail')
+CAMPOS_TRADUCIBLES = ('error', 'message', 'mensaje', 'detail', 'conservado')
+# Listas de avisos para la persona (p. ej. la vista previa del CFDI).
+LISTAS_TRADUCIBLES = ('avisos', 'warnings')
+_PROFUNDIDAD = 4
+_ES_DESDE_INGLES = None
+
+
+def _es_desde_ingles():
+    """Mensajes que el servidor emite en ingles y que en espanol se muestran
+    traducidos: (literales exactos, prefijos de las plantillas con {variables})."""
+    global _ES_DESDE_INGLES
+    if _ES_DESDE_INGLES is None:
+        from textos_i18n import API
+        exactos, prefijos = set(), set()
+        for msg, trad in API.items():
+            if trad.get(POR_DEFECTO, msg) == msg:
+                continue
+            if '{' in msg:
+                pre = msg.split('{', 1)[0]
+                if len(pre) >= 4:
+                    prefijos.add(json.dumps(pre, ensure_ascii=False)[:-1])
+            else:
+                exactos.add(json.dumps(msg, ensure_ascii=False))
+        _ES_DESDE_INGLES = (exactos, prefijos)
+    return _ES_DESDE_INGLES
+
+
+def _hay_que_traducir_es(texto_json):
+    exactos, prefijos = _es_desde_ingles()
+    return any(m in texto_json for m in exactos) or any(p in texto_json for p in prefijos)
+
+
+def _traducir_campo(v, lang, ya):
+    """(nuevo, cambio) para un mensaje suelto."""
+    if not isinstance(v, str) or not v or v in ya:
+        return v, False
+    nuevo, ok = traducir(v, lang)
+    if not ok:
+        if lang != POR_DEFECTO:
+            if (lang, v) not in FALTANTES:
+                logger.info('[i18n] sin traduccion (%s): %s', lang, v[:120])
+            FALTANTES.add((lang, v))
+        return v, False
+    return nuevo, nuevo != v
+
+
+def _traducir_nodo(nodo, lang, ya, nivel=0):
+    """Recorre el JSON y traduce solo los campos de mensaje (error, message,
+    avisos...). Los datos (nombres, folios, montos) no se tocan."""
+    cambio = False
+    if nivel > _PROFUNDIDAD:
+        return False
+    if isinstance(nodo, dict):
+        for k, v in nodo.items():
+            if k in CAMPOS_TRADUCIBLES and isinstance(v, str):
+                nuevo, c = _traducir_campo(v, lang, ya)
+                if c:
+                    nodo[k] = nuevo
+                    cambio = True
+            elif k in LISTAS_TRADUCIBLES and isinstance(v, list):
+                for i, item in enumerate(v):
+                    nuevo, c = _traducir_campo(item, lang, ya)
+                    if c:
+                        v[i] = nuevo
+                        cambio = True
+            elif isinstance(v, (dict, list)):
+                cambio = _traducir_nodo(v, lang, ya, nivel + 1) or cambio
+    elif isinstance(nodo, list):
+        for item in nodo:
+            if isinstance(item, (dict, list)):
+                cambio = _traducir_nodo(item, lang, ya, nivel + 1) or cambio
+    return cambio
 
 
 def traducir_respuesta(response):
     """after_request: traduce los mensajes de una respuesta JSON de la API al
-    idioma de quien la pidio. Los datos (nombres, folios, montos) no se tocan."""
+    idioma de quien la pidio (tambien los anidados y las listas de avisos).
+    Los datos (nombres, folios, montos) no se tocan."""
     try:
         from flask import request
         if not request.path.startswith('/api/') or response.direct_passthrough:
@@ -313,27 +385,16 @@ def traducir_respuesta(response):
             return response
         lang = idioma_respuesta()
         response.headers['Content-Language'] = lang
-        if lang == POR_DEFECTO:
+        texto = response.get_data(as_text=True) or 'null'
+        # En espanol solo hay algo que hacer si viene un mensaje que el
+        # servidor emite en ingles (los demas ya estan en espanol).
+        if lang == POR_DEFECTO and not _hay_que_traducir_es(texto):
             return response
-        cuerpo = json.loads(response.get_data(as_text=True) or 'null')
-        if not isinstance(cuerpo, dict):
+        cuerpo = json.loads(texto)
+        if not isinstance(cuerpo, (dict, list)):
             return response
         ya = request.environ.get('lastmile.i18n_ok') or set()
-        cambio = False
-        for campo in CAMPOS_TRADUCIBLES:
-            v = cuerpo.get(campo)
-            if not isinstance(v, str) or not v or v in ya:
-                continue
-            nuevo, ok = traducir(v, lang)
-            if not ok:
-                if (lang, v) not in FALTANTES:
-                    logger.info('[i18n] sin traduccion (%s): %s', lang, v[:120])
-                FALTANTES.add((lang, v))
-                continue
-            if nuevo != v:
-                cuerpo[campo] = nuevo
-                cambio = True
-        if cambio:
+        if _traducir_nodo(cuerpo, lang, ya):
             response.set_data(json.dumps(cuerpo, ensure_ascii=False, default=str))
     except Exception as e:
         logger.warning('[i18n] no se pudo traducir la respuesta: %s', e)
