@@ -1707,7 +1707,7 @@
     "title": "Crie sua conta",
     "username": "Usuário (login)",
     "verifica": "Antes de entrar, abra o e-mail que enviamos e verifique sua conta.",
-    "usuario_es": "Seu usuário e",
+    "usuario_es": "Seu usuário é",
     "correo_fallo_titulo": "Não conseguimos enviar o e-mail",
     "correo_fallo": "Sua conta foi criada, mas o e-mail de verificação não saiu, então você ainda não pode entrar. Tente de novo ou peca para ativarem sua conta.",
     "reenviar": "Reenviar o e-mail",

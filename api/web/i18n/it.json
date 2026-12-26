@@ -1707,7 +1707,7 @@
     "title": "Crea il tuo account",
     "username": "Utente (login)",
     "verifica": "Prima di accedere, apri l'email che ti abbiamo inviato e verifica il tuo account.",
-    "usuario_es": "Il tuo nome utente e",
+    "usuario_es": "Il tuo nome utente è",
     "correo_fallo_titulo": "Non siamo riusciti a inviarti l'email",
     "correo_fallo": "Il tuo account e stato creato, ma l'email di verifica non e partita, quindi non puoi ancora accedere. Riprova o chiedi di attivare il tuo account.",
     "reenviar": "Invia di nuovo l'email",
