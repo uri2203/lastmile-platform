@@ -1057,7 +1057,10 @@
     "toast_planes": "Redirection vers les forfaits...",
     "toast_reporte": "Rapport généré",
     "toast_tarifas": "Tarifs mis à jour",
-    "toast_vehiculo": "Véhicule enregistré"
+    "toast_vehiculo": "Véhicule enregistré",
+    "redirigiendo_titulo": "Votre panneau a changé d'adresse",
+    "redirigiendo_desc": "Toutes ses fonctions sont désormais dans le panneau d'administration. Nous vous y emmenons.",
+    "redirigiendo_boton": "Aller au panneau"
   },
   "onboarding": {
     "page_title": "Créer Mon Entreprise",
@@ -2157,7 +2160,25 @@
     "muestra_confirmar": "Supprimer les clients, chauffeurs et commandes d'exemple ? Ce que vous avez déjà utilisé (commandes facturées ou payées, chauffeurs avec de vraies commandes) est conservé.",
     "muestra_borrados": "Données d'exemple supprimées",
     "muestra_borrados_conservados": "Données d'exemple supprimées. {n} que vous utilisiez déjà ont été conservées.",
-    "muestra_error": "Impossible de supprimer les données d'exemple"
+    "muestra_error": "Impossible de supprimer les données d'exemple",
+    "permisos_nota": "L'opérateur voit les rapports de livraisons et de chauffeurs. Le chauffeur ne voit que les envois qui lui sont attribués et le client uniquement les siens et ses factures.",
+    "cuenta_pass_nota": "La modifier ferme toutes vos sessions ; vous vous reconnectez ensuite avec le nouveau.",
+    "cuenta_cambiar_plan": "Changer de forfait ou payer",
+    "api_keys_uso": "Envoyez-la dans l'en-tête X-API-Key (ou Authorization: Bearer). Elle agit avec votre rôle et ne voit que les données de votre entreprise.",
+    "api_key_copiala": "Copiez la clé maintenant : elle ne sera plus affichée.",
+    "api_key_nombre": "Nom (ex. Boutique en ligne)",
+    "api_key_plan": "Votre forfait n'inclut pas l'API : passez à Pro ou Enterprise pour générer des clés.",
+    "api_keys_ninguna": "Vous n'avez encore aucune clé.",
+    "api_key_ultimo_uso": "Dernière utilisation :",
+    "api_key_nunca": "jamais",
+    "api_key_revocar": "Révoquer la clé",
+    "api_key_confirmar_revocar": "Révoquer cette clé ? Les systèmes qui l'utilisent ne pourront plus se connecter.",
+    "cuenta_pass_no_coinciden": "Le nouveau mot de passe et sa confirmation ne correspondent pas",
+    "cuenta_nombre_obligatorio": "Le nom est obligatoire",
+    "cuenta_pass_requeridas": "Saisissez votre mot de passe actuel et le nouveau",
+    "np_sin_zona": "Sans zone (montant manuel)",
+    "np_servicio": "Service",
+    "np_sin_tarifa": "Cette zone n'a pas de tarif pour ce service"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "Aucune activité sur la période précédente",

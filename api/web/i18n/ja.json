@@ -1057,7 +1057,10 @@
     "toast_planes": "プランページへ移動中...",
     "toast_reporte": "レポートを作成しました",
     "toast_tarifas": "料金を更新しました",
-    "toast_vehiculo": "車両を保存しました"
+    "toast_vehiculo": "車両を保存しました",
+    "redirigiendo_titulo": "パネルの場所が変わりました",
+    "redirigiendo_desc": "すべての機能は管理パネルに移りました。移動します。",
+    "redirigiendo_boton": "パネルへ"
   },
   "onboarding": {
     "page_title": "会社を作成",
@@ -2157,7 +2160,25 @@
     "muestra_confirmar": "サンプルの顧客・ドライバー・注文を削除しますか？すでに使ったもの（請求済み・支払い済みの注文、実際の注文があるドライバー）は残ります。",
     "muestra_borrados": "サンプルデータを削除しました",
     "muestra_borrados_conservados": "サンプルデータを削除しました。使用中の {n} 件は残しました。",
-    "muestra_error": "サンプルデータを削除できませんでした"
+    "muestra_error": "サンプルデータを削除できませんでした",
+    "permisos_nota": "オペレーターは配送とドライバーのレポートを閲覧できます。ドライバーは割り当てられた配送のみ、顧客は自分の配送と請求書のみ閲覧できます。",
+    "cuenta_pass_nota": "変更するとすべてのセッションからログアウトされ、新しいパスワードで再ログインします。",
+    "cuenta_cambiar_plan": "プランの変更・支払い",
+    "api_keys_uso": "X-API-Key ヘッダー（または Authorization: Bearer）で送信してください。あなたの権限で動作し、自社のデータのみ参照できます。",
+    "api_key_copiala": "今すぐキーをコピーしてください。再表示はされません。",
+    "api_key_nombre": "名前（例：オンラインストア）",
+    "api_key_plan": "ご利用のプランにはAPIが含まれていません。キーを発行するにはProまたはEnterpriseにアップグレードしてください。",
+    "api_keys_ninguna": "まだキーはありません。",
+    "api_key_ultimo_uso": "最終使用：",
+    "api_key_nunca": "なし",
+    "api_key_revocar": "キーを無効にする",
+    "api_key_confirmar_revocar": "このキーを無効にしますか？使用中のシステムは接続できなくなります。",
+    "cuenta_pass_no_coinciden": "新しいパスワードと確認用が一致しません",
+    "cuenta_nombre_obligatorio": "名前は必須です",
+    "cuenta_pass_requeridas": "現在のパスワードと新しいパスワードを入力してください",
+    "np_sin_zona": "ゾーンなし（金額を手入力）",
+    "np_servicio": "サービス",
+    "np_sin_tarifa": "このゾーンにはそのサービスの料金がありません"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "前期間の動きなし",

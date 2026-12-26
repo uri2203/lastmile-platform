@@ -1057,7 +1057,10 @@
     "toast_planes": "Doorsturen naar abonnementen...",
     "toast_reporte": "Rapport gemaakt",
     "toast_tarifas": "Tarieven bijgewerkt",
-    "toast_vehiculo": "Voertuig opgeslagen"
+    "toast_vehiculo": "Voertuig opgeslagen",
+    "redirigiendo_titulo": "Je paneel is verhuisd",
+    "redirigiendo_desc": "Alle functies zitten nu in het beheerpaneel. We brengen je erheen.",
+    "redirigiendo_boton": "Naar het paneel"
   },
   "onboarding": {
     "page_title": "Maak Mijn Bedrijf Aan",
@@ -2157,7 +2160,25 @@
     "muestra_confirmar": "De voorbeeldklanten, -chauffeurs en -orders verwijderen? Wat je al hebt gebruikt (gefactureerde of betaalde orders, chauffeurs met echte orders) blijft bewaard.",
     "muestra_borrados": "Voorbeeldgegevens verwijderd",
     "muestra_borrados_conservados": "Voorbeeldgegevens verwijderd. {n} die je al gebruikte, zijn bewaard.",
-    "muestra_error": "De voorbeeldgegevens konden niet worden verwijderd"
+    "muestra_error": "De voorbeeldgegevens konden niet worden verwijderd",
+    "permisos_nota": "De operator ziet de bezorg- en chauffeursrapporten. Een chauffeur ziet alleen de zendingen die aan hem zijn toegewezen en een klant alleen de eigen zendingen en facturen.",
+    "cuenta_pass_nota": "Als je het wijzigt, word je overal uitgelogd en log je opnieuw in met het nieuwe wachtwoord.",
+    "cuenta_cambiar_plan": "Abonnement wijzigen of betalen",
+    "api_keys_uso": "Stuur hem mee in de header X-API-Key (of Authorization: Bearer). Hij werkt met jouw rol en ziet alleen de gegevens van je bedrijf.",
+    "api_key_copiala": "Kopieer de sleutel nu: hij wordt niet opnieuw getoond.",
+    "api_key_nombre": "Naam (bijv. Webshop)",
+    "api_key_plan": "Je abonnement bevat geen API: stap over op Pro of Enterprise om sleutels te maken.",
+    "api_keys_ninguna": "Je hebt nog geen sleutels.",
+    "api_key_ultimo_uso": "Laatst gebruikt:",
+    "api_key_nunca": "nooit",
+    "api_key_revocar": "Sleutel intrekken",
+    "api_key_confirmar_revocar": "Deze sleutel intrekken? Systemen die hem gebruiken, kunnen dan geen verbinding meer maken.",
+    "cuenta_pass_no_coinciden": "Het nieuwe wachtwoord en de bevestiging komen niet overeen",
+    "cuenta_nombre_obligatorio": "De naam is verplicht",
+    "cuenta_pass_requeridas": "Vul je huidige en je nieuwe wachtwoord in",
+    "np_sin_zona": "Geen zone (bedrag handmatig)",
+    "np_servicio": "Dienst",
+    "np_sin_tarifa": "Deze zone heeft geen tarief voor die dienst"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "Geen activiteit in de vorige periode",

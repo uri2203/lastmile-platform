@@ -3842,7 +3842,9 @@ def create_pedido():
                   'PED_DESTINO_CP': p.get('destinoCp'), 'PED_REFERENCIA': p.get('referencia'),
                   # Carta Porte: el estado va con la clave del SAT (JAL, CMX...).
                   'PED_DESTINO_ESTADO': p.get('destinoEstado'), 'PED_CP_ORIGEN': p.get('origenCp'),
-                  'PED_DISTANCIA_KM': p.get('distanciaKm')}
+                  'PED_DISTANCIA_KM': p.get('distanciaKm'),
+                  # Lo que captura "Nuevo envio" con cotizacion por zona.
+                  'PED_DESCRIPCION': p.get('descripcion'), 'PED_VALOR_DECLARADO': p.get('valorDeclarado')}
         extras = {k: str(v)[:500] for k, v in extras.items() if v not in (None, '')}
         if new_id and extras:
             execute("UPDATE PEDIDOS SET " + ', '.join(f'{k}=?' for k in extras) + " WHERE PED_ID=? AND EMP_ID=?",

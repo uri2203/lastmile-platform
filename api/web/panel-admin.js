@@ -18,8 +18,131 @@ document.querySelectorAll('.nav-item[data-section]').forEach(item=>{
     document.getElementById('section-'+sec).classList.add('active');
     this.classList.add('active');
     if(sec==='rutas') setTimeout(initRutasMap,100);
+    if(sec==='cuenta') cargarMiCuenta();
   });
 });
+
+/* Abre una seccion por su nombre (tambien desde #seccion en la URL: el viejo
+   panel-tenant manda aqui sus enlaces). */
+function irASeccion(sec){
+  const nav=document.querySelector('.nav-item[data-section="'+sec+'"]');
+  if(nav){nav.click();if(sec==='billing')loadBilling();return true;}
+  return false;
+}
+(function abrirSeccionDelHash(){
+  const sec=(window.location.hash||'').replace(/^#/,'');
+  if(!sec||sec==='billing'||!/^[a-z-]+$/.test(sec))return;
+  const ir=()=>{
+    if(sec==='nuevo-pedido'){irASeccion('pedidos');try{abrirNuevoPedido();}catch(e){}return;}
+    irASeccion(sec);
+  };
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ir);else setTimeout(ir,0);
+})();
+
+/* ==========================================
+   MI CUENTA (perfil, contrasena, plan, llaves de API)
+   ========================================== */
+function cargarMiCuenta(){
+  const set=(id,v)=>{const el=document.getElementById(id);if(el)el.value=v||'';};
+  const txt=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=v;};
+  apiGet('/api/auth/perfil').then(res=>{
+    if(!res||!res.success||!res.data)return;
+    const d=res.data;
+    set('cta-nombre',d.USU_NOMBRE);set('cta-email',d.USU_EMAIL);set('cta-telefono',d.USU_TELEFONO);set('cta-cargo',d.USU_CARGO);
+    txt('cta-usuario',d.USU_USUARIO||'-');
+    const roles={admin:_t('tenant.rol_admin'),operacion:_t('tenant.rol_operador'),superadmin:'Superadmin'};
+    txt('cta-rol',roles[d.USU_ROL]||d.USU_ROL||'-');
+  });
+  apiGet('/api/billing/estado').then(res=>{
+    if(!res||!res.success||!res.data)return;
+    const b=res.data;
+    const lim=v=>(v===null||v===undefined)?'∞':window.i18n.formatNumber(v);
+    txt('cta-plan-nombre',b.plan_nombre||'-');
+    txt('cta-plan-precio',formatCurrency(b.precio_mensual||0)+_t('ui.por_mes'));
+    const est={ACTIVA:_t('saas.estado_activo'),TRIAL:_t('ajs.prueba_gratis'),EN_MORA:_t('ajs.pago_pendiente'),
+      SUSPENDIDA:_t('ajs.pausada_falta_pago'),CANCELADA:_t('orders.statuses.cancelled')};
+    txt('cta-plan-estado',est[b.estado_suscripcion]||_t('ajs.sin_suscripcion'));
+    txt('cta-uso-pedidos',window.i18n.formatNumber(b.pedidos_usados||0)+' / '+lim(b.limite_pedidos_mes));
+    txt('cta-uso-choferes',window.i18n.formatNumber(b.choferes||0)+' / '+lim(b.limite_choferes));
+    txt('cta-uso-usuarios',window.i18n.formatNumber(b.usuarios||0)+' / '+lim(b.limite_usuarios));
+  });
+  apiGet('/api/billing/pagos').then(res=>{
+    const tb=document.getElementById('cta-pagos');if(!tb)return;
+    const filas=((res&&res.data)||[]).slice(0,6);
+    if(!filas.length){tb.innerHTML='<tr><td colspan="3" style="text-align:center;color:var(--text-muted);padding:14px;">'+_t('admin.sin_pagos_registrados')+'</td></tr>';return;}
+    tb.innerHTML=filas.map(p=>'<tr><td>'+escHtml(p.TRP_FECHA_REGISTRO||p.COB_FECHA_COBRO||'-')+'</td><td>'+formatCurrency(p.TRP_MONTO||p.COB_MONTO||0)+
+      '</td><td>'+statusBadge(String(p.TRP_ESTATUS||p.COB_ESTATUS||'PENDIENTE').toLowerCase())+'</td></tr>').join('');
+  });
+  cargarApiKeys();
+}
+
+function guardarPerfil(){
+  const v=id=>(document.getElementById(id).value||'').trim();
+  if(!v('cta-nombre')){showToast(_t('admin.cuenta_nombre_obligatorio'),'error');return;}
+  apiPut('/api/auth/perfil',{nombre:v('cta-nombre'),email:v('cta-email'),telefono:v('cta-telefono'),cargo:v('cta-cargo')}).then(res=>{
+    if(res&&res.success){showToast(_t('tenant.toast_perfil'),'success');cargarMiCuenta();}
+    else showToast(_srv(res&&res.error,'ajs.error_guardar'),'error');
+  });
+}
+
+function cambiarContrasena(){
+  const v=id=>document.getElementById(id).value||'';
+  const actual=v('cta-pass-actual'),nueva=v('cta-pass-nueva'),conf=v('cta-pass-confirmar');
+  if(!actual||!nueva){showToast(_t('admin.cuenta_pass_requeridas'),'error');return;}
+  if(nueva!==conf){showToast(_t('admin.cuenta_pass_no_coinciden'),'error');return;}
+  apiPost('/api/auth/change-password',{current_password:actual,new_password:nueva}).then(res=>{
+    if(res&&res.success){
+      ['cta-pass-actual','cta-pass-nueva','cta-pass-confirmar'].forEach(id=>{document.getElementById(id).value='';});
+      showToast(_t('tenant.toast_contrasena'),'success');
+      // El servidor cerro todas las sesiones: se vuelve a entrar con la nueva.
+      setTimeout(()=>{if(window.LMAuth&&LMAuth.logout)LMAuth.logout();else window.location.href='index.html';},1500);
+    }else showToast(_srv(res&&res.error,'ajs.error_guardar'),'error');
+  });
+}
+
+function cargarApiKeys(){
+  apiGet('/api/empresa/api-keys').then(res=>{
+    const cont=document.getElementById('cta-keys');if(!cont)return;
+    const aviso=document.getElementById('cta-key-plan');
+    const btn=document.getElementById('cta-key-generar');
+    if(aviso)aviso.style.display=(res&&res.success&&!res.permitida)?'':'none';
+    if(btn)btn.disabled=!!(res&&res.success&&!res.permitida);
+    const llaves=(res&&res.data)||[];
+    if(!llaves.length){cont.innerHTML='<div style="font-size:12px;color:var(--text-muted);padding:6px 0;">'+_t('admin.api_keys_ninguna')+'</div>';return;}
+    cont.innerHTML=llaves.map(k=>'<div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--border-primary);font-size:12px;">'+
+      '<div style="flex:1;min-width:0;"><div style="font-weight:500;">'+escHtml(k.KEY_NOMBRE||'API')+'</div>'+
+      '<div style="font-family:monospace;color:var(--text-muted);font-size:11px;">'+escHtml(k.KEY_PREFIJO)+'…</div>'+
+      '<div style="color:var(--text-muted);font-size:10px;">'+_t('admin.api_key_ultimo_uso')+' '+escHtml(k.KEY_ULTIMO_USO||_t('admin.api_key_nunca'))+'</div></div>'+
+      '<button class="btn btn-ghost btn-sm" style="color:var(--danger,#ef4444);" onclick="revocarApiKey('+Number(k.KEY_ID)+')" title="'+_t('admin.api_key_revocar')+'"><i class="fas fa-trash" style="font-size:10px;"></i></button></div>').join('');
+  });
+}
+
+function generarApiKey(){
+  const nombre=(document.getElementById('cta-key-nombre').value||'').trim();
+  apiPost('/api/empresa/api-keys',{nombre:nombre}).then(res=>{
+    if(!res||!res.success){showToast(_srv(res&&res.error,'ajs.error_guardar'),'error');cargarApiKeys();return;}
+    document.getElementById('cta-key-valor').value=res.data.llave;
+    document.getElementById('cta-key-nueva').style.display='';
+    document.getElementById('cta-key-nombre').value='';
+    showToast(_t('tenant.toast_key_nueva'),'success');
+    cargarApiKeys();
+  });
+}
+
+function copiarApiKey(){
+  const el=document.getElementById('cta-key-valor');
+  const listo=()=>showToast(_t('tenant.toast_key_copiada'),'success');
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(el.value).then(listo,()=>{el.select();document.execCommand('copy');listo();});
+  else{el.select();document.execCommand('copy');listo();}
+}
+
+function revocarApiKey(id){
+  if(!confirm(_t('admin.api_key_confirmar_revocar')))return;
+  apiDelete('/api/empresa/api-keys/'+id).then(res=>{
+    if(res&&res.success){showToast(_t('tenant.toast_key_revocada'),'success');document.getElementById('cta-key-nueva').style.display='none';cargarApiKeys();}
+    else showToast(_srv(res&&res.error,'ajs.error_eliminar'),'error');
+  });
+}
 
 /* Sidebar toggle */
 function toggleSidebar(){
@@ -2372,7 +2495,37 @@ function abrirNuevoPedido(){
   cargarCatalogosCP().then(cat=>{if(cat)llenarSelectCP('np-estado',cat.estados,_t('ajs.sin_especificar'));});
   document.getElementById('np-bultos').value=1;document.getElementById('np-peso').value=1;document.getElementById('np-monto').value=0;
   document.getElementById('np-prioridad').value='NORMAL';document.getElementById('np-pago').value='EFECTIVO';
+  // Cotizacion con las tarifas de la zona (lo que hacia "Nuevo envio" del panel-tenant).
+  ['np-dim','np-descripcion','np-referencia'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});
+  document.getElementById('np-valor').value=0;document.getElementById('np-servicio').value='ESTANDAR';
+  const zs=document.getElementById('np-zona');
+  const pintarZonas=()=>{zs.innerHTML='<option value="">'+_t('admin.np_sin_zona')+'</option>'+(DB_ZONAS||[]).map(z=>'<option value="'+Number(z.ZON_ID)+'">'+escHtml(z.ZON_NOMBRE)+'</option>').join('');};
+  pintarZonas();
+  if(!(DB_ZONAS||[]).length)apiGet('/api/zonas').then(res=>{if(res&&res.success){DB_ZONAS=res.data||[];pintarZonas();}});
+  const cot=document.getElementById('np-cotizacion');cot.style.display='none';cot.textContent='';
   openModal('modalNuevoPedido');
+}
+let npCotizacionSeq=0;
+function npCotizar(){
+  const v=id=>(document.getElementById(id).value||'').trim();
+  const cot=document.getElementById('np-cotizacion');
+  const zona=v('np-zona');
+  if(!zona){cot.style.display='none';return;}
+  const cuerpo={zona_id:Number(zona),servicio:v('np-servicio')||'ESTANDAR',prioridad:v('np-prioridad')||'NORMAL',
+    peso_kg:parseFloat(v('np-peso'))||1,valor_declarado:parseFloat(v('np-valor'))||0};
+  const m=v('np-dim').toLowerCase().match(/(\d+(?:[.,]\d+)?)\s*[x*]\s*(\d+(?:[.,]\d+)?)\s*[x*]\s*(\d+(?:[.,]\d+)?)/);
+  if(m){const n=x=>parseFloat(x.replace(',','.'))||0;cuerpo.largo_cm=n(m[1]);cuerpo.ancho_cm=n(m[2]);cuerpo.alto_cm=n(m[3]);}
+  const seq=++npCotizacionSeq;
+  apiPost('/api/zonas/cotizar',cuerpo).then(res=>{
+    if(seq!==npCotizacionSeq)return;
+    cot.style.display='';
+    if(!res||!res.success){cot.style.color='var(--warning)';cot.textContent=_srv(res&&res.error,'admin.np_sin_tarifa');return;}
+    const d=res.data;
+    document.getElementById('np-monto').value=d.total;
+    cot.style.color='var(--text-secondary)';
+    cot.textContent=_t('tenant.costo_estimado')+' '+formatCurrency(d.total)+
+      (d.recargo_urgente?' ('+_t('admin.recargo_urgente')+': '+formatCurrency(d.recargo_urgente)+')':'');
+  });
 }
 function npClienteCambio(){
   const id=document.getElementById('np-cliente').value;
@@ -2394,7 +2547,8 @@ async function crearPedidoAdmin(){
     prioridad:v('np-prioridad')||'NORMAL',
     fechaEntregaEst:v('np-fecha')?v('np-fecha')+' 23:59:00':'', bultos:Math.max(1,parseInt(v('np-bultos'))||1),
     pesoKg:parseFloat(v('np-peso'))||0, costoTotal:parseFloat(v('np-monto'))||0, formaPago:v('np-pago')||'EFECTIVO',
-    instrucciones:v('np-notas')
+    instrucciones:v('np-notas'), tipoEnvio:v('np-servicio')||'ESTANDAR', referencia:v('np-referencia'),
+    descripcion:v('np-descripcion'), valorDeclarado:parseFloat(v('np-valor'))||0
   };
   try{
     const r=await apiPost('/api/pedidos',body);

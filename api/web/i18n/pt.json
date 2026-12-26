@@ -1057,7 +1057,10 @@
     "toast_planes": "Redirecionando para os planos...",
     "toast_reporte": "Relatório gerado",
     "toast_tarifas": "Tarifas atualizadas",
-    "toast_vehiculo": "Veículo salvo"
+    "toast_vehiculo": "Veículo salvo",
+    "redirigiendo_titulo": "Seu painel mudou de lugar",
+    "redirigiendo_desc": "Todas as funções agora estão no painel de administração. Vamos levar você até lá.",
+    "redirigiendo_boton": "Ir para o painel"
   },
   "onboarding": {
     "page_title": "Criar Minha Empresa",
@@ -2157,7 +2160,25 @@
     "muestra_confirmar": "Excluir os clientes, motoristas e pedidos de exemplo? O que você já usou (pedidos faturados ou pagos, motoristas com pedidos reais) será mantido.",
     "muestra_borrados": "Dados de exemplo excluídos",
     "muestra_borrados_conservados": "Dados de exemplo excluídos. {n} que você já estava usando foram mantidos.",
-    "muestra_error": "Não foi possível excluir os dados de exemplo"
+    "muestra_error": "Não foi possível excluir os dados de exemplo",
+    "permisos_nota": "O operador vê os relatórios de entregas e de motoristas. O motorista só vê os envios atribuídos a ele e o cliente só os seus envios e faturas.",
+    "cuenta_pass_nota": "Ao alterá-la, todas as suas sessões são encerradas e você entra de novo com a nova.",
+    "cuenta_cambiar_plan": "Mudar de plano ou pagar",
+    "api_keys_uso": "Envie-a no cabeçalho X-API-Key (ou Authorization: Bearer). Ela age com o seu perfil e só vê os dados da sua empresa.",
+    "api_key_copiala": "Copie a chave agora: ela não será mostrada novamente.",
+    "api_key_nombre": "Nome (ex.: Loja on-line)",
+    "api_key_plan": "Seu plano não inclui a API: mude para Pro ou Enterprise para gerar chaves.",
+    "api_keys_ninguna": "Você ainda não tem chaves.",
+    "api_key_ultimo_uso": "Usada pela última vez:",
+    "api_key_nunca": "nunca usada",
+    "api_key_revocar": "Revogar chave",
+    "api_key_confirmar_revocar": "Revogar esta chave? Os sistemas que a usam deixarão de se conectar.",
+    "cuenta_pass_no_coinciden": "A nova senha e a confirmação não coincidem",
+    "cuenta_nombre_obligatorio": "O nome é obrigatório",
+    "cuenta_pass_requeridas": "Digite sua senha atual e a nova",
+    "np_sin_zona": "Sem zona (valor manual)",
+    "np_servicio": "Serviço",
+    "np_sin_tarifa": "Esta zona não tem tarifa para esse serviço"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "Sem movimento no período anterior",

@@ -1057,7 +1057,10 @@
     "toast_planes": "요금제로 이동 중...",
     "toast_reporte": "보고서가 생성되었습니다",
     "toast_tarifas": "요금이 업데이트되었습니다",
-    "toast_vehiculo": "차량이 저장되었습니다"
+    "toast_vehiculo": "차량이 저장되었습니다",
+    "redirigiendo_titulo": "패널 위치가 바뀌었습니다",
+    "redirigiendo_desc": "모든 기능이 이제 관리자 패널에 있습니다. 그곳으로 이동합니다.",
+    "redirigiendo_boton": "패널로 이동"
   },
   "onboarding": {
     "page_title": "회사 만들기",
@@ -2157,7 +2160,25 @@
     "muestra_confirmar": "샘플 고객, 기사, 주문을 삭제할까요? 이미 사용한 데이터(청구되었거나 결제된 주문, 실제 주문이 있는 기사)는 유지됩니다.",
     "muestra_borrados": "샘플 데이터를 삭제했습니다",
     "muestra_borrados_conservados": "샘플 데이터를 삭제했습니다. 이미 사용 중인 {n}건은 유지했습니다.",
-    "muestra_error": "샘플 데이터를 삭제하지 못했습니다"
+    "muestra_error": "샘플 데이터를 삭제하지 못했습니다",
+    "permisos_nota": "운영자는 배송 및 기사 보고서를 볼 수 있습니다. 기사는 배정된 배송만, 고객은 자신의 배송과 인보이스만 볼 수 있습니다.",
+    "cuenta_pass_nota": "변경하면 모든 세션에서 로그아웃되며 새 비밀번호로 다시 로그인합니다.",
+    "cuenta_cambiar_plan": "요금제 변경 또는 결제",
+    "api_keys_uso": "X-API-Key 헤더(또는 Authorization: Bearer)로 보내세요. 내 역할로 동작하며 우리 회사 데이터만 볼 수 있습니다.",
+    "api_key_copiala": "지금 키를 복사하세요. 다시 표시되지 않습니다.",
+    "api_key_nombre": "이름(예: 온라인 스토어)",
+    "api_key_plan": "요금제에 API가 포함되어 있지 않습니다. 키를 만들려면 Pro 또는 Enterprise로 업그레이드하세요.",
+    "api_keys_ninguna": "아직 키가 없습니다.",
+    "api_key_ultimo_uso": "마지막 사용:",
+    "api_key_nunca": "없음",
+    "api_key_revocar": "키 폐기",
+    "api_key_confirmar_revocar": "이 키를 폐기할까요? 이 키를 쓰는 시스템은 더 이상 연결할 수 없습니다.",
+    "cuenta_pass_no_coinciden": "새 비밀번호와 확인이 일치하지 않습니다",
+    "cuenta_nombre_obligatorio": "이름은 필수입니다",
+    "cuenta_pass_requeridas": "현재 비밀번호와 새 비밀번호를 입력하세요",
+    "np_sin_zona": "구역 없음(금액 직접 입력)",
+    "np_servicio": "서비스",
+    "np_sin_tarifa": "이 구역에는 해당 서비스 요금이 없습니다"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "이전 기간 활동 없음",

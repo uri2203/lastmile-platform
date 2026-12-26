@@ -1057,7 +1057,10 @@
     "toast_planes": "正在跳转到套餐...",
     "toast_reporte": "报表已生成",
     "toast_tarifas": "费率已更新",
-    "toast_vehiculo": "车辆已保存"
+    "toast_vehiculo": "车辆已保存",
+    "redirigiendo_titulo": "您的面板已迁移",
+    "redirigiendo_desc": "所有功能现在都在管理面板中，正在为您跳转。",
+    "redirigiendo_boton": "前往面板"
   },
   "onboarding": {
     "page_title": "创建我的公司",
@@ -2157,7 +2160,25 @@
     "muestra_confirmar": "要删除示例客户、司机和订单吗？您已使用的数据（已开票或已付款的订单、有真实订单的司机）会保留。",
     "muestra_borrados": "示例数据已删除",
     "muestra_borrados_conservados": "示例数据已删除。保留了您正在使用的 {n} 条。",
-    "muestra_error": "无法删除示例数据"
+    "muestra_error": "无法删除示例数据",
+    "permisos_nota": "调度员可查看配送和司机报表。司机只能看到分配给自己的货件，客户只能看到自己的货件和发票。",
+    "cuenta_pass_nota": "修改后您的所有会话都会退出，需要用新密码重新登录。",
+    "cuenta_cambiar_plan": "更换套餐或付款",
+    "api_keys_uso": "放在 X-API-Key 请求头（或 Authorization: Bearer）中发送。它以您的角色执行操作，只能看到贵公司的数据。",
+    "api_key_copiala": "请立即复制密钥：之后不会再显示。",
+    "api_key_nombre": "名称（例如：网店）",
+    "api_key_plan": "您的套餐不包含 API：升级到 Pro 或 Enterprise 才能生成密钥。",
+    "api_keys_ninguna": "您还没有密钥。",
+    "api_key_ultimo_uso": "最近使用：",
+    "api_key_nunca": "从未",
+    "api_key_revocar": "撤销密钥",
+    "api_key_confirmar_revocar": "要撤销此密钥吗？使用它的系统将无法再连接。",
+    "cuenta_pass_no_coinciden": "新密码与确认密码不一致",
+    "cuenta_nombre_obligatorio": "姓名为必填项",
+    "cuenta_pass_requeridas": "请输入当前密码和新密码",
+    "np_sin_zona": "无区域（手动填写金额）",
+    "np_servicio": "服务",
+    "np_sin_tarifa": "该区域没有此服务的价格"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "上一周期无变动",

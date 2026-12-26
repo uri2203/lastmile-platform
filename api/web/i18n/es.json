@@ -1057,7 +1057,10 @@
     "toast_planes": "Redirigiendo a planes...",
     "toast_reporte": "Reporte generado",
     "toast_tarifas": "Tarifas actualizadas",
-    "toast_vehiculo": "Vehículo guardado"
+    "toast_vehiculo": "Vehículo guardado",
+    "redirigiendo_titulo": "Tu panel cambió de lugar",
+    "redirigiendo_desc": "Todas sus funciones están ahora en el panel de administración. Te llevamos ahí.",
+    "redirigiendo_boton": "Ir al panel"
   },
   "onboarding": {
     "page_title": "Crear Mi Empresa",
@@ -2157,7 +2160,25 @@
     "muestra_confirmar": "¿Borrar los clientes, choferes y pedidos de muestra? Lo que ya hayas usado (pedidos facturados o cobrados, choferes con pedidos reales) se conserva.",
     "muestra_borrados": "Datos de muestra borrados",
     "muestra_borrados_conservados": "Datos de muestra borrados. Se conservaron {n} que ya estabas usando.",
-    "muestra_error": "No se pudieron borrar los datos de muestra"
+    "muestra_error": "No se pudieron borrar los datos de muestra",
+    "permisos_nota": "El operador ve los reportes de entregas y de choferes. El chofer solo ve los envíos que tiene asignados y el cliente solo los suyos y sus facturas.",
+    "cuenta_pass_nota": "Al cambiarla se cierran todas tus sesiones y vuelves a entrar con la nueva.",
+    "cuenta_cambiar_plan": "Cambiar de plan o pagar",
+    "api_keys_uso": "Mándala en el encabezado X-API-Key (o Authorization: Bearer). Actúa con tu rol y solo ve los datos de tu empresa.",
+    "api_key_copiala": "Copia la llave ahora: no se volverá a mostrar.",
+    "api_key_nombre": "Nombre (ej. Tienda en línea)",
+    "api_key_plan": "Tu plan no incluye la API: sube a Pro o Enterprise para generar llaves.",
+    "api_keys_ninguna": "Todavía no tienes llaves.",
+    "api_key_ultimo_uso": "Último uso:",
+    "api_key_nunca": "nunca",
+    "api_key_revocar": "Revocar llave",
+    "api_key_confirmar_revocar": "¿Revocar esta llave? Los sistemas que la usen dejarán de conectarse.",
+    "cuenta_pass_no_coinciden": "La nueva contraseña y su confirmación no coinciden",
+    "cuenta_nombre_obligatorio": "El nombre es obligatorio",
+    "cuenta_pass_requeridas": "Escribe tu contraseña actual y la nueva",
+    "np_sin_zona": "Sin zona (monto manual)",
+    "np_servicio": "Servicio",
+    "np_sin_tarifa": "Esta zona no tiene tarifa para ese servicio"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "Sin movimiento en el periodo anterior",

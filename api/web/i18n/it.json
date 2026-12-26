@@ -1057,7 +1057,10 @@
     "toast_planes": "Reindirizzamento ai piani...",
     "toast_reporte": "Report generato",
     "toast_tarifas": "Tariffe aggiornate",
-    "toast_vehiculo": "Veicolo salvato"
+    "toast_vehiculo": "Veicolo salvato",
+    "redirigiendo_titulo": "Il tuo pannello si è spostato",
+    "redirigiendo_desc": "Tutte le sue funzioni ora sono nel pannello di amministrazione. Ti portiamo lì.",
+    "redirigiendo_boton": "Vai al pannello"
   },
   "onboarding": {
     "page_title": "Crea la Tua Azienda",
@@ -2157,7 +2160,25 @@
     "muestra_confirmar": "Eliminare clienti, autisti e ordini di esempio? Ciò che hai già usato (ordini fatturati o pagati, autisti con ordini reali) viene conservato.",
     "muestra_borrados": "Dati di esempio eliminati",
     "muestra_borrados_conservados": "Dati di esempio eliminati. Ne sono stati conservati {n} che stavi già usando.",
-    "muestra_error": "Impossibile eliminare i dati di esempio"
+    "muestra_error": "Impossibile eliminare i dati di esempio",
+    "permisos_nota": "L'operatore vede i report di consegne e autisti. L'autista vede solo le spedizioni assegnate e il cliente solo le proprie e le sue fatture.",
+    "cuenta_pass_nota": "Cambiandola si chiudono tutte le tue sessioni e accedi di nuovo con quella nuova.",
+    "cuenta_cambiar_plan": "Cambia piano o paga",
+    "api_keys_uso": "Inviala nell'intestazione X-API-Key (o Authorization: Bearer). Agisce con il tuo ruolo e vede solo i dati della tua azienda.",
+    "api_key_copiala": "Copia la chiave ora: non verrà mostrata di nuovo.",
+    "api_key_nombre": "Nome (es. Negozio online)",
+    "api_key_plan": "Il tuo piano non include l'API: passa a Pro o Enterprise per generare chiavi.",
+    "api_keys_ninguna": "Non hai ancora chiavi.",
+    "api_key_ultimo_uso": "Ultimo utilizzo:",
+    "api_key_nunca": "mai",
+    "api_key_revocar": "Revoca chiave",
+    "api_key_confirmar_revocar": "Revocare questa chiave? I sistemi che la usano non potranno più collegarsi.",
+    "cuenta_pass_no_coinciden": "La nuova password e la conferma non coincidono",
+    "cuenta_nombre_obligatorio": "Il nome è obbligatorio",
+    "cuenta_pass_requeridas": "Inserisci la password attuale e quella nuova",
+    "np_sin_zona": "Nessuna zona (importo manuale)",
+    "np_servicio": "Servizio",
+    "np_sin_tarifa": "Questa zona non ha una tariffa per quel servizio"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "Nessun movimento nel periodo precedente",

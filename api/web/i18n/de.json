@@ -1057,7 +1057,10 @@
     "toast_planes": "Weiterleitung zu den Tarifen...",
     "toast_reporte": "Bericht erstellt",
     "toast_tarifas": "Tarife aktualisiert",
-    "toast_vehiculo": "Fahrzeug gespeichert"
+    "toast_vehiculo": "Fahrzeug gespeichert",
+    "redirigiendo_titulo": "Dein Panel ist umgezogen",
+    "redirigiendo_desc": "Alle Funktionen sind jetzt im Admin-Panel. Wir leiten dich weiter.",
+    "redirigiendo_boton": "Zum Panel"
   },
   "onboarding": {
     "page_title": "Mein Unternehmen Erstellen",
@@ -2157,7 +2160,25 @@
     "muestra_confirmar": "Beispielkunden, -fahrer und -aufträge löschen? Was du schon benutzt hast (abgerechnete oder bezahlte Aufträge, Fahrer mit echten Aufträgen), bleibt erhalten.",
     "muestra_borrados": "Beispieldaten gelöscht",
     "muestra_borrados_conservados": "Beispieldaten gelöscht. {n}, die du schon benutzt hast, wurden behalten.",
-    "muestra_error": "Die Beispieldaten konnten nicht gelöscht werden"
+    "muestra_error": "Die Beispieldaten konnten nicht gelöscht werden",
+    "permisos_nota": "Disponenten sehen die Liefer- und Fahrerberichte. Fahrer sehen nur die ihnen zugewiesenen Sendungen, Kunden nur ihre eigenen Sendungen und Rechnungen.",
+    "cuenta_pass_nota": "Beim Ändern werden alle deine Sitzungen beendet; danach meldest du dich mit dem neuen an.",
+    "cuenta_cambiar_plan": "Tarif wechseln oder bezahlen",
+    "api_keys_uso": "Sende ihn im Header X-API-Key (oder Authorization: Bearer). Er handelt mit deiner Rolle und sieht nur die Daten deines Unternehmens.",
+    "api_key_copiala": "Kopiere den Schlüssel jetzt: Er wird nicht noch einmal angezeigt.",
+    "api_key_nombre": "Name (z. B. Onlineshop)",
+    "api_key_plan": "Dein Tarif enthält keine API: Wechsle zu Pro oder Enterprise, um Schlüssel zu erzeugen.",
+    "api_keys_ninguna": "Du hast noch keine Schlüssel.",
+    "api_key_ultimo_uso": "Zuletzt verwendet:",
+    "api_key_nunca": "nie",
+    "api_key_revocar": "Schlüssel widerrufen",
+    "api_key_confirmar_revocar": "Diesen Schlüssel widerrufen? Systeme, die ihn nutzen, können sich dann nicht mehr verbinden.",
+    "cuenta_pass_no_coinciden": "Das neue Passwort und die Bestätigung stimmen nicht überein",
+    "cuenta_nombre_obligatorio": "Der Name ist erforderlich",
+    "cuenta_pass_requeridas": "Gib dein aktuelles und das neue Passwort ein",
+    "np_sin_zona": "Keine Zone (Betrag manuell)",
+    "np_servicio": "Service",
+    "np_sin_tarifa": "Für diesen Service gibt es in dieser Zone keinen Tarif"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "Keine Aktivität im Vorzeitraum",

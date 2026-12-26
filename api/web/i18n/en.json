@@ -1057,7 +1057,10 @@
     "toast_planes": "Redirecting to plans...",
     "toast_reporte": "Report generated",
     "toast_tarifas": "Rates updated",
-    "toast_vehiculo": "Vehicle saved"
+    "toast_vehiculo": "Vehicle saved",
+    "redirigiendo_titulo": "Your panel has moved",
+    "redirigiendo_desc": "All its features are now in the admin panel. Taking you there.",
+    "redirigiendo_boton": "Go to the panel"
   },
   "onboarding": {
     "page_title": "Create My Company",
@@ -2157,7 +2160,25 @@
     "muestra_confirmar": "Delete the sample clients, drivers and orders? Anything you've already used (invoiced or paid orders, drivers with real orders) is kept.",
     "muestra_borrados": "Sample data deleted",
     "muestra_borrados_conservados": "Sample data deleted. {n} that you were already using were kept.",
-    "muestra_error": "The sample data could not be deleted"
+    "muestra_error": "The sample data could not be deleted",
+    "permisos_nota": "Operators see the delivery and driver reports. Drivers only see the shipments assigned to them, and clients only see their own shipments and invoices.",
+    "cuenta_pass_nota": "Changing it signs you out of every session; you then sign in with the new one.",
+    "cuenta_cambiar_plan": "Change plan or pay",
+    "api_keys_uso": "Send it in the X-API-Key header (or Authorization: Bearer). It acts with your role and only sees your company's data.",
+    "api_key_copiala": "Copy the key now: it won't be shown again.",
+    "api_key_nombre": "Name (e.g. Online store)",
+    "api_key_plan": "Your plan doesn't include the API: upgrade to Pro or Enterprise to generate keys.",
+    "api_keys_ninguna": "You don't have any keys yet.",
+    "api_key_ultimo_uso": "Last used:",
+    "api_key_nunca": "never",
+    "api_key_revocar": "Revoke key",
+    "api_key_confirmar_revocar": "Revoke this key? Systems using it will stop connecting.",
+    "cuenta_pass_no_coinciden": "The new password and its confirmation don't match",
+    "cuenta_nombre_obligatorio": "The name is required",
+    "cuenta_pass_requeridas": "Enter your current password and the new one",
+    "np_sin_zona": "No zone (manual amount)",
+    "np_servicio": "Service",
+    "np_sin_tarifa": "This zone has no rate for that service"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "No activity in the previous period",
