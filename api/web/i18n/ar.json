@@ -2186,7 +2186,8 @@
     "recorrido_reproducir": "تشغيل",
     "recorrido_resumen": "{puntos} نقطة · {km} كم",
     "recorrido_sin_datos": "لا توجد مواقع مسجلة في ذلك اليوم",
-    "recorrido_hora": "وقت التسجيل: {hora}"
+    "recorrido_hora": "وقت التسجيل: {hora}",
+    "idioma_empresa_ayuda": "لغة الشركة: الرسائل والفواتير المطبوعة والإشعارات للعملاء والسائقين"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "لا يوجد نشاط في الفترة السابقة",

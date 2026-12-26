@@ -2186,7 +2186,8 @@
     "recorrido_reproducir": "Abspielen",
     "recorrido_resumen": "{puntos} Punkte · {km} km",
     "recorrido_sin_datos": "An diesem Tag wurden keine Standorte erfasst",
-    "recorrido_hora": "Erfasst um: {hora}"
+    "recorrido_hora": "Erfasst um: {hora}",
+    "idioma_empresa_ayuda": "Sprache des Unternehmens: E-Mails, gedruckte Rechnungen und Hinweise an Kunden und Fahrer"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "Keine Aktivität im Vorzeitraum",

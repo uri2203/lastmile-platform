@@ -2186,7 +2186,8 @@
     "recorrido_reproducir": "Play",
     "recorrido_resumen": "{puntos} points · {km} km",
     "recorrido_sin_datos": "No locations recorded that day",
-    "recorrido_hora": "Recorded at: {hora}"
+    "recorrido_hora": "Recorded at: {hora}",
+    "idioma_empresa_ayuda": "Company language: emails, printed invoices and notices to clients and drivers"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "No activity in the previous period",

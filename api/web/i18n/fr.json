@@ -2186,7 +2186,8 @@
     "recorrido_reproducir": "Lire",
     "recorrido_resumen": "{puntos} points · {km} km",
     "recorrido_sin_datos": "Aucune position enregistrée ce jour-là",
-    "recorrido_hora": "Heure d'enregistrement : {hora}"
+    "recorrido_hora": "Heure d'enregistrement : {hora}",
+    "idioma_empresa_ayuda": "Langue de l'entreprise : e-mails, factures imprimées et avis aux clients et chauffeurs"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "Aucune activité sur la période précédente",

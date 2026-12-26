@@ -2186,7 +2186,8 @@
     "recorrido_reproducir": "再生",
     "recorrido_resumen": "{puntos} 地点 · {km} km",
     "recorrido_sin_datos": "その日の位置情報はありません",
-    "recorrido_hora": "記録時刻：{hora}"
+    "recorrido_hora": "記録時刻：{hora}",
+    "idioma_empresa_ayuda": "会社の言語：メール、印刷用請求書、顧客とドライバーへの通知"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "前期間の動きなし",

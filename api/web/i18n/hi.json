@@ -2186,7 +2186,8 @@
     "recorrido_reproducir": "चलाएँ",
     "recorrido_resumen": "{puntos} पॉइंट · {km} किमी",
     "recorrido_sin_datos": "उस दिन कोई लोकेशन दर्ज नहीं है",
-    "recorrido_hora": "दर्ज होने का समय: {hora}"
+    "recorrido_hora": "दर्ज होने का समय: {hora}",
+    "idioma_empresa_ayuda": "कंपनी की भाषा: ईमेल, प्रिंट इनवॉइस और ग्राहकों व ड्राइवरों को सूचनाएँ"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "पिछली अवधि में कोई गतिविधि नहीं",

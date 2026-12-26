@@ -2186,7 +2186,8 @@
     "recorrido_reproducir": "Reproducir",
     "recorrido_resumen": "{puntos} puntos · {km} km",
     "recorrido_sin_datos": "Sin ubicaciones registradas ese día",
-    "recorrido_hora": "Hora del registro: {hora}"
+    "recorrido_hora": "Hora del registro: {hora}",
+    "idioma_empresa_ayuda": "Idioma de la empresa: correos, facturas impresas y avisos a clientes y choferes"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "Sin movimiento en el periodo anterior",

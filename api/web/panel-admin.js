@@ -2282,6 +2282,12 @@ async function saveAdminConfig() {
   const config={};
   document.querySelectorAll('#section-config [data-cfg]').forEach(el=>{config[el.getAttribute('data-cfg')]=leerCampoCfg(el);});
   const result = await apiPost('/api/tenant/config', config);
+  // El idioma de la empresa (12 idiomas) se guarda donde lo leen correos,
+  // facturas impresas y avisos: EMPRESAS.EMP_IDIOMA.
+  if (result && result.success && config.idioma) {
+    const r2 = await apiPut('/api/empresa/idioma', {idioma: config.idioma});
+    if (!r2 || !r2.success) { showToast(_srv(r2&&r2.error, 'ajs.error_guardar'), 'error'); return; }
+  }
   if (result && result.success) showToast(_t('ajs.configuracion_guardada'), 'success');
   else showToast(_srv(result&&result.error, 'ajs.error_guardar'), 'error');
 }
@@ -2294,6 +2300,7 @@ async function loadAdminConfig() {
     const body = await res.json();
     TENANT_CFG = (body && body.data) || {};
     document.querySelectorAll('#section-config [data-cfg]').forEach(el=>ponerCampoCfg(el,TENANT_CFG[el.getAttribute('data-cfg')]));
+    apiGet('/api/empresa/idioma').then(r=>{const sel=document.querySelector('#section-config [data-cfg="idioma"]');if(sel&&r&&r.success&&r.idioma)sel.value=r.idioma;});
     const can=TENANT_CFG.notif_canales||{}, ev=TENANT_CFG.notif_eventos||{};
     document.querySelectorAll('[data-notif]').forEach(el=>{
       const [tipo,k]=el.getAttribute('data-notif').split(':');

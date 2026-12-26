@@ -2186,7 +2186,8 @@
     "recorrido_reproducir": "재생",
     "recorrido_resumen": "{puntos}개 지점 · {km}km",
     "recorrido_sin_datos": "그날 기록된 위치가 없습니다",
-    "recorrido_hora": "기록 시각: {hora}"
+    "recorrido_hora": "기록 시각: {hora}",
+    "idioma_empresa_ayuda": "회사 언어: 이메일, 인쇄용 인보이스, 고객과 기사에게 보내는 알림"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "이전 기간 활동 없음",

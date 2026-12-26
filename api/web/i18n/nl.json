@@ -2186,7 +2186,8 @@
     "recorrido_reproducir": "Afspelen",
     "recorrido_resumen": "{puntos} punten · {km} km",
     "recorrido_sin_datos": "Geen locaties geregistreerd op die dag",
-    "recorrido_hora": "Tijdstip van registratie: {hora}"
+    "recorrido_hora": "Tijdstip van registratie: {hora}",
+    "idioma_empresa_ayuda": "Taal van het bedrijf: e-mails, afgedrukte facturen en meldingen aan klanten en chauffeurs"
   },
   "ajs": {
     "sin_movimiento_periodo_anterior": "Geen activiteit in de vorige periode",
