@@ -2644,7 +2644,9 @@ def auth_logout():
 @requiere_auth
 def change_password():
     """Cambia la contrasena del usuario autenticado. Invalida TODAS sus sesiones."""
-    from auth import bump_token_version
+    from auth import bump_token_version, via_api_key
+    if via_api_key():
+        return jsonify({'success': False, 'error': 'Esta accion requiere iniciar sesion (no una llave de API)'}), 403
     data = request.get_json() or {}
     current_pass = data.get('current_password', '')
     new_pass = data.get('new_password', '')
@@ -2688,6 +2690,86 @@ def change_password():
     log_audit('password_changed', f'usu_id={g.usu_id}', 'USUARIOS', g.usu_id)
 
     return jsonify({'success': True, 'message': 'Contraseña actualizada. Inicia sesion nuevamente.'})
+
+
+# ========================================
+# MI CUENTA: perfil y llaves de API
+# ========================================
+_EMAIL_RE = re.compile(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
+
+
+def _solo_sesion():
+    """Perfil y llaves se gestionan con sesion, no con una llave de API."""
+    from auth import via_api_key
+    if via_api_key():
+        return jsonify({'success': False, 'error': 'Esta accion requiere iniciar sesion (no una llave de API)'}), 403
+    return None
+
+
+@app.route('/api/auth/perfil', methods=['GET', 'PUT'])
+@requiere_auth
+def mi_perfil():
+    """Datos de la persona que inicio sesion (Mi cuenta > Mi perfil)."""
+    if request.method == 'GET':
+        rows = query("SELECT USU_USUARIO, USU_NOMBRE, USU_EMAIL, USU_TELEFONO, USU_ROL, USU_CARGO FROM USUARIOS "
+                     "WHERE USU_ID=? AND USU_EMP_ID=?", [g.usu_id, g.emp_id])
+        if not rows:
+            return jsonify({'success': False, 'error': 'Usuario no encontrado'}), 404
+        return jsonify({'success': True, 'data': rows[0]})
+    bloqueo = _solo_sesion()
+    if bloqueo:
+        return bloqueo
+    data = request.get_json(silent=True) or {}
+    nombre = str(data.get('nombre') or '').strip()[:120]
+    email = str(data.get('email') or '').strip()[:160]
+    telefono = re.sub(r'[^\d+]', '', str(data.get('telefono') or ''))[:20]
+    cargo = str(data.get('cargo') or '').strip()[:80]
+    if not nombre:
+        return jsonify({'success': False, 'error': 'El nombre es obligatorio'}), 400
+    if email and not _EMAIL_RE.match(email):
+        return jsonify({'success': False, 'error': 'Email invalido'}), 400
+    if email and query("SELECT USU_ID FROM USUARIOS WHERE UPPER(USU_EMAIL)=UPPER(?) AND USU_ID<>? AND USU_ROL<>'cliente'",
+                       [email, g.usu_id]):
+        return jsonify({'success': False, 'error': 'Ese email ya lo usa otra cuenta'}), 400
+    execute("UPDATE USUARIOS SET USU_NOMBRE=?, USU_EMAIL=?, USU_TELEFONO=?, USU_CARGO=? WHERE USU_ID=? AND USU_EMP_ID=?",
+            [nombre, email, telefono, cargo, g.usu_id, g.emp_id])
+    log_audit('perfil_actualizado', f'usu_id={g.usu_id}', 'USUARIOS', g.usu_id)
+    return jsonify({'success': True, 'message': 'Perfil actualizado'})
+
+
+@app.route('/api/empresa/api-keys', methods=['GET', 'POST'])
+@requiere_rol('admin')
+def empresa_api_keys():
+    import api_keys
+    bloqueo = _solo_sesion()
+    if bloqueo:
+        return bloqueo
+    emp_id = get_emp_id()
+    permitida = api_keys.api_permitida(emp_id)
+    if request.method == 'GET':
+        return jsonify({'success': True, 'data': api_keys.listar(emp_id), 'permitida': permitida})
+    if not permitida:
+        return jsonify({'success': False, 'code': 'PLAN_SIN_API', 'upgrade_url': '/panel-admin.html#billing',
+                        'error': 'Tu plan no incluye la API: sube a Pro o Enterprise para generar llaves'}), 402
+    llave, fila = api_keys.crear(emp_id, g.usu_id, (request.get_json(silent=True) or {}).get('nombre'))
+    if not llave:
+        return jsonify({'success': False, 'error': fila}), 400
+    log_audit('api_key_creada', f'key_id={fila.get("KEY_ID")}', 'API_KEYS', fila.get('KEY_ID'))
+    return jsonify({'success': True, 'data': dict(fila, llave=llave),
+                    'message': 'Copia la llave ahora: no se volvera a mostrar'})
+
+
+@app.route('/api/empresa/api-keys/<int:key_id>', methods=['DELETE'])
+@requiere_rol('admin')
+def empresa_api_key_revocar(key_id):
+    import api_keys
+    bloqueo = _solo_sesion()
+    if bloqueo:
+        return bloqueo
+    if not api_keys.revocar(get_emp_id(), key_id):
+        return jsonify({'success': False, 'error': 'Llave no encontrada'}), 404
+    log_audit('api_key_revocada', f'key_id={key_id}', 'API_KEYS', key_id)
+    return jsonify({'success': True, 'message': 'Llave revocada'})
 
 
 # ========================================

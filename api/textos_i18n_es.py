@@ -752,6 +752,16 @@ MENSAJES = [
     'El archivo no es una imagen JPEG o PNG valida',
     'base64 invalido',
     'Datos de muestra borrados',
+    'Esta accion requiere iniciar sesion (no una llave de API)',
+    'El nombre es obligatorio',
+    'Email invalido',
+    'Ese email ya lo usa otra cuenta',
+    'Perfil actualizado',
+    'Tu plan no incluye la API: sube a Pro o Enterprise para generar llaves',
+    'Copia la llave ahora: no se volvera a mostrar',
+    'Llave no encontrada',
+    'Llave revocada',
+    'Ya tienes 10 llaves activas: revoca una antes de generar otra',
 ]
 
 API = {m: m for m in MENSAJES}

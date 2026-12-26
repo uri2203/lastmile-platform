@@ -590,10 +590,17 @@ def ensure_panel_columns():
         "ALTER TABLE CHOFERES ADD COLUMN IF NOT EXISTS CHO_VEH_ID INTEGER",
         # Recargo por prioridad URGENTE de cada tarifa (Zonas y tarifas).
         "ALTER TABLE ZONA_TARIFAS ADD COLUMN IF NOT EXISTS ZTA_RECARGO_URGENTE REAL DEFAULT 50",
+        # Cargo de la persona (Mi cuenta > Mi perfil).
+        "ALTER TABLE USUARIOS ADD COLUMN IF NOT EXISTS USU_CARGO TEXT",
     ]
     try:
         from datos_muestra import ensure_columnas as _muestra
         _muestra()
+    except Exception:
+        pass
+    try:
+        from api_keys import ensure_tabla as _api_keys
+        _api_keys()
     except Exception:
         pass
     if USE_POSTGRES:
@@ -612,7 +619,8 @@ def ensure_panel_columns():
     for tabla, col in (('LEGAL_ACCEPTANCE', "LA_IA TEXT DEFAULT 'N'"),
                        ('LEGAL_ACCEPTANCE', 'LA_FECHA_NACIMIENTO TEXT'),
                        ('CHOFERES', 'CHO_VEH_ID INTEGER'),
-                       ('ZONA_TARIFAS', 'ZTA_RECARGO_URGENTE REAL DEFAULT 50')):
+                       ('ZONA_TARIFAS', 'ZTA_RECARGO_URGENTE REAL DEFAULT 50'),
+                       ('USUARIOS', 'USU_CARGO TEXT')):
         try:
             execute(f'ALTER TABLE {tabla} ADD COLUMN {col}')
         except Exception:
