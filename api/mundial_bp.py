@@ -93,8 +93,12 @@ def precios_por_pais():
 
 
 def region_legal(pais):
-    from paises import datos, REGIONES_CONSENTIMIENTO_COOKIES
-    region = datos(pais)['region_legal']
+    from paises import datos
+    return info_region(datos(pais)['region_legal'])
+
+
+def info_region(region):
+    from paises import REGIONES_CONSENTIMIENTO_COOKIES
     paginas = PAGINAS_REVISADAS.get(region)
     pendiente = paginas is None
     if pendiente:
@@ -109,6 +113,9 @@ def region_legal(pais):
 @mundial_bp.route('/api/legal/region', methods=['GET'])
 def legal_region():
     from paises import normalizar, POR_DEFECTO
+    region = str(request.args.get('region') or '').strip().lower()
+    if region in LEYES_REGION and not request.args.get('pais'):
+        return jsonify({'success': True, 'pais': None, **info_region(region)})
     pais = normalizar(request.args.get('pais')) or POR_DEFECTO
     return jsonify({'success': True, 'pais': pais, **region_legal(pais)})
 

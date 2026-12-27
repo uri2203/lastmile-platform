@@ -522,7 +522,7 @@
           `<div style="font-family:Inter,sans-serif;min-width:160px">
             <strong style="font-size:14px">${escHtml(data.nombre || '')} ${escHtml(data.apellido || '')}</strong><br>
             <span class="badge badge-success" style="margin:6px 0">ACTIVO</span><br>
-            <small style="color:#6b7280">${window.i18n.t('operacion.velocidad')}: ${Number(data.speed) || 0} km/h</small><br>
+            <small style="color:#6b7280">${window.i18n.t('operacion.velocidad')}: ${window.i18n.formatSpeed(Number(data.speed) || 0)}</small><br>
             <small style="color:#6b7280">${window.i18n.t('operacion.bateria')}: ${Number(data.battery) || 0}%</small><br>
             <small style="color:#6b7280">${Number(data.lat).toFixed(4)}, ${Number(data.lng).toFixed(4)}</small>
           </div>`
@@ -560,7 +560,7 @@
     function driverPopup(d) {
       return `<div style="font-family:Inter,sans-serif;min-width:160px">
               <strong style="font-size:14px">${escHtml(d.nombre)}</strong><br>
-              <small style="color:#6b7280">${window.i18n.t('operacion.velocidad')}: ${d.speed.toFixed(0)} km/h</small><br>
+              <small style="color:#6b7280">${window.i18n.t('operacion.velocidad')}: ${window.i18n.formatSpeed(d.speed)}</small><br>
               <small style="color:#6b7280">${window.i18n.t('operacion.bateria')}: ${d.battery}%</small><br>
               <small style="color:#6b7280">${d.lat.toFixed(4)}, ${d.lng.toFixed(4)}</small><br>
               <small style="color:#6b7280">${d.lastUpdate ? escHtml(Utils.relative(d.lastUpdate)) : ''}</small>

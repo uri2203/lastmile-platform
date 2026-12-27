@@ -32,10 +32,13 @@
     getToken: getToken,
     setToken: function (t) {
       try { sessionStorage.setItem(TOKEN_KEY, t || ''); } catch (e) {}
+      // La region (moneda, pais, unidades) se vuelve a leer con la nueva sesion.
+      try { sessionStorage.removeItem('lm_region'); } catch (e) {}
     },
     setRefreshToken: setRefreshToken,
     logout: function () {
       try { sessionStorage.removeItem(TOKEN_KEY); } catch (e) {}
+      try { sessionStorage.removeItem('lm_region'); } catch (e) {}
       try { localStorage.removeItem(REFRESH_KEY); } catch (e) {}
       try {
         localStorage.removeItem('empId');

@@ -20,6 +20,8 @@ document.querySelectorAll('.nav-item[data-section]').forEach(item=>{
     if(sec==='rutas') setTimeout(initRutasMap,100);
     if(sec==='cuenta') cargarMiCuenta();
     if(sec==='soporte') cargarEstadoServicio();
+    if(sec==='facturagen') cargarFacturasGen();
+    if(sec==='region') cargarRegion();
   });
 });
 
@@ -1189,7 +1191,8 @@ function loadBilling() {
     const usoUsuarios = document.getElementById('billing-uso-usuarios');
 
     if (planName) planName.textContent = billingData.plan_nombre || 'Starter';
-    if (planPrice) planPrice.textContent = formatCurrency(billingData.precio_mensual || 999) + _t('ui.por_mes');
+    // El plan se cobra en la moneda del pais de la empresa (MXN en Mexico).
+    if (planPrice) planPrice.textContent = window.i18n.formatMoney(billingData.precio_mensual || 999, billingData.moneda || 'MXN') + _t('ui.por_mes');
 
     const estados = {ACTIVA: [_t('saas.estado_activo'), 'var(--success)'], TRIAL: [_t('ajs.prueba_gratis'), 'var(--accent)'],
       EN_MORA: [_t('ajs.pago_pendiente'), 'var(--warning)'], SUSPENDIDA: [_t('ajs.pausada_falta_pago'), 'var(--danger)'],
@@ -1274,11 +1277,12 @@ function renderPlanesBilling(planes) {
   const t = v => (typeof escHtml === 'function') ? escHtml(String(v)) : String(v).replace(/[<>&"']/g, '');
   const n = v => (v === null || v === undefined) ? _t('ajs.ilimitados') : Number(v).toLocaleString(_loc());
   const actual = billingData && billingData.plan_actual;
+  if (planes[0] && planes[0].metodos) METODOS_PLAN = planes[0].metodos;
   el.innerHTML = planes.map(p => {
     const esActual = p.id === actual;
     return '<div class="plan-card' + (esActual ? ' featured' : '') + '">' +
       '<h3 style="font-size:15px;font-weight:600;margin-bottom:4px;">' + t(p.name) + '</h3>' +
-      '<div style="font-size:28px;font-weight:600;">' + formatCurrency(p.price_mxn) +
+      '<div style="font-size:28px;font-weight:600;">' + window.i18n.formatMoney(p.precio !== undefined ? p.precio : p.price_mxn, p.moneda || 'MXN') +
       '<span style="font-size:12px;color:var(--text-muted);font-weight:400;">'+_t('ui.por_mes')+'</span></div>' +
       '<div style="text-align:left;font-size:12px;color:var(--text-secondary);line-height:2.2;margin-top:12px;">' +
       '<div>' + n(p.max_pedidos_mes) + ' '+_t('ajs.pedidos_mes')+'</div>' +
@@ -1292,7 +1296,24 @@ function renderPlanesBilling(planes) {
 
 /* Elige como pagar y abre el checkout real. La suscripcion se activa sola
    cuando la pasarela confirma el pago (webhook). */
+let METODOS_PLAN = null;
+/* Fuera de Mexico: las opciones que el servidor dice para el pais de la empresa
+   (tarjeta y debitos locales que se renuevan solos; Konbini, Boleto, PIX... como
+   pago de un mes; Mercado Pago donde opera). */
+function elegirMetodoPagoPais() {
+  const ops = METODOS_PLAN || [];
+  const clave = m => ['pais', 'pago_' + m].join('.');
+  const etq = o => o.provider === 'mercadopago' ? _t(o.recurrente ? 'pais.pago_mp_recurrente' : 'pais.pago_mp_unico')
+    : _t(clave(o.metodo)) + ' — ' + _t(o.recurrente ? 'pais.pago_se_renueva' : 'pais.pago_un_mes');
+  const texto = _t('ajs.como_quieres_pagar') + ops.map((o, i) => '\n' + (i + 1) + ') ' + etq(o)).join('');
+  const n = parseInt(prompt(texto, '1'), 10);
+  const o = ops[n - 1];
+  if (!o) return null;
+  return o.provider === 'mercadopago' ? {provider: 'mercadopago', recurrente: !!o.recurrente} : {provider: 'stripe', metodo: o.metodo};
+}
+
 function elegirMetodoPago() {
+  if (METODOS_PLAN && METODOS_PLAN.length && !window.i18n.esMexico()) return elegirMetodoPagoPais();
   const opcion = prompt(_t('ajs.como_quieres_pagar') +
     _t('ajs.1_tarjeta_se_renueva_sola') +
     _t('ajs.2_oxxo_pago_efectivo_1') +
@@ -1653,7 +1674,7 @@ function initDashboardMapFromChofres(){
       const nombre=(d.CHO_NOMBRE||'')+' '+(d.CHO_APELLIDO||'');
       L.circleMarker([lat,lng],{radius:6,color:'#10b981',fillColor:'#10b981',fillOpacity:0.9,weight:2})
         .addTo(dashboardMap)
-        .bindPopup('<b>'+escHtml(nombre)+'</b><br>GPS: '+lat.toFixed(4)+', '+lng.toFixed(4)+'<br>Vel: '+Number(d.TRK_VELOCIDAD||0)+' km/h');
+        .bindPopup('<b>'+escHtml(nombre)+'</b><br>GPS: '+lat.toFixed(4)+', '+lng.toFixed(4)+'<br>Vel: '+window.i18n.formatSpeed(d.TRK_VELOCIDAD||0));
     });
     if(pts.length>1)dashboardMap.fitBounds(L.latLngBounds(pts.map(d=>[Number(d.TRK_LATITUD),Number(d.TRK_LONGITUD)])).pad(0.2));
     else dashboardMap.setView([Number(pts[0].TRK_LATITUD),Number(pts[0].TRK_LONGITUD)],13);
@@ -1796,7 +1817,7 @@ function renderZonasMap(){
     const color=safeColor(z.ZON_COLOR);
     const tarifaBase=(z.tarifas&&z.tarifas.length>0)?z.tarifas.find(t=>t.ZTA_SERVICIO==='ESTANDAR')||z.tarifas[0]:null;
     const precio=tarifaBase?'$'+parseFloat(tarifaBase.ZTA_MONTO_BASE||0).toFixed(0):'-';
-    L.circle([lat,lng],{radius:radio*1000,color:color,fillColor:color,fillOpacity:0.1,weight:2}).addTo(rutasMap).bindPopup('<b>'+escHtml(z.ZON_NOMBRE)+'</b><br>'+_t('ajs.radio')+' '+radio+'km<br>'+_t('ajs.tarifa_base')+' '+precio);
+    L.circle([lat,lng],{radius:radio*1000,color:color,fillColor:color,fillOpacity:0.1,weight:2}).addTo(rutasMap).bindPopup('<b>'+escHtml(z.ZON_NOMBRE)+'</b><br>'+_t('ajs.radio')+' '+window.i18n.formatDistance(radio)+'<br>'+_t('ajs.tarifa_base')+' '+precio);
   });
 }
 
@@ -1813,7 +1834,7 @@ function renderZonasList(){
         '<div style="width:10px;height:10px;border-radius:50%;background:'+safeColor(z.ZON_COLOR)+';flex-shrink:0;"></div>'+
         '<div style="min-width:0;">'+
           '<div style="font-size:12px;font-weight:500;">'+escHtml(z.ZON_NOMBRE)+'</div>'+
-          '<div style="font-size:10px;color:var(--text-muted);">'+_t('ajs.radio')+' '+escHtml(z.ZON_RADIO_KM)+'km</div>'+
+          '<div style="font-size:10px;color:var(--text-muted);">'+_t('ajs.radio')+' '+escHtml(window.i18n.formatDistance(z.ZON_RADIO_KM))+'</div>'+
           '<div style="margin-top:4px;display:flex;gap:4px;flex-wrap:wrap;">'+servicios+'</div>'+
         '</div>'+
       '</div>'+
@@ -2183,7 +2204,7 @@ function connectAdminWS() {
         adminWsMarkers[id].setPopupContent(
           '<b>' + escHtml(data.nombre) + ' ' + escHtml(data.apellido || '') + '</b><br>' +
           'GPS: ' + data.lat.toFixed(4) + ', ' + data.lng.toFixed(4) + '<br>' +
-          'Vel: ' + data.speed + ' km/h<br>Bat: ' + data.battery + '%'
+          'Vel: ' + window.i18n.formatSpeed(data.speed) + '<br>Bat: ' + data.battery + '%'
         );
       } else {
         const marker = L.circleMarker([data.lat, data.lng], {
@@ -2791,7 +2812,7 @@ function moverRecorrido(i){
   let hora=p.fecha||'';
   try{const d=new Date(String(p.fecha).replace(' ','T')+'Z');if(!isNaN(d))hora=d.toLocaleString(window.i18n.getLanguage(),{timeZone:'America/Mexico_City',hour:'2-digit',minute:'2-digit',second:'2-digit',day:'2-digit',month:'short'});}catch(e){}
   document.getElementById('rec-hora').textContent=_t('admin.recorrido_hora',{hora:hora})+
-    (p.velocidad?' · '+window.i18n.formatNumber(Math.round(Number(p.velocidad)))+' km/h':'');
+    (p.velocidad?' · '+window.i18n.formatSpeed(p.velocidad):'');
 }
 function reproducirRecorrido(){
   if(recTimer){pararRecorrido();return;}
@@ -2910,4 +2931,108 @@ async function registrarPagoCFDI(id){
   const res=await apiPost('/api/cfdi/facturas/'+id+'/pago',{monto:parseFloat(String(monto).replace(',','.')),formaPago:String(forma).trim()});
   if(res&&res.success){showToast(_srv(res.message,'admin.cfdi_pago_ok'),'success');renderCFDI();}
   else showToast(_srv(res&&res.error,'ajs.error_guardar'),'error');
+}
+
+
+/* ==========================================
+   FACTURAS FUERA DE MEXICO (factura generica)
+   ========================================== */
+let FG_CFG = null;
+function fgAgregarLinea(desc, cant, precio){
+  const tb=document.getElementById('fg-lineas');if(!tb)return;
+  const tr=document.createElement('tr');
+  tr.innerHTML='<td><input type="text" class="input fg-desc"></td><td><input type="number" class="input fg-cant" min="0" step="any" value="1" style="width:90px;"></td>'+
+    '<td><input type="number" class="input fg-precio" min="0" step="any" style="width:120px;"></td>'+
+    '<td><button class="btn btn-ghost btn-sm" title="'+escHtml(_t('pais.fg_quitar'))+'" onclick="this.closest(\'tr\').remove()"><i class="fas fa-times" style="font-size:10px;"></i></button></td>';
+  tb.appendChild(tr);
+  if(desc)tr.querySelector('.fg-desc').value=desc;
+  if(cant)tr.querySelector('.fg-cant').value=cant;
+  if(precio!==undefined)tr.querySelector('.fg-precio').value=precio;
+}
+function cargarFacturasGen(){
+  apiGet('/api/facturas-genericas').then(res=>{
+    if(!res||!res.success)return;
+    FG_CFG=res;
+    const tasa=document.getElementById('fg-tasa');if(tasa&&tasa.value==='')tasa.value=res.tasa;
+    const aviso=document.getElementById('fg-aviso');
+    if(aviso){
+      if(res.factura_electronica){aviso.style.display='';aviso.textContent=_t('pais.aviso_factura_local',{sistema:res.factura_electronica});}
+      else aviso.style.display='none';
+    }
+    const tb=document.getElementById('fgTableBody');if(!tb)return;
+    if(!document.querySelector('#fg-lineas tr'))fgAgregarLinea();
+    if(!res.data.length){tb.innerHTML='<tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:24px;">'+_t('pais.fg_sin_facturas')+'</td></tr>';return;}
+    tb.innerHTML=res.data.map(f=>'<tr><td>'+escHtml(f.folio)+(f.valida_fiscal?'':' <span class="badge badge-warning">'+escHtml(_t('pais.fg_interna'))+'</span>')+'</td>'+
+      '<td>'+escHtml(window.i18n.formatDate(f.fecha))+'</td><td>'+escHtml(f.receptor.nombre)+'</td><td>'+escHtml(f.receptor.numero_fiscal||'-')+'</td>'+
+      '<td>'+escHtml(window.i18n.formatCurrency(f.total,f.moneda))+'</td><td>'+statusBadge((f.estatus||'').toLowerCase())+'</td>'+
+      '<td><button class="btn btn-ghost btn-sm" onclick="fgAbrir('+Number(f.id)+',\'html\')" title="'+escHtml(_t('pais.fg_imprimir'))+'"><i class="fas fa-print" style="font-size:10px;"></i></button> '+
+      '<button class="btn btn-ghost btn-sm" onclick="fgAbrir('+Number(f.id)+',\'pdf\')">PDF</button> '+
+      (f.estatus==='ANULADA'?'':'<button class="btn btn-ghost btn-sm" onclick="fgAnular('+Number(f.id)+')" title="'+escHtml(_t('pais.fg_anular'))+'"><i class="fas fa-ban" style="font-size:10px;"></i></button>')+
+      '</td></tr>').join('');
+  });
+}
+function fgAbrir(id, fmt){
+  fetch(API_BASE+'/api/facturas-genericas/'+id+'/'+fmt+'?lang='+encodeURIComponent(window.i18n.lang),{headers:HEADERS})
+    .then(r=>r.blob()).then(b=>{const u=URL.createObjectURL(b);window.open(u,'_blank');setTimeout(()=>URL.revokeObjectURL(u),60000);})
+    .catch(()=>showToast(_t('tracking.connection_error'),'error'));
+}
+function fgEmitir(){
+  const conceptos=[...document.querySelectorAll('#fg-lineas tr')].map(tr=>({
+    descripcion:tr.querySelector('.fg-desc').value.trim(),
+    cantidad:parseFloat(tr.querySelector('.fg-cant').value||'0'),
+    precio_unitario:parseFloat(tr.querySelector('.fg-precio').value||'0')})).filter(c=>c.descripcion);
+  const body={receptor:{nombre:document.getElementById('fg-rec-nombre').value.trim(),
+    numero_fiscal:document.getElementById('fg-rec-fiscal').value.trim(),
+    direccion:document.getElementById('fg-rec-dir').value.trim(),
+    email:document.getElementById('fg-rec-email').value.trim()},
+    conceptos:conceptos,tasa:document.getElementById('fg-tasa').value,
+    precios_con_impuesto:document.getElementById('fg-con-impuesto').checked,idioma:window.i18n.lang};
+  apiPost('/api/facturas-genericas',body).then(res=>{
+    if(!res.success){showToast(_srv(res.error,'common.error'),'error');return;}
+    showToast(_srv(res.message,'pais.fg_emitida'),res.data&&res.data.valida_fiscal?'success':'warning');
+    document.getElementById('fg-lineas').innerHTML='';
+    ['fg-rec-nombre','fg-rec-fiscal','fg-rec-dir','fg-rec-email'].forEach(id=>{document.getElementById(id).value='';});
+    cargarFacturasGen();
+  });
+}
+function fgAnular(id){
+  const motivo=prompt(_t('pais.fg_motivo_anular'));if(!motivo)return;
+  apiPost('/api/facturas-genericas/'+id+'/anular',{motivo:motivo}).then(res=>{
+    showToast(res.success?_srv(res.message,'pais.fg_anulada'):_srv(res.error,'common.error'),res.success?'success':'error');
+    cargarFacturasGen();
+  });
+}
+
+/* ==========================================
+   PAIS, MONEDA, ZONA HORARIA Y UNIDADES
+   ========================================== */
+function cargarRegion(){
+  apiGet('/api/empresa/pais').then(res=>{
+    if(!res||!res.success)return;
+    const d=res.data;
+    const txt=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=v;};
+    txt('reg-pais',window.i18n.paisNombre(d.pais));
+    txt('reg-moneda',d.moneda);
+    txt('reg-moneda-cobro',d.moneda_cobro);
+    txt('reg-factura',d.mexico?'CFDI 4.0 (SAT)':(d.factura_electronica?_t('pais.aviso_factura_local',{sistema:d.factura_electronica}):_t('pais.factura_generica_disponible')));
+    const zona=document.getElementById('reg-zona');
+    if(zona){zona.innerHTML='';(d.pais_detalle.zonas||[]).forEach(z=>{const o=document.createElement('option');o.value=z;o.textContent=z.replace(/_/g,' ');zona.appendChild(o);});zona.value=d.zona_horaria;}
+    const un=document.getElementById('reg-unidades');if(un)un.value=d.unidades;
+    const tasa=document.getElementById('reg-tasa');if(tasa)tasa.value=d.tasa_impuesto;
+    txt('reg-tasa-label',_t('pais.tasa_de',{impuesto:d.impuesto}));
+    const claveAviso=['pais','aviso_fiscal_'+d.pais].join('.');
+    txt('reg-aviso-fiscal',d.pais_detalle.aviso_fiscal?_t(claveAviso):'');
+    const priv=document.getElementById('reg-legal-priv');if(priv)priv.href=d.legal.paginas.privacidad;
+    const term=document.getElementById('reg-legal-term');if(term)term.href=d.legal.paginas.terminos;
+  });
+}
+function guardarRegion(){
+  apiPut('/api/empresa/pais',{zona_horaria:document.getElementById('reg-zona').value,
+    unidades:document.getElementById('reg-unidades').value,tasa_impuesto:document.getElementById('reg-tasa').value}).then(res=>{
+    if(!res.success){showToast(_srv(res.error,'common.error'),'error');return;}
+    try{sessionStorage.removeItem('lm_region');}catch(e){}
+    window.i18n.region=null;
+    showToast(_t('pais.region_guardada'),'success');
+    cargarRegion();
+  });
 }

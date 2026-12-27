@@ -79,7 +79,7 @@ PAGINAS_CLIENTE = [
     'landing.html', 'register.html', 'onboarding.html', 'index.html', 'panel-admin.html',
     'panel-operacion.html', 'panel-tenant.html', 'panel-chofer.html', 'panel-cliente.html',
     'panel-saas.html', 'panel-ai.html', 'fiscal-onboarding.html', 'fiscal-settings.html',
-    'tracking-cliente.html', 'ayuda-cliente.html', 'eliminar-cuenta.html', '404.html',
+    'tracking-cliente.html', 'ayuda-cliente.html', 'eliminar-cuenta.html', '404.html', 'legal-region.html',
 ]
 JS_CLIENTE = ['panel-admin.js', 'panel-saas.js', 'js/app.js', 'js/ai-chat.js', 'js/pwa-install.js',
               'js/cookie-consent.js', 'js/auth.js', 'js/branding.js']

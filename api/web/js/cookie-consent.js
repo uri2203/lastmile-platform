@@ -4,6 +4,26 @@
  */
 (function(){
   var KEY='cookie_consent', DAYS=90;
+  // UE, Reino Unido, Suiza y Brasil: consentimiento previo (GDPR, UK GDPR/PECR,
+  // nLPD, LGPD). Rechazar es tan facil como aceptar y se puede elegir por tipo.
+  var ESTRICTAS=['eu','uk','ch','br'];
+  var PAIS_REGION={ES:'eu',FR:'eu',DE:'eu',AT:'eu',IT:'eu',NL:'eu',BE:'eu',PT:'eu',IE:'eu',LU:'eu',GB:'uk',CH:'ch',BR:'br'};
+  function regionVisitante(){
+    var pais='';
+    try{ if(window.i18n&&window.i18n.region&&window.i18n.region.pais) pais=window.i18n.region.pais; }catch(e){}
+    if(!pais){ try{ pais=localStorage.getItem('lastmile_pais')||''; }catch(e){} }
+    if(pais&&PAIS_REGION[pais]) return PAIS_REGION[pais];
+    if(pais) return 'otra';
+    try{
+      var z=Intl.DateTimeFormat().resolvedOptions().timeZone||'';
+      if(z==='Europe/London') return 'uk';
+      if(z==='Europe/Zurich') return 'ch';
+      if(z.indexOf('Europe/')===0) return 'eu';
+      if(z==='America/Sao_Paulo'||z==='America/Manaus'||z==='America/Fortaleza'||z==='America/Recife') return 'br';
+    }catch(e){}
+    return 'otra';
+  }
+  function estricta(){ return ESTRICTAS.indexOf(regionVisitante())>=0; }
 
   var TEXTS={
     es:{title:'Usamos cookies',desc:'Utilizamos cookies para mejorar tu experiencia, analizar el tráfico y personalizar el contenido. Puedes aceptar todas o configurar tus preferencias.',necessary:'Necesarias',necessary_desc:'Esenciales para el funcionamiento del sitio',analytics:'Analíticas',analytics_desc:'Nos ayudan a entender cómo usas la plataforma',marketing:'Marketing',marketing_desc:'Para mostrarte contenido relevante',accept:'Aceptar todas',essential:'Solo esenciales',reject:'Rechazar',learn_more:'Más información'},
@@ -60,9 +80,20 @@
       '</div>'+
       '<div class="cc-actions">'+
         '<button id="cc-accept" class="cc-btn cc-btn-primary">'+t('cookie_banner.accept')+'</button>'+
-        '<button id="cc-nec" class="cc-btn cc-btn-ghost">'+t('cookie_banner.essential')+'</button>'+
+        (estricta()
+          ? '<button id="cc-reject" class="cc-btn cc-btn-primary">'+t('cookie_banner.reject')+'</button>'+
+            '<button id="cc-config" class="cc-btn cc-btn-ghost">'+t('cookie_banner.configure')+'</button>'
+          : '<button id="cc-nec" class="cc-btn cc-btn-ghost">'+t('cookie_banner.essential')+'</button>')+
         '<a href="/legal/politica-cookies.html" target="_blank" class="cc-link">'+t('cookie_banner.learn_more')+'</a>'+
       '</div>'+
+      (estricta()
+        ? '<div id="cc-prefs" style="display:none;width:100%;font-size:12px;color:#cbd5e1;line-height:1.8">'+
+            '<label style="display:block"><input type="checkbox" checked disabled> <strong>'+t('cookie_banner.necessary')+'</strong> — '+t('cookie_banner.necessary_desc')+'</label>'+
+            '<label style="display:block"><input type="checkbox" id="cc-analytics"> <strong>'+t('cookie_banner.analytics')+'</strong> — '+t('cookie_banner.analytics_desc')+'</label>'+
+            '<label style="display:block"><input type="checkbox" id="cc-marketing"> <strong>'+t('cookie_banner.marketing')+'</strong> — '+t('cookie_banner.marketing_desc')+'</label>'+
+            '<button id="cc-save" class="cc-btn cc-btn-primary" style="margin-top:6px">'+t('cookie_banner.save')+'</button>'+
+          '</div>'
+        : '')+
       '</div>';
 
     var css=document.createElement('style');
@@ -87,8 +118,17 @@
     document.head.appendChild(css);
     document.body.appendChild(o);
 
-    document.getElementById('cc-accept').onclick=function(){save({necessary:true,analytics:true,marketing:true});close()};
-    document.getElementById('cc-nec').onclick=function(){save({necessary:true,analytics:false,marketing:false});close()};
+    var region=regionVisitante();
+    document.getElementById('cc-accept').onclick=function(){save({necessary:true,analytics:true,marketing:true,region:region});close()};
+    if(estricta()){
+      document.getElementById('cc-reject').onclick=function(){save({necessary:true,analytics:false,marketing:false,region:region});close()};
+      document.getElementById('cc-config').onclick=function(){var p=document.getElementById('cc-prefs');p.style.display=p.style.display==='none'?'block':'none';};
+      document.getElementById('cc-save').onclick=function(){
+        save({necessary:true,analytics:!!document.getElementById('cc-analytics').checked,
+              marketing:!!document.getElementById('cc-marketing').checked,region:region});close()};
+    }else{
+      document.getElementById('cc-nec').onclick=function(){save({necessary:true,analytics:false,marketing:false});close()};
+    }
   }
 
   function close(){
@@ -119,6 +159,13 @@
     });
   }
 
-  window.CookieConsent={getConsent:get,reset:function(){localStorage.removeItem(KEY)},show:show};
+  // allowed('analytics'): un script no esencial solo corre con consentimiento.
+  // Fuera de las regiones estrictas, sin decision todavia, se permite como antes.
+  function allowed(tipo){
+    var c=get();
+    if(c) return !!c[tipo];
+    return !estricta();
+  }
+  window.CookieConsent={getConsent:get,reset:function(){localStorage.removeItem(KEY)},show:show,allowed:allowed,region:regionVisitante};
   init();
 })();
