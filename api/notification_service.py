@@ -20,6 +20,17 @@ LADA_PAIS = {
     'MX': '52', 'CO': '57', 'AR': '54', 'CL': '56', 'PE': '51',
     'UY': '598', 'BR': '55', 'EC': '593', 'US': '1',
 }
+# Lanzamiento mundial: la lada de todos los paises del alta (paises.py).
+try:
+    from paises import PAISES as _PAISES
+    for _cc, _d in _PAISES.items():
+        LADA_PAIS.setdefault(_cc, _d['prefijo'])
+except Exception:  # pragma: no cover
+    pass
+# Paises donde el numero nacional se marca con un 0 de larga distancia que NO
+# va en E.164 (07700 900123 en Reino Unido -> +44 7700 900123).
+TRONCAL_CERO = {'GB', 'IE', 'FR', 'DE', 'AT', 'CH', 'NL', 'BE', 'LU', 'AU', 'NZ', 'JP', 'KR', 'TW',
+                'IN', 'EG', 'SA', 'AE'}
 
 
 def normalizar_telefono(tel, pais='MX'):
@@ -44,6 +55,9 @@ def normalizar_telefono(tel, pais='MX'):
         digitos = digitos[2:]
         con_mas = True
     lada = LADA_PAIS.get(str(pais or 'MX').upper(), '52')
+    if not con_mas and str(pais or 'MX').upper() in TRONCAL_CERO and digitos.startswith('0') \
+            and not digitos.startswith('00'):
+        digitos = digitos[1:]
     if not con_mas:
         if lada == '52' and len(digitos) == 13 and digitos.startswith('521'):
             digitos = '52' + digitos[3:]
@@ -347,6 +361,14 @@ class NotificationService:
         if not emp_id:
             return 'MX'
         from db import query
+        try:
+            # El pais elegido en el alta manda; las empresas de antes (sin pais)
+            # siguen con el de su configuracion fiscal, como siempre.
+            rows = query("SELECT EMP_PAIS FROM EMPRESAS WHERE EMP_ID=?", [emp_id])
+            if rows and rows[0].get('EMP_PAIS'):
+                return str(rows[0]['EMP_PAIS']).upper()
+        except Exception:
+            pass
         try:
             rows = query("SELECT TFC_COUNTRY_CODE FROM TENANT_FISCAL_CONFIG WHERE EMP_ID=?", [emp_id])
             if rows and rows[0].get('TFC_COUNTRY_CODE'):

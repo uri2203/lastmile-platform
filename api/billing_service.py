@@ -110,7 +110,7 @@ def evaluar_licencia(emp_id):
                     fin = _parse_fecha(sus[0].get('SUS_FECHA_FIN'))
                     res['estado_sus'] = se
                     res['fecha_fin'] = fin.isoformat() if fin else None
-                    hoy = fechas.hoy()
+                    hoy = fechas.hoy(key)
                     if fin:
                         res['dias_restantes'] = (fin - hoy).days
                     if se == 'SUSPENDIDA':
@@ -196,7 +196,7 @@ def activar_licencia(emp_id, renovar_dias=None):
         if rows:
             sus = rows[0]
             fin = _parse_fecha(sus.get('SUS_FECHA_FIN'))
-            hoy = fechas.hoy()
+            hoy = fechas.hoy(emp_id)
             vencida = (fin is None) or (fin < hoy)
             if renovar_dias or vencida:
                 dias = int(renovar_dias) if renovar_dias else 30
@@ -254,6 +254,9 @@ def suspender_licencias_vencidas(grace_days=3, enviar_correos=True):
         print(f'[WARN] suspender_licencias_vencidas: {e}')
         return suspendidas
     for r in rows:
+        # El dia de CADA empresa (su zona horaria), no el del servidor.
+        hoy = fechas.hoy(r['EMP_ID'])
+        limite_cobro = hoy - timedelta(days=grace_days)
         estado = (r.get('SUS_ESTADO') or '').upper()
         fin = _parse_fecha(r.get('SUS_FECHA_FIN'))
         prox = _parse_fecha(r.get('SUS_FECHA_PROXIMO_COBRO'))
@@ -301,6 +304,7 @@ def enviar_avisos_vencimiento(dias_antes=None):
         fin = _parse_fecha(r.get('SUS_FECHA_FIN'))
         if estado not in ('ACTIVA', 'TRIAL') or not fin:
             continue
+        hoy = fechas.hoy(r['EMP_ID'])
         restantes = (fin - hoy).days
         if restantes < 0 or restantes > dias_antes:
             continue
@@ -361,6 +365,7 @@ def monitor_licencias():
                'canceladas': 0, 'morosas': 0, 'bloqueadas': 0}
     for r in rows:
         ev = evaluar_licencia(r['EMP_ID'])
+        hoy = fechas.hoy(r['EMP_ID'])
         fin = _parse_fecha(r.get('SUS_FECHA_FIN'))
         prox = _parse_fecha(r.get('SUS_FECHA_PROXIMO_COBRO'))
         dias = (fin - hoy).days if fin else None
@@ -489,9 +494,11 @@ def check_limits(emp_id):
 # ========================================
 def get_due_subscriptions():
     """Suscripciones vigentes (ACTIVA) cuyo cobro toca hoy o ya paso."""
-    hoy = fechas.hoy().isoformat()
+    # Un dia de holgura en la consulta y luego el filtro con el "hoy" de cada
+    # empresa: en Tokio ya es manana cuando en Mexico todavia es hoy.
+    hoy = (fechas.hoy() + timedelta(days=1)).isoformat()
     try:
-        return query(
+        filas = query(
             "SELECT s.SUS_ID, s.EMP_ID, s.PLAN_ID, s.SUS_FECHA_PROXIMO_COBRO, s.SUS_FECHA_FIN, "
             "s.SUS_METODO_PAGO, s.SUS_STRIPE_SUBSCRIPTION_ID, s.SUS_MP_SUBSCRIPTION_ID, "
             "e.EMP_NOMBRE, e.EMP_EMAIL "
@@ -504,6 +511,8 @@ def get_due_subscriptions():
     except Exception as e:
         print(f'[WARN] get_due_subscriptions: {e}')
         return []
+    return [f for f in filas
+            if str(f.get('SUS_FECHA_PROXIMO_COBRO'))[:10] <= fechas.hoy(f['EMP_ID']).isoformat()]
 
 
 def process_subscription_charge(subscription):
@@ -516,7 +525,7 @@ def process_subscription_charge(subscription):
     """
     emp_id = subscription['EMP_ID']
     provider = (subscription.get('SUS_METODO_PAGO') or 'MANUAL').upper()
-    hoy = fechas.hoy()
+    hoy = fechas.hoy(emp_id)
     fin = _parse_fecha(subscription.get('SUS_FECHA_FIN'))
     try:
         from saas_billing import get_plan_por_id
@@ -618,7 +627,7 @@ def get_billing_dashboard(emp_id):
         r = query(
             "SELECT COALESCE(SUM(PED_COSTO_TOTAL), 0) as total FROM PEDIDOS "
             "WHERE EMP_ID=? AND PED_FECHA_PEDIDO >= ? AND PED_ESTADO='ENTREGADO'",
-            [emp_id, fechas.inicio_de_mes().isoformat()]
+            [emp_id, fechas.inicio_de_mes(emp_id).isoformat()]
         )
         data['usage']['ingresos_mes'] = float(r[0]['total'] if r else 0)
     except Exception:

@@ -123,6 +123,10 @@ def _fila(sql, params):
 
 
 def _pais_empresa(emp_id):
+    # El pais del alta (EMP_PAIS) manda; sin el, el de la configuracion fiscal.
+    e = _fila("SELECT EMP_PAIS FROM EMPRESAS WHERE EMP_ID=?", [emp_id])
+    if e and e.get('EMP_PAIS'):
+        return str(e['EMP_PAIS']).upper()
     f = _fila("SELECT TFC_COUNTRY_CODE FROM TENANT_FISCAL_CONFIG WHERE EMP_ID=?", [emp_id])
     return str((f or {}).get('TFC_COUNTRY_CODE') or 'MX').upper()
 

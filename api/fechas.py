@@ -12,6 +12,13 @@ tiempo guardadas en UTC NO deben usar esto: mezclar un dia local con horas UTC
 corre la ventana seis horas.
 
 La zona se puede cambiar con TZ_NEGOCIO (por ejemplo America/Tijuana).
+
+Lanzamiento mundial (dic-2026): cada empresa tiene su zona (EMPRESAS.
+EMP_ZONA_HORARIA, elegida en el alta segun su pais; ver paises.py). Con
+emp_id, hoy()/ahora()/inicio_de_mes() usan el calendario de ESA empresa: el
+vencimiento de una empresa de Madrid cambia a la medianoche de Madrid, no a la
+de la Ciudad de Mexico. Sin emp_id (procesos globales) o para una empresa de
+Mexico sin zona guardada, todo sigue exactamente como antes.
 """
 import os
 from datetime import datetime, timedelta, timezone
@@ -24,8 +31,16 @@ TZ_POR_DEFECTO = 'America/Mexico_City'
 _DESFASE_RESPALDO = timedelta(hours=-6)
 
 
-def zona():
-    """Nombre de la zona horaria del negocio."""
+def zona(emp_id=None):
+    """Nombre de la zona horaria del negocio (o de la empresa emp_id)."""
+    if emp_id:
+        try:
+            from paises import config_empresa
+            cfg = config_empresa(emp_id)
+            if cfg['zona_explicita'] or not cfg['mexico']:
+                return cfg['zona_horaria']
+        except Exception:
+            pass
     return (os.environ.get('TZ_NEGOCIO') or '').strip() or TZ_POR_DEFECTO
 
 
@@ -34,23 +49,23 @@ def _ahora_utc():
     return datetime.now(timezone.utc)
 
 
-def ahora():
-    """Fecha y hora en la zona del negocio."""
+def ahora(emp_id=None):
+    """Fecha y hora en la zona del negocio (o de la empresa emp_id)."""
     base = _ahora_utc()
     try:
         from zoneinfo import ZoneInfo
-        return base.astimezone(ZoneInfo(zona()))
+        return base.astimezone(ZoneInfo(zona(emp_id)))
     except Exception:
         # Desfase fijo, pero bien etiquetado: una hora corrida con el letrero
         # "UTC" confunde a cualquiera que la lea en una bitacora.
         return base.astimezone(timezone(_DESFASE_RESPALDO, 'GMT-6'))
 
 
-def hoy():
-    """El dia de hoy para el negocio."""
-    return ahora().date()
+def hoy(emp_id=None):
+    """El dia de hoy para el negocio (o para la empresa emp_id)."""
+    return ahora(emp_id).date()
 
 
-def inicio_de_mes():
-    """El primero del mes en curso, segun el calendario del negocio."""
-    return hoy().replace(day=1)
+def inicio_de_mes(emp_id=None):
+    """El primero del mes en curso, segun el calendario del negocio o de la empresa."""
+    return hoy(emp_id).replace(day=1)

@@ -74,7 +74,7 @@ def bono_al_referente(emp_referida):
         except Exception as e:
             logger.error(f'[REFERIDOS] no se pudo recorrer el cobro en Stripe de emp {emp}: {e}')
     elif str(sus.get('SUS_ESTADO') or '').upper() in ('TRIAL', 'ACTIVA', 'EN_MORA'):
-        base = max(_fecha(sus.get('SUS_FECHA_FIN')) or hoy(), hoy())
+        base = max(_fecha(sus.get("SUS_FECHA_FIN")) or hoy(emp), hoy(emp))
         nuevo = (base + timedelta(days=dias)).isoformat()
         execute("UPDATE SAAS_SUSCRIPCIONES SET SUS_FECHA_FIN=?, SUS_FECHA_PROXIMO_COBRO=? WHERE SUS_ID=?",
                 [nuevo, nuevo, sus['SUS_ID']])

@@ -654,9 +654,12 @@ def _edad(fecha):
     return hoy.year - nac.year - ((hoy.month, hoy.day) < (nac.month, nac.day))
 
 
-def datos_registro(emp, usr):
+def datos_registro(emp, usr, pais='MX'):
     """Normaliza/valida lo que mandan los formularios de alta. Devuelve
-    (datos, error)."""
+    (datos, error). Fuera de Mexico no aplican el CP de 5 digitos ni el regimen
+    del SAT (el alta ya valido el CP con el formato del pais) y el telefono se
+    guarda en E.164 con la lada del pais."""
+    mx = (pais or 'MX').upper() == 'MX'
     email = str(usr.get('email') or '').strip()
     usuario = str(usr.get('usuario') or '').strip() or email
     if not USUARIO_RE.match(usuario):
@@ -675,11 +678,15 @@ def datos_registro(emp, usr):
             return None, 'Fecha de nacimiento invalida (AAAA-MM-DD)'
     rfc = str(emp.get('rfc') or '').strip().upper()
     cp = str(emp.get('codigo_postal') or emp.get('cp') or '').strip()
-    if cp and not re.match(r'^\d{5}$', cp):
+    if mx and cp and not re.match(r'^\d{5}$', cp):
         return None, 'Codigo postal invalido (5 digitos)'
-    regimen = str(emp.get('regimen_fiscal') or emp.get('regimen') or '').strip()
+    regimen = str(emp.get('regimen_fiscal') or emp.get('regimen') or '').strip() if mx else ''
     if regimen and not re.match(r'^\d{3}$', regimen):
         return None, 'Regimen fiscal invalido (clave SAT de 3 digitos)'
+    telefono = str(emp.get('telefono') or usr.get('telefono') or '').strip()[:30]
+    if not mx and telefono:
+        from paises import telefono_e164
+        telefono = telefono_e164(telefono, pais) or telefono
     return {
         'usuario': usuario,
         'email': email,
@@ -688,10 +695,10 @@ def datos_registro(emp, usr):
         'regimen': regimen,
         'cp': cp,
         'ciudad': str(emp.get('ciudad') or '').strip()[:120],
-        'telefono': str(emp.get('telefono') or usr.get('telefono') or '').strip()[:30],
+        'telefono': telefono,
         'contacto': str(usr.get('nombre') or '').strip()[:200],
         'fecha_nacimiento': fnac or None,
-        'tipo_persona': 'F' if len(rfc) == 13 else 'M',
+        'tipo_persona': ('F' if len(rfc) == 13 else 'M') if mx else None,
     }, None
 
 
