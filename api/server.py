@@ -7179,7 +7179,13 @@ def get_planes():
     from saas_billing import get_planes as _planes, stripe_habilitado, mp_habilitado
     from paises import pais_empresa
     from precios_mundo import moneda_cobro, precio_plan, opciones_de_pago, mp_disponible
-    pais = pais_empresa(get_emp_id())
+    # Ruta publica: con sesion, el precio y los metodos son los del pais de la empresa.
+    emp_planes = get_emp_id()
+    if not emp_planes:
+        from auth import current_identity
+        ident = current_identity() or {}
+        emp_planes = ident.get('emp_id')
+    pais = pais_empresa(emp_planes)
     moneda = moneda_cobro(pais)
     planes = []
     for plan in _planes():

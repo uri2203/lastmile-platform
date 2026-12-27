@@ -260,8 +260,8 @@ def html(fac, lang=None):
     titulo = L('factura') if fac['valida_fiscal'] else L('comprobante_no_fiscal')
     aviso = ''
     if not fac['valida_fiscal']:
-        aviso = '<div class="aviso">%s</div>' % e(L('aviso_e_obligatoria', pais=fac['pais'],
-                                                     sistema=fac.get('sistema_local') or ''))
+        texto = L('aviso_e_obligatoria', pais=fac['pais'], sistema=fac.get('sistema_local') or '')
+        aviso = '<div class="aviso">%s</div>' % e(texto)
     anulada = '<div class="anulada">%s</div>' % e(L('anulada')) if fac['estatus'] == 'ANULADA' else ''
     filas = ''.join('<tr><td>%s</td><td class="n">%s</td><td class="n">%s</td><td class="n">%s</td></tr>' % (
         e(_desc(c, L)), e(format(float(c['cantidad']), 'g')), e(_monto(c['precio_unitario'], fac['moneda'])),

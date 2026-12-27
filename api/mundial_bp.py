@@ -82,9 +82,12 @@ def precios_por_pais():
     from paises import normalizar, POR_DEFECTO
     from precios_mundo import precios_publicos, moneda_cobro, opciones_de_pago, stripe_tax_activo
     pais = normalizar(request.args.get('pais'))
-    if not pais and _emp():
-        from paises import pais_empresa
-        pais = pais_empresa(_emp())
+    if not pais:
+        from auth import current_identity
+        emp = _emp() or (current_identity() or {}).get('emp_id')
+        if emp:
+            from paises import pais_empresa
+            pais = pais_empresa(emp)
     pais = pais or POR_DEFECTO
     return jsonify({'success': True, 'pais': pais, 'moneda': moneda_cobro(pais),
                     'impuestos_incluidos': pais == 'MX',
@@ -234,7 +237,7 @@ def factura_generica_emitir():
     out = {'success': True, 'data': fac}
     if not fac['valida_fiscal']:
         out['message'] = ('Este pais exige factura electronica: el documento es un comprobante interno; '
-                        'emite la factura fiscal con tu sistema local')
+                          'emite la factura fiscal con tu sistema local')
     return jsonify(out), 201
 
 
