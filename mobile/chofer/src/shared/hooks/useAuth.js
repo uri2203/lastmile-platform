@@ -18,6 +18,7 @@ import {
 import { post } from '../api';
 import { onSessionExpired } from '../session';
 import { t } from '../i18n-core';
+import { setMoneda } from '../formatters';
 
 /** @type {{token: string|null, user: object|null, isLoading: boolean}} */
 let snapshot = { token: null, user: null, isLoading: true };
@@ -48,6 +49,7 @@ export default function useAuth() {
         const storedToken = await getToken();
         const storedUser = await getUserData();
         if (cancelled) return;
+        setMoneda(storedUser && storedUser.moneda);
         snapshot = {
           token: storedToken || null,
           user: storedUser || null,
@@ -79,6 +81,7 @@ export default function useAuth() {
         throw failure;
       }
       const userData = response.data || {};
+      setMoneda(userData.moneda);
       await setToken(response.token);
       if (response.refresh_token) await setRefreshToken(response.refresh_token);
       await setUserData(userData);

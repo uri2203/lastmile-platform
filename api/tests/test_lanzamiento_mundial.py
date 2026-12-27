@@ -596,3 +596,15 @@ def test_unidades_y_moneda_del_cobro_contra_entrega(client):
     assert paises.config_empresa(t['emp_id'])['unidades'] == 'mi'
     assert paises.moneda_empresa(t['emp_id']) == 'GBP'
     assert json.dumps(paises.resumen_publico('GB'))   # serializable para el alta
+
+
+def test_login_manda_pais_moneda_y_unidades(client):
+    t = _tenant('GB')
+    execute("UPDATE EMPRESAS SET EMP_EMAIL_VERIFIED='S' WHERE EMP_ID=?", [t['emp_id']])
+    r = client.post('/api/auth/login', json={'user': t['usuario'], 'pass': 'Clave-123'})
+    d = r.get_json()
+    assert d['success'], d
+    assert (d['data']['pais'], d['data']['moneda'], d['data']['unidades']) == ('GB', 'GBP', 'mi')
+    mx = crear_tenant('STARTER')
+    d = client.post('/api/auth/login', json={'user': mx['usuario'], 'pass': 'Clave-123'}).get_json()
+    assert (d['data']['pais'], d['data']['moneda'], d['data']['unidades']) == ('MX', 'MXN', 'km')

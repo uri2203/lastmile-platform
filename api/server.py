@@ -2647,6 +2647,13 @@ def auth_login():
         matched['USU_ID'], matched['USU_EMP_ID'], matched['USU_ROL'], matched['USU_USUARIO'], tv=tv
     )
     idioma = _idioma_al_entrar(matched)
+    # Pais, moneda y unidades de la empresa: las apps moviles y el panel
+    # muestran montos y distancias como opera esa empresa (MXN y km en Mexico).
+    try:
+        from paises import config_empresa
+        _reg = config_empresa(matched['USU_EMP_ID'])
+    except Exception:
+        _reg = {'pais': 'MX', 'moneda': 'MXN', 'unidades': 'km'}
     return jsonify({
         'success': True,
         'token': token,
@@ -2660,7 +2667,10 @@ def auth_login():
             'nombre': matched['USU_NOMBRE'],
             'rol': matched['USU_ROL'],
             'email': matched.get('USU_EMAIL', ''),
-            'empresa': matched.get('EMP_NOMBRE', '')
+            'empresa': matched.get('EMP_NOMBRE', ''),
+            'pais': _reg['pais'],
+            'moneda': _reg['moneda'],
+            'unidades': _reg['unidades'],
         }
     })
 

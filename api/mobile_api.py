@@ -406,6 +406,7 @@ def _map_pedido(row, driver=None):
         'declared_value': row.get('PED_VALOR_DECLARADO') or 0,
         'amount': row.get('PED_COSTO_TOTAL') or 0,
         'monto': row.get('PED_COSTO_TOTAL') or 0,
+        'moneda': row.get('PED_MONEDA') or 'MXN',
         'payment_method': row.get('PED_FORMA_PAGO') or 'EFECTIVO',
         'metodo_pago': row.get('PED_FORMA_PAGO') or 'EFECTIVO',
         'origin_address': origen,
