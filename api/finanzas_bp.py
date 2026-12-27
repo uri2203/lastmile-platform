@@ -25,6 +25,31 @@ def _emp():
     return getattr(g, 'emp_id', None)
 
 
+# CFDI, Carta Porte, OXXO y SPEI son de Mexico. Una empresa de otro pais recibe
+# un aviso claro (y su factura generica en /api/facturas-genericas). La
+# facturacion de la PLATAFORMA a sus clientes (/api/saas/cfdi,
+# /api/billing/facturas-plataforma) sigue siendo CFDI para todos: la emite el
+# dueno, que es contribuyente mexicano.
+_SOLO_MEXICO = ('/api/cfdi/', '/api/pagos/oxxo', '/api/pagos/spei')
+
+
+@finanzas_bp.before_request
+def _solo_mexico():
+    ruta = request.path or ''
+    pago_mx = ruta.startswith('/api/pedidos/') and (ruta.endswith('/pago/oxxo') or ruta.endswith('/pago/spei'))
+    if not (ruta.startswith(_SOLO_MEXICO) or pago_mx) or not _emp():
+        return None
+    if getattr(g, 'rol', '') == 'superadmin':
+        return None
+    from paises import config_empresa
+    cfg = config_empresa(_emp())
+    if cfg['mexico']:
+        return None
+    return jsonify({'success': False, 'code': 'SOLO_MEXICO', 'pais': cfg['pais'],
+                    'error': 'CFDI, Carta Porte, OXXO y SPEI son solo para empresas de Mexico; '
+                             'usa la factura generica de tu pais'}), 409
+
+
 def _audit(accion, detalle=None, tabla=None, registro_id=None):
     try:
         execute("INSERT INTO AUDIT_LOG (EMP_ID, AUD_USUARIO, AUD_ACCION, AUD_TABLA, AUD_REGISTRO_ID, AUD_DETALLE, AUD_IP) "

@@ -358,10 +358,17 @@ def get_billing_stats(emp_id):
         monto_total = float(pagos[0].get('monto_total', 0) or 0)
         monto_completado = float(pagos[0].get('monto_completado', 0) or 0)
 
+    # Precio en la moneda en que se le cobra (MXN en Mexico, como siempre).
+    from paises import pais_empresa
+    from precios_mundo import moneda_cobro, precio_plan
+    _pais = pais_empresa(emp_id)
+    _moneda = moneda_cobro(_pais)
     return {
         'plan_actual': plan_name,
         'plan_nombre': plan['nombre'],
-        'precio_mensual': plan['precio'],
+        'precio_mensual': plan['precio'] if _moneda == 'MXN' else precio_plan(plan_name, _moneda),
+        'moneda': _moneda,
+        'pais': _pais,
         'suscripcion_activa': suscripcion is not None,
         'suscripcion_inicio': str(suscripcion.get('SUS_FECHA_INICIO', '')) if suscripcion else None,
         'estado_suscripcion': ultima.get('SUS_ESTADO'),
@@ -470,7 +477,16 @@ def metodos_pago_pedido(emp_id, ped_id):
             p['TRP_DATOS'] = json.loads(p.get('TRP_DATOS') or '{}')
         except Exception:
             p['TRP_DATOS'] = {}
-    return {'ped_id': ped_id, 'monto': monto, 'moneda': 'MXN', 'pago_estatus': ped.get('PED_PAGO_ESTATUS'),
+    # Fuera de Mexico no se ofrecen OXXO ni SPEI (y Mercado Pago solo donde opera);
+    # el pedido se cobra en la moneda de la empresa.
+    from paises import config_empresa
+    cfg = config_empresa(emp_id)
+    moneda = 'MXN'
+    if not cfg['mexico']:
+        moneda = cfg['moneda']
+        metodos = [m for m in metodos if m['metodo'] not in ('OXXO', 'SPEI')
+                   and (m['metodo'] != 'MERCADOPAGO' or cfg['pais'] in ('AR', 'BR', 'CL', 'CO', 'PE', 'UY'))]
+    return {'ped_id': ped_id, 'monto': monto, 'moneda': moneda, 'pago_estatus': ped.get('PED_PAGO_ESTATUS'),
             'metodos': metodos, 'transacciones': pendientes}
 
 

@@ -121,6 +121,8 @@ app.request_class = SanitizedRequest
 app.register_blueprint(webhook_bp)
 from finanzas_bp import finanzas_bp  # noqa: E402
 app.register_blueprint(finanzas_bp)
+from mundial_bp import mundial_bp  # noqa: E402
+app.register_blueprint(mundial_bp)
 app.register_blueprint(mobile_bp)
 app.register_blueprint(paneles_bp)
 from sucursales import sucursales_bp  # noqa: E402
@@ -1047,6 +1049,8 @@ try:
     _ensure_columnas_pais()
     from precios_mundo import ensure_tabla as _ensure_precios_moneda
     _ensure_precios_moneda()
+    from factura_generica import ensure_tabla as _ensure_facturas_genericas
+    _ensure_facturas_genericas()
 except Exception as _e:
     print(f'[DB] Pais columns check skipped: {_e}')
 
@@ -1098,6 +1102,9 @@ def _limite_plan(recurso, incremento=1, emp_id=None):
 # ========================================
 # Rutas /api publicas: no requieren token.
 PUBLIC_API_PATHS = {
+    '/api/paises',                # lanzamiento mundial: lista de paises del alta
+    '/api/billing/precios',       # precio del plan en la moneda de cada pais (landing y alta)
+    '/api/legal/region',          # aviso de privacidad / cookies de la region
     '/api/health',
     '/api/idiomas',
     '/api/auth/login',
@@ -7170,9 +7177,17 @@ def whatsapp_webhook():
 def get_planes():
     """Planes publicos desde SAAS_PLANES (fuente unica). max_* = None -> ilimitado."""
     from saas_billing import get_planes as _planes, stripe_habilitado, mp_habilitado
+    from paises import pais_empresa
+    from precios_mundo import moneda_cobro, precio_plan, opciones_de_pago, mp_disponible
+    pais = pais_empresa(get_emp_id())
+    moneda = moneda_cobro(pais)
     planes = []
     for plan in _planes():
         planes.append({
+            # Lo que de verdad se le cobra a esta empresa (MXN en Mexico).
+            'precio': plan['precio'] if moneda == 'MXN' else precio_plan(plan['codigo'], moneda),
+            'moneda': moneda,
+            'metodos': opciones_de_pago(pais),
             'id': plan['codigo'],
             'plan_id': plan['plan_id'],
             'name': plan['nombre'],
@@ -7183,7 +7198,7 @@ def get_planes():
             'ilimitado': {k: plan[k] is None for k in ('max_usuarios', 'max_choferes', 'max_pedidos_mes')},
             'features': plan['features'],
             'stripe_available': stripe_habilitado(),
-            'mp_available': mp_habilitado(),
+            'mp_available': mp_habilitado() if pais == 'MX' else mp_disponible(pais),
         })
     return jsonify({'success': True, 'data': planes})
 
