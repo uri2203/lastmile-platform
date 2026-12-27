@@ -139,7 +139,9 @@ class StripeService:
             return {'error': 'Stripe no configurado'}
         from saas_billing import crear_checkout_stripe
         try:
-            return crear_checkout_stripe(emp_id, plan_name, 'oxxo' if metodo == 'oxxo' else 'card',
+            # card / oxxo en Mexico; fuera, el metodo local que ya valido el endpoint
+            # (sepa_debit, ideal, konbini, boleto...).
+            return crear_checkout_stripe(emp_id, plan_name, (metodo or 'card').lower(),
                                          success_url, cancel_url, email)
         except ValueError as e:
             return {'error': str(e)}
@@ -191,9 +193,10 @@ class MercadoPagoService:
                           payer_email='', base_url='', recurrente=False):
         """Checkout del plan SaaS: /checkout/preferences (pago unico mensual) o
         /preapproval (recurrente), con el correo del admin como pagador."""
-        if not self.enabled:
+        from saas_billing import crear_checkout_mp, mp_habilitado
+        from paises import pais_empresa
+        if not self.enabled and not mp_habilitado(pais_empresa(emp_id)):
             return {'error': 'MercadoPago no configurado'}
-        from saas_billing import crear_checkout_mp
         try:
             r = crear_checkout_mp(emp_id, plan_name, recurrente, payer_email, success_url, failure_url,
                                   base_url or success_url.split('/panel')[0])
