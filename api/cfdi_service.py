@@ -1351,7 +1351,7 @@ def _scf(cob_id):
     return rows[0] if rows else None
 
 
-def emitir_cfdi_mensualidad(cob_id):
+def emitir_cfdi_mensualidad(cob_id, tipo_cambio=None):
     """Emite (o reintenta) el CFDI de un cobro SaaS PAGADO. Idempotente: si ya
     esta timbrado devuelve el existente. Sin PLATFORM_FACTURAPI_API_KEY o sin
     datos fiscales del tenant queda PENDIENTE con el motivo (visible en panel-saas).
@@ -1384,6 +1384,11 @@ def emitir_cfdi_mensualidad(cob_id):
     if not client:
         return pendiente('Falta PLATFORM_FACTURAPI_API_KEY: el CFDI de la mensualidad queda pendiente')
     rec = _receptor_tenant(emp_id)
+    from paises import pais_empresa
+    pais_tenant = pais_empresa(emp_id)
+    if pais_tenant != 'MX':
+        # Cliente extranjero (lanzamiento mundial): CFDI de exportacion de servicios.
+        return _cfdi_mensualidad_extranjero(cob, scf_id, rec, pais_tenant, client, pendiente, tipo_cambio)
     rfc = normalizar_rfc(rec['rfc'])
     if es_rfc_generico(rfc):
         return pendiente('El tenant no tiene RFC capturado en sus datos fiscales')
@@ -1436,6 +1441,83 @@ def emitir_cfdi_mensualidad(cob_id):
     except Exception:
         pass
     return {'success': True, 'scf_id': scf_id, 'uuid': inv.get('uuid'), 'estatus': 'TIMBRADA', 'mode': client.mode}
+
+
+def _cfdi_mensualidad_extranjero(cob, scf_id, rec, pais, client, pendiente, tipo_cambio=None):
+    """CFDI de la mensualidad a un cliente en el extranjero. El dueno de la
+    plataforma es contribuyente mexicano: todo ingreso lleva CFDI, y al cliente
+    extranjero se le emite con RFC generico XEXX010101000 (FacturAPI lo pone al
+    mandar el pais del cliente), su numero fiscal como NumRegIdTrib, uso S01 y
+    regimen 616. IVA: tasa 0% por exportacion de servicios (art. 29 LIVA) salvo
+    que PLATFORM_CFDI_IVA_EXTRANJERO diga otra cosa (lo confirma el contador).
+    Un cobro en otra moneda necesita el tipo de cambio del dia del pago."""
+    from paises import ISO3
+    cob_id, emp_id = cob['COB_ID'], cob['EMP_ID']
+    monto = float(cob.get('COB_MONTO') or 0)
+    moneda = (cob.get('COB_MONEDA') or 'MXN').upper()
+    if not rec.get('razon'):
+        try:
+            emp = query("SELECT EMP_NOMBRE FROM EMPRESAS WHERE EMP_ID=?", [emp_id])
+            rec['razon'] = (emp[0].get('EMP_NOMBRE') or '') if emp else ''
+        except Exception:
+            pass
+    if not rec.get('razon'):
+        return pendiente('El cliente extranjero no tiene nombre o razon social')
+    cambio = None
+    if moneda != 'MXN':
+        try:
+            cambio = float(tipo_cambio) if tipo_cambio not in (None, '') else None
+        except (TypeError, ValueError):
+            cambio = None
+        if not cambio or cambio <= 0:
+            return pendiente(f'Cobro en {moneda}: captura el tipo de cambio del dia del pago para timbrar el CFDI')
+    try:
+        iva = float(os.environ.get('PLATFORM_CFDI_IVA_EXTRANJERO', '0') or 0)
+    except ValueError:
+        iva = 0.0
+    customer = {'legal_name': rec['razon'], 'tax_system': '616', 'address': {'country': ISO3.get(pais, pais)}}
+    if rec.get('rfc'):
+        customer['tax_id'] = rec['rfc']
+    if rec.get('email'):
+        customer['email'] = rec['email']
+    fecha = str(cob.get('COB_FECHA_COBRO') or '')[:7]
+    plan = rec.get('plan') or 'SaaS'
+    payload = {
+        'customer': customer,
+        'items': [{'quantity': 1, 'product': {
+            'description': f'Suscripcion LastMile Platform plan {plan}' + (f' periodo {fecha}' if fecha else ''),
+            'product_key': os.environ.get('PLATFORM_CFDI_PRODUCT_KEY', PLATFORM_PRODUCT_KEY_DEFAULT),
+            'unit_key': 'E48', 'price': monto, 'tax_included': iva > 0,
+            'taxes': [{'type': 'IVA', 'rate': iva}]}}],
+        'payment_form': FORMA_PAGO_SAAS.get((cob.get('COB_METODO_PAGO') or '').upper(), '03'),
+        'payment_method': 'PUE', 'use': 'S01',
+        'series': os.environ.get('PLATFORM_CFDI_SERIE', 'SAAS'), 'folio_number': int(scf_id),
+    }
+    if moneda != 'MXN':
+        payload['currency'] = moneda
+        payload['exchange'] = cambio
+    try:
+        inv = client.create_invoice(payload)
+    except FacturapiError as e:
+        return pendiente(f'FacturAPI: {e.message}', 'ERROR')
+    inv_id = inv.get('id')
+    xml = None
+    try:
+        xml = client.download_xml(inv_id)
+    except FacturapiError:
+        pass
+    execute("""UPDATE SAAS_CFDI SET SCF_ESTATUS='TIMBRADA', SCF_MOTIVO=NULL, SCF_MODO=?, SCF_FACTURAPI_ID=?, SCF_UUID=?,
+            SCF_SERIE=?, SCF_FOLIO=?, SCF_XML=?, SCF_PDF_URL=?, SCF_FECHA_TIMBRADO=?, SCF_TOTAL=?,
+            SCF_INTENTOS=COALESCE(SCF_INTENTOS,0)+1 WHERE SCF_ID=?""",
+            [client.mode, inv_id, inv.get('uuid'), inv.get('series') or payload['series'],
+             str(inv.get('folio_number') or scf_id), xml, f'facturapi:{inv_id}', _ahora(),
+             float(inv.get('total') or monto), scf_id])
+    try:
+        execute("UPDATE SAAS_COBROS SET COB_FACTURA_ID=? WHERE COB_ID=?", [scf_id, cob_id])
+    except Exception:
+        pass
+    return {'success': True, 'scf_id': scf_id, 'uuid': inv.get('uuid'), 'estatus': 'TIMBRADA', 'mode': client.mode,
+            'extranjero': True}
 
 
 def emitir_cfdi_mensualidades_pendientes(limite=50):

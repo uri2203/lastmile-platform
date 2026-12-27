@@ -163,6 +163,16 @@ PAISES = {
     'KW': _p('KWD', ['Asia/Kuwait'], '965', 'ar', 'kw', 'Tax ID', 'VAT', 0, r'^\d{5}$'),
 }
 
+# ISO 3166 alfa-3 (el CFDI de exportacion pide ResidenciaFiscal en alfa-3).
+ISO3 = {
+    'MX': 'MEX', 'ES': 'ESP', 'CO': 'COL', 'AR': 'ARG', 'CL': 'CHL', 'PE': 'PER', 'UY': 'URY', 'EC': 'ECU',
+    'GT': 'GTM', 'CR': 'CRI', 'PA': 'PAN', 'DO': 'DOM', 'BO': 'BOL', 'PY': 'PRY', 'SV': 'SLV', 'HN': 'HND',
+    'PR': 'PRI', 'US': 'USA', 'CA': 'CAN', 'GB': 'GBR', 'IE': 'IRL', 'AU': 'AUS', 'NZ': 'NZL', 'IN': 'IND',
+    'SG': 'SGP', 'BR': 'BRA', 'PT': 'PRT', 'FR': 'FRA', 'BE': 'BEL', 'CH': 'CHE', 'LU': 'LUX', 'DE': 'DEU',
+    'AT': 'AUT', 'IT': 'ITA', 'NL': 'NLD', 'JP': 'JPN', 'KR': 'KOR', 'TW': 'TWN', 'HK': 'HKG', 'SA': 'SAU',
+    'AE': 'ARE', 'EG': 'EGY', 'QA': 'QAT', 'KW': 'KWT',
+}
+
 # Agrupados para la lista del alta (cada idioma ve primero los suyos).
 PAISES_POR_IDIOMA = {
     'es': ['MX', 'ES', 'CO', 'AR', 'CL', 'PE', 'UY', 'EC', 'GT', 'CR', 'PA', 'DO', 'BO', 'PY', 'SV', 'HN', 'PR'],

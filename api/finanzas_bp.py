@@ -648,7 +648,8 @@ def saas_cfdi_lista():
 @requiere_rol('superadmin')
 def saas_cfdi_emitir(cob_id):
     from cfdi_service import emitir_cfdi_mensualidad
-    out = emitir_cfdi_mensualidad(cob_id)
+    # Cobros de clientes extranjeros en otra moneda: el superadmin captura el tipo de cambio.
+    out = emitir_cfdi_mensualidad(cob_id, (request.get_json(silent=True) or {}).get('tipo_cambio'))
     return jsonify(out), (200 if out.get('success') or out.get('scf_id') else 400)
 
 

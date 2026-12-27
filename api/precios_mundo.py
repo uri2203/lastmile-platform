@@ -168,7 +168,7 @@ def guardar_precio(moneda, codigo, precio, confirmar=True):
     if moneda == 'MXN':
         raise ValueError('El precio en MXN se edita en el plan (SAAS_PLANES)')
     if moneda not in PRECIOS_INICIALES:
-        raise ValueError('Moneda sin tabla de precios: %s' % moneda)
+        raise ValueError(f'Moneda sin tabla de precios: {moneda}')
     if codigo not in PLANES and not _plan_mxn(codigo):
         raise ValueError('Plan desconocido: %s' % codigo)
     precio = float(precio)

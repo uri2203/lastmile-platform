@@ -226,7 +226,7 @@ def factura_generica_emitir():
         return _err(e)
     out = {'success': True, 'data': fac}
     if not fac['valida_fiscal']:
-        out['aviso'] = ('Este pais exige factura electronica: el documento es un comprobante interno; '
+        out['message'] = ('Este pais exige factura electronica: el documento es un comprobante interno; '
                         'emite la factura fiscal con tu sistema local')
     return jsonify(out), 201
 
