@@ -846,4 +846,6 @@ API = {
     'Codigo postal invalido para tu pais': 'Postal code not valid for your country',
     'Ya existe una empresa con ese numero fiscal': 'A company with that tax ID already exists',
     'Este pais exige factura electronica: el documento es un comprobante interno; emite la factura fiscal con tu sistema local': 'This country requires e-invoicing: the document is an internal receipt; issue the tax invoice with your local system',
+    'Las facturas y los importes se conservan el tiempo que exige la ley fiscal de tu pais, sin vinculo con ninguna persona.': "Invoices and amounts are kept for as long as your country's tax law requires, not linked to any person.",
+    'Este envio ya tiene una factura: {folio}': 'This shipment already has an invoice: {folio}',
 }

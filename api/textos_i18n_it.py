@@ -853,4 +853,6 @@ API = {
     'Codigo postal invalido para tu pais': 'CAP non valido per il tuo paese',
     'Ya existe una empresa con ese numero fiscal': "Esiste già un'azienda con questo codice fiscale",
     'Este pais exige factura electronica: el documento es un comprobante interno; emite la factura fiscal con tu sistema local': 'Questo paese richiede la fattura elettronica: il documento è una ricevuta interna; emetti la fattura fiscale con il tuo sistema locale',
+    'Las facturas y los importes se conservan el tiempo que exige la ley fiscal de tu pais, sin vinculo con ninguna persona.': 'Fatture e importi vengono conservati per il tempo richiesto dalla legge fiscale del tuo paese, senza collegamento ad alcuna persona.',
+    'Este envio ya tiene una factura: {folio}': 'Questa spedizione ha già una fattura: {folio}',
 }

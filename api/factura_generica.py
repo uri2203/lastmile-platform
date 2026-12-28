@@ -81,11 +81,19 @@ def _conceptos(datos, emp_id, moneda):
         if not ped:
             raise FacturaError('Pedido no encontrado', 404)
         p = ped[0]
+        # Un envio se factura una sola vez (salvo que su factura se anule).
+        previa = query("SELECT FG_FOLIO FROM FACTURAS_GENERICAS WHERE EMP_ID=? AND FG_PED_ID=? "
+                       "AND COALESCE(FG_ESTATUS,'EMITIDA') <> 'ANULADA'", [emp_id, p['PED_ID']])
+        if previa:
+            raise FacturaError('Este envio ya tiene una factura: {folio}'.format(folio=previa[0]['FG_FOLIO']), 409)
         conceptos.append({'descripcion': {'clave': 'fg.envio', 'numero': p.get('PED_NUMERO') or p['PED_ID']},
                           'cantidad': 1, 'precio_unitario': float(p.get('PED_COSTO_TOTAL') or 0)})
-        datos.setdefault('receptor', {})
-        datos['receptor'].setdefault('nombre', p.get('PED_CLIENTE_NOMBRE') or '')
-        datos['receptor'].setdefault('email', p.get('PED_CLIENTE_EMAIL') or '')
+        rec = datos.setdefault('receptor', {})
+        # El formulario manda los campos vacios: se llenan con los del pedido.
+        for campo, col in (('nombre', 'PED_CLIENTE_NOMBRE'), ('email', 'PED_CLIENTE_EMAIL'),
+                           ('direccion', 'PED_DESTINO_DIR')):
+            if not str(rec.get(campo) or '').strip():
+                rec[campo] = p.get(col) or ''
     for c in datos.get('conceptos') or []:
         desc = str((c or {}).get('descripcion') or '').strip()[:300]
         try:
@@ -101,6 +109,18 @@ def _conceptos(datos, emp_id, moneda):
     for c in conceptos:
         c['importe'] = _redondear(c['cantidad'] * c['precio_unitario'], moneda)
     return conceptos
+
+
+def pedidos_facturables(emp_id, limite=200):
+    """Envios entregados de la empresa que aun no tienen factura generica vigente."""
+    filas = query(
+        "SELECT p.PED_ID, p.PED_NUMERO, p.PED_CLIENTE_NOMBRE, p.PED_CLIENTE_EMAIL, p.PED_DESTINO_DIR, "
+        "p.PED_COSTO_TOTAL, p.PED_FECHA_ENTREGA_REAL FROM PEDIDOS p WHERE p.EMP_ID=? AND p.PED_ESTADO='ENTREGADO' "
+        "AND NOT EXISTS (SELECT 1 FROM FACTURAS_GENERICAS f WHERE f.EMP_ID=p.EMP_ID AND f.FG_PED_ID=p.PED_ID "
+        "AND COALESCE(f.FG_ESTATUS,'EMITIDA') <> 'ANULADA') ORDER BY p.PED_ID DESC LIMIT %d" % int(limite), [emp_id])
+    return [{'id': f['PED_ID'], 'numero': f.get('PED_NUMERO') or f['PED_ID'], 'cliente': f.get('PED_CLIENTE_NOMBRE') or '',
+             'email': f.get('PED_CLIENTE_EMAIL') or '', 'direccion': f.get('PED_DESTINO_DIR') or '',
+             'total': float(f.get('PED_COSTO_TOTAL') or 0)} for f in filas]
 
 
 def _siguiente_numero(emp_id, serie):
@@ -242,10 +262,26 @@ def _desc(c, L):
     return str(d or '')
 
 
-def _monto(v, moneda):
+# Separadores de miles y decimales con que se leen los importes en cada idioma
+# (el codigo ISO de la moneda va siempre: no es ambiguo en un documento fiscal).
+_SEP_COMA_DECIMAL = ('de', 'pt', 'it', 'nl', 'fr')
+_PAISES_COMA_DECIMAL = ('ES', 'AR', 'CL', 'CO', 'UY', 'PY', 'BO', 'EC', 'CR', 'BR', 'PT', 'DE', 'AT', 'FR', 'BE',
+                        'IT', 'NL', 'LU')
+
+
+def _monto(v, moneda, lang=None, pais=None):
     from money import decimales_moneda
     dec = decimales_moneda(moneda)
-    return '%s %s' % (format(float(v or 0), ',.%df' % dec), moneda)
+    txt = format(float(v or 0), ',.%df' % dec)
+    pais = (pais or '').upper()
+    if pais == 'CH':
+        # Suiza: 1'234.50 en aleman, frances e italiano.
+        return "%s %s" % (txt.replace(',', "'"), moneda)
+    coma = lang in _SEP_COMA_DECIMAL or (lang == 'es' and pais in _PAISES_COMA_DECIMAL)
+    if coma:
+        mil = ' ' if lang == 'fr' else '.'
+        txt = txt.replace(',', '\x00').replace('.', ',').replace('\x00', mil)
+    return '%s %s' % (txt, moneda)
 
 
 def html(fac, lang=None):
@@ -264,8 +300,8 @@ def html(fac, lang=None):
         aviso = '<div class="aviso">%s</div>' % e(texto)
     anulada = '<div class="anulada">%s</div>' % e(L('anulada')) if fac['estatus'] == 'ANULADA' else ''
     filas = ''.join('<tr><td>%s</td><td class="n">%s</td><td class="n">%s</td><td class="n">%s</td></tr>' % (
-        e(_desc(c, L)), e(format(float(c['cantidad']), 'g')), e(_monto(c['precio_unitario'], fac['moneda'])),
-        e(_monto(c['importe'], fac['moneda']))) for c in fac['conceptos'])
+        e(_desc(c, L)), e(format(float(c['cantidad']), 'g')), e(_monto(c['precio_unitario'], fac['moneda'], lang, fac['pais'])),
+        e(_monto(c['importe'], fac['moneda'], lang, fac['pais']))) for c in fac['conceptos'])
     imp = (L('impuesto', nombre=fac.get('impuesto_nombre') or '', tasa=format(fac['tasa'], 'g'))
            if fac['tasa'] else L('sin_impuesto'))
     return ('<!DOCTYPE html><html lang="%(lang)s" dir="%(dir)s"><head><meta charset="utf-8">'
@@ -304,9 +340,9 @@ def html(fac, lang=None):
         'rc_fiscal': e(fac['receptor'].get('numero_fiscal')), 'rc_dir': e(fac['receptor'].get('direccion')),
         'rc_email': e(fac['receptor'].get('email')), 'l_desc': e(L('descripcion')), 'l_cant': e(L('cantidad')),
         'l_precio': e(L('precio')), 'l_importe': e(L('importe')), 'filas': filas, 'l_subtotal': e(L('subtotal')),
-        'subtotal': e(_monto(fac['subtotal'], fac['moneda'])), 'imp': e(imp),
-        'impuesto': e(_monto(fac['impuesto'], fac['moneda'])), 'l_total': e(L('total')),
-        'total': e(_monto(fac['total'], fac['moneda'])),
+        'subtotal': e(_monto(fac['subtotal'], fac['moneda'], lang, fac['pais'])), 'imp': e(imp),
+        'impuesto': e(_monto(fac['impuesto'], fac['moneda'], lang, fac['pais'])), 'l_total': e(L('total')),
+        'total': e(_monto(fac['total'], fac['moneda'], lang, fac['pais'])),
     }
 
 
@@ -378,8 +414,8 @@ def pdf(fac, lang=None):
     for con in fac['conceptos']:
         c.drawString(40, y, _desc(con, L)[:55])
         c.drawRightString(360, y, format(float(con['cantidad']), 'g'))
-        c.drawRightString(460, y, _monto(con['precio_unitario'], fac['moneda']))
-        c.drawRightString(555, y, _monto(con['importe'], fac['moneda']))
+        c.drawRightString(460, y, _monto(con['precio_unitario'], fac['moneda'], lang, fac['pais']))
+        c.drawRightString(555, y, _monto(con['importe'], fac['moneda'], lang, fac['pais']))
         y -= 14
         if y < 80:
             c.showPage()
@@ -392,7 +428,7 @@ def pdf(fac, lang=None):
                            (L('total'), fac['total'], True)):
         c.setFont(negrita if bold else fuente, 10)
         c.drawString(360, y, etq)
-        c.drawRightString(555, y, _monto(val, fac['moneda']))
+        c.drawRightString(555, y, _monto(val, fac['moneda'], lang, fac['pais']))
         y -= 15
     c.showPage()
     c.save()

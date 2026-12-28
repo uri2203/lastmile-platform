@@ -819,4 +819,6 @@ API = {
     'Codigo postal invalido para tu pais': '邮政编码不符合您所在国家的格式',
     'Ya existe una empresa con ese numero fiscal': '已存在使用该税号的企业',
     'Este pais exige factura electronica: el documento es un comprobante interno; emite la factura fiscal con tu sistema local': '该国要求电子发票：本文件为内部凭证；请使用当地系统开具税务发票',
+    'Las facturas y los importes se conservan el tiempo que exige la ley fiscal de tu pais, sin vinculo con ninguna persona.': '发票与金额会按您所在国家税法要求的期限保存，且不与任何个人关联。',
+    'Este envio ya tiene una factura: {folio}': '此货件已开具发票：{folio}',
 }

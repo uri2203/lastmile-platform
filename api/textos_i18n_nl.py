@@ -854,4 +854,6 @@ API = {
     'Codigo postal invalido para tu pais': 'Postcode niet geldig voor jouw land',
     'Ya existe una empresa con ese numero fiscal': 'Er bestaat al een bedrijf met dat fiscale nummer',
     'Este pais exige factura electronica: el documento es un comprobante interno; emite la factura fiscal con tu sistema local': 'Dit land verplicht e-facturatie: het document is een interne bon; reik de fiscale factuur uit met je lokale systeem',
+    'Las facturas y los importes se conservan el tiempo que exige la ley fiscal de tu pais, sin vinculo con ninguna persona.': 'Facturen en bedragen worden bewaard zolang de belastingwet van je land dat vereist, zonder koppeling aan een persoon.',
+    'Este envio ya tiene una factura: {folio}': 'Deze zending heeft al een factuur: {folio}',
 }

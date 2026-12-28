@@ -834,4 +834,6 @@ API = {
     'Codigo postal invalido para tu pais': '해당 국가 형식에 맞지 않는 우편번호입니다',
     'Ya existe una empresa con ese numero fiscal': '해당 사업자번호로 등록된 회사가 이미 있습니다',
     'Este pais exige factura electronica: el documento es un comprobante interno; emite la factura fiscal con tu sistema local': '이 국가는 전자세금계산서가 의무입니다. 이 문서는 내부 영수증이므로 세금계산서는 현지 시스템으로 발행하세요',
+    'Las facturas y los importes se conservan el tiempo que exige la ley fiscal de tu pais, sin vinculo con ninguna persona.': '청구서와 금액은 해당 국가 세법이 요구하는 기간 동안 개인과 연결되지 않은 상태로 보관됩니다.',
+    'Este envio ya tiene una factura: {folio}': '이 배송 건에는 이미 청구서가 있습니다: {folio}',
 }

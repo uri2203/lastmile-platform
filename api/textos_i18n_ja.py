@@ -834,4 +834,6 @@ API = {
     'Codigo postal invalido para tu pais': '郵便番号があなたの国の形式と一致しません',
     'Ya existe una empresa con ese numero fiscal': 'その税番号の会社はすでに登録されています',
     'Este pais exige factura electronica: el documento es un comprobante interno; emite la factura fiscal con tu sistema local': 'この国では電子請求書が義務です。この書類は社内控えなので、税務上の請求書は現地のシステムで発行してください',
+    'Las facturas y los importes se conservan el tiempo que exige la ley fiscal de tu pais, sin vinculo con ninguna persona.': '請求書と金額は、お住まいの国の税法が定める期間、個人と結び付けずに保管されます。',
+    'Este envio ya tiene una factura: {folio}': 'この配送にはすでに請求書があります：{folio}',
 }

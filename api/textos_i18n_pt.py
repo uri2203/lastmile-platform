@@ -847,4 +847,6 @@ API = {
     'Codigo postal invalido para tu pais': 'CEP/código postal inválido para o seu país',
     'Ya existe una empresa con ese numero fiscal': 'Já existe uma empresa com esse número fiscal',
     'Este pais exige factura electronica: el documento es un comprobante interno; emite la factura fiscal con tu sistema local': 'Este país exige nota fiscal eletrônica: o documento é um comprovante interno; emita a nota fiscal pelo seu sistema local',
+    'Las facturas y los importes se conservan el tiempo que exige la ley fiscal de tu pais, sin vinculo con ninguna persona.': 'As faturas e os valores são guardados pelo tempo exigido pela lei fiscal do seu país, sem vínculo com nenhuma pessoa.',
+    'Este envio ya tiene una factura: {folio}': 'Esta entrega já tem uma fatura: {folio}',
 }

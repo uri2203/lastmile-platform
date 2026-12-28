@@ -33,6 +33,7 @@ import io
 import logging
 from logging.handlers import RotatingFileHandler
 from datetime import datetime, timedelta, timezone
+import paises as _paises_mod
 import hmac as _hmac
 import yaml
 
@@ -1584,8 +1585,12 @@ def dar_de_baja_empresa():
         'envios_cancelados': len(pendientes),
         'usuarios_cerrados': len(cuentas),
         'cobro': cobro,
-        'conservado': 'Las facturas (CFDI) y los importes se conservan 5 anos por obligacion '
-                      'fiscal (CFF art. 30), sin vinculo con ninguna persona.'
+        # Mexico: CFDI y CFF art. 30 (como siempre). Fuera: la ley fiscal de su pais.
+        'conservado': ('Las facturas (CFDI) y los importes se conservan 5 anos por obligacion '
+                       'fiscal (CFF art. 30), sin vinculo con ninguna persona.'
+                       if _paises_mod.pais_empresa(emp_id) == 'MX' else
+                       'Las facturas y los importes se conservan el tiempo que exige la ley fiscal de tu pais, '
+                       'sin vinculo con ninguna persona.')
     })
 
 
@@ -3916,7 +3921,7 @@ def create_pedido():
            PED_DESTINO_LAT, PED_DESTINO_LON, PED_LATITUD, PED_LONGITUD)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDIENTE', ?, ?, ?, ?, ?)''',
         [emp_id, p.get('pedNumero'), p.get('cliId'), p.get('clienteNombre'),
-         p.get('clienteTelefono'), p.get('destinoDir'), p.get('destinoCol'),
+         _paises_mod.tel_empresa(emp_id, p.get('clienteTelefono')), p.get('destinoDir'), p.get('destinoCol'),
          p.get('destinoCiudad'), p.get('pesoKg', 0), p.get('bultos', 1),
          p.get('costoTotal', 0), p.get('formaPago', 'EFECTIVO'),
          (p.get('moneda') or _moneda_emp(emp_id)), p.get('tipoEnvio', 'ESTANDAR'),
@@ -4151,7 +4156,7 @@ def update_pedido(ped_id):
             # habia en vez de borrarlo con NULL en cada edicion del pedido.
             "UPDATE PEDIDOS SET PED_CLIENTE_NOMBRE=?, PED_CLIENTE_TELEFONO=?, PED_DESTINO_DIR=?, PED_DESTINO_COL=?, PED_DESTINO_CIUDAD=?, PED_PESO_KG=?, PED_BULTOS=?, PED_COSTO_TOTAL=?, PED_FORMA_PAGO=?, PED_ESTADO=?, PED_PRIORIDAD=?, PED_DESTINO_LAT=COALESCE(?, PED_DESTINO_LAT), PED_DESTINO_LON=COALESCE(?, PED_DESTINO_LON), PED_LATITUD=COALESCE(?, PED_LATITUD), PED_LONGITUD=COALESCE(?, PED_LONGITUD) WHERE PED_ID=? AND EMP_ID=?",
             [p.get('clienteNombre', p.get('PED_CLIENTE_NOMBRE', '')),
-             p.get('clienteTelefono', p.get('PED_CLIENTE_TELEFONO', '')),
+             _paises_mod.tel_empresa(emp_id, p.get('clienteTelefono', p.get('PED_CLIENTE_TELEFONO', ''))),
              p.get('destinoDir', p.get('PED_DESTINO_DIR', '')),
              p.get('destinoCol', p.get('PED_DESTINO_COL', '')),
              p.get('destinoCiudad', p.get('PED_DESTINO_CIUDAD', '')),
@@ -4469,11 +4474,14 @@ def cod_dashboard():
     """COD overview dashboard for admin."""
     emp_id = get_emp_id()
 
+    # "Hoy" es el dia de la empresa (su zona horaria), no el del servidor.
+    from paneles import _local_midnight_utc, DB_FMT as _DB_FMT
+    inicio_hoy = _local_midnight_utc(0, emp_id)
     total_cod_hoy = query(
         "SELECT COUNT(*) as count, COALESCE(SUM(PED_CANTIDAD_COBRADA), 0) as total "
         "FROM PEDIDOS WHERE EMP_ID=? AND PED_PAGO_ESTATUS='COBRADO' "
-        "AND DATE(PED_PAGO_FECHA) = CURRENT_DATE",
-        [emp_id]
+        "AND PED_PAGO_FECHA >= ? AND PED_PAGO_FECHA < ?",
+        [emp_id, inicio_hoy.strftime(_DB_FMT), (inicio_hoy + timedelta(days=1)).strftime(_DB_FMT)]
     )
 
     total_holdings = query(
@@ -4498,9 +4506,12 @@ def cod_dashboard():
         [emp_id]
     )
 
+    from paises import moneda_empresa
     return jsonify({
         'success': True,
+        'moneda': moneda_empresa(emp_id),
         'data': {
+            'moneda': moneda_empresa(emp_id),
             'cod_hoy': total_cod_hoy[0] if total_cod_hoy else {'count': 0, 'total': 0},
             'holdings': total_holdings[0] if total_holdings else {'total': 0, 'count': 0},
             'choferes_con_cobros': choferes_con_cobros,
@@ -4597,7 +4608,7 @@ def create_chofer():
         execute(
             "INSERT INTO CHOFERES (EMP_ID, CHO_NOMBRE, CHO_APELLIDO, CHO_TELEFONO, CHO_LICENCIA, CHO_EMAIL, CHO_ESTATUS, CHO_RFC) VALUES (?,?,?,?,?,?,?,?)",
             [emp_id, nombre, c.get('apellido', c.get('CHO_APELLIDO', '')),
-             c.get('telefono', c.get('CHO_TELEFONO', '')), c.get('licencia', c.get('CHO_LICENCIA', '')),
+             _paises_mod.tel_empresa(emp_id, c.get('telefono', c.get('CHO_TELEFONO', ''))), c.get('licencia', c.get('CHO_LICENCIA', '')),
              c.get('email', c.get('CHO_EMAIL', '')), c.get('estatus', c.get('CHO_ESTATUS', 'ACTIVO')),
              c.get('rfc', c.get('CHO_RFC', ''))]
         )
@@ -4626,7 +4637,7 @@ def update_chofer(cho_id):
         execute(
             "UPDATE CHOFERES SET CHO_NOMBRE=?, CHO_APELLIDO=?, CHO_TELEFONO=?, CHO_LICENCIA=?, CHO_EMAIL=?, CHO_ESTATUS=?, CHO_RFC=? WHERE CHO_ID=? AND EMP_ID=?",
             [c.get('nombre', c.get('CHO_NOMBRE', '')), c.get('apellido', c.get('CHO_APELLIDO', '')),
-             c.get('telefono', c.get('CHO_TELEFONO', '')), c.get('licencia', c.get('CHO_LICENCIA', '')),
+             _paises_mod.tel_empresa(emp_id, c.get('telefono', c.get('CHO_TELEFONO', ''))), c.get('licencia', c.get('CHO_LICENCIA', '')),
              c.get('email', c.get('CHO_EMAIL', '')), c.get('estatus', c.get('CHO_ESTATUS', 'ACTIVO')),
              c.get('rfc', c.get('CHO_RFC', '')), cho_id, emp_id]
         )
@@ -4944,7 +4955,7 @@ def create_cliente():
             "VALUES (?,?,?,?,?,?,?,?,?,?,?)",
             [emp_id, razon, c.get('rfc', c.get('CLI_RFC', '')),
              c.get('contacto', c.get('CLI_CONTACTO', '')),
-             c.get('telefono', c.get('CLI_TELEFONO', '')),
+             _paises_mod.tel_empresa(emp_id, c.get('telefono', c.get('CLI_TELEFONO', ''))),
              c.get('email', c.get('CLI_EMAIL', '')),
              c.get('estatus', c.get('CLI_ESTATUS', 'ACTIVO')),
              fiscal['cp'], fiscal['regimen'], fiscal['uso'],
@@ -4973,7 +4984,7 @@ def update_cliente(cli_id):
             [c.get('razon_social', c.get('CLI_RAZON_SOCIAL', '')),
              c.get('rfc', c.get('CLI_RFC', '')),
              c.get('contacto', c.get('CLI_CONTACTO', '')),
-             c.get('telefono', c.get('CLI_TELEFONO', '')),
+             _paises_mod.tel_empresa(emp_id, c.get('telefono', c.get('CLI_TELEFONO', ''))),
              c.get('email', c.get('CLI_EMAIL', '')),
              c.get('estatus', c.get('CLI_ESTATUS', 'ACTIVO')),
              fiscal['cp'], fiscal['regimen'], fiscal['uso'],
@@ -5588,7 +5599,7 @@ def create_usuario():
             "USU_ACTIVO, USU_IDIOMA) VALUES (?,?,?,?,?,?,?,?,?)",
             [emp_id, usuario, pass_hash, nombre,
              u.get('email', u.get('USU_EMAIL', '')),
-             u.get('telefono', u.get('USU_TELEFONO', '')),
+             _paises_mod.tel_empresa(emp_id, u.get('telefono', u.get('USU_TELEFONO', ''))),
              rol,
              _norm_activo(u.get('activo', u.get('USU_ACTIVO'))),
              _norm_idioma(u.get('idioma') or u.get('USU_IDIOMA'))]

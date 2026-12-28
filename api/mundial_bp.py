@@ -219,11 +219,20 @@ def precios_moneda_guardar():
 @requiere_rol('admin', 'operacion', 'superadmin')
 def facturas_genericas():
     from factura_generica import listar
-    from paises import config_empresa
+    from paises import config_empresa, PAISES
     cfg = config_empresa(_emp())
     return jsonify({'success': True, 'data': listar(_emp()), 'pais': cfg['pais'],
                     'factura_electronica': cfg['factura_electronica'], 'impuesto': cfg['impuesto'],
-                    'tasa': cfg['tasa_impuesto'], 'moneda': cfg['moneda']})
+                    'tasa': cfg['tasa_impuesto'], 'moneda': cfg['moneda'],
+                    'aviso_fiscal': bool(PAISES[cfg['pais']].get('aviso_fiscal'))})
+
+
+@mundial_bp.route('/api/facturas-genericas/pedidos', methods=['GET'])
+@requiere_rol('admin', 'operacion', 'superadmin')
+def facturas_genericas_pedidos():
+    """Envios entregados que se pueden facturar (el formulario los ofrece)."""
+    from factura_generica import pedidos_facturables
+    return jsonify({'success': True, 'data': pedidos_facturables(_emp())})
 
 
 @mundial_bp.route('/api/facturas-genericas', methods=['POST'])

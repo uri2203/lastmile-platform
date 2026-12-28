@@ -838,6 +838,8 @@ MENSAJES = [
     'Codigo postal invalido para tu pais',
     'Ya existe una empresa con ese numero fiscal',
     'Este pais exige factura electronica: el documento es un comprobante interno; emite la factura fiscal con tu sistema local',
+    'Las facturas y los importes se conservan el tiempo que exige la ley fiscal de tu pais, sin vinculo con ninguna persona.',
+    'Este envio ya tiene una factura: {folio}',
 ]
 
 API = {m: m for m in MENSAJES}

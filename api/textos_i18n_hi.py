@@ -837,4 +837,6 @@ API = {
     'Codigo postal invalido para tu pais': 'पिन/पोस्टल कोड आपके देश के लिए मान्य नहीं है',
     'Ya existe una empresa con ese numero fiscal': 'इस कर पहचान संख्या वाली कंपनी पहले से मौजूद है',
     'Este pais exige factura electronica: el documento es un comprobante interno; emite la factura fiscal con tu sistema local': 'इस देश में ई-इनवॉइस अनिवार्य है: यह दस्तावेज़ आंतरिक रसीद है; कर चालान अपने स्थानीय सिस्टम से जारी करें',
+    'Las facturas y los importes se conservan el tiempo que exige la ley fiscal de tu pais, sin vinculo con ninguna persona.': 'बिल और राशियाँ उतने समय तक रखी जाती हैं जितना आपके देश का कर कानून कहता है, किसी व्यक्ति से जोड़े बिना।',
+    'Este envio ya tiene una factura: {folio}': 'इस शिपमेंट का बिल पहले से बना है: {folio}',
 }
