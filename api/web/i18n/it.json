@@ -1813,7 +1813,8 @@
     "explica_modal": "Non si può annullare. La fatturazione si ferma, le consegne in sospeso vengono annullate e tutti gli account della tua azienda vengono chiusi.",
     "confirma_nombre": "Scrivi il nome della tua azienda",
     "password": "La tua password",
-    "confirmar": "Chiudi l'account definitivamente"
+    "confirmar": "Chiudi l'account definitivamente",
+    "explica_mundo": "La fatturazione si interrompe, le spedizioni in sospeso vengono annullate e nessuno potrà più accedere. Fatture e importi vengono conservati per il tempo richiesto dalla legge fiscale del tuo paese, senza collegamento ad alcuna persona. Con spedizioni in viaggio non è possibile chiudere l'account: prima consegnale."
   },
   "ui": {
     "legal_terminos": "Termini e condizioni",
@@ -2714,6 +2715,9 @@
     "legal_cambiar_cookies": "Modifica le mie preferenze sui cookie",
     "legal_titulo_privacidad": "Informativa privacy per la tua regione",
     "legal_titulo_terminos": "Termini e condizioni per la tua regione",
-    "legal_titulo_cookies": "Cookie policy per la tua regione"
+    "legal_titulo_cookies": "Cookie policy per la tua regione",
+    "fg_desde_envio": "Fattura una spedizione consegnata (facoltativo)",
+    "fg_sin_envio": "Inserimento manuale",
+    "fg_envio_num": "Spedizione {numero}"
   }
 }

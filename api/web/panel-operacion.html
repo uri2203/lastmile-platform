@@ -988,7 +988,7 @@
           <td>
             <div class="flex gap-xs">
               ${tel ? `<a class="btn btn-sm btn-ghost" href="tel:${escHtml(tel)}" title="Llamar"><i class="fas fa-phone"></i></a>` : `<button class="btn btn-sm btn-ghost" disabled title="${_t('ops.sin_telefono_registrado')}"><i class="fas fa-phone"></i></button>`}
-              ${wa ? `<a class="btn btn-sm btn-ghost" href="https://wa.me/${wa.length === 10 ? '52' + wa : wa}" target="_blank" rel="noopener" title="${_t('ops.mensaje_whatsapp')}"><i class="fas fa-comment"></i></a>` : `<button class="btn btn-sm btn-ghost" disabled title="${_t('ops.sin_telefono_registrado')}"><i class="fas fa-comment"></i></button>`}
+              ${wa ? `<a class="btn btn-sm btn-ghost" href="https://wa.me/${wa.length === 10 && window.i18n.esMexico() ? '52' + wa : wa}" target="_blank" rel="noopener" title="${_t('ops.mensaje_whatsapp')}"><i class="fas fa-comment"></i></a>` : `<button class="btn btn-sm btn-ghost" disabled title="${_t('ops.sin_telefono_registrado')}"><i class="fas fa-comment"></i></button>`}
               <button class="btn btn-sm btn-ghost" onclick="verPedidosDeChofer(${escHtml(JSON.stringify(nombre))})" title="${_t('ops.ver_reasignar_sus_pedidos')}">
                 <i class="fas fa-exchange-alt"></i>
               </button>

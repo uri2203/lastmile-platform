@@ -427,7 +427,7 @@ function editarChofer(id){
   inputs[1].value=c.CHO_TELEFONO||'';
   inputs[2].value=c.CHO_LICENCIA||'';
   inputs[4].value=c.CHO_EMAIL||'';
-  inputs[5].value=(c.CHO_ESTATUS||'ACTIVO')==='ACTIVO'?_t('tenant.status_activo'):_t('tenant.status_inactivo');
+  inputs[5].value=(c.CHO_ESTATUS||'ACTIVO')==='ACTIVO'?'ACTIVO':'INACTIVO';
   const rfcEl=document.getElementById('choRfc');
   if(rfcEl)rfcEl.value=c.CHO_RFC||'';
   modal.setAttribute('data-editing',id);
@@ -446,7 +446,8 @@ function saveChofer(){
   const telefono=inputs[1].value.trim();
   const licencia=inputs[2].value.trim();
   const email=inputs[4].value.trim();
-  const estatus=inputs[5].value==='Activo'?'ACTIVO':'INACTIVO';
+  // El select manda el codigo (antes el texto traducido: en otro idioma todo chofer nacia INACTIVO).
+  const estatus=inputs[5].value==='INACTIVO'?'INACTIVO':'ACTIVO';
   if(!nombre){showToast(_t('ajs.nombre_requerido'),'error');return;}
   const vehSel=document.getElementById('cho-vehiculo');
   const rfcEl=document.getElementById('choRfc');
@@ -502,9 +503,9 @@ function renderVehiculos(){
       return '<tr>'+
         '<td style="font-weight:500;color:var(--accent);">'+escHtml(unidad)+'</td>'+
         '<td>'+escHtml(placa)+'</td>'+
-        '<td>'+escHtml(tipo)+'</td>'+
+        '<td>'+escHtml(tipoVehiculo(tipo))+'</td>'+
         '<td>'+escHtml(marca+' '+modelo)+'</td>'+
-        '<td>'+Number(km||0).toLocaleString(_loc())+'</td>'+
+        '<td>'+escHtml(window.i18n.formatDistance(km,0))+'</td>'+
         '<td>'+statusBadge(estado.toLowerCase())+'</td>'+
         '<td><div style="display:flex;gap:4px;">'+
           '<button class="btn btn-ghost btn-sm" onclick="editarVehiculo('+Number(id)+')" title="'+_t('common.edit')+'"><i class="fas fa-pen" style="font-size:10px;"></i></button>'+
@@ -661,7 +662,7 @@ function editarVehiculo(id){
   inputs[2].value=v.VEH_MARCA||'';
   inputs[3].value=v.VEH_MODELO||'';
   inputs[4].value=v.VEH_ANIO||'';
-  inputs[5].value=(v.VEH_ESTATUS||'DISPONIBLE')==='DISPONIBLE'?_t('tenant.status_activo'):_t('drivers.maintenance');
+  inputs[5].value=['MANTENIMIENTO','INACTIVO'].includes(v.VEH_ESTATUS)?v.VEH_ESTATUS:'DISPONIBLE';
   pintarCPVehiculo(v);
   modal.setAttribute('data-editing',id);
   const hdr=modal.querySelector('.modal-header h3');
@@ -669,6 +670,12 @@ function editarVehiculo(id){
   const btn=modal.querySelector('.modal-footer .btn-primary');
   if(btn)btn.innerHTML='<i class="fas fa-save" style="font-size:10px;"></i> '+_t('common.refresh')+'';
   openModal('modalNuevoVehiculo');
+}
+
+/* Tipo de vehiculo en el idioma de la pantalla (se guarda el codigo). */
+function tipoVehiculo(t){
+  const k={MOTOCICLETA:'admin.motocicleta',MOTO:'admin.motocicleta',VAN:'admin.van',CAMIONETA:'admin.camioneta',AUTO:'admin.auto'}[String(t||'').toUpperCase()];
+  return k?_t(k):(t||'-');
 }
 
 function saveVehiculo(){
@@ -680,7 +687,7 @@ function saveVehiculo(){
   const marca=inputs[2].value.trim();
   const modelo=inputs[3].value.trim();
   const anio=inputs[4].value.trim();
-  const estatus=inputs[5].value==='Activo'?'DISPONIBLE':'MANTENIMIENTO';
+  const estatus=inputs[5].value||'DISPONIBLE';
   if(!placas){showToast(_t('ajs.placas_requeridas'),'error');return;}
   const data=Object.assign({unidad:placas,placas:placas,tipo:tipo,marca:marca,modelo:modelo,anio:anio,estatus:estatus},
                            camposCPVehiculo());
@@ -2529,7 +2536,7 @@ function abrirNuevoPedido(){
   cli.innerHTML='<option value="">'+_t('admin.sin_cliente_registrado')+'</option>'+DB_CLIENTES.filter(c=>(c.CLI_ESTATUS||'ACTIVO')!=='INACTIVO').map(c=>'<option value="'+Number(c.CLI_ID)+'">'+escHtml(c.CLI_RAZON_SOCIAL||c.CLI_NOMBRE||(''+_t('common.client')+' '+c.CLI_ID))+'</option>').join('');
   const ch=document.getElementById('np-chofer');
   ch.innerHTML='<option value="">'+_t('tenant.sin_asignar')+'</option>'+DB_CHOFERES.filter(c=>(c.CHO_ESTATUS||'ACTIVO')==='ACTIVO').map(c=>'<option value="'+Number(c.CHO_ID)+'">'+escHtml(((c.CHO_NOMBRE||'')+' '+(c.CHO_APELLIDO||'')).trim())+'</option>').join('');
-  ['np-destinatario','np-telefono','np-email','np-origen','np-destino','np-colonia','np-ciudad','np-cp','np-fecha','np-notas'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});
+  ['np-destinatario','np-telefono','np-email','np-origen','np-destino','np-colonia','np-ciudad','np-cp','np-estado-txt','np-fecha','np-notas'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});
   // El estado va con la clave del SAT: sin el no se puede timbrar una Carta Porte.
   cargarCatalogosCP().then(cat=>{if(cat)llenarSelectCP('np-estado',cat.estados,_t('ajs.sin_especificar'));});
   document.getElementById('np-bultos').value=1;document.getElementById('np-peso').value=1;document.getElementById('np-monto').value=0;
@@ -2582,7 +2589,9 @@ async function crearPedidoAdmin(){
   const body={
     cliId:v('np-cliente')?Number(v('np-cliente')):null, clienteNombre:destinatario, clienteTelefono:v('np-telefono'),
     clienteEmail:v('np-email'), origenDir:v('np-origen'), destinoDir:destino, destinoCol:v('np-colonia'),
-    destinoCiudad:v('np-ciudad'), destinoCp:v('np-cp'), destinoEstado:v('np-estado'),
+    destinoCiudad:v('np-ciudad'), destinoCp:v('np-cp'),
+    // Fuera de Mexico el estado/provincia es texto libre (el catalogo del SAT solo aplica en Mexico).
+    destinoEstado:window.i18n.esMexico()?v('np-estado'):v('np-estado-txt'),
     prioridad:v('np-prioridad')||'NORMAL',
     fechaEntregaEst:v('np-fecha')?v('np-fecha')+' 23:59:00':'', bultos:Math.max(1,parseInt(v('np-bultos'))||1),
     pesoKg:parseFloat(v('np-peso'))||0, costoTotal:parseFloat(v('np-monto'))||0, formaPago:v('np-pago')||'EFECTIVO',
@@ -2638,7 +2647,7 @@ async function generarTrackingLink(pedId){
   const p=DB_PEDIDOS.find(x=>Number(x.PED_ID)===Number(pedId));
   const tel=p&&p.PED_CLIENTE_TELEFONO?String(p.PED_CLIENTE_TELEFONO).replace(/\D/g,''):'';
   const texto=''+_t('ajs.sigue_pedido')+' '+(r.pedido||'')+' aqui: '+r.url;
-  document.getElementById('tl-whatsapp').href='https://wa.me/'+(tel?(tel.length===10?'52'+tel:tel):'')+'?text='+encodeURIComponent(texto);
+  document.getElementById('tl-whatsapp').href='https://wa.me/'+(tel?(tel.length===10&&window.i18n.esMexico()?'52'+tel:tel):'')+'?text='+encodeURIComponent(texto);
   openModal('modalTrackingLink');
 }
 function copiarTrackingLink(){
@@ -2949,7 +2958,35 @@ function fgAgregarLinea(desc, cant, precio){
   if(cant)tr.querySelector('.fg-cant').value=cant;
   if(precio!==undefined)tr.querySelector('.fg-precio').value=precio;
 }
+let FG_PED=null, FG_PEDIDOS=[];
+function cargarPedidosFacturables(){
+  apiGet('/api/facturas-genericas/pedidos').then(res=>{
+    const sel=document.getElementById('fg-pedido');if(!sel||!res||!res.success)return;
+    FG_PEDIDOS=res.data||[];
+    const actual=sel.value;
+    sel.innerHTML='<option value="">'+escHtml(_t('pais.fg_sin_envio'))+'</option>'+FG_PEDIDOS.map(p=>
+      '<option value="'+Number(p.id)+'">'+escHtml(_t('pais.fg_envio_num',{numero:p.numero})+' · '+(p.cliente||'-')+' · '+window.i18n.formatCurrency(p.total))+'</option>').join('');
+    if(actual&&FG_PEDIDOS.some(p=>String(p.id)===actual))sel.value=actual;
+  });
+}
+/* Facturar un envio entregado: el servidor pone el concepto con el costo del
+   pedido y lo liga a la factura (un envio se factura una vez). */
+function fgDesdePedido(){
+  const sel=document.getElementById('fg-pedido');
+  const p=FG_PEDIDOS.find(x=>String(x.id)===sel.value);
+  document.querySelectorAll('#fg-lineas tr[data-ped]').forEach(tr=>tr.remove());
+  FG_PED=p?Number(p.id):null;
+  if(!p){if(!document.querySelector('#fg-lineas tr'))fgAgregarLinea();return;}
+  const set=(id,v)=>{const e=document.getElementById(id);if(e&&!e.value.trim()&&v)e.value=v;};
+  set('fg-rec-nombre',p.cliente);set('fg-rec-email',p.email);set('fg-rec-dir',p.direccion);
+  // Quita la linea vacia del formulario y muestra la del envio (solo lectura).
+  document.querySelectorAll('#fg-lineas tr').forEach(tr=>{if(!tr.querySelector('.fg-desc').value.trim())tr.remove();});
+  fgAgregarLinea(_t('pais.fg_envio_num',{numero:p.numero}),1,p.total);
+  const tr=document.querySelector('#fg-lineas tr:last-child');tr.setAttribute('data-ped',String(p.id));
+  tr.querySelectorAll('input').forEach(i=>{i.readOnly=true;});
+}
 function cargarFacturasGen(){
+  cargarPedidosFacturables();
   apiGet('/api/facturas-genericas').then(res=>{
     if(!res||!res.success)return;
     FG_CFG=res;
@@ -2957,6 +2994,8 @@ function cargarFacturasGen(){
     const aviso=document.getElementById('fg-aviso');
     if(aviso){
       if(res.factura_electronica){aviso.style.display='';aviso.textContent=_t('pais.aviso_factura_local',{sistema:res.factura_electronica});}
+      // EE.UU., Canada, Brasil, Alemania: la tasa o la e-Rechnung tienen reglas propias.
+      else if(res.aviso_fiscal){aviso.style.display='';aviso.textContent=_t(['pais','aviso_fiscal_'+res.pais].join('.'));}
       else aviso.style.display='none';
     }
     const tb=document.getElementById('fgTableBody');if(!tb)return;
@@ -2977,7 +3016,7 @@ function fgAbrir(id, fmt){
     .catch(()=>showToast(_t('tracking.connection_error'),'error'));
 }
 function fgEmitir(){
-  const conceptos=[...document.querySelectorAll('#fg-lineas tr')].map(tr=>({
+  const conceptos=[...document.querySelectorAll('#fg-lineas tr:not([data-ped])')].map(tr=>({
     descripcion:tr.querySelector('.fg-desc').value.trim(),
     cantidad:parseFloat(tr.querySelector('.fg-cant').value||'0'),
     precio_unitario:parseFloat(tr.querySelector('.fg-precio').value||'0')})).filter(c=>c.descripcion);
@@ -2987,11 +3026,13 @@ function fgEmitir(){
     email:document.getElementById('fg-rec-email').value.trim()},
     conceptos:conceptos,tasa:document.getElementById('fg-tasa').value,
     precios_con_impuesto:document.getElementById('fg-con-impuesto').checked,idioma:window.i18n.lang};
+  if(FG_PED)body.ped_id=FG_PED;
   apiPost('/api/facturas-genericas',body).then(res=>{
     if(!res.success){showToast(_srv(res.error,'common.error'),'error');return;}
     showToast(_srv(res.message,'pais.fg_emitida'),res.data&&res.data.valida_fiscal?'success':'warning');
     document.getElementById('fg-lineas').innerHTML='';
     ['fg-rec-nombre','fg-rec-fiscal','fg-rec-dir','fg-rec-email'].forEach(id=>{document.getElementById(id).value='';});
+    FG_PED=null;const sp=document.getElementById('fg-pedido');if(sp)sp.value='';
     cargarFacturasGen();
   });
 }
@@ -3036,3 +3077,10 @@ function guardarRegion(){
     cargarRegion();
   });
 }
+
+/* El usuario nuevo es siempre de la empresa de la sesion (antes la lista
+   mostraba empresas de ejemplo). */
+(function nombreEmpresaEnUsuario(){
+  const pintar=()=>{const o=document.getElementById('usr-tenant-nombre');if(o)o.textContent=localStorage.getItem('empNombre')||'-';};
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',pintar);else pintar();
+})();

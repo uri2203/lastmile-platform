@@ -1813,7 +1813,8 @@
     "explica_modal": "此操作无法撤销。扣款停止，待处理的配送会被取消，贵公司的所有账户都将关闭。",
     "confirma_nombre": "输入贵公司的名称",
     "password": "你的密码",
-    "confirmar": "永久关闭账户"
+    "confirmar": "永久关闭账户",
+    "explica_mundo": "停止收费、取消待处理的货件，之后任何人都无法再登录。发票与金额会按您所在国家税法要求的期限保存，且不与任何个人关联。仍有配送中的货件时无法关闭账户：请先完成配送。"
   },
   "ui": {
     "legal_terminos": "条款和条件",
@@ -2714,6 +2715,9 @@
     "legal_cambiar_cookies": "更改我的 Cookie 偏好",
     "legal_titulo_privacidad": "您所在地区的隐私声明",
     "legal_titulo_terminos": "您所在地区的条款与条件",
-    "legal_titulo_cookies": "您所在地区的 Cookie 政策"
+    "legal_titulo_cookies": "您所在地区的 Cookie 政策",
+    "fg_desde_envio": "为已送达的货件开具发票（选填）",
+    "fg_sin_envio": "手动输入",
+    "fg_envio_num": "货件 {numero}"
   }
 }

@@ -1813,7 +1813,8 @@
     "explica_modal": "Isso não pode ser desfeito. A cobranca para, as entregas pendentes sao canceladas e todas as contas da sua empresa sao encerradas.",
     "confirma_nombre": "Escreva o nome da sua empresa",
     "password": "Sua senha",
-    "confirmar": "Encerrar a conta definitivamente"
+    "confirmar": "Encerrar a conta definitivamente",
+    "explica_mundo": "A cobrança é interrompida, as entregas pendentes são canceladas e ninguém poderá entrar novamente. As faturas e os valores são guardados pelo tempo exigido pela lei fiscal do seu país, sem vínculo com nenhuma pessoa. Com entregas a caminho não é possível encerrar: primeiro é preciso entregá-las."
   },
   "ui": {
     "legal_terminos": "Termos e Condições",
@@ -2714,6 +2715,9 @@
     "legal_cambiar_cookies": "Alterar minhas preferências de cookies",
     "legal_titulo_privacidad": "Aviso de privacidade da sua região",
     "legal_titulo_terminos": "Termos e condições da sua região",
-    "legal_titulo_cookies": "Política de cookies da sua região"
+    "legal_titulo_cookies": "Política de cookies da sua região",
+    "fg_desde_envio": "Faturar uma entrega concluída (opcional)",
+    "fg_sin_envio": "Preencher manualmente",
+    "fg_envio_num": "Entrega {numero}"
   }
 }

@@ -1813,7 +1813,8 @@
     "explica_modal": "C'est irreversible. La facturation s'arrete, les livraisons en attente sont annulees et tous les comptes de votre entreprise sont fermes.",
     "confirma_nombre": "Saisissez le nom de votre entreprise",
     "password": "Votre mot de passe",
-    "confirmar": "Fermer le compte definitivement"
+    "confirmar": "Fermer le compte definitivement",
+    "explica_mundo": "La facturation s'arrête, les envois en attente sont annulés et plus personne ne pourra se connecter. Les factures et les montants sont conservés aussi longtemps que l'exige la loi fiscale de votre pays, sans lien avec aucune personne. Impossible de fermer le compte tant que des envois sont en route : livrez-les d'abord."
   },
   "ui": {
     "legal_terminos": "Conditions générales",
@@ -2714,6 +2715,9 @@
     "legal_cambiar_cookies": "Modifier mes préférences de cookies",
     "legal_titulo_privacidad": "Politique de confidentialité pour votre région",
     "legal_titulo_terminos": "Conditions générales pour votre région",
-    "legal_titulo_cookies": "Politique de cookies pour votre région"
+    "legal_titulo_cookies": "Politique de cookies pour votre région",
+    "fg_desde_envio": "Facturer un envoi livré (facultatif)",
+    "fg_sin_envio": "Saisie manuelle",
+    "fg_envio_num": "Envoi {numero}"
   }
 }

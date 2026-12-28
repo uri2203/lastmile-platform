@@ -1813,7 +1813,8 @@
     "explica_modal": "되돌릴 수 없습니다. 청구가 중단되고 대기 중인 배송은 취소되며 회사의 모든 계정이 닫힙니다.",
     "confirma_nombre": "회사 이름을 입력하세요",
     "password": "비밀번호",
-    "confirmar": "계정 영구 닫기"
+    "confirmar": "계정 영구 닫기",
+    "explica_mundo": "결제가 중단되고 대기 중인 배송은 취소되며 아무도 다시 로그인할 수 없습니다. 청구서와 금액은 해당 국가 세법이 요구하는 기간 동안 개인과 연결되지 않은 상태로 보관됩니다. 배송 중인 건이 있으면 계정을 닫을 수 없습니다. 먼저 배송을 완료하세요."
   },
   "ui": {
     "legal_terminos": "이용약관",
@@ -2714,6 +2715,9 @@
     "legal_cambiar_cookies": "쿠키 설정 변경",
     "legal_titulo_privacidad": "해당 지역 개인정보 처리방침",
     "legal_titulo_terminos": "해당 지역 이용약관",
-    "legal_titulo_cookies": "해당 지역 쿠키 정책"
+    "legal_titulo_cookies": "해당 지역 쿠키 정책",
+    "fg_desde_envio": "배송 완료된 건 청구하기(선택)",
+    "fg_sin_envio": "직접 입력",
+    "fg_envio_num": "배송 {numero}"
   }
 }

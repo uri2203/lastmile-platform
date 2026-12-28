@@ -1813,7 +1813,8 @@
     "explica_modal": "This cannot be undone. Billing stops, pending deliveries are cancelled and every account of your company is closed.",
     "confirma_nombre": "Type your company's name",
     "password": "Your password",
-    "confirmar": "Close the account for good"
+    "confirmar": "Close the account for good",
+    "explica_mundo": "Billing stops, pending shipments are cancelled and no one will be able to sign in again. Invoices and amounts are kept for as long as your country's tax law requires, not linked to any person. You can't close the account while shipments are on the way: deliver them first."
   },
   "ui": {
     "legal_terminos": "Terms and Conditions",
@@ -2714,6 +2715,9 @@
     "legal_cambiar_cookies": "Change my cookie preferences",
     "legal_titulo_privacidad": "Privacy notice for your region",
     "legal_titulo_terminos": "Terms and conditions for your region",
-    "legal_titulo_cookies": "Cookie policy for your region"
+    "legal_titulo_cookies": "Cookie policy for your region",
+    "fg_desde_envio": "Invoice a delivered shipment (optional)",
+    "fg_sin_envio": "Enter manually",
+    "fg_envio_num": "Shipment {numero}"
   }
 }

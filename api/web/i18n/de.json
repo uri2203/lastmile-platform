@@ -1813,7 +1813,8 @@
     "explica_modal": "Das lässt sich nicht rückgängig machen. Die Abrechnung stoppt, offene Lieferungen werden storniert und alle Konten Ihres Unternehmens werden geschlossen.",
     "confirma_nombre": "Geben Sie den Namen Ihres Unternehmens ein",
     "password": "Ihr Passwort",
-    "confirmar": "Konto endgültig schließen"
+    "confirmar": "Konto endgültig schließen",
+    "explica_mundo": "Die Abrechnung wird gestoppt, offene Sendungen werden storniert und niemand kann sich mehr anmelden. Rechnungen und Beträge werden so lange aufbewahrt, wie es das Steuerrecht Ihres Landes verlangt, ohne Bezug zu einer Person. Solange Sendungen unterwegs sind, kann das Konto nicht geschlossen werden: Stellen Sie sie zuerst zu."
   },
   "ui": {
     "legal_terminos": "Allgemeine Geschäftsbedingungen",
@@ -2714,6 +2715,9 @@
     "legal_cambiar_cookies": "Meine Cookie-Einstellungen ändern",
     "legal_titulo_privacidad": "Datenschutzhinweis für Ihre Region",
     "legal_titulo_terminos": "Allgemeine Geschäftsbedingungen für Ihre Region",
-    "legal_titulo_cookies": "Cookie-Richtlinie für Ihre Region"
+    "legal_titulo_cookies": "Cookie-Richtlinie für Ihre Region",
+    "fg_desde_envio": "Zugestellte Sendung abrechnen (optional)",
+    "fg_sin_envio": "Manuell erfassen",
+    "fg_envio_num": "Sendung {numero}"
   }
 }

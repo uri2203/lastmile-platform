@@ -1813,7 +1813,8 @@
     "explica_modal": "この操作は取り消せません。請求は停止し、未処理の配送はキャンセルされ、貴社のすべてのアカウントが閉鎖されます。",
     "confirma_nombre": "会社名を入力してください",
     "password": "パスワード",
-    "confirmar": "アカウントを完全に閉鎖する"
+    "confirmar": "アカウントを完全に閉鎖する",
+    "explica_mundo": "課金が停止し、保留中の配送はキャンセルされ、誰もログインできなくなります。請求書と金額は、お住まいの国の税法が定める期間、個人と結び付けずに保管されます。配送中の荷物がある間は閉鎖できません。先に配達を完了してください。"
   },
   "ui": {
     "legal_terminos": "利用規約",
@@ -2714,6 +2715,9 @@
     "legal_cambiar_cookies": "Cookieの設定を変更する",
     "legal_titulo_privacidad": "お住まいの地域のプライバシー通知",
     "legal_titulo_terminos": "お住まいの地域の利用規約",
-    "legal_titulo_cookies": "お住まいの地域のCookieポリシー"
+    "legal_titulo_cookies": "お住まいの地域のCookieポリシー",
+    "fg_desde_envio": "配達済みの配送を請求する（任意）",
+    "fg_sin_envio": "手動で入力",
+    "fg_envio_num": "配送 {numero}"
   }
 }

@@ -1813,7 +1813,8 @@
     "explica_modal": "Dit kan niet ongedaan worden gemaakt. De facturatie stopt, openstaande leveringen worden geannuleerd en alle accounts van je bedrijf worden gesloten.",
     "confirma_nombre": "Typ de naam van je bedrijf",
     "password": "Je wachtwoord",
-    "confirmar": "Account definitief sluiten"
+    "confirmar": "Account definitief sluiten",
+    "explica_mundo": "De facturering stopt, openstaande zendingen worden geannuleerd en niemand kan nog inloggen. Facturen en bedragen worden bewaard zolang de belastingwet van je land dat vereist, zonder koppeling aan een persoon. Met zendingen onderweg kun je het account niet sluiten: lever ze eerst af."
   },
   "ui": {
     "legal_terminos": "Algemene voorwaarden",
@@ -2714,6 +2715,9 @@
     "legal_cambiar_cookies": "Mijn cookievoorkeuren wijzigen",
     "legal_titulo_privacidad": "Privacyverklaring voor jouw regio",
     "legal_titulo_terminos": "Algemene voorwaarden voor jouw regio",
-    "legal_titulo_cookies": "Cookiebeleid voor jouw regio"
+    "legal_titulo_cookies": "Cookiebeleid voor jouw regio",
+    "fg_desde_envio": "Een afgeleverde zending factureren (optioneel)",
+    "fg_sin_envio": "Handmatig invoeren",
+    "fg_envio_num": "Zending {numero}"
   }
 }
