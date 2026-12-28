@@ -841,4 +841,16 @@ API = {
     'Este envio ya tiene una factura: {folio}': 'هذه الشحنة لديها فاتورة بالفعل: {folio}',
     'Deposito registrado; faltan {diferencia} {moneda}': 'تم تسجيل الإيداع؛ يتبقى {diferencia} {moneda}',
     'Tu plan {plan} incluye hasta {maximo} {etiqueta} y ya usas {usado}. Sube a {siguiente} ({precio} {moneda}/mes, {tope}) para seguir.': 'تتضمن خطتك {plan} حتى {maximo} من {etiqueta} وأنت تستخدم {usado} بالفعل. انتقل إلى {siguiente} ({precio} {moneda} شهريًا، {tope}) للمتابعة.',
+    # datos de prueba y "Entrar como" (panel SaaS)
+    'Empresa de prueba: aquí no se cobra nada': 'شركة تجريبية: لا يُحصَّل أي مبلغ هنا',
+    'Empresa de prueba: no se cobra': 'شركة تجريبية: بلا رسوم',
+    'No disponible en una sesión de soporte: no se puede cambiar la contraseña ni el correo de esta persona ni cerrar su cuenta': 'غير متاح في جلسة الدعم: لا يمكن تغيير كلمة مرور هذا الشخص أو بريده الإلكتروني ولا إغلاق حسابه',
+    'No hay datos de prueba que borrar': 'لا توجد بيانات تجريبية لحذفها',
+    'Datos de prueba borrados: {n} empresas': 'تم حذف البيانات التجريبية: {n} شركة',
+    'Datos de prueba listos: {n} empresas. Copia o descarga las contraseñas ahora: no se volverán a mostrar': 'البيانات التجريبية جاهزة: {n} شركة. انسخ كلمات المرور أو نزّلها الآن، فلن تُعرض مرة أخرى',
+    'Esa empresa no tiene un administrador activo': 'لا يوجد مدير نشط لهذه الشركة',
+    'Indica el usuario o la empresa': 'حدّد المستخدم أو الشركة',
+    'No se puede entrar como otro superadmin': 'لا يمكن الدخول باسم مدير أعلى آخر',
+    'El usuario está inactivo': 'المستخدم غير نشط',
+    '"Entrar como" solo está permitido en empresas de prueba': 'لا يُسمح بـ"الدخول باسم" إلا في الشركات التجريبية',
 }

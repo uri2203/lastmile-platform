@@ -852,4 +852,16 @@ API = {
     'Este envio ya tiene una factura: {folio}': 'Für diese Sendung gibt es bereits eine Rechnung: {folio}',
     'Deposito registrado; faltan {diferencia} {moneda}': 'Einzahlung erfasst; es fehlen noch {diferencia} {moneda}',
     'Tu plan {plan} incluye hasta {maximo} {etiqueta} y ya usas {usado}. Sube a {siguiente} ({precio} {moneda}/mes, {tope}) para seguir.': 'Dein Tarif {plan} umfasst bis zu {maximo} {etiqueta} und du nutzt bereits {usado}. Wechsle zu {siguiente} ({precio} {moneda}/Monat, {tope}), um weiterzumachen.',
+    # datos de prueba y "Entrar como" (panel SaaS)
+    'Empresa de prueba: aquí no se cobra nada': 'Testunternehmen: Hier wird nichts berechnet',
+    'Empresa de prueba: no se cobra': 'Testunternehmen: keine Abrechnung',
+    'No disponible en una sesión de soporte: no se puede cambiar la contraseña ni el correo de esta persona ni cerrar su cuenta': 'In einer Support-Sitzung nicht verfügbar: Passwort und E-Mail dieser Person können nicht geändert und ihr Konto nicht geschlossen werden',
+    'No hay datos de prueba que borrar': 'Es gibt keine Testdaten zum Löschen',
+    'Datos de prueba borrados: {n} empresas': 'Testdaten gelöscht: {n} Unternehmen',
+    'Datos de prueba listos: {n} empresas. Copia o descarga las contraseñas ahora: no se volverán a mostrar': 'Testdaten bereit: {n} Unternehmen. Kopieren oder laden Sie die Passwörter jetzt herunter: Sie werden nicht erneut angezeigt',
+    'Esa empresa no tiene un administrador activo': 'Dieses Unternehmen hat keinen aktiven Administrator',
+    'Indica el usuario o la empresa': 'Geben Sie den Benutzer oder das Unternehmen an',
+    'No se puede entrar como otro superadmin': 'Sie können sich nicht als anderer Superadmin anmelden',
+    'El usuario está inactivo': 'Der Benutzer ist inaktiv',
+    '"Entrar como" solo está permitido en empresas de prueba': '„Anmelden als“ ist nur bei Testunternehmen erlaubt',
 }

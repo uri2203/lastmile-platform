@@ -850,4 +850,16 @@ API = {
     'Este envio ya tiene una factura: {folio}': 'This shipment already has an invoice: {folio}',
     'Deposito registrado; faltan {diferencia} {moneda}': 'Deposit recorded; {diferencia} {moneda} still missing',
     'Tu plan {plan} incluye hasta {maximo} {etiqueta} y ya usas {usado}. Sube a {siguiente} ({precio} {moneda}/mes, {tope}) para seguir.': 'Your {plan} plan includes up to {maximo} {etiqueta} and you already use {usado}. Upgrade to {siguiente} ({precio} {moneda}/month, {tope}) to continue.',
+    # datos de prueba y "Entrar como" (panel SaaS)
+    'Empresa de prueba: aquí no se cobra nada': 'Test company: nothing is charged here',
+    'Empresa de prueba: no se cobra': 'Test company: no charge',
+    'No disponible en una sesión de soporte: no se puede cambiar la contraseña ni el correo de esta persona ni cerrar su cuenta': "Not available in a support session: you can't change this person's password or email or close their account",
+    'No hay datos de prueba que borrar': 'There is no test data to delete',
+    'Datos de prueba borrados: {n} empresas': 'Test data deleted: {n} companies',
+    'Datos de prueba listos: {n} empresas. Copia o descarga las contraseñas ahora: no se volverán a mostrar': "Test data ready: {n} companies. Copy or download the passwords now: they won't be shown again",
+    'Esa empresa no tiene un administrador activo': "That company doesn't have an active administrator",
+    'Indica el usuario o la empresa': 'Specify the user or the company',
+    'No se puede entrar como otro superadmin': "You can't sign in as another superadmin",
+    'El usuario está inactivo': 'The user is inactive',
+    '"Entrar como" solo está permitido en empresas de prueba': '"Sign in as" is only allowed in test companies',
 }

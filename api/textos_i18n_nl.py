@@ -858,4 +858,16 @@ API = {
     'Este envio ya tiene una factura: {folio}': 'Deze zending heeft al een factuur: {folio}',
     'Deposito registrado; faltan {diferencia} {moneda}': 'Storting geregistreerd; er ontbreekt nog {diferencia} {moneda}',
     'Tu plan {plan} incluye hasta {maximo} {etiqueta} y ya usas {usado}. Sube a {siguiente} ({precio} {moneda}/mes, {tope}) para seguir.': 'Je {plan}-abonnement omvat maximaal {maximo} {etiqueta} en je gebruikt er al {usado}. Stap over op {siguiente} ({precio} {moneda}/maand, {tope}) om door te gaan.',
+    # datos de prueba y "Entrar como" (panel SaaS)
+    'Empresa de prueba: aquí no se cobra nada': 'Testbedrijf: hier wordt niets in rekening gebracht',
+    'Empresa de prueba: no se cobra': 'Testbedrijf: geen kosten',
+    'No disponible en una sesión de soporte: no se puede cambiar la contraseña ni el correo de esta persona ni cerrar su cuenta': 'Niet beschikbaar in een supportsessie: het wachtwoord of e-mailadres van deze persoon kan niet worden gewijzigd en het account kan niet worden opgeheven',
+    'No hay datos de prueba que borrar': 'Er zijn geen testgegevens om te verwijderen',
+    'Datos de prueba borrados: {n} empresas': 'Testgegevens verwijderd: {n} bedrijven',
+    'Datos de prueba listos: {n} empresas. Copia o descarga las contraseñas ahora: no se volverán a mostrar': 'Testgegevens klaar: {n} bedrijven. Kopieer of download de wachtwoorden nu: ze worden niet opnieuw getoond',
+    'Esa empresa no tiene un administrador activo': 'Dit bedrijf heeft geen actieve beheerder',
+    'Indica el usuario o la empresa': 'Geef de gebruiker of het bedrijf op',
+    'No se puede entrar como otro superadmin': 'Je kunt niet inloggen als een andere superadmin',
+    'El usuario está inactivo': 'De gebruiker is inactief',
+    '"Entrar como" solo está permitido en empresas de prueba': '"Inloggen als" is alleen toegestaan bij testbedrijven',
 }

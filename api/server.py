@@ -648,6 +648,9 @@ audit_logger.addHandler(audit_handler)
 def log_audit(action, details=None, tabla=None, registro_id=None):
     """Log a sensitive operation for audit trail (file + DB)."""
     user = getattr(g, 'usuario', 'system')
+    if getattr(g, 'soporte', None):
+        # Sesion de soporte: la bitacora dice quien actuo de verdad.
+        user = f'{user} [soporte: {g.soporte}]'
     emp = getattr(g, 'emp_id', None)
     ip = request.remote_addr or '-'
     msg = f'action={action} user={user} emp={emp} ip={ip}'
@@ -1056,6 +1059,14 @@ except Exception as _e:
     print(f'[DB] Pais columns check skipped: {_e}')
 
 try:
+    # Empresas de prueba del superadmin (EMP_ES_PRUEBA): no cobran, no cuentan
+    # en metricas y sus avisos se simulan (datos_prueba.py).
+    from datos_prueba import ensure_columnas as _ensure_columnas_prueba
+    _ensure_columnas_prueba()
+except Exception as _e:
+    print(f'[DB] Datos de prueba column check skipped: {_e}')
+
+try:
     # Facturacion/cobros/conciliacion: idempotente, corre en PostgreSQL y SQLite.
     from finanzas_schema import ensure_finanzas_schema
     ensure_finanzas_schema()
@@ -1144,6 +1155,55 @@ BILLING_REACTIVATION_PATHS = {
     '/api/billing/checkout', '/api/billing/estado', '/api/billing/planes',
     '/api/billing/portal', '/api/billing/pagos',
 }
+# Lo que cobra o toca la pasarela: cerrado para las empresas de prueba.
+COBRO_API_PATHS = {
+    '/api/billing/checkout', '/api/billing/portal', '/api/billing/suscripcion', '/api/billing/pago',
+    '/api/billing/cancelar', '/api/billing/reanudar',
+}
+SOPORTE_RESTRINGIDO_MSG = ('No disponible en una sesión de soporte: no se puede cambiar la contraseña ni el correo '
+                           'de esta persona ni cerrar su cuenta')
+
+
+def _bloqueo_sesion_soporte(path, method):
+    """Mensaje si la accion no se permite en una sesion de soporte ("Entrar
+    como"); None si se permite."""
+    if (path, method) in (('/api/auth/change-password', 'POST'), ('/api/empresa/baja', 'POST')):
+        return SOPORTE_RESTRINGIDO_MSG
+    if path == '/api/mobile/account' and method in ('DELETE', 'POST'):
+        return SOPORTE_RESTRINGIDO_MSG
+    data = request.get_json(silent=True) if method in ('PUT', 'PATCH', 'POST') else None
+    data = data if isinstance(data, dict) else {}
+    if path == '/api/auth/perfil' and method == 'PUT':
+        nuevo = str(data.get('email') or '').strip().lower()
+        try:
+            actual = query("SELECT USU_EMAIL FROM USUARIOS WHERE USU_ID=?", [g.usu_id])
+            actual = str((actual[0].get('USU_EMAIL') if actual else '') or '').strip().lower()
+        except Exception:
+            actual = ''
+        if nuevo != actual:
+            return SOPORTE_RESTRINGIDO_MSG
+    m = re.match(r'^/api/usuarios/(\d+)$', path)
+    if m and str(m.group(1)) == str(g.usu_id):
+        if method == 'DELETE':
+            return SOPORTE_RESTRINGIDO_MSG
+        if method in ('PUT', 'PATCH'):
+            if data.get('password') or data.get('USU_PASS'):
+                return SOPORTE_RESTRINGIDO_MSG
+            for k in ('email', 'USU_EMAIL'):
+                if k in data:
+                    try:
+                        actual = query("SELECT USU_EMAIL FROM USUARIOS WHERE USU_ID=?", [g.usu_id])
+                        actual = str((actual[0].get('USU_EMAIL') if actual else '') or '').strip().lower()
+                    except Exception:
+                        actual = ''
+                    if str(data.get(k) or '').strip().lower() != actual:
+                        return SOPORTE_RESTRINGIDO_MSG
+            for k in ('activo', 'USU_ACTIVO'):
+                if k in data and _norm_activo(data.get(k)) == 'N':
+                    return SOPORTE_RESTRINGIDO_MSG
+    return None
+
+
 # Prefijos de gestion GLOBAL de la plataforma: solo 'superadmin'.
 # El admin de un tenant cliente NO puede gestionar otros tenants ni la plataforma.
 SUPERADMIN_API_PREFIXES = ('/api/admin/', '/api/saas/')
@@ -1213,6 +1273,25 @@ def before_request():
     g.rol = ident.get('rol')
     g.usu_id = ident.get('usu_id')
     g.usuario = ident.get('usuario', '')
+    g.soporte = ident.get('imp_usuario') if ident.get('imp') else None
+
+    # Sesion de soporte ("Entrar como"): no se cambia la contrasena ni el correo
+    # de la persona, ni se cierra su cuenta.
+    if g.soporte:
+        bloqueo = _bloqueo_sesion_soporte(path, method)
+        if bloqueo:
+            log_audit('soporte_accion_bloqueada', f'{method} {path}', 'USUARIOS', g.usu_id)
+            return jsonify({'success': False, 'code': 'SOPORTE_RESTRINGIDO', 'error': bloqueo}), 403
+
+    # Empresa de prueba: aqui no se cobra (ni checkout ni portal de la pasarela).
+    if g.emp_id and path in COBRO_API_PATHS and g.rol != 'superadmin':
+        try:
+            from datos_prueba import es_prueba
+            if es_prueba(g.emp_id):
+                return jsonify({'success': False, 'code': 'EMPRESA_DE_PRUEBA',
+                                'error': 'Empresa de prueba: aquí no se cobra nada'}), 403
+        except Exception:
+            pass
 
     # Endpoints destructivos /api/setup/* (DROP TABLE global): superadmin + ALLOW_SETUP=true.
     if path.startswith(SETUP_API_PREFIX):
@@ -1996,7 +2075,7 @@ def admin_tenants_usage():
             "(SELECT COUNT(*) FROM CHOFERES c WHERE c.EMP_ID = e.EMP_ID) as choferes, "
             "(SELECT COUNT(*) FROM PEDIDOS p WHERE p.EMP_ID = e.EMP_ID AND p.PED_FECHA_PEDIDO >= DATE_TRUNC('month', CURRENT_DATE)) as pedidos_mes, "
             "(SELECT COALESCE(SUM(PED_COSTO_TOTAL), 0) FROM PEDIDOS p2 WHERE p2.EMP_ID = e.EMP_ID AND p2.PED_ESTADO='ENTREGADO' AND p2.PED_FECHA_PEDIDO >= DATE_TRUNC('month', CURRENT_DATE)) as ingresos_mes "
-            "FROM EMPRESAS e WHERE e.EMP_ESTATUS='ACTIVA' ORDER BY e.EMP_ID"
+            "FROM EMPRESAS e WHERE e.EMP_ESTATUS='ACTIVA' AND COALESCE(e.EMP_ES_PRUEBA, 'N') <> 'S' ORDER BY e.EMP_ID"
         )
         return jsonify({'success': True, 'data': rows})
     except Exception as e:
@@ -2721,6 +2800,8 @@ def auth_logout():
     token = current_token()
     if token:
         blacklist_token(token)
+    if getattr(g, 'soporte', None):
+        log_audit('soporte_salir', f'superadmin={g.soporte} salio de la sesion de {g.usuario}', 'USUARIOS', g.usu_id)
     # También blacklistear el refresh token si viene en el body (solo si es del mismo usuario)
     data = request.get_json(silent=True) or {}
     refresh_tok = data.get('refresh_token', '')
@@ -6135,8 +6216,9 @@ def get_plan_usage(emp_id):
 
 @app.route('/api/saas/health', methods=['GET'])
 def saas_health():
-    empresas = query('SELECT COUNT(*) as TOTAL FROM EMPRESAS')
-    pedidos = query('SELECT COUNT(*) as TOTAL FROM PEDIDOS')
+    from datos_prueba import SIN_PRUEBA
+    empresas = query(f'SELECT COUNT(*) as TOTAL FROM EMPRESAS WHERE {SIN_PRUEBA}')
+    pedidos = query(f'SELECT COUNT(*) as TOTAL FROM PEDIDOS WHERE {SIN_PRUEBA}')
     return jsonify({'success': True, 'empresas_activas': empresas[0]['TOTAL'] if empresas else 0, 'pedidos_total': pedidos[0]['TOTAL'] if pedidos else 0})
 
 
@@ -6172,8 +6254,10 @@ def update_saas_plan(plan_id):
 
 @app.route('/api/saas/suscripciones', methods=['GET'])
 def get_suscripciones():
+    # Las empresas de prueba no son ingresos: fuera de la lista.
     return jsonify({'success': True, 'data': query('''SELECT S.*, P.PLAN_NOMBRE, P.PLAN_PRECIO_MENSUAL, E.EMP_NOMBRE
         FROM SAAS_SUSCRIPCIONES S JOIN SAAS_PLANES P ON S.PLAN_ID = P.PLAN_ID JOIN EMPRESAS E ON S.EMP_ID = E.EMP_ID
+        WHERE COALESCE(E.EMP_ES_PRUEBA, 'N') <> 'S'
         ORDER BY S.SUS_FECHA_REGISTRO DESC''')})
 
 
@@ -6194,11 +6278,13 @@ def get_cobros():
     return jsonify({'success': True, 'data': query('''SELECT C.*, P.PLAN_NOMBRE, E.EMP_NOMBRE
         FROM SAAS_COBROS C JOIN SAAS_SUSCRIPCIONES S ON C.SUS_ID = S.SUS_ID
         JOIN SAAS_PLANES P ON S.PLAN_ID = P.PLAN_ID JOIN EMPRESAS E ON C.EMP_ID = E.EMP_ID
+        WHERE COALESCE(E.EMP_ES_PRUEBA, 'N') <> 'S'
         ORDER BY C.COB_FECHA_COBRO DESC LIMIT 20''')})
 
 
 @app.route('/api/saas/cobros/resumen', methods=['GET'])
 def get_cobros_resumen():
+    from datos_prueba import SIN_PRUEBA
     _venc_sql = (
         "COALESCE(SUM(CASE WHEN COB_ESTATUS='PENDIENTE' "
         "AND COB_FECHA_COBRO < CURRENT_DATE - INTERVAL '7 days' THEN COB_MONTO ELSE 0 END), 0)"
@@ -6212,7 +6298,7 @@ def get_cobros_resumen():
         COALESCE(SUM(CASE WHEN COB_ESTATUS IN ('PAGADO','COMPLETADO') THEN COB_MONTO ELSE 0 END), 0) as COBRADO,
         COALESCE(SUM(CASE WHEN COB_ESTATUS = 'PENDIENTE' THEN COB_MONTO ELSE 0 END), 0) as PENDIENTE,
         {_venc_sql} as VENCIDO
-        FROM SAAS_COBROS''')
+        FROM SAAS_COBROS WHERE {SIN_PRUEBA}''')
     return jsonify({'success': True, 'data': data[0] if data else {'TOTAL_COBROS': 0, 'MONTO_TOTAL': 0, 'COBRADO': 0, 'PENDIENTE': 0, 'VENCIDO': 0}})
 
 
@@ -6234,13 +6320,15 @@ def registrar_uso():
 
 @app.route('/api/saas/dashboard-billing', methods=['GET'])
 def get_billing_dashboard():
-    empresas = query('SELECT COUNT(*) as TOTAL FROM EMPRESAS')
-    suscripciones = query('SELECT SUS_ESTADO, COUNT(*) as TOTAL FROM SAAS_SUSCRIPCIONES GROUP BY SUS_ESTADO')
-    cobros = query('''SELECT SUM(COB_MONTO) as TOTAL,
+    from datos_prueba import SIN_PRUEBA
+    empresas = query(f'SELECT COUNT(*) as TOTAL FROM EMPRESAS WHERE {SIN_PRUEBA}')
+    suscripciones = query(f'SELECT SUS_ESTADO, COUNT(*) as TOTAL FROM SAAS_SUSCRIPCIONES WHERE {SIN_PRUEBA} '
+                          'GROUP BY SUS_ESTADO')
+    cobros = query(f'''SELECT SUM(COB_MONTO) as TOTAL,
         SUM(CASE WHEN COB_ESTATUS = 'PAGADO' THEN COB_MONTO ELSE 0 END) as COBRADO,
         SUM(CASE WHEN COB_ESTATUS = 'PENDIENTE' THEN COB_MONTO ELSE 0 END) as PENDIENTE
-        FROM SAAS_COBROS''')
-    uso_hoy = query("SELECT COALESCE(SUM(USR_PEDIDOS_CREADOS), 0) as PEDIDOS, COALESCE(SUM(USR_API_CALLS), 0) as API_CALLS FROM SAAS_USO_RECURSOS WHERE USR_FECHA = CURRENT_DATE")
+        FROM SAAS_COBROS WHERE {SIN_PRUEBA}''')
+    uso_hoy = query("SELECT COALESCE(SUM(USR_PEDIDOS_CREADOS), 0) as PEDIDOS, COALESCE(SUM(USR_API_CALLS), 0) as API_CALLS FROM SAAS_USO_RECURSOS WHERE USR_FECHA = CURRENT_DATE AND " + SIN_PRUEBA)
 
     return jsonify({
         'success': True,
@@ -6261,72 +6349,79 @@ def saas_global_stats():
         'revenue_mes': 0, 'mrr': 0, 'pagos_pendientes': 0, 'pagos_pend_monto': 0,
         'sus_activas': 0, 'sus_trial': 0, 'sus_canceladas': 0,
     }
+
+    def _col(fila, k):
+        # PostgreSQL devuelve los alias en MAYUSCULAS y SQLite como se escribieron.
+        return fila.get(k, fila.get(k.lower(), 0)) or 0
+
+    # Las empresas de prueba (datos_prueba.py) no cuentan en ninguna metrica.
+    from datos_prueba import SIN_PRUEBA as _SP
     try:
-        r = query('SELECT COUNT(*) as total, COUNT(CASE WHEN EMP_ESTATUS=\'ACTIVA\' THEN 1 END) as activas FROM EMPRESAS')
+        r = query(f'SELECT COUNT(*) as total, COUNT(CASE WHEN EMP_ESTATUS=\'ACTIVA\' THEN 1 END) as activas FROM EMPRESAS WHERE {_SP}')
         if r:
-            result['empresas_total'] = r[0].get('TOTAL', 0)
-            result['empresas_activas'] = r[0].get('ACTIVAS', 0)
+            result['empresas_total'] = _col(r[0], 'TOTAL')
+            result['empresas_activas'] = _col(r[0], 'ACTIVAS')
     except Exception:
         pass
     try:
-        r = query("SELECT COUNT(*) as total FROM PEDIDOS WHERE PED_FECHA_PEDIDO >= CURRENT_DATE")
+        r = query(f"SELECT COUNT(*) as total FROM PEDIDOS WHERE PED_FECHA_PEDIDO >= CURRENT_DATE AND {_SP}")
         if r:
-            result['pedidos_hoy'] = r[0].get('TOTAL', 0)
+            result['pedidos_hoy'] = _col(r[0], 'TOTAL')
     except Exception:
         pass
     try:
-        r = query("SELECT COUNT(*) as total FROM PEDIDOS WHERE PED_FECHA_PEDIDO >= CURRENT_DATE - INTERVAL '30 days'")
+        r = query(f"SELECT COUNT(*) as total FROM PEDIDOS WHERE PED_FECHA_PEDIDO >= CURRENT_DATE - INTERVAL '30 days' AND {_SP}")
         if r:
-            result['pedidos_mes'] = r[0].get('TOTAL', 0)
+            result['pedidos_mes'] = _col(r[0], 'TOTAL')
     except Exception:
         pass
     try:
-        r = query('SELECT COUNT(*) as total FROM CHOFERES')
+        r = query(f'SELECT COUNT(*) as total FROM CHOFERES WHERE {_SP}')
         if r:
-            result['choferes_total'] = r[0].get('TOTAL', 0)
+            result['choferes_total'] = _col(r[0], 'TOTAL')
     except Exception:
         pass
     try:
-        r = query('SELECT COUNT(*) as total FROM USUARIOS')
+        r = query("SELECT COUNT(*) as total FROM USUARIOS WHERE " + _SP.replace('EMP_ID NOT IN', 'USU_EMP_ID NOT IN', 1))
         if r:
-            result['usuarios_total'] = r[0].get('TOTAL', 0)
+            result['usuarios_total'] = _col(r[0], 'TOTAL')
     except Exception:
         pass
     try:
-        r = query('SELECT COUNT(*) as total FROM CLIENTES_LM')
+        r = query(f'SELECT COUNT(*) as total FROM CLIENTES_LM WHERE {_SP}')
         if r:
-            result['clientes_total'] = r[0].get('TOTAL', 0)
+            result['clientes_total'] = _col(r[0], 'TOTAL')
     except Exception:
         pass
     try:
-        r = query("SELECT COALESCE(SUM(COB_MONTO), 0) as total FROM SAAS_COBROS WHERE COB_FECHA_COBRO >= CURRENT_DATE - INTERVAL '30 days'")
+        r = query(f"SELECT COALESCE(SUM(COB_MONTO), 0) as total FROM SAAS_COBROS WHERE COB_FECHA_COBRO >= CURRENT_DATE - INTERVAL '30 days' AND {_SP}")
         if r:
-            result['revenue_mes'] = float(r[0].get('TOTAL', 0) or 0)
+            result['revenue_mes'] = float(_col(r[0], 'TOTAL') or 0)
     except Exception:
         pass
     try:
-        r = query("SELECT COALESCE(SUM(P.PLAN_PRECIO_MENSUAL), 0) as total FROM SAAS_SUSCRIPCIONES S JOIN SAAS_PLANES P ON S.PLAN_ID = P.PLAN_ID WHERE S.SUS_ESTADO = 'ACTIVA'")
+        r = query("SELECT COALESCE(SUM(P.PLAN_PRECIO_MENSUAL), 0) as total FROM SAAS_SUSCRIPCIONES S JOIN SAAS_PLANES P ON S.PLAN_ID = P.PLAN_ID WHERE S.SUS_ESTADO = 'ACTIVA' AND S." + _SP)
         if r:
-            result['mrr'] = float(r[0].get('TOTAL', 0) or 0)
+            result['mrr'] = float(_col(r[0], 'TOTAL') or 0)
     except Exception:
         pass
     try:
-        r = query("SELECT COUNT(*) as total, COALESCE(SUM(COB_MONTO), 0) as monto FROM SAAS_COBROS WHERE COB_ESTATUS = 'PENDIENTE'")
+        r = query(f"SELECT COUNT(*) as total, COALESCE(SUM(COB_MONTO), 0) as monto FROM SAAS_COBROS WHERE COB_ESTATUS = 'PENDIENTE' AND {_SP}")
         if r:
-            result['pagos_pendientes'] = r[0].get('TOTAL', 0)
-            result['pagos_pend_monto'] = float(r[0].get('MONTO', 0) or 0)
+            result['pagos_pendientes'] = _col(r[0], 'TOTAL')
+            result['pagos_pend_monto'] = float(_col(r[0], 'MONTO') or 0)
     except Exception:
         pass
     try:
-        sus = query("SELECT SUS_ESTADO, COUNT(*) as total FROM SAAS_SUSCRIPCIONES GROUP BY SUS_ESTADO")
+        sus = query(f"SELECT SUS_ESTADO, COUNT(*) as total FROM SAAS_SUSCRIPCIONES WHERE {_SP} GROUP BY SUS_ESTADO")
         for s in (sus or []):
-            key = s.get('SUS_ESTADO', '').lower()
+            key = str(_col(s, 'SUS_ESTADO') or '').lower()
             if key == 'activa':
-                result['sus_activas'] = s.get('TOTAL', 0)
+                result['sus_activas'] = _col(s, 'TOTAL')
             elif key == 'trial':
-                result['sus_trial'] = s.get('TOTAL', 0)
+                result['sus_trial'] = _col(s, 'TOTAL')
             elif key == 'cancelada':
-                result['sus_canceladas'] = s.get('TOTAL', 0)
+                result['sus_canceladas'] = _col(s, 'TOTAL')
     except Exception:
         pass
 
@@ -6424,6 +6519,118 @@ def activate_saas_tenant(emp_id):
     return jsonify({'success': True, 'message': 'Tenant activado'})
 
 
+# ========================================
+# DATOS DE PRUEBA Y "ENTRAR COMO" (solo superadmin)
+# ========================================
+PANEL_POR_ROL = {'admin': '/panel-admin.html', 'operacion': '/panel-operacion.html',
+                 'chofer': '/panel-chofer.html', 'cliente': '/panel-cliente.html'}
+
+
+@app.route('/api/saas/datos-prueba', methods=['GET', 'POST', 'DELETE'])
+@requiere_superadmin
+def saas_datos_prueba():
+    """GET: empresas de prueba y sus usuarios. POST: las crea o las deja al dia
+    (idempotente) y devuelve las contrasenas UNA vez. DELETE: las borra por completo."""
+    import datos_prueba
+    if request.method == 'GET':
+        return jsonify({'success': True, 'data': datos_prueba.resumen()})
+    if request.method == 'DELETE':
+        res = datos_prueba.borrar()
+        log_audit('datos_prueba_borrados', f'empresas={res.get("empresas", 0)}', 'EMPRESAS')
+        if not res.get('empresas'):
+            return jsonify({'success': True, 'data': res, 'message': 'No hay datos de prueba que borrar'})
+        return jsonify({'success': True, 'data': res,
+                        'message': f'Datos de prueba borrados: {res["empresas"]} empresas'})
+    try:
+        data = datos_prueba.crear()
+    except Exception as e:
+        return safe_error(e, 'datos_prueba_crear')
+    nuevas = sum(1 for d in data if d.get('nueva'))
+    log_audit('datos_prueba_creados', f'empresas={len(data)} nuevas={nuevas}', 'EMPRESAS')
+    resp = jsonify({'success': True, 'data': data, 'nuevas': nuevas,
+                    'message': f'Datos de prueba listos: {len(data)} empresas. Copia o descarga las contraseñas '
+                               'ahora: no se volverán a mostrar'})
+    # Las contrasenas van una sola vez: que ningun proxy ni navegador guarde la respuesta.
+    resp.headers['Cache-Control'] = 'no-store'
+    return resp
+
+
+def _int_o_none(valor):
+    try:
+        return int(valor) if valor not in (None, '') else None
+    except (TypeError, ValueError):
+        return None
+
+
+@app.route('/api/saas/entrar-como', methods=['POST'])
+@requiere_superadmin
+def saas_entrar_como():
+    """Abre la sesion de un usuario (admin, operador, chofer o cliente) sin su
+    contrasena, para soporte y pruebas: token de 1 hora sin refresh, banner en
+    pantalla, bitacora de quien entro como quien, y sin poder cambiar su
+    contrasena ni su correo ni cerrar su cuenta. Solo en empresas de prueba,
+    salvo SOPORTE_ENTRAR_COMO_TODAS=1."""
+    from auth import generate_support_token, SOPORTE_TTL_SECONDS
+    from datos_prueba import entrar_como_permitido
+    data = request.get_json(silent=True) or {}
+    usu_id, emp_id = _int_o_none(data.get('usu_id')), _int_o_none(data.get('emp_id'))
+    base = ("SELECT U.USU_ID, U.USU_EMP_ID, U.USU_USUARIO, U.USU_NOMBRE, U.USU_ROL, U.USU_EMAIL, U.USU_ACTIVO, "
+            "E.EMP_NOMBRE FROM USUARIOS U JOIN EMPRESAS E ON E.EMP_ID = U.USU_EMP_ID ")
+    if usu_id:
+        rows = query(base + "WHERE U.USU_ID=?", [usu_id])
+    elif emp_id:
+        rows = query(base + "WHERE U.USU_EMP_ID=? AND U.USU_ROL='admin' AND U.USU_ACTIVO='S' "
+                            "ORDER BY U.USU_ID LIMIT 1", [emp_id])
+        if not rows:
+            return jsonify({'success': False, 'error': 'Esa empresa no tiene un administrador activo'}), 404
+    else:
+        return jsonify({'success': False, 'error': 'Indica el usuario o la empresa'}), 400
+    if not rows:
+        return jsonify({'success': False, 'error': 'Usuario no encontrado'}), 404
+    u = rows[0]
+    if u.get('USU_ROL') == 'superadmin':
+        return jsonify({'success': False, 'error': 'No se puede entrar como otro superadmin'}), 403
+    if str(u.get('USU_ACTIVO') or '').upper() != 'S':
+        return jsonify({'success': False, 'error': 'El usuario está inactivo'}), 400
+    destino = u['USU_EMP_ID']
+    if not entrar_como_permitido(destino):
+        log_audit('soporte_entrar_como_denegado', f'usu_id={u["USU_ID"]} emp_id={destino}', 'USUARIOS', u['USU_ID'])
+        return jsonify({'success': False, 'code': 'SOPORTE_SOLO_PRUEBA',
+                        'error': '"Entrar como" solo está permitido en empresas de prueba'}), 403
+    token, payload = generate_support_token(u['USU_ID'], destino, u['USU_ROL'], u['USU_USUARIO'],
+                                            g.usu_id, g.usuario, g.emp_id)
+    detalle = (f'superadmin={g.usuario} entro como usuario={u["USU_USUARIO"]} (usu_id={u["USU_ID"]}, '
+               f'rol={u["USU_ROL"]}) de emp_id={destino} hasta {datetime.fromtimestamp(payload["exp"], timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}')
+    log_audit('soporte_entrar_como', detalle, 'USUARIOS', u['USU_ID'])
+    try:
+        # Tambien en la bitacora de la empresa en la que se entro.
+        execute("INSERT INTO AUDIT_LOG (EMP_ID, AUD_USUARIO, AUD_ACCION, AUD_TABLA, AUD_REGISTRO_ID, AUD_DETALLE, "
+                "AUD_IP) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                [destino, f'{g.usuario} (superadmin)', 'soporte_entrar_como', 'USUARIOS', u['USU_ID'], detalle[:500],
+                 request.remote_addr or '-'])
+    except Exception as e:
+        print(f'[AUDIT] entrar como: {e}')
+    import idiomas as _idiomas
+    idioma = _idiomas.idioma_usuario(u['USU_ID'], destino)
+    try:
+        from paises import config_empresa
+        reg = config_empresa(destino)
+    except Exception:
+        reg = {'pais': 'MX', 'moneda': 'MXN', 'unidades': 'km'}
+    resp = jsonify({
+        'success': True, 'token': token, 'expires_in': SOPORTE_TTL_SECONDS,
+        'expira': datetime.fromtimestamp(payload["exp"], timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        'panel': PANEL_POR_ROL.get(u['USU_ROL'], '/panel-operacion.html'),
+        'idioma': idioma, 'dir': _idiomas.direccion(idioma),
+        'soporte': {'por': g.usuario, 'como': u['USU_NOMBRE'] or u['USU_USUARIO']},
+        'data': {'emp_id': destino, 'usuario': u['USU_USUARIO'], 'nombre': u['USU_NOMBRE'], 'rol': u['USU_ROL'],
+                 'email': u.get('USU_EMAIL') or '', 'empresa': u.get('EMP_NOMBRE') or '', 'pais': reg['pais'],
+                 'moneda': reg['moneda'], 'unidades': reg['unidades']},
+    })
+    resp.headers['Cache-Control'] = 'no-store'
+    return resp
+
+
 @app.route('/api/saas/licencias/monitor', methods=['GET'])
 @requiere_superadmin
 def saas_licencias_monitor():
@@ -6480,6 +6687,7 @@ def saas_revenue_chart():
             SUM(CASE WHEN COB_ESTATUS = 'PAGADO' THEN COB_MONTO ELSE 0 END) as cobrado
             FROM SAAS_COBROS
             WHERE COB_FECHA_COBRO >= CURRENT_DATE - INTERVAL '12 months'
+            AND EMP_ID NOT IN (SELECT EMP_ID FROM EMPRESAS WHERE EMP_ES_PRUEBA='S')
             GROUP BY TO_CHAR(COB_FECHA_COBRO, 'YYYY-MM')
             ORDER BY mes''')
     except Exception:
@@ -6497,6 +6705,7 @@ def saas_tenants_chart():
             PLAN_ID, COUNT(*) as total
             FROM SAAS_SUSCRIPCIONES
             WHERE SUS_ESTADO IN ('ACTIVA', 'TRIAL')
+            AND EMP_ID NOT IN (SELECT EMP_ID FROM EMPRESAS WHERE EMP_ES_PRUEBA='S')
             GROUP BY PLAN_ID''')
     except Exception:
         data = []
@@ -7541,6 +7750,7 @@ def billing_stats_all():
             (SELECT COUNT(*) FROM SAAS_SUSCRIPCIONES S WHERE S.EMP_ID = E.EMP_ID AND S.SUS_ESTADO = 'ACTIVA') as activas,
             (SELECT COALESCE(SUM(C.COB_MONTO), 0) FROM SAAS_COBROS C WHERE C.EMP_ID = E.EMP_ID AND C.COB_ESTATUS = 'COMPLETADO') as ingresos
         FROM EMPRESAS E
+        WHERE COALESCE(E.EMP_ES_PRUEBA, 'N') <> 'S'
         ORDER BY E.EMP_ID
     ''')
     return jsonify({'success': True, 'data': stats})
