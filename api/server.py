@@ -1160,6 +1160,8 @@ COBRO_API_PATHS = {
     '/api/billing/checkout', '/api/billing/portal', '/api/billing/suscripcion', '/api/billing/pago',
     '/api/billing/cancelar', '/api/billing/reanudar',
 }
+# Cobros a los destinatarios con la pasarela (Stripe: tarjeta, OXXO, SPEI).
+COBRO_PEDIDO_RE = re.compile(r'^/api/(pedidos/\d+/pago/[\w-]+|pagos/oxxo|pagos/spei)$')
 SOPORTE_RESTRINGIDO_MSG = ('No disponible en una sesión de soporte: no se puede cambiar la contraseña ni el correo '
                            'de esta persona ni cerrar su cuenta')
 
@@ -1283,8 +1285,8 @@ def before_request():
             log_audit('soporte_accion_bloqueada', f'{method} {path}', 'USUARIOS', g.usu_id)
             return jsonify({'success': False, 'code': 'SOPORTE_RESTRINGIDO', 'error': bloqueo}), 403
 
-    # Empresa de prueba: aqui no se cobra (ni checkout ni portal de la pasarela).
-    if g.emp_id and path in COBRO_API_PATHS and g.rol != 'superadmin':
+    # Empresa de prueba: aqui no se cobra (ni el plan ni a sus destinatarios).
+    if g.emp_id and g.rol != 'superadmin' and (path in COBRO_API_PATHS or COBRO_PEDIDO_RE.match(path)):
         try:
             from datos_prueba import es_prueba
             if es_prueba(g.emp_id):

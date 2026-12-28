@@ -325,11 +325,24 @@ def test_no_cuentan_en_metricas_ni_ingresos(client, creados):
     execute("DELETE FROM SAAS_COBROS WHERE EMP_ID=? AND COB_MONTO=777777", [emps[0]])
 
 
+def test_no_timbra_ante_el_sat(creados, monkeypatch):
+    """Sus facturas salen en modo PRUEBA aunque la plataforma tenga llave de FacturAPI."""
+    import cfdi_service
+    monkeypatch.setenv('FACTURAPI_API_KEY', 'sk_live_NO_DEBE_USARSE')
+    assert cfdi_service.get_client(_por_pais(creados)['MX']['emp_id']) is None
+    real = crear_tenant('PRO')
+    assert cfdi_service.get_client(real['emp_id']) is not None
+
+
 def test_no_cobran(client, creados):
     emp = _por_pais(creados)['US']
     tok = _entrar(client, usu_id=_usuario(emp, 'admin')['usu_id']).get_json()['token']
     for ruta in ('/api/billing/checkout', '/api/billing/portal', '/api/billing/suscripcion', '/api/billing/pago'):
         r = client.post(ruta, headers=_h(tok), json={'plan': 'PRO', 'provider': 'stripe'})
+        assert r.status_code == 403 and r.get_json()['code'] == 'EMPRESA_DE_PRUEBA', ruta
+    # Tampoco se le cobra a sus destinatarios con la pasarela (OXXO / SPEI).
+    for ruta in ('/api/pedidos/1/pago/oxxo', '/api/pagos/oxxo', '/api/pagos/spei'):
+        r = client.post(ruta, headers=_h(tok), json={'pedId': 1})
         assert r.status_code == 403 and r.get_json()['code'] == 'EMPRESA_DE_PRUEBA', ruta
     from billing_service import process_subscription_charge, get_due_subscriptions, suspender_licencias_vencidas
     sus = query("SELECT * FROM SAAS_SUSCRIPCIONES WHERE EMP_ID=?", [emp['emp_id']])[0]
