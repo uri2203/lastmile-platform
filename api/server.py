@@ -1365,6 +1365,11 @@ def saas_panel():
     return send_from_directory('web', 'panel-saas.html')
 
 
+# /robots.txt y /sitemap.xml de la parte publica (api/seo.py).
+import seo as _seo  # noqa: E402
+_seo.registrar(app)
+
+
 @app.route('/<path:filename>')
 def serve_static(filename):
     return send_from_directory('web', filename)
