@@ -856,4 +856,6 @@ API = {
     'Este pais exige factura electronica: el documento es un comprobante interno; emite la factura fiscal con tu sistema local': 'Dit land verplicht e-facturatie: het document is een interne bon; reik de fiscale factuur uit met je lokale systeem',
     'Las facturas y los importes se conservan el tiempo que exige la ley fiscal de tu pais, sin vinculo con ninguna persona.': 'Facturen en bedragen worden bewaard zolang de belastingwet van je land dat vereist, zonder koppeling aan een persoon.',
     'Este envio ya tiene una factura: {folio}': 'Deze zending heeft al een factuur: {folio}',
+    'Deposito registrado; faltan {diferencia} {moneda}': 'Storting geregistreerd; er ontbreekt nog {diferencia} {moneda}',
+    'Tu plan {plan} incluye hasta {maximo} {etiqueta} y ya usas {usado}. Sube a {siguiente} ({precio} {moneda}/mes, {tope}) para seguir.': 'Je {plan}-abonnement omvat maximaal {maximo} {etiqueta} en je gebruikt er al {usado}. Stap over op {siguiente} ({precio} {moneda}/maand, {tope}) om door te gaan.',
 }

@@ -836,4 +836,6 @@ API = {
     'Este pais exige factura electronica: el documento es un comprobante interno; emite la factura fiscal con tu sistema local': '이 국가는 전자세금계산서가 의무입니다. 이 문서는 내부 영수증이므로 세금계산서는 현지 시스템으로 발행하세요',
     'Las facturas y los importes se conservan el tiempo que exige la ley fiscal de tu pais, sin vinculo con ninguna persona.': '청구서와 금액은 해당 국가 세법이 요구하는 기간 동안 개인과 연결되지 않은 상태로 보관됩니다.',
     'Este envio ya tiene una factura: {folio}': '이 배송 건에는 이미 청구서가 있습니다: {folio}',
+    'Deposito registrado; faltan {diferencia} {moneda}': '입금이 기록되었습니다. {diferencia} {moneda}이(가) 부족합니다',
+    'Tu plan {plan} incluye hasta {maximo} {etiqueta} y ya usas {usado}. Sube a {siguiente} ({precio} {moneda}/mes, {tope}) para seguir.': '{plan} 요금제의 {etiqueta} 한도는 {maximo}이며 이미 {usado}을(를) 사용 중입니다. 계속하려면 {siguiente}({precio} {moneda}/월, {tope})(으)로 업그레이드하세요.',
 }

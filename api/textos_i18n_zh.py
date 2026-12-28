@@ -821,4 +821,6 @@ API = {
     'Este pais exige factura electronica: el documento es un comprobante interno; emite la factura fiscal con tu sistema local': '该国要求电子发票：本文件为内部凭证；请使用当地系统开具税务发票',
     'Las facturas y los importes se conservan el tiempo que exige la ley fiscal de tu pais, sin vinculo con ninguna persona.': '发票与金额会按您所在国家税法要求的期限保存，且不与任何个人关联。',
     'Este envio ya tiene una factura: {folio}': '此货件已开具发票：{folio}',
+    'Deposito registrado; faltan {diferencia} {moneda}': '存款已登记；还差 {diferencia} {moneda}',
+    'Tu plan {plan} incluye hasta {maximo} {etiqueta} y ya usas {usado}. Sube a {siguiente} ({precio} {moneda}/mes, {tope}) para seguir.': '您的 {plan} 套餐最多包含 {maximo} 个{etiqueta}，您已使用 {usado} 个。升级到 {siguiente}（{precio} {moneda}/月，{tope}）即可继续。',
 }

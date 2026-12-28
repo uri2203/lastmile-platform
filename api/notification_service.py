@@ -132,6 +132,29 @@ class EmailService:
 # SMS SERVICE (Twilio)
 # ========================================
 
+def _costo_texto(emp_id, pedido):
+    """Costo del pedido para los avisos: en Mexico "$1,234.50" (como siempre);
+    fuera, con la moneda del pedido o de la empresa ("1.234,50 EUR")."""
+    monto = float((pedido or {}).get('PED_COSTO_TOTAL', 0) or 0)
+    moneda = str((pedido or {}).get('PED_MONEDA') or '').upper()
+    pais = 'MX'
+    try:
+        from paises import config_empresa
+        cfg = config_empresa(emp_id)
+        pais = cfg['pais']
+        moneda = moneda or cfg['moneda']
+    except Exception:
+        pass
+    if pais == 'MX' and moneda in ('', 'MXN'):
+        return f"${monto:,.2f}"
+    try:
+        from factura_generica import _monto
+        from idiomas import idioma_respuesta
+        return _monto(monto, moneda or 'MXN', idioma_respuesta(emp_id), pais)
+    except Exception:
+        return f"{monto:,.2f} {moneda}"
+
+
 class SMSService:
     def __init__(self):
         self.account_sid = os.environ.get('TWILIO_ACCOUNT_SID', '')
@@ -563,7 +586,7 @@ class NotificationService:
             'pedido_id': pedido_data.get('PED_NUMERO') or pedido_id,
             'destino': pedido_data.get('PED_DESTINO_DIR', extra.get('destino', 'N/A')),
             'origen': pedido_data.get('PED_ORIGEN_DIR', extra.get('origen', 'N/A')),
-            'costo': f"${float(pedido_data.get('PED_COSTO_TOTAL', 0) or 0):,.2f}",
+            'costo': _costo_texto(emp_id, pedido_data),
             'pago': pedido_data.get('PED_FORMA_PAGO', 'N/A'),
             'cliente': pedido_data.get('PED_CLIENTE_NOMBRE', extra.get('cliente', 'N/A')),
             'chofer': extra.get('chofer', 'N/A'),

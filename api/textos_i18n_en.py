@@ -848,4 +848,6 @@ API = {
     'Este pais exige factura electronica: el documento es un comprobante interno; emite la factura fiscal con tu sistema local': 'This country requires e-invoicing: the document is an internal receipt; issue the tax invoice with your local system',
     'Las facturas y los importes se conservan el tiempo que exige la ley fiscal de tu pais, sin vinculo con ninguna persona.': "Invoices and amounts are kept for as long as your country's tax law requires, not linked to any person.",
     'Este envio ya tiene una factura: {folio}': 'This shipment already has an invoice: {folio}',
+    'Deposito registrado; faltan {diferencia} {moneda}': 'Deposit recorded; {diferencia} {moneda} still missing',
+    'Tu plan {plan} incluye hasta {maximo} {etiqueta} y ya usas {usado}. Sube a {siguiente} ({precio} {moneda}/mes, {tope}) para seguir.': 'Your {plan} plan includes up to {maximo} {etiqueta} and you already use {usado}. Upgrade to {siguiente} ({precio} {moneda}/month, {tope}) to continue.',
 }

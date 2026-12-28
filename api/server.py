@@ -4443,8 +4443,15 @@ def record_deposit(settle_id):
     log_audit('deposito_liquidacion', f'settle_id={settle_id} monto={monto} total={depositado} esperado={esperado}',
               tabla='DRIVER_SETTLEMENTS', registro_id=settle_id)
 
+    moneda_liq = str(settlement.get('SETTLE_MONEDA') or '').upper() or _paises_mod.moneda_empresa(emp_id)
+    if completo:
+        msg_dep = 'Deposito registrado'
+    elif moneda_liq == 'MXN':
+        msg_dep = f'Deposito registrado; faltan ${diferencia:,.2f}'   # Mexico, como siempre
+    else:
+        msg_dep = f'Deposito registrado; faltan {diferencia:,.2f} {moneda_liq}'
     return jsonify({'success': True,
-                    'message': 'Deposito registrado' + ('' if completo else f'; faltan ${diferencia:,.2f}'),
+                    'message': msg_dep, 'moneda': moneda_liq,
                     'estatus': estatus, 'depositado': depositado, 'esperado': esperado,
                     'diferencia': diferencia})
 

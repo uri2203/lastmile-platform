@@ -836,4 +836,6 @@ API = {
     'Este pais exige factura electronica: el documento es un comprobante interno; emite la factura fiscal con tu sistema local': 'この国では電子請求書が義務です。この書類は社内控えなので、税務上の請求書は現地のシステムで発行してください',
     'Las facturas y los importes se conservan el tiempo que exige la ley fiscal de tu pais, sin vinculo con ninguna persona.': '請求書と金額は、お住まいの国の税法が定める期間、個人と結び付けずに保管されます。',
     'Este envio ya tiene una factura: {folio}': 'この配送にはすでに請求書があります：{folio}',
+    'Deposito registrado; faltan {diferencia} {moneda}': '入金を記録しました。残り {diferencia} {moneda} です',
+    'Tu plan {plan} incluye hasta {maximo} {etiqueta} y ya usas {usado}. Sube a {siguiente} ({precio} {moneda}/mes, {tope}) para seguir.': '{plan} プランの{etiqueta}の上限は {maximo} で、すでに {usado} 使用しています。続けるには {siguiente}（{precio} {moneda}/月、{tope}）にアップグレードしてください。',
 }

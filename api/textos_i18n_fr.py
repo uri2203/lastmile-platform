@@ -851,4 +851,6 @@ API = {
     'Este pais exige factura electronica: el documento es un comprobante interno; emite la factura fiscal con tu sistema local': 'Ce pays exige la facture électronique : le document est un justificatif interne ; émettez la facture fiscale avec votre système local',
     'Las facturas y los importes se conservan el tiempo que exige la ley fiscal de tu pais, sin vinculo con ninguna persona.': "Les factures et les montants sont conservés aussi longtemps que l'exige la loi fiscale de votre pays, sans lien avec aucune personne.",
     'Este envio ya tiene una factura: {folio}': 'Cet envoi a déjà une facture : {folio}',
+    'Deposito registrado; faltan {diferencia} {moneda}': 'Dépôt enregistré ; il manque {diferencia} {moneda}',
+    'Tu plan {plan} incluye hasta {maximo} {etiqueta} y ya usas {usado}. Sube a {siguiente} ({precio} {moneda}/mes, {tope}) para seguir.': "Votre forfait {plan} inclut jusqu'à {maximo} {etiqueta} et vous en utilisez déjà {usado}. Passez à {siguiente} ({precio} {moneda}/mois, {tope}) pour continuer.",
 }

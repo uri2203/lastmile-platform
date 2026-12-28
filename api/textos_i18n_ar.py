@@ -839,4 +839,6 @@ API = {
     'Este pais exige factura electronica: el documento es un comprobante interno; emite la factura fiscal con tu sistema local': 'يشترط هذا البلد الفوترة الإلكترونية: المستند إيصال داخلي؛ أصدر الفاتورة الضريبية من نظامك المحلي',
     'Las facturas y los importes se conservan el tiempo que exige la ley fiscal de tu pais, sin vinculo con ninguna persona.': 'تُحفظ الفواتير والمبالغ طوال المدة التي يفرضها قانون الضرائب في بلدك، دون ربطها بأي شخص.',
     'Este envio ya tiene una factura: {folio}': 'هذه الشحنة لديها فاتورة بالفعل: {folio}',
+    'Deposito registrado; faltan {diferencia} {moneda}': 'تم تسجيل الإيداع؛ يتبقى {diferencia} {moneda}',
+    'Tu plan {plan} incluye hasta {maximo} {etiqueta} y ya usas {usado}. Sube a {siguiente} ({precio} {moneda}/mes, {tope}) para seguir.': 'تتضمن خطتك {plan} حتى {maximo} من {etiqueta} وأنت تستخدم {usado} بالفعل. انتقل إلى {siguiente} ({precio} {moneda} شهريًا، {tope}) للمتابعة.',
 }

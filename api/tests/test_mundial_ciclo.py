@@ -172,3 +172,35 @@ def test_cierre_de_cuenta_fuera_de_mexico_no_habla_de_cfdi(client):
                         json={'confirmacion': nombre, 'password': 'Clave-123x!'})
         assert r.status_code == 200, r.get_json()
         assert r.get_json()['conservado'].startswith(esperado)
+
+
+# ---------------------------------------------------------------- montos en mensajes
+def test_mensajes_con_monto_en_la_moneda_de_la_empresa(client):
+    from notification_service import _costo_texto
+    de = _tenant('DE')
+    assert _costo_texto(de['emp_id'], {'PED_COSTO_TOTAL': 1234.5, 'PED_MONEDA': 'EUR'}) == '1.234,50 EUR'
+    mx = crear_tenant('STARTER')
+    assert _costo_texto(mx['emp_id'], {'PED_COSTO_TOTAL': 1234.5}) == '$1,234.50'
+    # Liquidacion parcial de un chofer en euros.
+    execute("INSERT INTO DRIVER_SETTLEMENTS (EMP_ID, CHO_ID, SETTLE_FECHA_INICIO, SETTLE_FECHA_FIN, "
+            "SETTLE_TOTAL_PEDIDOS, SETTLE_TOTAL_COD, SETTLE_TOTAL_COMISION, SETTLE_TOTAL_A_DEPOSITAR, SETTLE_ESTATUS, "
+            "SETTLE_DIFERENCIA, SETTLE_MONEDA) VALUES (?, 1, '2026-12-28', '2026-12-28', 1, 100, 0, 100, "
+            "'PENDIENTE', 0, 'EUR')", [de['emp_id']])
+    sid = query("SELECT MAX(SETTLE_ID) AS ID FROM DRIVER_SETTLEMENTS WHERE EMP_ID=?", [de['emp_id']])[0]
+    sid = sid.get('ID') or sid.get('id')
+    r = client.post('/api/settlements/%d/deposit' % sid, headers=_h(de), json={'monto': 40, 'referencia': 'x'})
+    j = r.get_json()
+    assert j['success'] and j['message'] == 'Deposito registrado; faltan 60.00 EUR' and j['moneda'] == 'EUR'
+    r = client.post('/api/settlements/%d/deposit' % sid, headers=dict(_h(de), **{'X-Lang': 'de'}),
+                    json={'monto': 10, 'referencia': 'y'})
+    assert r.get_json()['message'] == 'Einzahlung erfasst; es fehlen noch 50.00 EUR'
+
+
+def test_limite_del_plan_sugiere_el_precio_en_la_moneda_de_cobro():
+    from saas_billing import verificar_limite
+    t = _tenant('JP')
+    for i in range(12):
+        execute("INSERT INTO CHOFERES (EMP_ID, CHO_NOMBRE, CHO_ESTATUS) VALUES (?, ?, 'ACTIVO')", [t['emp_id'], 'C%d' % i])
+    r = verificar_limite(t['emp_id'], 'choferes')
+    assert r and r['plan_sugerido']['moneda'] == 'JPY' and r['plan_sugerido']['precio'] == 20500
+    assert '20,500 JPY/mes' in r['error'] and 'MXN' not in r['error']

@@ -448,10 +448,24 @@ def verificar_limite(emp_id, recurso, incremento=1):
     if sig:
         tope_sig = sig.get(RECURSOS[recurso]['campo'])
         tope_txt = 'sin limite' if tope_sig is None else f'hasta {tope_sig:,}'
-        mensaje = (f"Tu plan {plan['nombre']} incluye hasta {maximo:,} {etiqueta} y ya usas {usado:,}. "
-                   f"Sube a {sig['nombre']} (${sig['precio']:,.0f} MXN/mes, {tope_txt}) para seguir.")
-        sugerido = {'codigo': sig['codigo'], 'nombre': sig['nombre'], 'precio': sig['precio'],
-                    'limite': tope_sig}
+        # Precio del plan siguiente en la moneda en que se le cobra a la empresa.
+        moneda_sig, precio_sig = 'MXN', sig['precio']
+        try:
+            from paises import pais_empresa
+            from precios_mundo import moneda_cobro, precio_plan
+            moneda_sig = moneda_cobro(pais_empresa(emp_id))
+            if moneda_sig != 'MXN':
+                precio_sig = precio_plan(sig['codigo'], moneda_sig) or sig['precio']
+        except Exception:
+            moneda_sig, precio_sig = 'MXN', sig['precio']
+        if moneda_sig == 'MXN':
+            mensaje = (f"Tu plan {plan['nombre']} incluye hasta {maximo:,} {etiqueta} y ya usas {usado:,}. "
+                       f"Sube a {sig['nombre']} (${sig['precio']:,.0f} MXN/mes, {tope_txt}) para seguir.")
+        else:
+            mensaje = (f"Tu plan {plan['nombre']} incluye hasta {maximo:,} {etiqueta} y ya usas {usado:,}. "
+                       f"Sube a {sig['nombre']} ({precio_sig:,.0f} {moneda_sig}/mes, {tope_txt}) para seguir.")
+        sugerido = {'codigo': sig['codigo'], 'nombre': sig['nombre'], 'precio': precio_sig,
+                    'moneda': moneda_sig, 'limite': tope_sig}
     else:
         mensaje = (f"Tu plan {plan['nombre']} incluye hasta {maximo:,} {etiqueta} y ya usas {usado:,}. "
                    "Contacta a soporte para ampliarlo.")
