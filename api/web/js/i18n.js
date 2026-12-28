@@ -331,8 +331,24 @@ class I18n {
     // Los importes del sistema estan en la moneda de la empresa (MXN en Mexico;
     // EUR, USD, JPY... para las de otros paises): el idioma cambia el formato
     // (separadores, simbolo "MX$"), nunca la moneda.
+    // Montos con la convencion del pais cuando la pantalla esta en su idioma
+    // (es-ES "49 €", fr-CH, de-AT, en-GB...). Mexico y cualquier otro caso: el
+    // locale de siempre del idioma.
+    _localeMonto() {
+        const base = this._getLocale();
+        const pais = (this.region && this.region.pais) || this.paisPrecios || '';
+        const porIdioma = {
+            es: ['ES', 'CO', 'AR', 'CL', 'PE', 'UY', 'EC', 'GT', 'CR', 'PA', 'DO', 'BO', 'PY', 'SV', 'HN', 'PR'],
+            en: ['GB', 'IE', 'CA', 'AU', 'NZ', 'IN', 'SG'], pt: ['PT'], fr: ['BE', 'CH', 'LU', 'CA'],
+            de: ['AT', 'CH'], it: ['CH'], nl: ['BE'], zh: ['TW', 'HK', 'SG'], ar: ['AE', 'EG', 'QA', 'KW']
+        };
+        if (!pais || pais === 'MX' || !(porIdioma[this.lang] || []).includes(pais)) return base;
+        const cand = this.lang + '-' + pais;
+        try { return Intl.NumberFormat.supportedLocalesOf([cand]).length ? cand : base; } catch (e) { return base; }
+    }
+
     formatCurrency(amount, currency, opts = {}) {
-        const locale = this._getLocale();
+        const locale = this._localeMonto();
         // Sin moneda explicita: la de la empresa de la sesion (MXN en Mexico).
         const curr = currency || this.getMoneda();
         const n = parseFloat(amount);

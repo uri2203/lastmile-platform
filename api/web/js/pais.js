@@ -120,6 +120,7 @@
     },
     render: function () {
       if (!precios || !window.i18n) return;
+      window.i18n.paisPrecios = precios.pais || LMPais.actual;
       var mapa = {};
       (precios.planes || []).forEach(function (p) { mapa[p.id] = p; });
       document.querySelectorAll('[data-plan-precio]').forEach(function (el) {
