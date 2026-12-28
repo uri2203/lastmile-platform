@@ -51,7 +51,8 @@
     "pricing": "Preise",
     "product": "Plattform",
     "register": "Unternehmen anlegen",
-    "fiscal_key": "Steuerschlüssel (PAC)"
+    "fiscal_key": "Steuerschlüssel (PAC)",
+    "piloto": "Pilotprogramm"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -1534,41 +1535,37 @@
     "custom": "Eigenentwicklung",
     "desc": "Vergleichen Sie, was wir wirklich bieten, mit den Optionen am Markt.",
     "f1": "Ihre eigene Marke (White Label)",
-    "f10": "Volle Kontrolle über die Daten",
-    "f10_bringg": "Anbieter kontrolliert",
-    "f10_lm": "Ihre Daten",
-    "f10_onfleet": "Anbieter kontrolliert",
+    "f10": "Daten exportieren und löschen",
+    "f10_lm": "Jederzeit",
     "f11": "Monatliche Kosten",
-    "f11_bringg": "Auf Anfrage ($$$)",
-    "f11_onfleet": "599 $ - 3.099 $+",
+    "f11_bringg": "Preis nicht veröffentlicht",
+    "f11_onfleet": "Ab 619 USD/Monat",
     "f1_lm": "100 %",
     "f2": "Keine Provision pro Sendung",
-    "f2_bringg": "Auf Anfrage",
     "f2_lm": "Fester Beitrag",
-    "f2_onfleet": "599 $+/Monat",
+    "f2_onfleet": "Tarife nach Aufgabenvolumen",
     "f3": "GPS-Tracking in Echtzeit",
     "f3_custom": "Selbst entwickeln",
-    "f4": "Automatische CFDI-4.0-Rechnung",
+    "f4": "CFDI-4.0-Rechnungen (Mexiko)",
     "f4_custom": "Zusatz-Plugin",
     "f4_lm": "Inklusive",
     "f5": "KI-Routenoptimierung",
-    "f5_bringg": "Teuer",
     "f5_custom": "Teuer",
     "f5_lm": "Inklusive",
     "f5_onfleet": "Inklusive",
-    "f6": "Zahlung per OXXO + MercadoPago",
+    "f6": "Zahlungen per OXXO, SPEI und Mercado Pago (Mexiko)",
     "f6_custom": "Manuell",
     "f7": "Mobile Fahrer-App",
-    "f7_bringg": "API",
     "f7_custom": "Eigenentwicklung",
     "f7_onfleet": "Nativ",
     "f8": "Tracking-Portal für Kunden",
-    "f8_bringg": "API",
     "f8_onfleet": "Inklusive",
     "f9": "Dashboard mit Berichten",
     "feature": "Funktion",
     "tag": "Vergleich",
-    "title": "Warum Last Mile statt der Konkurrenz"
+    "title": "Warum Last Mile statt der Konkurrenz",
+    "f11_custom": "Eigene Entwicklung und Wartung",
+    "nota": "Öffentliche Preise von Onfleet, Dez. 2026. Bringg veröffentlicht keine Preise. „—“: nicht verglichen; siehe die Website des jeweiligen Anbieters."
   },
   "cta": {
     "button": "Unternehmen kostenlos anlegen",
@@ -1579,7 +1576,7 @@
     "a1": "Nein. Die Plattform ist zu 100 % visuell. Sie legen Sendungen an, weisen Fahrer zu und rechnen im Browser ab. Ohne Code.",
     "a2": "Ja. Sie können Ihr Unternehmen einrichten und alle Funktionen ohne Kreditkarte testen. Sie zahlen erst, wenn Sie so weit sind.",
     "a3": "Ja. In den Tarifen Pro und Enterprise verbinden Sie Ihre eigene Domain (z. B. versand.ihrunternehmen.com). Ihre Kunden sehen Ihre Marke, nicht unsere.",
-    "a4": "Ja. Wir erzeugen CFDI 4.0 automatisch mit allen Prüfungen des SAT. Ohne zusätzliche Einrichtung.",
+    "a4": "Ja. In Mexiko stellen wir CFDI 4.0 über FacturAPI aus und prüfen vorher RFC, Steuerregime, CFDI-Verwendung und Postleitzahl gegen die SAT-Kataloge. Ihre Steuerdaten richten Sie nur einmal ein.",
     "a5": "Wir sperren keine Sendungen. Bei Überschreitung berechnen wir einfach einen Betrag je zusätzlicher Sendung, oder Sie wechseln in einen höheren Tarif.",
     "a6": "Ja. Keine Verträge, keine Strafgebühren. Sie kündigen jederzeit in Ihrem Bereich.",
     "q1": "Muss ich programmieren können?",
@@ -1592,25 +1589,25 @@
     "title": "Ihre Fragen, beantwortet"
   },
   "features": {
-    "ai": "KI optimiert Routen",
-    "ai_desc": "Intelligente Agenten berechnen die beste Route. Sparen Sie 20-30 % Kraftstoff und Zustellzeit.",
+    "ai": "KI-optimierte Routen",
+    "ai_desc": "KI-Agenten schlagen die Reihenfolge der Stopps und den passenden Fahrer für jede Lieferung vor – weniger Kilometer, schnellere Zustellung.",
     "app": "Mobile Fahrer-App",
     "app_desc": "Eine PWA, die sich aus dem Browser installiert. Ohne App Store. Routen, digitale Unterschrift, Fotonachweis.",
     "brand": "100 % Ihre Marke",
     "brand_desc": "Ihr Logo, Ihre Domain, Ihre Identität. Ihre Kunden erfahren nie, dass Sie eine fremde Plattform nutzen.",
-    "cfdi": "CFDI-4.0-Rechnungen",
-    "cfdi_desc": "Erzeugen Sie E-Rechnungen automatisch. Vollständig SAT-konform, ohne zusätzliche Einrichtung.",
+    "cfdi": "CFDI-4.0-Rechnungen (Mexiko)",
+    "cfdi_desc": "In Mexiko stellen Sie CFDI 4.0 aus, geprüft gegen die SAT-Kataloge, und erzeugen die Carta Porte. In anderen Ländern stellen Sie Rechnungen mit der lokalen Steuer aus.",
     "desc": "Von der Sendungserfassung bis zur automatischen Rechnung. Ohne getrennte Werkzeuge zu verbinden.",
     "gps": "GPS in Echtzeit",
     "gps_desc": "Live-Karte mit der Position jedes Fahrers. Ihre Kunden verfolgen die Sendung über die Sendungsnummer.",
-    "payments": "Zahlung per OXXO + MercadoPago",
-    "payments_desc": "Ihre Kunden zahlen bei OXXO, per Kreditkarte oder mit MercadoPago. Ohne Überraschungen.",
+    "payments": "Lokale Zahlungen",
+    "payments_desc": "In Mexiko zahlen Ihre Kunden bei OXXO, per SPEI, mit Karte oder mit Mercado Pago. In anderen Ländern mit den lokalen Zahlungsmethoden von Stripe.",
     "tag": "Komplette Plattform",
     "title": "Alles in einem System"
   },
   "footer": {
     "cookies": "Cookies",
-    "desc": "SaaS-Lieferplattform für Mexiko.",
+    "desc": "Ihre eigene Lieferplattform mit Ihrer Marke, zum Festpreis und ohne Provision pro Lieferung.",
     "deslinde": "Haftungsausschluss",
     "pagos": "Zahlungen",
     "privacidad": "Datenschutz",
@@ -1620,21 +1617,13 @@
     "terminos": "AGB"
   },
   "hero": {
-    "badge": "Lieferplattform für Mexiko",
+    "badge": "Verfügbar in 44 Ländern · 12 Sprachen",
     "cta": "Kostenlos starten",
     "demo": "Plattform ansehen",
-    "desc": "Vereinen Sie Entscheidungen und Ausführung über Ihre Flotten, Frachtführer und Fulfillment-Netze hinweg. GPS in Echtzeit, KI und CFDI-4.0-Rechnungen. Ohne Provision pro Sendung.",
-    "title": "Intelligenz, die Ihr Geschäft bewegt",
-    "trust": "Ohne Kreditkarte &middot; In 5 Minuten eingerichtet &middot; Support auf Spanisch"
-  },
-  "metrics": {
-    "cfdi": "CFDI-4.0-Konformität",
-    "desc": "Echter Betrieb, der täglich auf unserer Plattform läuft.",
-    "ontime": "Pünktliche Zustellungen",
-    "savings": "Durchschnittliche Kraftstoffersparnis",
-    "shipments": "Sendungen pro Monat",
-    "tag": "Belegte Ergebnisse",
-    "title": "Zahlen, die für sich sprechen"
+    "desc": "Für Unternehmen, die mit eigener Flotte ausliefern: Aufträge, Fahrer, Live-GPS-Tracking und KI-optimierte Routen in einem System, mit Ihrem Logo und Ihrer Domain. Festpreis, keine Provision pro Lieferung.",
+    "title": "Ihre Lieferplattform mit Ihrer Marke, in 5 Minuten startklar.",
+    "trust": "Ohne Kreditkarte · In 5 Minuten startklar · Festpreis, keine Provision pro Lieferung",
+    "mx": "In Mexiko: ausliefern, per OXXO oder SPEI kassieren und CFDI-Rechnungen mit Carta Porte ausstellen – alles in einem System."
   },
   "pagos": {
     "title": "Zahlungs- und Erstattungsrichtlinie"
@@ -1650,7 +1639,8 @@
     "stat4": "Abrechnung des Monats",
     "tag": "Das Produkt im Einsatz",
     "title": "So sieht Ihre Plattform aus",
-    "trend1": "+23 % ggü. gestern"
+    "trend1": "+23 % ggü. gestern",
+    "ejemplo": "Beispielansicht mit Musterdaten"
   },
   "pricing": {
     "cta_contact": "Vertrieb kontaktieren",
@@ -1772,14 +1762,16 @@
     "intro": "Stellen Sie sich vor, die vollstandige Kontrolle über Ihre Sendungen an einem Ort zu haben. Ohne WhatsApp, ohne Excel, ohne Anrufe zur Sendungsverfolgung. <strong style=\"color:var(--text);\">Last Mile gibt Ihnen ein Echtzeit-Dashboard</strong> mit GPS, automatischer Fakturierung und KI-Optimierung."
   },
   "ticker": {
-    "active": "aktive Sendungen gerade jetzt",
-    "ai": "KI-Antwortzeit",
-    "cfdi": "CFDI 4.0",
-    "drivers": "Fahrer auf Tour",
-    "km": "km heute gefahren",
     "monitor": "aktive Überwachung",
-    "ontime": "pünktliche Zustellungen",
-    "savings": "Kraftstoffersparnis"
+    "idiomas": "Sprachen",
+    "paises": "Länder",
+    "sin_comision": "Keine Provision pro Lieferung",
+    "marca": "Mit Ihrer Marke und Domain",
+    "rutas_ia": "KI-optimierte Routen",
+    "gps": "Live-GPS-Tracking",
+    "app_chofer": "Fahrer-App ohne App Store",
+    "mx_cfdi": "Mexiko: CFDI 4.0 und Carta Porte",
+    "mx_cobro": "Mexiko: Zahlung per OXXO und SPEI"
   },
   "cp": {
     "titulo": "Frachtbrief (Transporte)",
@@ -2605,7 +2597,8 @@
   "landing": {
     "img_mapa": "Lieferkarte in Echtzeit",
     "img_flotilla": "Flotte von Lieferfahrzeugen",
-    "titulo": "Last Mile Delivery - SaaS-Lieferplattform für Mexiko"
+    "titulo": "Last Mile: Ihre eigene Lieferplattform mit Ihrer Marke, ohne Provision pro Lieferung",
+    "meta_desc": "Ihre eigene Lieferplattform mit Ihrer Marke, zum Festpreis und ohne Provision pro Lieferung. Aufträge, Fahrer, GPS-Tracking und KI-Routen für Unternehmen mit eigener Flotte. 12 Sprachen, 44 Länder."
   },
   "ops": {
     "error_cargando_dashboard": "Fehler beim Laden des Dashboards",
@@ -2719,8 +2712,22 @@
     "fg_desde_envio": "Zugestellte Sendung abrechnen (optional)",
     "fg_sin_envio": "Manuell erfassen",
     "fg_envio_num": "Sendung {numero}",
-    "landing_badge": "Lieferplattform · {pais}",
-    "landing_footer": "SaaS-Lieferplattform · {pais}.",
-    "landing_titulo": "Last Mile Delivery - SaaS-Lieferplattform · {pais}"
+    "landing_badge": "Verfügbar: {pais} · 12 Sprachen",
+    "landing_footer": "Ihre eigene Lieferplattform mit Ihrer Marke, zum Festpreis und ohne Provision pro Lieferung · {pais}.",
+    "landing_titulo": "Last Mile · {pais}: Ihre Lieferplattform mit Ihrer Marke, ohne Provision pro Lieferung"
+  },
+  "piloto": {
+    "tag": "Pilotprogramm 2027",
+    "title": "Starten Sie mit uns ab dem 14. Januar 2027",
+    "desc": "Wir öffnen ein Pilotprogramm für Unternehmen, die mit eigener Flotte ausliefern. Ergebniszahlen veröffentlichen wir noch nicht: Wir messen sie gemeinsam mit den Pilotunternehmen und veröffentlichen sie nur mit deren Zustimmung.",
+    "b1_t": "Kostenlose Einrichtung",
+    "b1_d": "Wir helfen Ihnen, Ihr Unternehmen, Ihre Fahrer, Zonen und Tarife anzulegen.",
+    "b2_t": "Direkter Support vom Gründer",
+    "b2_d": "Sie sprechen mit der Person, die die Plattform entwickelt – ohne Umwege.",
+    "b3_t": "Echte Ergebnisse, mit Ihrer Zustimmung",
+    "b3_d": "Wir messen mit Ihnen Lieferungen, Zeiten und Kilometer Ihres Betriebs. Veröffentlicht wird nur, was Sie freigeben.",
+    "b4_t": "Festpreis, keine Provision pro Lieferung",
+    "b4_d": "Sie zahlen die Monatsgebühr Ihres Tarifs, keinen Prozentsatz pro Lieferung.",
+    "cta": "Platz im Pilotprogramm anfragen"
   }
 }

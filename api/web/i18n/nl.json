@@ -51,7 +51,8 @@
     "pricing": "Prijzen",
     "product": "Platform",
     "register": "Bedrijf aanmaken",
-    "fiscal_key": "Fiscale sleutel (PAC)"
+    "fiscal_key": "Fiscale sleutel (PAC)",
+    "piloto": "Pilot"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -1534,41 +1535,37 @@
     "custom": "Zelf bouwen",
     "desc": "Vergelijk wat wij echt bieden met de andere opties op de markt.",
     "f1": "Je eigen merk (whitelabel)",
-    "f10": "Volledige controle over je data",
-    "f10_bringg": "Zij bepalen",
-    "f10_lm": "Jouw data",
-    "f10_onfleet": "Zij bepalen",
+    "f10": "Je gegevens exporteren en verwijderen",
+    "f10_lm": "Wanneer je wilt",
     "f11": "Maandelijkse kosten",
-    "f11_bringg": "Op aanvraag ($$$)",
-    "f11_onfleet": "$599 - $3.099+",
+    "f11_bringg": "Prijs niet gepubliceerd",
+    "f11_onfleet": "Vanaf $619 USD/maand",
     "f1_lm": "100%",
     "f2": "Geen commissie per zending",
-    "f2_bringg": "Op aanvraag",
     "f2_lm": "Vast bedrag",
-    "f2_onfleet": "$599+/maand",
+    "f2_onfleet": "Abonnementen per takenvolume",
     "f3": "Realtime gps-tracking",
     "f3_custom": "Zelf ontwikkelen",
-    "f4": "Automatische CFDI 4.0-facturatie",
+    "f4": "CFDI 4.0-facturatie (Mexico)",
     "f4_custom": "Extra plug-in",
     "f4_lm": "Inbegrepen",
     "f5": "Routeoptimalisatie met AI",
-    "f5_bringg": "Duur",
     "f5_custom": "Duur",
     "f5_lm": "Inbegrepen",
     "f5_onfleet": "Inbegrepen",
-    "f6": "Betalen via OXXO + MercadoPago",
+    "f6": "Betalingen via OXXO, SPEI en Mercado Pago (Mexico)",
     "f6_custom": "Handmatig",
     "f7": "Mobiele chauffeursapp",
-    "f7_bringg": "API",
     "f7_custom": "Zelf bouwen",
     "f7_onfleet": "Native",
     "f8": "Trackingportaal voor klanten",
-    "f8_bringg": "API",
     "f8_onfleet": "Inbegrepen",
     "f9": "Dashboard met rapporten",
     "feature": "Functie",
     "tag": "Vergelijking",
-    "title": "Waarom Last Mile en niet de concurrentie"
+    "title": "Waarom Last Mile en niet de concurrentie",
+    "f11_custom": "Eigen ontwikkeling en onderhoud",
+    "nota": "Openbare prijzen van Onfleet, dec. 2026. Bringg publiceert geen prijzen. ‘—’: niet vergeleken; raadpleeg de website van elke aanbieder."
   },
   "cta": {
     "button": "Mijn bedrijf gratis aanmaken",
@@ -1579,7 +1576,7 @@
     "a1": "Nee. Het platform is 100% visueel. Je maakt zendingen aan, wijst chauffeurs toe en factureert vanuit de browser. Zonder code.",
     "a2": "Ja. Je kunt je bedrijf inrichten en alle functies uitproberen zonder creditcard. Je betaalt pas wanneer je zover bent.",
     "a3": "Ja. Met de pakketten Pro en Enterprise koppel je je eigen domein (bijv. zendingen.jouwbedrijf.com). Klanten zien jouw merk, niet dat van ons.",
-    "a4": "Ja. We genereren CFDI 4.0 automatisch met alle controles van de SAT. Zonder extra instellingen.",
+    "a4": "Ja. In Mexico maken we CFDI 4.0-facturen aan via FacturAPI en vooraf controleren we RFC, belastingregime, CFDI-gebruik en postcode met de SAT-catalogi. Je stelt je belastinggegevens maar één keer in.",
     "a5": "We blokkeren geen zendingen. Ga je erover, dan rekenen we gewoon een bedrag per extra zending, of je stapt over naar een hoger pakket.",
     "a6": "Ja. Geen contracten, geen boetes. Je zegt op vanuit je eigen portaal, wanneer je wilt.",
     "q1": "Moet ik kunnen programmeren?",
@@ -1592,25 +1589,25 @@
     "title": "Antwoord op je vragen"
   },
   "features": {
-    "ai": "AI optimaliseert routes",
-    "ai_desc": "Slimme agents berekenen de beste route. Bespaar 20-30% op brandstof en bezorgtijd.",
+    "ai": "Door AI geoptimaliseerde routes",
+    "ai_desc": "AI-agents stellen de volgorde van de stops voor en welke chauffeur elke levering doet, zodat je minder rijdt en sneller levert.",
     "app": "Mobiele chauffeursapp",
     "app_desc": "Een PWA die je vanuit de browser installeert. Zonder App Store. Routes, digitale handtekening, fotobewijs.",
     "brand": "100% jouw merk",
     "brand_desc": "Jouw logo, jouw domein, jouw identiteit. Klanten weten nooit dat je een ander platform gebruikt.",
-    "cfdi": "CFDI 4.0-facturatie",
-    "cfdi_desc": "Genereer e-facturen automatisch. Volledig SAT-conform, zonder extra instellingen.",
+    "cfdi": "CFDI 4.0-facturatie (Mexico)",
+    "cfdi_desc": "In Mexico maak je CFDI 4.0-facturen aan, gecontroleerd met de SAT-catalogi, en genereer je de Carta Porte. In andere landen maak je facturen met de lokale btw.",
     "desc": "Van het aanmaken van de zending tot de automatische factuur. Zonder losse tools aan elkaar te knopen.",
     "gps": "Realtime gps",
     "gps_desc": "Livekaart met de positie van elke chauffeur. Je klanten volgen hun zending met een trackingnummer.",
-    "payments": "Betalen via OXXO + MercadoPago",
-    "payments_desc": "Je klanten betalen bij OXXO, met creditcard of via MercadoPago. Zonder verrassingen.",
+    "payments": "Lokale betalingen",
+    "payments_desc": "In Mexico betalen je klanten bij OXXO, via SPEI, met een kaart of met Mercado Pago. In andere landen met de lokale betaalmethoden van Stripe.",
     "tag": "Compleet platform",
     "title": "Alles in één systeem"
   },
   "footer": {
     "cookies": "Cookies",
-    "desc": "SaaS-bezorgplatform voor Mexico.",
+    "desc": "Je eigen bezorgplatform, met je eigen merk, tegen een vaste prijs en zonder commissie per levering.",
     "deslinde": "Disclaimer",
     "pagos": "Betalingen",
     "privacidad": "Privacy",
@@ -1620,21 +1617,13 @@
     "terminos": "Voorwaarden"
   },
   "hero": {
-    "badge": "Bezorgplatform voor Mexico",
+    "badge": "Beschikbaar in 44 landen · 12 talen",
     "cta": "Gratis beginnen",
     "demo": "Bekijk het platform",
-    "desc": "Breng beslissingen en uitvoering samen over je wagenparken, vervoerders en fulfilmentnetwerken. Realtime gps, AI en CFDI 4.0-facturatie. Zonder commissie per zending.",
-    "title": "Intelligentie die je bedrijf in beweging brengt",
-    "trust": "Zonder creditcard &middot; In 5 minuten ingericht &middot; Support in het Spaans"
-  },
-  "metrics": {
-    "cfdi": "CFDI 4.0-naleving",
-    "desc": "Echte operaties die elke dag op ons platform draaien.",
-    "ontime": "Leveringen op tijd",
-    "savings": "Gemiddelde brandstofbesparing",
-    "shipments": "Zendingen per maand",
-    "tag": "Bewezen resultaten",
-    "title": "Cijfers die voor zich spreken"
+    "desc": "Voor bedrijven die met hun eigen vloot bezorgen: orders, chauffeurs, live GPS-tracking en door AI geoptimaliseerde routes in één systeem, met je eigen logo en domein. Vaste prijs, geen commissie per levering.",
+    "title": "Je bezorgplatform met je eigen merk, klaar in 5 minuten.",
+    "trust": "Geen creditcard nodig · Klaar in 5 minuten · Vaste prijs, geen commissie per levering",
+    "mx": "In Mexico: bezorg, int betalingen via OXXO of SPEI en factureer met CFDI en Carta Porte, in één systeem."
   },
   "pagos": {
     "title": "Betalings- en terugbetalingsbeleid"
@@ -1650,7 +1639,8 @@
     "stat4": "Facturatie deze maand",
     "tag": "Het product in actie",
     "title": "Zo ziet jouw platform eruit",
-    "trend1": "+23% t.o.v. gisteren"
+    "trend1": "+23% t.o.v. gisteren",
+    "ejemplo": "Illustratief voorbeeld met voorbeeldgegevens"
   },
   "pricing": {
     "cta_contact": "Contact met sales",
@@ -1772,14 +1762,16 @@
     "intro": "Stel je voor dat je volledige controle hebt over je zendingen op één plek. Zonder WhatsApp, zonder Excel, zonder telefoontjes om pakketten te volgen. <strong style=\"color:var(--text);\">Last Mile geeft je een realtime dashboard</strong> met GPS, automatische facturatie en AI-optimalisatie."
   },
   "ticker": {
-    "active": "actieve zendingen nu",
-    "ai": "reactietijd van de AI",
-    "cfdi": "CFDI 4.0",
-    "drivers": "chauffeurs onderweg",
-    "km": "km vandaag gereden",
     "monitor": "actieve bewaking",
-    "ontime": "leveringen op tijd",
-    "savings": "brandstofbesparing"
+    "idiomas": "talen",
+    "paises": "landen",
+    "sin_comision": "Geen commissie per levering",
+    "marca": "Met je eigen merk en domein",
+    "rutas_ia": "Door AI geoptimaliseerde routes",
+    "gps": "Live GPS-tracking",
+    "app_chofer": "Chauffeursapp zonder appstore",
+    "mx_cfdi": "Mexico: CFDI 4.0 en Carta Porte",
+    "mx_cobro": "Mexico: betalen via OXXO en SPEI"
   },
   "cp": {
     "titulo": "Vrachtbrief (transporten)",
@@ -2605,7 +2597,8 @@
   "landing": {
     "img_mapa": "Realtime bezorgkaart",
     "img_flotilla": "Vloot bezorgvoertuigen",
-    "titulo": "Last Mile Delivery - SaaS-bezorgplatform voor Mexico"
+    "titulo": "Last Mile: je eigen bezorgplatform met je eigen merk, zonder commissie per levering",
+    "meta_desc": "Je eigen bezorgplatform, met je eigen merk, tegen een vaste prijs en zonder commissie per levering. Orders, chauffeurs, GPS-tracking en AI-routes voor bedrijven met een eigen vloot. 12 talen, 44 landen."
   },
   "ops": {
     "error_cargando_dashboard": "Fout bij laden van het dashboard",
@@ -2719,8 +2712,22 @@
     "fg_desde_envio": "Een afgeleverde zending factureren (optioneel)",
     "fg_sin_envio": "Handmatig invoeren",
     "fg_envio_num": "Zending {numero}",
-    "landing_badge": "Bezorgplatform · {pais}",
-    "landing_footer": "SaaS-bezorgplatform · {pais}.",
-    "landing_titulo": "Last Mile Delivery - SaaS-bezorgplatform · {pais}"
+    "landing_badge": "Beschikbaar in {pais} · 12 talen",
+    "landing_footer": "Je eigen bezorgplatform, met je eigen merk, tegen een vaste prijs en zonder commissie per levering · {pais}.",
+    "landing_titulo": "Last Mile · {pais}: je bezorgplatform met je eigen merk, zonder commissie per levering"
+  },
+  "piloto": {
+    "tag": "Pilotprogramma 2027",
+    "title": "Ga met ons van start vanaf 14 januari 2027",
+    "desc": "We openen een pilotprogramma voor bedrijven die met hun eigen vloot bezorgen. We publiceren nog geen resultaatcijfers: die meten we samen met de pilotbedrijven en publiceren we alleen met hun toestemming.",
+    "b1_t": "Gratis inrichting",
+    "b1_d": "We helpen je je bedrijf, chauffeurs, zones en tarieven in te stellen.",
+    "b2_t": "Directe ondersteuning van de oprichter",
+    "b2_d": "Je praat met degene die het platform bouwt, zonder tussenpersonen.",
+    "b3_t": "Echte resultaten, met jouw toestemming",
+    "b3_d": "We meten samen met jou leveringen, tijden en kilometers van je bedrijf. We publiceren alleen wat jij goedkeurt.",
+    "b4_t": "Vaste prijs, geen commissie per levering",
+    "b4_d": "Je betaalt het maandbedrag van je abonnement, geen percentage per levering.",
+    "cta": "Vraag je plek in de pilot aan"
   }
 }

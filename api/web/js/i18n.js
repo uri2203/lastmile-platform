@@ -12,8 +12,11 @@ class I18n {
         if (I18N_LANGS.includes(deUrl)) {
             try { localStorage.setItem('lastmile_lang', deUrl); } catch (e) {}
         }
-        const guardado = localStorage.getItem('lastmile_lang');
-        this.lang = I18N_LANGS.includes(guardado) ? guardado : defaultLang;
+        let guardado = null;
+        try { guardado = localStorage.getItem('lastmile_lang'); } catch (e) {}
+        // Orden: ?lang=xx, lo elegido antes y, para quien llega por primera vez,
+        // el idioma de su navegador (si es uno de los 12). Si no, espanol.
+        this.lang = I18N_LANGS.includes(guardado) ? guardado : (I18n._delNavegador() || defaultLang);
         this.translations = {};
         this.listeners = [];
         this.rtlLanguages = ['ar'];
@@ -21,6 +24,18 @@ class I18n {
         // unidades km/mi y pais. Sin sesion o empresa de Mexico: MXN y km.
         this.region = null;
         try { this.region = JSON.parse(sessionStorage.getItem('lm_region') || 'null'); } catch (e) {}
+    }
+
+    // Primer idioma del navegador que este entre los 12 ("pt-BR" -> "pt").
+    static _delNavegador() {
+        try {
+            const pref = (navigator.languages && navigator.languages.length) ? navigator.languages : [navigator.language];
+            for (const l of pref) {
+                const c = String(l || '').slice(0, 2).toLowerCase();
+                if (I18N_LANGS.includes(c)) return c;
+            }
+        } catch (e) {}
+        return null;
     }
 
     // Moneda en que opera la empresa de la sesion (MXN si es de Mexico o no hay sesion).
@@ -266,8 +281,12 @@ class I18n {
         });
         // <span data-mxn="999">$999</span>: precio en pesos con el formato del idioma
         // ("$999" en es-MX, "MX$999" en ingles; nunca parece dolares o euros).
+        // Con data-con-codigo ademas se escribe el codigo ("$999 MXN"): en la
+        // portada el "$" solo se confundia con dolares.
         document.querySelectorAll('[data-mxn]').forEach(el => {
-            el.textContent = this.formatMoney(el.getAttribute('data-mxn'));
+            el.textContent = el.hasAttribute('data-con-codigo')
+                ? this.formatPrecioConCodigo(el.getAttribute('data-mxn'), 'MXN')
+                : this.formatMoney(el.getAttribute('data-mxn'));
         });
         // Los selectores de idioma de cualquier pantalla quedan en el idioma activo.
         document.querySelectorAll('select#lang-select, select[data-lang-select]').forEach(sel => {
@@ -362,6 +381,21 @@ class I18n {
     // Monto sin decimales (tableros y KPIs).
     formatMoney(amount, currency) {
         return this.formatCurrency(amount, currency, { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+    }
+
+    // "$999 MXN", "49 € EUR", "$49 USD": simbolo corto + codigo ISO, sin ambiguedad.
+    formatPrecioConCodigo(amount, currency, dec = 0) {
+        const curr = String(currency || this.getMoneda()).toUpperCase();
+        const n = parseFloat(amount);
+        const v = isNaN(n) ? 0 : n;
+        let txt;
+        try {
+            txt = new Intl.NumberFormat(this._localeMonto(), { style: 'currency', currency: curr, currencyDisplay: 'narrowSymbol',
+                minimumFractionDigits: dec, maximumFractionDigits: dec }).format(v);
+        } catch (e) {
+            txt = this.formatCurrency(v, curr, { minimumFractionDigits: dec, maximumFractionDigits: dec });
+        }
+        return txt.indexOf(curr) >= 0 ? txt : txt + ' ' + curr;
     }
 
     formatNumber(num) {
