@@ -104,6 +104,11 @@ def _empresa(emp_id):
     ('SA', '310123456700003', '11564', '050 123 4567', 'SAR', 'Asia/Riyadh', '+966501234567'),
 ])
 def test_alta_en_varios_paises(client, pais, fiscal, cp, tel, moneda, zona, tel_e164):
+    # lastmile.db (SQLite) persiste entre corridas: libera el numero fiscal de una corrida anterior.
+    if fiscal:
+        import paises
+        execute("UPDATE EMPRESAS SET EMP_RFC=? WHERE EMP_RFC=?",
+                ['OLD' + uuid.uuid4().hex[:10], paises.normalizar_fiscal(fiscal).upper()])
     r, datos = _alta(client, pais, fiscal, cp, tel)
     assert r.status_code == 200, r.get_json()
     j = r.get_json()
