@@ -450,8 +450,11 @@ def _tablas():
     """{TABLA: [COLUMNAS]} de la base (en mayusculas)."""
     out = {}
     if USE_POSTGRES:
-        rows = query("SELECT table_name AS t, column_name AS c FROM information_schema.columns "
-                     "WHERE table_schema = current_schema() ORDER BY table_name, ordinal_position")
+        # Solo tablas de verdad: un DELETE sobre una vista truena o borra por debajo.
+        rows = query("SELECT c.table_name AS t, c.column_name AS c FROM information_schema.columns c "
+                     "JOIN information_schema.tables t ON t.table_schema = c.table_schema "
+                     "AND t.table_name = c.table_name AND t.table_type = 'BASE TABLE' "
+                     "WHERE c.table_schema = current_schema() ORDER BY c.table_name, c.ordinal_position")
         for r in rows:
             t = str(r.get('T') or r.get('t') or '')
             out.setdefault(t.upper(), []).append(str(r.get('C') or r.get('c') or '').upper())
