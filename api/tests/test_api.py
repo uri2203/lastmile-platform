@@ -194,8 +194,12 @@ class TestPedidos:
     def test_update_pedido_estado(self, client):
         token = login(client)
         # Get first pedido
+        # Un pedido nuevo (PENDIENTE): lastmile.db persiste entre corridas y el
+        # primero de la lista puede estar ya entregado (no admite ASIGNADO).
+        client.post('/api/pedidos', headers=auth_headers(token), json={
+            'clienteNombre': 'Prueba estado', 'destinoDir': 'Calle 1', 'costoTotal': 10})
         r = client.get('/api/pedidos', headers=auth_headers(token))
-        pedidos = r.get_json().get('data', [])
+        pedidos = [p for p in r.get_json().get('data', []) if p.get('PED_ESTADO') == 'PENDIENTE']
         if pedidos:
             ped_id = pedidos[0].get('PED_ID')
             r = client.put(f'/api/pedidos/{ped_id}/estado', headers=auth_headers(token), json={
