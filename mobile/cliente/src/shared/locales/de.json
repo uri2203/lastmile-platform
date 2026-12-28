@@ -32,6 +32,7 @@
   "create.addressPlaceholder": "Straße, Hausnummer, Viertel, Stadt",
   "create.breakdown.base": "Grundpreis: {amount}",
   "create.breakdown.distance": "Entfernung ({km} km): {amount}",
+  "create.breakdown.distance_mi": "Entfernung ({mi} mi): {amount}",
   "create.breakdown.insurance": "Versicherung: {amount}",
   "create.breakdown.minimum": "Es wurde der Mindestbetrag von {amount} angewendet",
   "create.breakdown.note.SIN_DISTANCIA_GENERAL": "Die Entfernung zwischen Start und Ziel konnte nicht berechnet werden: Grundpreis und Gewicht wurden berechnet, ohne Kilometerpreis.",

@@ -32,6 +32,7 @@
   "create.addressPlaceholder": "Rue, numéro, quartier, ville",
   "create.breakdown.base": "Tarif de base : {amount}",
   "create.breakdown.distance": "Distance ({km} km) : {amount}",
+  "create.breakdown.distance_mi": "Distance ({mi} mi) : {amount}",
   "create.breakdown.insurance": "Assurance : {amount}",
   "create.breakdown.minimum": "Le minimum de {amount} a été appliqué",
   "create.breakdown.note.SIN_DISTANCIA_GENERAL": "La distance origine-destination n'a pas pu être calculée : le tarif de base et le poids ont été facturés, sans frais au kilomètre.",

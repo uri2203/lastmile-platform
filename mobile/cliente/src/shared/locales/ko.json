@@ -32,6 +32,7 @@
   "create.addressPlaceholder": "도로명, 번지, 동네, 도시",
   "create.breakdown.base": "기본 요금: {amount}",
   "create.breakdown.distance": "거리({km} km): {amount}",
+  "create.breakdown.distance_mi": "거리({mi}마일): {amount}",
   "create.breakdown.insurance": "보험: {amount}",
   "create.breakdown.minimum": "최소 요금 {amount}이(가) 적용되었습니다",
   "create.breakdown.note.SIN_DISTANCIA_GENERAL": "출발지-도착지 거리를 계산할 수 없어 기본 요금과 무게 요금만 부과했으며 km당 요금은 부과하지 않았습니다.",

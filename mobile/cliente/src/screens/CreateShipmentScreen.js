@@ -15,7 +15,7 @@ import { useTheme } from '../theme-context';
 import Input from '../shared/components/Input';
 import Button from '../shared/components/Button';
 import { get, post } from '../shared/api';
-import { formatCurrency } from '../shared/formatters';
+import { formatCurrency, getUnidades, kmEnUnidad } from '../shared/formatters';
 import { validateRequired, validatePhone } from '../shared/validators';
 import { colors, typography, spacing, borderRadius, shadows } from '../shared/theme';
 import { useI18n, directionalIcon } from '../shared/i18n';
@@ -47,7 +47,11 @@ export function describeBreakdown(b) {
     lines.push(translate('create.breakdown.weight', { kg: b.peso_kg, amount: formatCurrency(b.cargo_peso) }));
   }
   if (typeof b.distancia_km === 'number') {
-    lines.push(translate('create.breakdown.distance', { km: b.distancia_km, amount: formatCurrency(b.cargo_distancia || 0) }));
+    const amount = formatCurrency(b.cargo_distancia || 0);
+    // Empresas en millas (EE. UU., Reino Unido): la distancia se muestra en mi.
+    lines.push(getUnidades() === 'mi'
+      ? translate('create.breakdown.distance_mi', { mi: kmEnUnidad(b.distancia_km), amount })
+      : translate('create.breakdown.distance', { km: b.distancia_km, amount }));
   }
   if (b.seguro) lines.push(translate('create.breakdown.insurance', { amount: formatCurrency(b.seguro) }));
   if (b.recargo_urgente) lines.push(translate('create.breakdown.urgent', { amount: formatCurrency(b.recargo_urgente) }));

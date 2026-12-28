@@ -32,6 +32,7 @@
   "create.addressPlaceholder": "Street, number, neighborhood, city",
   "create.breakdown.base": "Base: {amount}",
   "create.breakdown.distance": "Distance ({km} km): {amount}",
+  "create.breakdown.distance_mi": "Distance ({mi} mi): {amount}",
   "create.breakdown.insurance": "Insurance: {amount}",
   "create.breakdown.minimum": "The minimum of {amount} was applied",
   "create.breakdown.note.SIN_DISTANCIA_GENERAL": "The origin-destination distance could not be calculated: the base fee and weight were charged, with no per-kilometer charge.",

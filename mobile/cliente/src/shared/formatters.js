@@ -29,6 +29,23 @@ export function getMoneda() {
   return monedaEmpresa;
 }
 
+// Unidades de distancia de la empresa (km o mi; la manda /api/auth/login).
+let unidadesEmpresa = 'km';
+
+export function setUnidades(u) {
+  unidadesEmpresa = String(u || '').trim().toLowerCase() === 'mi' ? 'mi' : 'km';
+}
+
+export function getUnidades() {
+  return unidadesEmpresa;
+}
+
+/** Kilometros en la unidad de la empresa, redondeado a 1 decimal (numero). */
+export function kmEnUnidad(km) {
+  const n = Number(km) || 0;
+  return Math.round((unidadesEmpresa === 'mi' ? n / 1.609344 : n) * 10) / 10;
+}
+
 /**
  * Monto con la puntuacion del idioma en la moneda de la empresa. En pesos
  * mexicanos siempre lleva "MXN" para que no se confunda con otra moneda (p. ej.
