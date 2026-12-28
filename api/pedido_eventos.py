@@ -256,13 +256,15 @@ def registrar_cobro_contraentrega(emp_id, ped_id, monto, usuario, rol, cho_id_ac
     incidencia = False
     if abs(diferencia) >= TOLERANCIA_COBRO:
         incidencia = True
+        # Mexico como siempre ($); fuera, el codigo de la moneda de la empresa.
+        sim = '$' if moneda in ('', 'MXN') else moneda + ' '
         try:
             execute(
                 "INSERT INTO INCIDENCIAS (EMP_ID, PED_ID, CHO_ID, INC_TIPO, INC_DESCRIPCION, INC_USUARIO_REPORTA) "
                 "VALUES (?, ?, ?, 'DIFERENCIA_COBRO', ?, ?)",
                 [emp_id, ped_id, cho_id,
-                 f'Cobro contra entrega: esperado ${esperado:,.2f}, cobrado ${monto:,.2f}, '
-                 f'diferencia ${diferencia:,.2f}', usuario or 'SISTEMA']
+                 f'Cobro contra entrega: esperado {sim}{esperado:,.2f}, cobrado {sim}{monto:,.2f}, '
+                 f'diferencia {sim}{diferencia:,.2f}', usuario or 'SISTEMA']
             )
         except Exception as e:
             logger.warning(f'incidencia DIFERENCIA_COBRO no registrada ped={ped_id}: {e}')
@@ -270,7 +272,7 @@ def registrar_cobro_contraentrega(emp_id, ped_id, monto, usuario, rol, cho_id_ac
         execute("INSERT INTO PEDIDO_HISTORIAL (PED_ID, HIS_ESTADO, HIS_USUARIO, HIS_OBSERVACIONES) "
                 "VALUES (?, ?, ?, ?)",
                 [ped_id, pedido.get('PED_ESTADO') or 'COBRADO', usuario or 'SISTEMA',
-                 f'COD cobrado: {monto:.2f} (esperado {esperado:.2f})'])
+                 f'COD cobrado: {monto:.2f} (esperado {esperado:.2f})' + ('' if moneda in ('', 'MXN') else ' ' + moneda)])
     except Exception:
         pass
     return {'monto': monto, 'esperado': esperado, 'diferencia': diferencia,
