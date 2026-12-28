@@ -23,9 +23,10 @@
     'America/Toronto': 'CA', 'America/Vancouver': 'CA', 'America/New_York': 'US', 'America/Chicago': 'US',
     'America/Denver': 'US', 'America/Los_Angeles': 'US', 'America/Mexico_City': 'MX'
   };
-  var paises = null, porIdioma = {}, precios = null, cargando = null;
+  var paises = null, porIdioma = {}, precios = null, cargando = null, montados = [];
 
   function lang() { return (window.i18n && window.i18n.lang) || 'es'; }
+  function _locale() { return (window.i18n && window.i18n._getLocale) ? window.i18n._getLocale() : lang(); }
 
   function adivinar() {
     try {
@@ -74,24 +75,32 @@
       if (!sel) return Promise.resolve();
       return cargarPaises().then(function () {
         if (!paises[LMPais.actual]) LMPais.actual = POR_IDIOMA[lang()] || 'MX';
-        var primero = (porIdioma[lang()] || []).filter(function (c) { return paises[c]; });
-        var resto = Object.keys(paises).filter(function (c) { return primero.indexOf(c) < 0; })
-          .sort(function (a, b) { return nombre(a).localeCompare(nombre(b)); });
-        sel.innerHTML = '';
-        primero.concat(resto).forEach(function (c, i) {
-          var o = document.createElement('option');
-          o.value = c; o.textContent = nombre(c);
-          sel.appendChild(o);
-          if (i === primero.length - 1 && resto.length) {
-            var sep = document.createElement('option');
-            sep.disabled = true; sep.textContent = '──────────';
-            sel.appendChild(sep);
-          }
-        });
-        sel.value = LMPais.actual;
+        LMPais.rotular(sel, LMPais.actual);
+        if (montados.indexOf(sel) < 0) montados.push(sel);
         sel.onchange = function () { LMPais.guardar(sel.value); if (alCambiar) alCambiar(paises[sel.value]); LMPais.pintarPrecios(); };
         if (alCambiar) alCambiar(paises[sel.value]);
       });
+    },
+    // Opciones del <select> con los nombres en el idioma ACTUAL de la pantalla
+    // (Intl.DisplayNames). Se vuelve a llamar al cambiar de idioma: antes los
+    // nombres se quedaban en el idioma con el que se abrio la pagina.
+    rotular: function (sel, valor) {
+      if (!sel || !paises) return;
+      var primero = (porIdioma[lang()] || []).filter(function (c) { return paises[c]; });
+      var resto = Object.keys(paises).filter(function (c) { return primero.indexOf(c) < 0; })
+        .sort(function (a, b) { return nombre(a).localeCompare(nombre(b), _locale()); });
+      sel.innerHTML = '';
+      primero.concat(resto).forEach(function (c, i) {
+        var o = document.createElement('option');
+        o.value = c; o.textContent = nombre(c);
+        sel.appendChild(o);
+        if (i === primero.length - 1 && resto.length) {
+          var sep = document.createElement('option');
+          sep.disabled = true; sep.textContent = '──────────';
+          sel.appendChild(sep);
+        }
+      });
+      sel.value = valor || LMPais.actual;
     },
     // <select> de zonas horarias del pais (oculto si el pais tiene una sola).
     montarZonas: function (sel, pais, caja) {
@@ -129,7 +138,7 @@
         if (!p || p.precio === null || p.precio === undefined) return;
         el.removeAttribute('data-mxn');
         var dec = (Math.round(p.precio) === p.precio) ? 0 : 2;
-        // data-con-codigo (portada): "$999 MXN", "49 € EUR"; la moneda siempre explicita.
+        // data-con-codigo (portada): "$999 MXN", "49 €", "US$ 55": la moneda una sola vez y sin ambiguedad.
         el.textContent = el.hasAttribute('data-con-codigo') && window.i18n.formatPrecioConCodigo
           ? window.i18n.formatPrecioConCodigo(p.precio, p.moneda, dec)
           : window.i18n.formatCurrency(p.precio, p.moneda, { minimumFractionDigits: dec, maximumFractionDigits: dec });
@@ -154,7 +163,10 @@
     // Selectores de pais "sueltos" (landing): <select data-pais-select>.
     document.querySelectorAll('select[data-pais-select]').forEach(function (sel) { LMPais.montarSelect(sel); });
     if (document.querySelector('[data-plan-precio]')) LMPais.pintarPrecios();
-    if (window.i18n && window.i18n.onLanguageChange) window.i18n.onLanguageChange(function () { LMPais.render(); });
+    if (window.i18n && window.i18n.onLanguageChange) window.i18n.onLanguageChange(function () {
+      montados.forEach(function (sel) { LMPais.rotular(sel, sel.value); });
+      LMPais.render();
+    });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () {
     if (window.i18n && window.i18n.ready) window.i18n.ready().then(arrancar); else arrancar();

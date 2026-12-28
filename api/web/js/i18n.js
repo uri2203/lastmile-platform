@@ -383,19 +383,26 @@ class I18n {
         return this.formatCurrency(amount, currency, { minimumFractionDigits: 0, maximumFractionDigits: 0 });
     }
 
-    // "$999 MXN", "49 € EUR", "$49 USD": simbolo corto + codigo ISO, sin ambiguedad.
+    // Precio con la moneda UNA sola vez y sin ambiguedad, con el formato del idioma:
+    // "$999 MXN" y "$49 USD" (el "$" solo no dice cual), pero "49 €", "R$ 199",
+    // "‏٥٥ US$" o "₹4,999" tal cual (antes salia "‏٥٥ US$ USD" en arabe).
     formatPrecioConCodigo(amount, currency, dec = 0) {
         const curr = String(currency || this.getMoneda()).toUpperCase();
         const n = parseFloat(amount);
         const v = isNaN(n) ? 0 : n;
-        let txt;
+        let partes;
         try {
-            txt = new Intl.NumberFormat(this._localeMonto(), { style: 'currency', currency: curr, currencyDisplay: 'narrowSymbol',
-                minimumFractionDigits: dec, maximumFractionDigits: dec }).format(v);
+            partes = new Intl.NumberFormat(this._localeMonto(), { style: 'currency', currency: curr, currencyDisplay: 'narrowSymbol',
+                minimumFractionDigits: dec, maximumFractionDigits: dec }).formatToParts(v);
         } catch (e) {
-            txt = this.formatCurrency(v, curr, { minimumFractionDigits: dec, maximumFractionDigits: dec });
+            return this.formatCurrency(v, curr, { minimumFractionDigits: dec, maximumFractionDigits: dec });
         }
-        return txt.indexOf(curr) >= 0 ? txt : txt + ' ' + curr;
+        const txt = partes.map(p => p.value).join('');
+        const simbolo = ((partes.find(p => p.type === 'currency') || {}).value || '').trim();
+        // Simbolos que comparten varias monedas: ahi si va el codigo ISO.
+        const ambiguos = ['$', '¥', '￥', 'kr', 'kr.', 'Kr', 'Rs', '₨', 'R', 'C$', '元'];
+        if (!simbolo || simbolo.toUpperCase().indexOf(curr) >= 0 || ambiguos.indexOf(simbolo) < 0) return txt;
+        return txt + ' ' + curr;
     }
 
     formatNumber(num) {
