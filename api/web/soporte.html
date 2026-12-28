@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title data-i18n="soporte.titulo" data-i18n-suffix=" | Last Mile">Sesión de soporte | Last Mile</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; background: #0f0f1a; color: #e0e0e0; display: flex; align-items: center; justify-content: center; min-height: 100vh; }
+    .container { text-align: center; max-width: 460px; padding: 40px; }
+    .icon { font-size: 44px; margin-bottom: 12px; }
+    .title { font-size: 20px; font-weight: 600; margin-bottom: 10px; }
+    .desc { font-size: 14px; color: #8a8a9a; margin-bottom: 24px; }
+    .btn { display: inline-block; padding: 10px 24px; background: #6366f1; color: white; text-decoration: none; border-radius: 8px; font-size: 14px; font-weight: 500; }
+    [hidden] { display: none !important; }
+  </style>
+  <script src="/js/i18n.js"></script>
+  <script src="/js/soporte.js"></script>
+</head>
+<body>
+  <div data-lang-mount style="position:fixed;top:12px;inset-inline-end:12px;"></div>
+  <div class="container">
+    <div class="icon" aria-hidden="true">🛠️</div>
+    <div class="title" data-i18n="soporte.titulo">Sesión de soporte</div>
+    <p class="desc" id="estado-abriendo" data-i18n="soporte.abriendo">Abriendo la sesión de soporte…</p>
+    <p class="desc" id="estado-fin" hidden><span data-i18n="soporte.terminada">La sesión de soporte terminó.</span> <span data-i18n="soporte.cerrar_pestana">Ya puedes cerrar esta pestaña.</span></p>
+    <p class="desc" id="estado-sin" hidden data-i18n="soporte.sin_datos">No llegó ninguna sesión de soporte. Ábrela desde el panel SaaS con «Entrar como».</p>
+    <a href="/panel-saas.html" class="btn" id="volver" hidden data-i18n="soporte.volver_panel">Volver al panel SaaS</a>
+  </div>
+  <script>
+    window.i18n.init();
+    (function () {
+      function mostrar(id) {
+        ['estado-abriendo', 'estado-fin', 'estado-sin'].forEach(function (x) { document.getElementById(x).hidden = x !== id; });
+        document.getElementById('volver').hidden = id === 'estado-abriendo';
+      }
+      function procesar() {
+        var h = location.hash || '';
+        if (h === '#fin') { mostrar('estado-fin'); return true; }
+        if (h.indexOf('#s=') !== 0) return false;
+        var datos = null;
+        try { datos = JSON.parse(decodeURIComponent(h.slice(3))); } catch (e) { datos = null; }
+        // El token no se queda en la barra de direcciones ni en el historial.
+        try { history.replaceState(null, '', '/soporte.html'); } catch (e) {}
+        if (!datos || !datos.token || !window.LMSoporte) { mostrar('estado-sin'); return true; }
+        location.replace(window.LMSoporte.abrir(datos));
+        return true;
+      }
+      if (!procesar()) {
+        window.addEventListener('hashchange', procesar);
+        setTimeout(function () { if (!location.hash) mostrar('estado-sin'); }, 20000);
+      }
+    })();
+  </script>
+</body>
+</html>

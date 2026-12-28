@@ -1385,7 +1385,33 @@
     "sin_cobros_pagados": "没有已付款的收款",
     "quedo_pendiente": "仍待处理",
     "cfdi_timbrado": "CFDI 已盖章",
-    "falta_clave_cfdi": "缺少 {clave}：在配置之前，月费 CFDI 将保持待开状态。"
+    "falta_clave_cfdi": "缺少 {clave}：在配置之前，月费 CFDI 将保持待开状态。",
+    "prueba": {
+      "titulo": "测试数据",
+      "desc": "12 家测试公司（每种语言和国家各一家），可直接测试完整流程。它们不会被收费，不计入统计，其通知只会以“模拟”记录。",
+      "crear": "创建测试数据",
+      "borrar": "删除测试数据",
+      "creando": "正在创建测试数据…",
+      "confirmar_crear": "将创建（或更新）12 家测试公司。其用户会获得新密码，旧密码随即失效。是否继续？",
+      "confirmar_borrar": "将彻底删除测试公司及其全部内容（订单、用户、审计日志）。是否继续？",
+      "ninguna": "还没有测试数据。",
+      "credenciales_titulo": "测试账号",
+      "aviso_una_vez": "请立即复制或下载这些密码：只显示这一次。数据库只保存加密哈希。",
+      "descargar_csv": "下载 CSV",
+      "copiar": "复制",
+      "copiado": "已复制",
+      "badge": "测试",
+      "col_contrasena": "密码",
+      "col_pais": "国家/地区",
+      "col_idioma": "语言",
+      "col_moneda": "货币",
+      "entrar_como": "以他人身份登录",
+      "entrar_como_rol": "以{rol}身份登录",
+      "abriendo": "正在打开支持会话…",
+      "popup_bloqueado": "浏览器拦截了新标签页：支持会话将在当前页打开。",
+      "accesos": "测试用户",
+      "solo_prueba": "仅限测试公司"
+    }
   },
   "ai": {
     "title": "人工智能",
@@ -1759,7 +1785,7 @@
     "step3_desc": "创建运单、指派司机、自动开票，你的客户可实时查件。",
     "tag": "三步搞定",
     "title": "从零到上线",
-    "intro": "想象一下，在一个地方完全控制您的发货。无需WhatsApp、Excel或电话跟踪包裹。<strong style=\"color:var(--text);\">Last Mile为您提供实时仪表板</strong>，含GPS、自动发票和AI优化。"
+    "intro": "想象一下，在同一个地方掌控你所有的配送。不用 WhatsApp，不用 Excel，也不用打电话追问包裹在哪里。<strong style=\"color:var(--text);\">Last Mile 为你提供实时控制台</strong>，集成 GPS 定位、自动开票和 AI 路线优化。"
   },
   "ticker": {
     "monitor": "持续监控",
@@ -2729,5 +2755,17 @@
     "b4_t": "固定价格，不按单抽佣",
     "b4_d": "您支付套餐的月费，而不是每单抽成。",
     "cta": "申请试点名额"
+  },
+  "soporte": {
+    "banner": "支持会话：以 {nombre} 身份 · {empresa}",
+    "salir": "退出",
+    "restante": "剩余 {min} 分钟",
+    "abriendo": "正在打开支持会话…",
+    "terminada": "支持会话已结束。",
+    "cerrar_pestana": "现在可以关闭此标签页。",
+    "volver_panel": "返回 SaaS 面板",
+    "titulo": "支持会话",
+    "sin_datos": "没有收到支持会话。请在 SaaS 面板中通过“以他人身份登录”打开。",
+    "aviso_restringido": "此会话中不能更改此人的密码或邮箱，也不能注销其账户。"
   }
 }

@@ -80,9 +80,10 @@ PAGINAS_CLIENTE = [
     'panel-operacion.html', 'panel-tenant.html', 'panel-chofer.html', 'panel-cliente.html',
     'panel-saas.html', 'panel-ai.html', 'fiscal-onboarding.html', 'fiscal-settings.html',
     'tracking-cliente.html', 'ayuda-cliente.html', 'eliminar-cuenta.html', '404.html', 'legal-region.html',
+    'soporte.html',
 ]
 JS_CLIENTE = ['panel-admin.js', 'panel-saas.js', 'js/app.js', 'js/ai-chat.js', 'js/pwa-install.js',
-              'js/cookie-consent.js', 'js/auth.js', 'js/branding.js']
+              'js/cookie-consent.js', 'js/auth.js', 'js/branding.js', 'js/soporte.js']
 PAGINAS_LEGALES = [
     'terminos.html', 'privacidad.html', 'deslinde.html', 'sla.html', 'cookies.html',
     'proteccion-datos.html', 'regulaciones-ia.html', 'privacidad-eeuu.html', 'pagos.html',

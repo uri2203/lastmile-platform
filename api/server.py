@@ -6650,7 +6650,7 @@ def saas_licencias_monitor():
 def get_saas_all_users():
     return jsonify({'success': True, 'data': query('''SELECT U.USU_ID, U.USU_EMP_ID, U.USU_USUARIO, U.USU_NOMBRE,
         U.USU_EMAIL, U.USU_TELEFONO, U.USU_ROL, U.USU_ACTIVO, U.USU_CREATED, U.USU_UPDATED,
-        E.EMP_NOMBRE
+        E.EMP_NOMBRE, E.EMP_ES_PRUEBA
         FROM USUARIOS U JOIN EMPRESAS E ON U.USU_EMP_ID = E.EMP_ID
         ORDER BY U.USU_ID DESC''')})
 

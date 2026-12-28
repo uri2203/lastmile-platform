@@ -1385,7 +1385,33 @@
     "sin_cobros_pagados": "Aucun paiement encaissé",
     "quedo_pendiente": "Resté en attente",
     "cfdi_timbrado": "CFDI scellé",
-    "falta_clave_cfdi": "{clave} manquant : les CFDI des mensualités restent en attente jusqu'à sa configuration."
+    "falta_clave_cfdi": "{clave} manquant : les CFDI des mensualités restent en attente jusqu'à sa configuration.",
+    "prueba": {
+      "titulo": "Données de test",
+      "desc": "12 entreprises de test (une par langue et par pays) prêtes pour tester le cycle complet. Elles ne sont jamais facturées, n’entrent pas dans les indicateurs et leurs notifications sont seulement journalisées comme simulées.",
+      "crear": "Créer les données de test",
+      "borrar": "Supprimer les données de test",
+      "creando": "Création des données de test…",
+      "confirmar_crear": "Les 12 entreprises de test vont être créées (ou mises à jour). Leurs utilisateurs reçoivent de nouveaux mots de passe et les anciens ne fonctionnent plus. Continuer ?",
+      "confirmar_borrar": "Les entreprises de test et tout leur contenu (commandes, utilisateurs, journal d’audit) seront supprimés définitivement. Continuer ?",
+      "ninguna": "Il n’y a pas encore de données de test.",
+      "credenciales_titulo": "Accès de test",
+      "aviso_una_vez": "Copiez ou téléchargez ces mots de passe maintenant : c’est la seule fois qu’ils s’affichent. Seule une empreinte chiffrée est conservée.",
+      "descargar_csv": "Télécharger le CSV",
+      "copiar": "Copier",
+      "copiado": "Copié",
+      "badge": "Test",
+      "col_contrasena": "Mot de passe",
+      "col_pais": "Pays",
+      "col_idioma": "Langue",
+      "col_moneda": "Devise",
+      "entrar_como": "Se connecter en tant que",
+      "entrar_como_rol": "Se connecter en tant que {rol}",
+      "abriendo": "Ouverture de la session d’assistance…",
+      "popup_bloqueado": "Le navigateur a bloqué le nouvel onglet : la session d’assistance s’ouvrira dans celui-ci.",
+      "accesos": "Utilisateurs de test",
+      "solo_prueba": "Entreprises de test uniquement"
+    }
   },
   "ai": {
     "title": "Intelligence Artificielle",
@@ -1759,7 +1785,7 @@
     "step3_desc": "Créez les expéditions, assignez les chauffeurs, facturez automatiquement. Vos clients suivent en direct.",
     "tag": "En 3 étapes",
     "title": "De zéro à opérationnel",
-    "intro": "Imaginez avoir un controle total de vos envois depuis un seul endroit. Sans WhatsApp, sans Excel, sans appels pour suivre les colis. <strong style=\"color:var(--text);\">Last Mile vous donne un tableau de bord en temps reel</strong> avec GPS, facturation automatique et optimisation par intelligence artificielle."
+    "intro": "Imaginez piloter toutes vos livraisons depuis un seul endroit. Sans WhatsApp, sans Excel, sans appels pour retrouver un colis. <strong style=\"color:var(--text);\">Last Mile vous offre un tableau de bord en temps réel</strong> avec suivi GPS, facturation automatique et optimisation des tournées par intelligence artificielle."
   },
   "ticker": {
     "monitor": "surveillance active",
@@ -2729,5 +2755,17 @@
     "b4_t": "Prix fixe, sans commission par livraison",
     "b4_d": "Vous payez l'abonnement mensuel de votre offre, pas un pourcentage de chaque livraison.",
     "cta": "Demander ma place dans le pilote"
+  },
+  "soporte": {
+    "banner": "Session d’assistance en tant que {nombre} · {empresa}",
+    "salir": "Quitter",
+    "restante": "{min} min restantes",
+    "abriendo": "Ouverture de la session d’assistance…",
+    "terminada": "La session d’assistance est terminée.",
+    "cerrar_pestana": "Vous pouvez fermer cet onglet.",
+    "volver_panel": "Retour au panneau SaaS",
+    "titulo": "Session d’assistance",
+    "sin_datos": "Aucune session d’assistance reçue. Ouvrez-en une depuis le panneau SaaS avec « Se connecter en tant que ».",
+    "aviso_restringido": "Dans cette session, impossible de modifier le mot de passe ou l’e-mail de cette personne, ni de fermer son compte."
   }
 }

@@ -1385,7 +1385,33 @@
     "sin_cobros_pagados": "No paid charges",
     "quedo_pendiente": "Left pending",
     "cfdi_timbrado": "CFDI stamped",
-    "falta_clave_cfdi": "{clave} is missing: monthly subscription CFDIs stay pending until it is configured."
+    "falta_clave_cfdi": "{clave} is missing: monthly subscription CFDIs stay pending until it is configured.",
+    "prueba": {
+      "titulo": "Test data",
+      "desc": "12 test companies (one per language and country) ready to test the full cycle. They are never charged, don’t count in the metrics, and their notifications are only logged as simulated.",
+      "crear": "Create test data",
+      "borrar": "Delete test data",
+      "creando": "Creating test data…",
+      "confirmar_crear": "The 12 test companies will be created (or brought up to date). Their users get new passwords and the old ones stop working. Continue?",
+      "confirmar_borrar": "The test companies and everything in them (orders, users, audit log) will be deleted completely. Continue?",
+      "ninguna": "There is no test data yet.",
+      "credenciales_titulo": "Test logins",
+      "aviso_una_vez": "Copy or download these passwords now: this is the only time they are shown. Only an encrypted hash is stored.",
+      "descargar_csv": "Download CSV",
+      "copiar": "Copy",
+      "copiado": "Copied",
+      "badge": "Test",
+      "col_contrasena": "Password",
+      "col_pais": "Country",
+      "col_idioma": "Language",
+      "col_moneda": "Currency",
+      "entrar_como": "Sign in as",
+      "entrar_como_rol": "Sign in as {rol}",
+      "abriendo": "Opening the support session…",
+      "popup_bloqueado": "The browser blocked the new tab: the support session will open in this one.",
+      "accesos": "Test users",
+      "solo_prueba": "Test companies only"
+    }
   },
   "ai": {
     "title": "Artificial Intelligence",
@@ -1759,7 +1785,7 @@
     "step3_desc": "Create shipments, assign drivers, invoice automatically. Your customers track live.",
     "tag": "In 3 steps",
     "title": "From zero to operating",
-    "intro": "Imagine having complete control of your shipments from one place. No WhatsApp, no Excel, no calls to track packages. <strong style=\"color:var(--text);\">Last Mile gives you a real-time dashboard</strong> with GPS, automatic invoicing and AI optimization."
+    "intro": "Imagine running all your deliveries from one place. No WhatsApp threads, no spreadsheets, no phone calls to find a package. <strong style=\"color:var(--text);\">Last Mile gives you a real-time dashboard</strong> with GPS tracking, automatic invoicing and AI-powered route optimization."
   },
   "ticker": {
     "monitor": "active monitoring",
@@ -2729,5 +2755,17 @@
     "b4_t": "Fixed price, no per-delivery fees",
     "b4_d": "You pay your plan's monthly fee, not a percentage of each delivery.",
     "cta": "Apply for a pilot spot"
+  },
+  "soporte": {
+    "banner": "Support session as {nombre} · {empresa}",
+    "salir": "Exit",
+    "restante": "{min} min left",
+    "abriendo": "Opening the support session…",
+    "terminada": "The support session has ended.",
+    "cerrar_pestana": "You can close this tab now.",
+    "volver_panel": "Back to the SaaS panel",
+    "titulo": "Support session",
+    "sin_datos": "No support session was received. Open one from the SaaS panel with “Sign in as”.",
+    "aviso_restringido": "In this session you can’t change this person’s password or email, or close their account."
   }
 }

@@ -1385,7 +1385,33 @@
     "sin_cobros_pagados": "Geen betaalde betalingen",
     "quedo_pendiente": "In afwachting gebleven",
     "cfdi_timbrado": "CFDI gestempeld",
-    "falta_clave_cfdi": "{clave} ontbreekt: CFDI's van maandabonnementen blijven openstaan tot deze is ingesteld."
+    "falta_clave_cfdi": "{clave} ontbreekt: CFDI's van maandabonnementen blijven openstaan tot deze is ingesteld.",
+    "prueba": {
+      "titulo": "Testgegevens",
+      "desc": "12 testbedrijven (één per taal en land), klaar om de volledige cyclus te testen. Ze worden nooit gefactureerd, tellen niet mee in de statistieken en hun meldingen worden alleen als gesimuleerd vastgelegd.",
+      "crear": "Testgegevens aanmaken",
+      "borrar": "Testgegevens verwijderen",
+      "creando": "Testgegevens worden aangemaakt…",
+      "confirmar_crear": "De 12 testbedrijven worden aangemaakt (of bijgewerkt). Hun gebruikers krijgen nieuwe wachtwoorden en de oude werken niet meer. Doorgaan?",
+      "confirmar_borrar": "De testbedrijven en alles daarin (orders, gebruikers, auditlog) worden volledig verwijderd. Doorgaan?",
+      "ninguna": "Er zijn nog geen testgegevens.",
+      "credenciales_titulo": "Testaanmeldingen",
+      "aviso_una_vez": "Kopieer of download deze wachtwoorden nu: ze worden maar één keer getoond. In de database staat alleen een versleutelde hash.",
+      "descargar_csv": "CSV downloaden",
+      "copiar": "Kopiëren",
+      "copiado": "Gekopieerd",
+      "badge": "Test",
+      "col_contrasena": "Wachtwoord",
+      "col_pais": "Land",
+      "col_idioma": "Taal",
+      "col_moneda": "Valuta",
+      "entrar_como": "Inloggen als",
+      "entrar_como_rol": "Inloggen als {rol}",
+      "abriendo": "Supportsessie wordt geopend…",
+      "popup_bloqueado": "De browser heeft het nieuwe tabblad geblokkeerd: de supportsessie opent in dit tabblad.",
+      "accesos": "Testgebruikers",
+      "solo_prueba": "Alleen testbedrijven"
+    }
   },
   "ai": {
     "title": "Kunstmatige Intelligentie",
@@ -1759,7 +1785,7 @@
     "step3_desc": "Maak zendingen aan, wijs chauffeurs toe, factureer automatisch. Je klanten volgen alles live.",
     "tag": "In 3 stappen",
     "title": "Van nul naar operationeel",
-    "intro": "Stel je voor dat je volledige controle hebt over je zendingen op één plek. Zonder WhatsApp, zonder Excel, zonder telefoontjes om pakketten te volgen. <strong style=\"color:var(--text);\">Last Mile geeft je een realtime dashboard</strong> met GPS, automatische facturatie en AI-optimalisatie."
+    "intro": "Stel je voor dat je al je bezorgingen vanaf één plek regelt. Zonder WhatsApp, zonder Excel, zonder telefoontjes om een pakket te vinden. <strong style=\"color:var(--text);\">Last Mile geeft je een realtime dashboard</strong> met gps-tracking, automatische facturatie en routeoptimalisatie met AI."
   },
   "ticker": {
     "monitor": "actieve bewaking",
@@ -2729,5 +2755,17 @@
     "b4_t": "Vaste prijs, geen commissie per levering",
     "b4_d": "Je betaalt het maandbedrag van je abonnement, geen percentage per levering.",
     "cta": "Vraag je plek in de pilot aan"
+  },
+  "soporte": {
+    "banner": "Supportsessie als {nombre} · {empresa}",
+    "salir": "Afsluiten",
+    "restante": "nog {min} min",
+    "abriendo": "Supportsessie wordt geopend…",
+    "terminada": "De supportsessie is beëindigd.",
+    "cerrar_pestana": "Je kunt dit tabblad nu sluiten.",
+    "volver_panel": "Terug naar het SaaS-paneel",
+    "titulo": "Supportsessie",
+    "sin_datos": "Er is geen supportsessie ontvangen. Open er een vanuit het SaaS-paneel met „Inloggen als”.",
+    "aviso_restringido": "In deze sessie kun je het wachtwoord of e-mailadres van deze persoon niet wijzigen en het account niet opheffen."
   }
 }

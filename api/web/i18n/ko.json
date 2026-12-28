@@ -1385,7 +1385,33 @@
     "sin_cobros_pagados": "결제된 청구 없음",
     "quedo_pendiente": "대기 상태로 남았습니다",
     "cfdi_timbrado": "CFDI 발행 완료",
-    "falta_clave_cfdi": "{clave}이(가) 없습니다: 설정할 때까지 월 구독료 CFDI가 대기 상태로 남습니다."
+    "falta_clave_cfdi": "{clave}이(가) 없습니다: 설정할 때까지 월 구독료 CFDI가 대기 상태로 남습니다.",
+    "prueba": {
+      "titulo": "테스트 데이터",
+      "desc": "언어와 국가별로 1곳씩, 전체 과정을 바로 테스트할 수 있는 테스트 회사 12곳입니다. 요금이 청구되지 않고 지표에 포함되지 않으며, 알림은 시뮬레이션으로만 기록됩니다.",
+      "crear": "테스트 데이터 만들기",
+      "borrar": "테스트 데이터 삭제",
+      "creando": "테스트 데이터를 만드는 중…",
+      "confirmar_crear": "테스트 회사 12곳을 만들거나 최신 상태로 맞춥니다. 사용자에게 새 비밀번호가 발급되고 이전 비밀번호는 더 이상 사용할 수 없습니다. 계속할까요?",
+      "confirmar_borrar": "테스트 회사와 그 안의 모든 데이터(주문, 사용자, 감사 로그)가 완전히 삭제됩니다. 계속할까요?",
+      "ninguna": "아직 테스트 데이터가 없습니다.",
+      "credenciales_titulo": "테스트 계정",
+      "aviso_una_vez": "지금 이 비밀번호를 복사하거나 다운로드하세요. 표시되는 것은 이번 한 번뿐입니다. 데이터베이스에는 암호화된 해시만 저장됩니다.",
+      "descargar_csv": "CSV 다운로드",
+      "copiar": "복사",
+      "copiado": "복사됨",
+      "badge": "테스트",
+      "col_contrasena": "비밀번호",
+      "col_pais": "국가",
+      "col_idioma": "언어",
+      "col_moneda": "통화",
+      "entrar_como": "대리 로그인",
+      "entrar_como_rol": "{rol}(으)로 대리 로그인",
+      "abriendo": "지원 세션을 여는 중…",
+      "popup_bloqueado": "브라우저가 새 탭을 차단했습니다. 지원 세션이 이 탭에서 열립니다.",
+      "accesos": "테스트 사용자",
+      "solo_prueba": "테스트 회사만"
+    }
   },
   "ai": {
     "title": "인공지능",
@@ -1759,7 +1785,7 @@
     "step3_desc": "배송을 등록하고 기사를 배정하면 청구는 자동입니다. 고객은 실시간으로 조회합니다.",
     "tag": "3단계",
     "title": "처음부터 운영까지",
-    "intro": "하나의 위치에서 배스의 완절 제어를 형성해 므 수 있는 것을 생각해므 수 있습니다. WhatsApp, Excel, 크만 하지 않 고 배스를 점월. <strong style=\"color:var(--text);\">Last Mile은 실시간 대시볼</strong>을 제공합니다. GPS, 자동 발주, AI 최적화 포함."
+    "intro": "모든 배송을 한곳에서 완벽하게 관리한다고 상상해 보세요. WhatsApp도, Excel도, 택배 위치를 묻는 전화도 필요 없습니다. <strong style=\"color:var(--text);\">Last Mile은 실시간 대시보드</strong>로 GPS 추적, 자동 청구, AI 경로 최적화를 제공합니다."
   },
   "ticker": {
     "monitor": "상시 모니터링",
@@ -2729,5 +2755,17 @@
     "b4_t": "고정 요금, 건당 수수료 없음",
     "b4_d": "요금제의 월 이용료만 내고, 배송마다 수수료를 내지 않습니다.",
     "cta": "파일럿 참여 신청"
+  },
+  "soporte": {
+    "banner": "지원 세션: {nombre}(으)로 접속 중 · {empresa}",
+    "salir": "나가기",
+    "restante": "{min}분 남음",
+    "abriendo": "지원 세션을 여는 중…",
+    "terminada": "지원 세션이 종료되었습니다.",
+    "cerrar_pestana": "이제 이 탭을 닫아도 됩니다.",
+    "volver_panel": "SaaS 패널로 돌아가기",
+    "titulo": "지원 세션",
+    "sin_datos": "받은 지원 세션이 없습니다. SaaS 패널의 \"대리 로그인\"으로 여세요.",
+    "aviso_restringido": "이 세션에서는 이 사용자의 비밀번호나 이메일을 바꾸거나 계정을 해지할 수 없습니다."
   }
 }

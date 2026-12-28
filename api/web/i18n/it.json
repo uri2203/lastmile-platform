@@ -1385,7 +1385,33 @@
     "sin_cobros_pagados": "Nessun addebito pagato",
     "quedo_pendiente": "Rimasto in sospeso",
     "cfdi_timbrado": "CFDI timbrato",
-    "falta_clave_cfdi": "Manca {clave}: i CFDI dei canoni mensili restano in sospeso finché non viene configurata."
+    "falta_clave_cfdi": "Manca {clave}: i CFDI dei canoni mensili restano in sospeso finché non viene configurata.",
+    "prueba": {
+      "titulo": "Dati di prova",
+      "desc": "12 aziende di prova (una per lingua e paese) pronte per provare il ciclo completo. Non vengono mai addebitate, non rientrano nelle metriche e le loro notifiche sono registrate solo come simulate.",
+      "crear": "Crea dati di prova",
+      "borrar": "Elimina dati di prova",
+      "creando": "Creazione dei dati di prova…",
+      "confirmar_crear": "Verranno create (o aggiornate) le 12 aziende di prova. I loro utenti ricevono nuove password e quelle precedenti smettono di funzionare. Continuare?",
+      "confirmar_borrar": "Le aziende di prova e tutto ciò che contengono (ordini, utenti, registro di audit) verranno eliminati completamente. Continuare?",
+      "ninguna": "Non ci sono ancora dati di prova.",
+      "credenciales_titulo": "Accessi di prova",
+      "aviso_una_vez": "Copia o scarica queste password adesso: è l’unica volta che vengono mostrate. Nel database resta solo un hash cifrato.",
+      "descargar_csv": "Scarica CSV",
+      "copiar": "Copia",
+      "copiado": "Copiato",
+      "badge": "Prova",
+      "col_contrasena": "Password",
+      "col_pais": "Paese",
+      "col_idioma": "Lingua",
+      "col_moneda": "Valuta",
+      "entrar_como": "Accedi come",
+      "entrar_como_rol": "Accedi come {rol}",
+      "abriendo": "Apertura della sessione di assistenza…",
+      "popup_bloqueado": "Il browser ha bloccato la nuova scheda: la sessione di assistenza si aprirà in questa.",
+      "accesos": "Utenti di prova",
+      "solo_prueba": "Solo aziende di prova"
+    }
   },
   "ai": {
     "title": "Intelligenza Artificiale",
@@ -1759,7 +1785,7 @@
     "step3_desc": "Crea spedizioni, assegna autisti, fattura in automatico. I tuoi clienti seguono tutto dal vivo.",
     "tag": "In 3 passaggi",
     "title": "Da zero all'operatività",
-    "intro": "Immagina di avere il controllo completo delle tue spedizioni da un unico posto. Senza WhatsApp, senza Excel, senza chiamate per tracciare i pacchi. <strong style=\"color:var(--text);\">Last Mile ti fornisce una dashboard in tempo reale</strong> con GPS, fatturazione automatica e ottimizzazione con intelligenza artificiale."
+    "intro": "Immagina di avere il controllo completo delle tue spedizioni da un unico posto. Senza WhatsApp, senza Excel, senza telefonate per rintracciare i pacchi. <strong style=\"color:var(--text);\">Last Mile ti offre una dashboard in tempo reale</strong> con GPS, fatturazione automatica e ottimizzazione dei percorsi con intelligenza artificiale."
   },
   "ticker": {
     "monitor": "monitoraggio attivo",
@@ -2729,5 +2755,17 @@
     "b4_t": "Prezzo fisso, senza commissioni per consegna",
     "b4_d": "Paghi il canone mensile del tuo piano, non una percentuale su ogni consegna.",
     "cta": "Richiedi il tuo posto nel pilota"
+  },
+  "soporte": {
+    "banner": "Sessione di assistenza come {nombre} · {empresa}",
+    "salir": "Esci",
+    "restante": "mancano {min} min",
+    "abriendo": "Apertura della sessione di assistenza…",
+    "terminada": "La sessione di assistenza è terminata.",
+    "cerrar_pestana": "Ora puoi chiudere questa scheda.",
+    "volver_panel": "Torna al pannello SaaS",
+    "titulo": "Sessione di assistenza",
+    "sin_datos": "Non è arrivata nessuna sessione di assistenza. Aprila dal pannello SaaS con «Accedi come».",
+    "aviso_restringido": "In questa sessione non si possono cambiare la password o l’email di questa persona né chiudere il suo account."
   }
 }
