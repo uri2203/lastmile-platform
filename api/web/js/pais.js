@@ -129,7 +129,10 @@
         if (!p || p.precio === null || p.precio === undefined) return;
         el.removeAttribute('data-mxn');
         var dec = (Math.round(p.precio) === p.precio) ? 0 : 2;
-        el.textContent = window.i18n.formatCurrency(p.precio, p.moneda, { minimumFractionDigits: dec, maximumFractionDigits: dec });
+        // data-con-codigo (portada): "$999 MXN", "49 € EUR"; la moneda siempre explicita.
+        el.textContent = el.hasAttribute('data-con-codigo') && window.i18n.formatPrecioConCodigo
+          ? window.i18n.formatPrecioConCodigo(p.precio, p.moneda, dec)
+          : window.i18n.formatCurrency(p.precio, p.moneda, { minimumFractionDigits: dec, maximumFractionDigits: dec });
       });
       document.querySelectorAll('[data-precio-nota]').forEach(function (el) {
         el.textContent = precios.impuestos_incluidos ? window.i18n.t('pais.precio_iva_incluido')

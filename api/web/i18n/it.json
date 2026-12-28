@@ -51,7 +51,8 @@
     "pricing": "Prezzi",
     "product": "Piattaforma",
     "register": "Crea azienda",
-    "fiscal_key": "Chiave fiscale (PAC)"
+    "fiscal_key": "Chiave fiscale (PAC)",
+    "piloto": "Progetto pilota"
   },
   "dashboard": {
     "title": "Pannello di Controllo",
@@ -1534,41 +1535,37 @@
     "custom": "Soluzione interna",
     "desc": "Confronta quello che offriamo davvero con le altre opzioni sul mercato.",
     "f1": "Il tuo marchio (whitelabel)",
-    "f10": "Controllo totale dei dati",
-    "f10_bringg": "Li controllano loro",
-    "f10_lm": "I tuoi dati",
-    "f10_onfleet": "Li controllano loro",
+    "f10": "Esportare ed eliminare i tuoi dati",
+    "f10_lm": "In qualsiasi momento",
     "f11": "Costo mensile",
-    "f11_bringg": "Su richiesta ($$$)",
-    "f11_onfleet": "599 $ - 3.099 $+",
+    "f11_bringg": "Prezzo non pubblicato",
+    "f11_onfleet": "Da 619 USD/mese",
     "f1_lm": "100%",
     "f2": "Nessuna commissione per spedizione",
-    "f2_bringg": "Su richiesta",
     "f2_lm": "Quota fissa",
-    "f2_onfleet": "599 $+/mese",
+    "f2_onfleet": "Piani in base al volume di attività",
     "f3": "Tracciamento GPS in tempo reale",
     "f3_custom": "Da sviluppare",
-    "f4": "Fatturazione CFDI 4.0 automatica",
+    "f4": "Fatturazione CFDI 4.0 (Messico)",
     "f4_custom": "Plugin a parte",
     "f4_lm": "Inclusa",
     "f5": "Ottimizzazione dei percorsi con IA",
-    "f5_bringg": "Costosa",
     "f5_custom": "Costosa",
     "f5_lm": "Inclusa",
     "f5_onfleet": "Inclusa",
-    "f6": "Pagamenti OXXO + MercadoPago",
+    "f6": "Pagamenti OXXO, SPEI e Mercado Pago (Messico)",
     "f6_custom": "Manuale",
     "f7": "App mobile per l'autista",
-    "f7_bringg": "API",
     "f7_custom": "Da sviluppare",
     "f7_onfleet": "Nativa",
     "f8": "Portale di tracciamento per i clienti",
-    "f8_bringg": "API",
     "f8_onfleet": "Incluso",
     "f9": "Dashboard con report",
     "feature": "Funzione",
     "tag": "Confronto",
-    "title": "Perché Last Mile invece della concorrenza"
+    "title": "Perché Last Mile invece della concorrenza",
+    "f11_custom": "Sviluppo e manutenzione interni",
+    "nota": "Prezzi pubblici di Onfleet, dic. 2026. Bringg non pubblica i suoi prezzi. «—»: non confrontato; consulta il sito di ciascun fornitore."
   },
   "cta": {
     "button": "Crea la mia azienda gratis",
@@ -1579,7 +1576,7 @@
     "a1": "No. La piattaforma è al 100% visuale. Crei le spedizioni, assegni gli autisti e fatturi dal browser. Senza codice.",
     "a2": "Sì. Puoi configurare la tua azienda e provare tutte le funzioni senza carta di credito. Paghi solo quando sei pronto.",
     "a3": "Sì. Con i piani Pro ed Enterprise puoi collegare il tuo dominio (es. spedizioni.tuaazienda.com). I clienti vedono il tuo marchio, non il nostro.",
-    "a4": "Sì. Generiamo i CFDI 4.0 in automatico con tutte le convalide del SAT. Senza configurazioni aggiuntive.",
+    "a4": "Sì. In Messico emettiamo CFDI 4.0 tramite FacturAPI e, prima dell'emissione, convalidiamo RFC, regime fiscale, uso del CFDI e CAP con i cataloghi del SAT. Configuri i tuoi dati fiscali una sola volta.",
     "a5": "Non blocchiamo le spedizioni. Se superi il limite, addebitiamo semplicemente un importo per ogni spedizione extra, oppure puoi passare a un piano superiore.",
     "a6": "Sì. Nessun contratto, nessuna penale. Disdici dal tuo pannello quando vuoi.",
     "q1": "Devo saper programmare per usarla?",
@@ -1592,25 +1589,25 @@
     "title": "Rispondiamo ai tuoi dubbi"
   },
   "features": {
-    "ai": "L'IA ottimizza i percorsi",
-    "ai_desc": "Agenti intelligenti calcolano il percorso migliore. Risparmia il 20-30% su carburante e tempi di consegna.",
+    "ai": "Percorsi ottimizzati con l'IA",
+    "ai_desc": "Agenti di IA propongono l'ordine delle fermate e l'autista per ogni consegna, per percorrere meno strada e consegnare prima.",
     "app": "App mobile per l'autista",
     "app_desc": "Una PWA che si installa dal browser. Senza App Store. Percorsi, firma digitale, prova fotografica.",
     "brand": "100% il tuo marchio",
     "brand_desc": "Il tuo logo, il tuo dominio, la tua identità. I clienti non sanno mai che usi un'altra piattaforma.",
-    "cfdi": "Fatturazione CFDI 4.0",
-    "cfdi_desc": "Genera fatture elettroniche in automatico. Piena conformità SAT senza configurazioni extra.",
+    "cfdi": "Fatturazione CFDI 4.0 (Messico)",
+    "cfdi_desc": "In Messico emetti CFDI 4.0 convalidati con i cataloghi del SAT e generi la Carta Porte. Negli altri paesi emetti fatture con l'imposta locale.",
     "desc": "Dalla creazione della spedizione alla fattura automatica. Senza mettere insieme strumenti separati.",
     "gps": "GPS in tempo reale",
     "gps_desc": "Mappa dal vivo con la posizione di ogni autista. I tuoi clienti seguono la spedizione con il numero di tracciamento.",
-    "payments": "Pagamenti OXXO + MercadoPago",
-    "payments_desc": "I tuoi clienti pagano da OXXO, con carta di credito o con MercadoPago. Senza sorprese.",
+    "payments": "Pagamenti locali",
+    "payments_desc": "In Messico i tuoi clienti pagano presso OXXO, con SPEI, con carta o con Mercado Pago. Negli altri paesi, con i metodi di pagamento locali di Stripe.",
     "tag": "Piattaforma completa",
     "title": "Tutto in un unico sistema"
   },
   "footer": {
     "cookies": "Cookie",
-    "desc": "Piattaforma SaaS di consegne per il Messico.",
+    "desc": "La tua piattaforma di consegne, con il tuo marchio, a prezzo fisso e senza commissioni per consegna.",
     "deslinde": "Esclusione di responsabilità",
     "pagos": "Pagamenti",
     "privacidad": "Privacy",
@@ -1620,21 +1617,13 @@
     "terminos": "Termini"
   },
   "hero": {
-    "badge": "Piattaforma di consegne per il Messico",
+    "badge": "Disponibile in 44 paesi · 12 lingue",
     "cta": "Inizia gratis",
     "demo": "Guarda la piattaforma",
-    "desc": "Unisci decisioni ed esecuzione su flotte, vettori e reti di fulfillment. GPS in tempo reale, IA e fatturazione CFDI 4.0. Senza commissioni per spedizione.",
-    "title": "L'intelligenza che muove la tua azienda",
-    "trust": "Senza carta di credito &middot; Configurazione in 5 minuti &middot; Assistenza in spagnolo"
-  },
-  "metrics": {
-    "cfdi": "Conformità CFDI 4.0",
-    "desc": "Operazioni reali che girano ogni giorno sulla nostra piattaforma.",
-    "ontime": "Consegne puntuali",
-    "savings": "Risparmio medio di carburante",
-    "shipments": "Spedizioni gestite al mese",
-    "tag": "Risultati dimostrati",
-    "title": "Numeri che parlano da soli"
+    "desc": "Per le aziende che consegnano con la propria flotta: ordini, autisti, tracciamento GPS in tempo reale e percorsi ottimizzati con l'IA in un unico sistema, con il tuo logo e il tuo dominio. Prezzo fisso, senza commissioni per consegna.",
+    "title": "La tua piattaforma di consegne con il tuo marchio, pronta in 5 minuti.",
+    "trust": "Senza carta di credito · Pronta in 5 minuti · Prezzo fisso, senza commissioni per consegna",
+    "mx": "In Messico: consegna, incassa con OXXO o SPEI ed emetti fatture CFDI con Carta Porte, in un unico sistema."
   },
   "pagos": {
     "title": "Politica di pagamento e rimborso"
@@ -1650,7 +1639,8 @@
     "stat4": "Fatturato del mese",
     "tag": "Il prodotto in azione",
     "title": "Ecco come appare la tua piattaforma",
-    "trend1": "+23% rispetto a ieri"
+    "trend1": "+23% rispetto a ieri",
+    "ejemplo": "Esempio illustrativo con dati di prova"
   },
   "pricing": {
     "cta_contact": "Contatta le vendite",
@@ -1772,14 +1762,16 @@
     "intro": "Immagina di avere il controllo completo delle tue spedizioni da un unico posto. Senza WhatsApp, senza Excel, senza chiamate per tracciare i pacchi. <strong style=\"color:var(--text);\">Last Mile ti fornisce una dashboard in tempo reale</strong> con GPS, fatturazione automatica e ottimizzazione con intelligenza artificiale."
   },
   "ticker": {
-    "active": "spedizioni attive adesso",
-    "ai": "tempo di risposta dell'IA",
-    "cfdi": "CFDI 4.0",
-    "drivers": "autisti in consegna",
-    "km": "km percorsi oggi",
     "monitor": "monitoraggio attivo",
-    "ontime": "consegne puntuali",
-    "savings": "di risparmio sul carburante"
+    "idiomas": "lingue",
+    "paises": "paesi",
+    "sin_comision": "Senza commissioni per consegna",
+    "marca": "Con il tuo marchio e il tuo dominio",
+    "rutas_ia": "Percorsi ottimizzati con l'IA",
+    "gps": "Tracciamento GPS in tempo reale",
+    "app_chofer": "App autista senza store",
+    "mx_cfdi": "Messico: CFDI 4.0 e Carta Porte",
+    "mx_cobro": "Messico: pagamenti OXXO e SPEI"
   },
   "cp": {
     "titulo": "Lettera di vettura (trasferimenti)",
@@ -2605,7 +2597,8 @@
   "landing": {
     "img_mapa": "Mappa delle consegne in tempo reale",
     "img_flotilla": "Flotta di veicoli per le consegne",
-    "titulo": "Last Mile Delivery - Piattaforma SaaS di consegne per il Messico"
+    "titulo": "Last Mile: la tua piattaforma di consegne con il tuo marchio, senza commissioni per consegna",
+    "meta_desc": "La tua piattaforma di consegne, con il tuo marchio, a prezzo fisso e senza commissioni per consegna. Ordini, autisti, tracciamento GPS e percorsi con IA per aziende con flotta propria. 12 lingue, 44 paesi."
   },
   "ops": {
     "error_cargando_dashboard": "Errore nel caricamento della dashboard",
@@ -2719,8 +2712,22 @@
     "fg_desde_envio": "Fattura una spedizione consegnata (facoltativo)",
     "fg_sin_envio": "Inserimento manuale",
     "fg_envio_num": "Spedizione {numero}",
-    "landing_badge": "Piattaforma di consegna · {pais}",
-    "landing_footer": "Piattaforma SaaS di consegna · {pais}.",
-    "landing_titulo": "Last Mile Delivery - Piattaforma SaaS di consegna · {pais}"
+    "landing_badge": "Disponibile: {pais} · 12 lingue",
+    "landing_footer": "La tua piattaforma di consegne, con il tuo marchio, a prezzo fisso e senza commissioni per consegna · {pais}.",
+    "landing_titulo": "Last Mile · {pais}: la tua piattaforma di consegne con il tuo marchio, senza commissioni per consegna"
+  },
+  "piloto": {
+    "tag": "Programma pilota 2027",
+    "title": "Opera con noi dal 14 gennaio 2027",
+    "desc": "Apriamo un programma pilota per le aziende che consegnano con la propria flotta. Non pubblichiamo ancora dati sui risultati: li misureremo con le aziende del pilota e li pubblicheremo solo con il loro permesso.",
+    "b1_t": "Configurazione gratuita",
+    "b1_d": "Ti aiutiamo a registrare la tua azienda, gli autisti, le zone e le tariffe.",
+    "b2_t": "Supporto diretto dal fondatore",
+    "b2_d": "Parli con chi costruisce la piattaforma, senza intermediari.",
+    "b3_t": "Risultati reali, con il tuo permesso",
+    "b3_d": "Misuriamo con te consegne, tempi e chilometri della tua attività. Pubblichiamo solo ciò che autorizzi.",
+    "b4_t": "Prezzo fisso, senza commissioni per consegna",
+    "b4_d": "Paghi il canone mensile del tuo piano, non una percentuale su ogni consegna.",
+    "cta": "Richiedi il tuo posto nel pilota"
   }
 }

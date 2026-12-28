@@ -51,7 +51,8 @@
     "pricing": "价格",
     "product": "平台",
     "register": "创建企业",
-    "fiscal_key": "税务密钥 (PAC)"
+    "fiscal_key": "税务密钥 (PAC)",
+    "piloto": "试点计划"
   },
   "dashboard": {
     "title": "控制面板",
@@ -1534,41 +1535,37 @@
     "custom": "自研方案",
     "desc": "把我们真正提供的能力和市面上的其他选择放在一起比较。",
     "f1": "完全使用你的品牌（白标）",
-    "f10": "数据完全自主",
-    "f10_bringg": "由对方掌控",
-    "f10_lm": "数据归你",
-    "f10_onfleet": "由对方掌控",
+    "f10": "导出和删除您的数据",
+    "f10_lm": "随时可以",
     "f11": "月度费用",
-    "f11_bringg": "面议（$$$）",
-    "f11_onfleet": "$599 - $3,099+",
+    "f11_bringg": "未公开价格",
+    "f11_onfleet": "每月 619 美元起",
     "f1_lm": "100%",
     "f2": "不按单抽成",
-    "f2_bringg": "面议",
     "f2_lm": "固定月费",
-    "f2_onfleet": "$599+/月",
+    "f2_onfleet": "按任务量计费的套餐",
     "f3": "实时 GPS 追踪",
     "f3_custom": "需自行开发",
-    "f4": "自动开具 CFDI 4.0 发票",
+    "f4": "CFDI 4.0 发票（墨西哥）",
     "f4_custom": "需额外插件",
     "f4_lm": "已包含",
     "f5": "AI 路线优化",
-    "f5_bringg": "价格高",
     "f5_custom": "价格高",
     "f5_lm": "已包含",
     "f5_onfleet": "已包含",
-    "f6": "OXXO + MercadoPago 支付",
+    "f6": "OXXO、SPEI 和 Mercado Pago 收款（墨西哥）",
     "f6_custom": "手工处理",
     "f7": "司机移动应用",
-    "f7_bringg": "API",
     "f7_custom": "需自行开发",
     "f7_onfleet": "原生应用",
     "f8": "面向客户的查件门户",
-    "f8_bringg": "API",
     "f8_onfleet": "已包含",
     "f9": "带报表的控制台",
     "feature": "功能",
     "tag": "对比",
-    "title": "为什么选择 Last Mile 而不是同类产品"
+    "title": "为什么选择 Last Mile 而不是同类产品",
+    "f11_custom": "自行开发和维护",
+    "nota": "Onfleet 公开价格，2026 年 12 月。Bringg 未公开其价格。“—”：未作比较，请查看各供应商官网。"
   },
   "cta": {
     "button": "免费创建我的企业",
@@ -1579,7 +1576,7 @@
     "a1": "不需要。平台 100% 可视化操作：在浏览器里创建运单、指派司机、开具发票，无需写代码。",
     "a2": "可以。无需信用卡即可配置企业并试用全部功能，准备好了再付费。",
     "a3": "可以。Pro 和 Enterprise 套餐支持绑定自有域名（例如 envios.yourcompany.com）。客户看到的是你的品牌，不是我们的。",
-    "a4": "符合。我们按 SAT 的全部校验规则自动生成 CFDI 4.0，无需额外配置。",
+    "a4": "是的。在墨西哥，我们通过 FacturAPI 开具 CFDI 4.0，并在开票前根据 SAT 目录校验 RFC、税务制度、CFDI 用途和邮政编码。您只需配置一次税务信息。",
     "a5": "我们不会停掉运单。超出部分按每单加收费用，或者你可以升级套餐。",
     "a6": "可以。没有合同，也没有违约金，随时在控制台取消。",
     "q1": "使用它需要会编程吗？",
@@ -1593,24 +1590,24 @@
   },
   "features": {
     "ai": "AI 优化路线",
-    "ai_desc": "智能体计算最优路线，燃油与配送时间节省 20-30%。",
+    "ai_desc": "AI 智能体建议停靠顺序以及每单由哪位司机配送，少跑路、早送达。",
     "app": "司机移动应用",
     "app_desc": "可从浏览器安装的 PWA，无需应用商店。路线、电子签名、照片回单一应俱全。",
     "brand": "100% 你的品牌",
     "brand_desc": "你的标志、你的域名、你的形象。客户不会知道你用的是别家的平台。",
-    "cfdi": "CFDI 4.0 开票",
-    "cfdi_desc": "自动生成电子发票，完全符合 SAT 要求，无需额外配置。",
+    "cfdi": "CFDI 4.0 发票（墨西哥）",
+    "cfdi_desc": "在墨西哥，开具经 SAT 目录校验的 CFDI 4.0 发票并生成 Carta Porte。在其他国家，开具含当地税费的发票。",
     "desc": "从创建运单到自动开票，不必再拼接多个独立工具。",
     "gps": "实时 GPS",
     "gps_desc": "实时地图显示每位司机的位置，你的客户凭运单号即可查件。",
-    "payments": "OXXO + MercadoPago 支付",
-    "payments_desc": "你的客户可在 OXXO 门店、用信用卡或通过 MercadoPago 付款，没有意外费用。",
+    "payments": "本地收款",
+    "payments_desc": "在墨西哥，您的客户可在 OXXO、通过 SPEI、刷卡或使用 Mercado Pago 付款。在其他国家，使用 Stripe 的本地支付方式。",
     "tag": "完整平台",
     "title": "一套系统搞定全部"
   },
   "footer": {
     "cookies": "Cookie",
-    "desc": "面向墨西哥的 SaaS 配送平台。",
+    "desc": "您自己的配送平台：使用您的品牌，固定价格，不按单抽佣。",
     "deslinde": "免责声明",
     "pagos": "支付",
     "privacidad": "隐私",
@@ -1620,21 +1617,13 @@
     "terminos": "条款"
   },
   "hero": {
-    "badge": "面向墨西哥的配送平台",
+    "badge": "覆盖 44 个国家 · 12 种语言",
     "cta": "免费开始",
     "demo": "查看平台",
-    "desc": "把车队、承运商与履约网络的决策和执行统一起来。实时 GPS、AI 与 CFDI 4.0 开票，按单不抽成。",
-    "title": "驱动业务前进的智能",
-    "trust": "无需信用卡 &middot; 5 分钟完成配置 &middot; 西班牙语支持"
-  },
-  "metrics": {
-    "cfdi": "CFDI 4.0 合规",
-    "desc": "每天在我们平台上运行的真实业务。",
-    "ontime": "准时送达率",
-    "savings": "平均燃油节省",
-    "shipments": "每月处理运单量",
-    "tag": "实测成效",
-    "title": "数字自己会说话"
+    "desc": "专为使用自有车队配送的企业打造：订单、司机、实时 GPS 追踪和 AI 优化路线集中在一个系统中，使用您的标志和域名。固定价格，不按单抽佣。",
+    "title": "您的自有品牌配送平台，5 分钟即可上线。",
+    "trust": "无需信用卡 · 5 分钟上线 · 固定价格，不按单抽佣",
+    "mx": "在墨西哥：配送、通过 OXXO 或 SPEI 收款，并开具附带 Carta Porte 的 CFDI 发票，一个系统全部搞定。"
   },
   "pagos": {
     "title": "付款与退款政策"
@@ -1650,7 +1639,8 @@
     "stat4": "本月开票额",
     "tag": "产品实况",
     "title": "你的平台就是这个样子",
-    "trend1": "较昨日 +23%"
+    "trend1": "较昨日 +23%",
+    "ejemplo": "示意示例，使用样本数据"
   },
   "pricing": {
     "cta_contact": "联系销售",
@@ -1772,14 +1762,16 @@
     "intro": "想象一下，在一个地方完全控制您的发货。无需WhatsApp、Excel或电话跟踪包裹。<strong style=\"color:var(--text);\">Last Mile为您提供实时仪表板</strong>，含GPS、自动发票和AI优化。"
   },
   "ticker": {
-    "active": "当前进行中的运单",
-    "ai": "AI 响应时间",
-    "cfdi": "CFDI 4.0",
-    "drivers": "在途司机",
-    "km": "今日行驶公里数",
     "monitor": "持续监控",
-    "ontime": "准时送达率",
-    "savings": "燃油节省"
+    "idiomas": "种语言",
+    "paises": "个国家",
+    "sin_comision": "不按单抽佣",
+    "marca": "您的品牌和域名",
+    "rutas_ia": "AI 优化路线",
+    "gps": "实时 GPS 追踪",
+    "app_chofer": "司机 App，无需应用商店",
+    "mx_cfdi": "墨西哥：CFDI 4.0 与 Carta Porte",
+    "mx_cobro": "墨西哥：OXXO 和 SPEI 收款"
   },
   "cp": {
     "titulo": "货运单（调拨）",
@@ -2605,7 +2597,8 @@
   "landing": {
     "img_mapa": "实时配送地图",
     "img_flotilla": "配送车队",
-    "titulo": "Last Mile Delivery - 面向墨西哥的配送 SaaS 平台"
+    "titulo": "Last Mile：打造您自有品牌的配送平台，不按单抽佣",
+    "meta_desc": "您自己的配送平台：使用您的品牌，固定价格，不按单抽佣。为拥有自有车队的企业提供订单、司机、GPS 追踪和 AI 路线规划。支持 12 种语言、44 个国家。"
   },
   "ops": {
     "error_cargando_dashboard": "加载仪表板失败",
@@ -2719,8 +2712,22 @@
     "fg_desde_envio": "为已送达的货件开具发票（选填）",
     "fg_sin_envio": "手动输入",
     "fg_envio_num": "货件 {numero}",
-    "landing_badge": "配送平台 · {pais}",
-    "landing_footer": "SaaS 配送平台 · {pais}。",
-    "landing_titulo": "Last Mile Delivery - SaaS 配送平台 · {pais}"
+    "landing_badge": "{pais} 可用 · 12 种语言",
+    "landing_footer": "您自己的配送平台：使用您的品牌，固定价格，不按单抽佣 · {pais}。",
+    "landing_titulo": "Last Mile · {pais}：您的自有品牌配送平台，不按单抽佣"
+  },
+  "piloto": {
+    "tag": "2027 试点计划",
+    "title": "2027 年 1 月 14 日起与我们一起运营",
+    "desc": "我们正在为使用自有车队配送的企业开放试点计划。目前我们尚未公布任何效果数据：这些数据将与试点企业共同衡量，并仅在获得其许可后公布。",
+    "b1_t": "免费配置",
+    "b1_d": "我们帮您录入公司、司机、配送区域和运费。",
+    "b2_t": "创始人直接支持",
+    "b2_d": "您直接与打造平台的人沟通，没有中间环节。",
+    "b3_t": "真实结果，经您许可",
+    "b3_d": "我们与您一起衡量运营中的配送量、时效和里程。只公布您同意的内容。",
+    "b4_t": "固定价格，不按单抽佣",
+    "b4_d": "您支付套餐的月费，而不是每单抽成。",
+    "cta": "申请试点名额"
   }
 }

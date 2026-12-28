@@ -51,7 +51,8 @@
     "pricing": "Pricing",
     "product": "Platform",
     "register": "Create company",
-    "fiscal_key": "Tax key (PAC)"
+    "fiscal_key": "Tax key (PAC)",
+    "piloto": "Pilot"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -1534,41 +1535,37 @@
     "custom": "In-house build",
     "desc": "Compare what we actually offer against the other options on the market.",
     "f1": "Your own brand (whitelabel)",
-    "f10": "Full control of your data",
-    "f10_bringg": "They control it",
-    "f10_lm": "Your data",
-    "f10_onfleet": "They control it",
+    "f10": "Export and delete your data",
+    "f10_lm": "Anytime",
     "f11": "Monthly cost",
-    "f11_bringg": "Enterprise ($$$)",
-    "f11_onfleet": "$599 - $3,099+",
+    "f11_bringg": "Pricing not published",
+    "f11_onfleet": "From $619 USD/mo",
     "f1_lm": "100%",
     "f2": "No per-shipment commission",
-    "f2_bringg": "Enterprise",
     "f2_lm": "Flat fee",
-    "f2_onfleet": "$599+/mo",
+    "f2_onfleet": "Task-volume plans",
     "f3": "Real-time GPS tracking",
     "f3_custom": "Build it yourself",
-    "f4": "Automatic CFDI 4.0 invoicing",
+    "f4": "CFDI 4.0 invoicing (Mexico)",
     "f4_custom": "Extra plugin",
     "f4_lm": "Included",
     "f5": "AI route optimisation",
-    "f5_bringg": "Expensive",
     "f5_custom": "Expensive",
     "f5_lm": "Included",
     "f5_onfleet": "Included",
-    "f6": "OXXO + MercadoPago payments",
+    "f6": "OXXO, SPEI and Mercado Pago payments (Mexico)",
     "f6_custom": "Manual",
     "f7": "Mobile driver app",
-    "f7_bringg": "API",
     "f7_custom": "Your own",
     "f7_onfleet": "Native",
     "f8": "Customer tracking portal",
-    "f8_bringg": "API",
     "f8_onfleet": "Included",
     "f9": "Dashboard with reports",
     "feature": "Feature",
     "tag": "Comparison",
-    "title": "Why Last Mile over the competition"
+    "title": "Why Last Mile over the competition",
+    "f11_custom": "Your own development and maintenance",
+    "nota": "Onfleet public pricing, Dec 2026. Bringg doesn't publish its pricing. “—”: not compared; check each provider's website."
   },
   "cta": {
     "button": "Create my company free",
@@ -1579,7 +1576,7 @@
     "a1": "No. The platform is 100% visual. You create shipments, assign drivers and invoice from the browser. No code.",
     "a2": "Yes. You can set up your company and try every feature without a credit card. You only pay when you are ready.",
     "a3": "Yes. You can connect your own domain (e.g. shipping.yourcompany.com) on the Pro and Enterprise plans. Customers see your brand, not ours.",
-    "a4": "Yes. We generate CFDI 4.0 automatically with every SAT validation. No extra setup.",
+    "a4": "Yes. In Mexico we stamp CFDI 4.0 invoices through FacturAPI, and before stamping we validate RFC, tax regime, CFDI use and postal code against SAT catalogs. You only set up your tax details once.",
     "a5": "We do not block shipments. If you go over, we simply charge for each extra shipment, or you can move up a plan.",
     "a6": "Yes. No contracts, no penalties. Cancel from your panel whenever you want.",
     "q1": "Do I need to know how to code to use it?",
@@ -1592,25 +1589,25 @@
     "title": "Your questions, answered"
   },
   "features": {
-    "ai": "AI optimises routes",
-    "ai_desc": "Smart agents work out the best route. Save 20-30% on fuel and delivery time.",
+    "ai": "AI-optimized routes",
+    "ai_desc": "AI agents suggest the stop order and which driver takes each delivery, so you drive less and deliver sooner.",
     "app": "Mobile driver app",
     "app_desc": "A PWA you install from the browser. No App Store. Routes, digital signature, photo proof.",
     "brand": "100% your brand",
     "brand_desc": "Your logo, your domain, your identity. Customers never know you use another platform.",
-    "cfdi": "CFDI 4.0 invoicing",
-    "cfdi_desc": "Generate e-invoices automatically. Full SAT compliance with no extra setup.",
+    "cfdi": "CFDI 4.0 invoicing (Mexico)",
+    "cfdi_desc": "In Mexico, issue CFDI 4.0 invoices validated against SAT catalogs and generate Carta Porte. In other countries, issue invoices with your local tax.",
     "desc": "From creating the shipment to invoicing it automatically. Without stitching separate tools together.",
     "gps": "Real-time GPS",
     "gps_desc": "Live map with every driver's position. Your customers track their shipment with a tracking number.",
-    "payments": "OXXO + MercadoPago payments",
-    "payments_desc": "Your customers pay at OXXO, by credit card or with MercadoPago. No surprises.",
+    "payments": "Local payments",
+    "payments_desc": "In Mexico your customers pay at OXXO, by SPEI, by card or with Mercado Pago. In other countries, with Stripe's local payment methods.",
     "tag": "Complete platform",
     "title": "Everything in one system"
   },
   "footer": {
     "cookies": "Cookies",
-    "desc": "SaaS delivery platform for Mexico.",
+    "desc": "Your own delivery platform, under your brand, at a fixed price with no per-delivery fees.",
     "deslinde": "Disclaimer",
     "pagos": "Payments",
     "privacidad": "Privacy",
@@ -1620,21 +1617,13 @@
     "terminos": "Terms"
   },
   "hero": {
-    "badge": "Delivery platform for Mexico",
+    "badge": "Available in 44 countries · 12 languages",
     "cta": "Start free",
     "demo": "See the platform",
-    "desc": "Bring decisions and execution together across your fleets, carriers and fulfilment networks. Real-time GPS, AI and CFDI 4.0 invoicing. No per-shipment commission.",
-    "title": "Intelligence that moves your business",
-    "trust": "No credit card &middot; Set up in 5 minutes &middot; Support in Spanish"
-  },
-  "metrics": {
-    "cfdi": "CFDI 4.0 compliance",
-    "desc": "Real operations running on our platform every day.",
-    "ontime": "On-time deliveries",
-    "savings": "Average fuel saving",
-    "shipments": "Shipments processed per month",
-    "tag": "Proven results",
-    "title": "Numbers that speak for themselves"
+    "desc": "For businesses that deliver with their own fleet: orders, drivers, live GPS tracking and AI-optimized routes in one system, with your logo and your domain. Fixed price, no per-delivery fees.",
+    "title": "Your branded delivery platform, ready in 5 minutes.",
+    "trust": "No credit card · Ready in 5 minutes · Fixed price, no per-delivery fees",
+    "mx": "In Mexico: deliver, collect payments via OXXO or SPEI and issue CFDI invoices with Carta Porte, all in one system."
   },
   "pagos": {
     "title": "Payments and Refunds Policy"
@@ -1650,7 +1639,8 @@
     "stat4": "Invoicing this month",
     "tag": "The product in action",
     "title": "This is how your platform looks",
-    "trend1": "+23% vs yesterday"
+    "trend1": "+23% vs yesterday",
+    "ejemplo": "Illustrative example with sample data"
   },
   "pricing": {
     "cta_contact": "Contact sales",
@@ -1772,14 +1762,16 @@
     "intro": "Imagine having complete control of your shipments from one place. No WhatsApp, no Excel, no calls to track packages. <strong style=\"color:var(--text);\">Last Mile gives you a real-time dashboard</strong> with GPS, automatic invoicing and AI optimization."
   },
   "ticker": {
-    "active": "active shipments right now",
-    "ai": "AI response time",
-    "cfdi": "CFDI 4.0",
-    "drivers": "drivers on route",
-    "km": "km covered today",
     "monitor": "active monitoring",
-    "ontime": "on-time deliveries",
-    "savings": "fuel saving"
+    "idiomas": "languages",
+    "paises": "countries",
+    "sin_comision": "No per-delivery fees",
+    "marca": "Your brand and your domain",
+    "rutas_ia": "AI-optimized routes",
+    "gps": "Live GPS tracking",
+    "app_chofer": "Driver app, no app store needed",
+    "mx_cfdi": "Mexico: CFDI 4.0 and Carta Porte",
+    "mx_cobro": "Mexico: OXXO and SPEI payments"
   },
   "cp": {
     "titulo": "Bill of lading (transfers)",
@@ -2605,7 +2597,8 @@
   "landing": {
     "img_mapa": "Real-time delivery map",
     "img_flotilla": "Delivery vehicle fleet",
-    "titulo": "Last Mile Delivery - Delivery SaaS platform for Mexico"
+    "titulo": "Last Mile: your own branded delivery platform, no per-delivery fees",
+    "meta_desc": "Your own delivery platform, under your brand, at a fixed price with no per-delivery fees. Orders, drivers, GPS tracking and AI routing for businesses with their own fleet. 12 languages, 44 countries."
   },
   "ops": {
     "error_cargando_dashboard": "Error loading the dashboard",
@@ -2719,8 +2712,22 @@
     "fg_desde_envio": "Invoice a delivered shipment (optional)",
     "fg_sin_envio": "Enter manually",
     "fg_envio_num": "Shipment {numero}",
-    "landing_badge": "Delivery platform · {pais}",
-    "landing_footer": "SaaS delivery platform · {pais}.",
-    "landing_titulo": "Last Mile Delivery - SaaS delivery platform · {pais}"
+    "landing_badge": "Available in {pais} · 12 languages",
+    "landing_footer": "Your own delivery platform, under your brand, at a fixed price with no per-delivery fees · {pais}.",
+    "landing_titulo": "Last Mile · {pais}: your branded delivery platform, no per-delivery fees"
+  },
+  "piloto": {
+    "tag": "2027 pilot program",
+    "title": "Run your deliveries with us from January 14, 2027",
+    "desc": "We're opening a pilot program for businesses that deliver with their own fleet. We don't publish results figures yet: we'll measure them with the pilot companies and publish them only with their permission.",
+    "b1_t": "Free setup",
+    "b1_d": "We help you set up your company, drivers, zones and rates.",
+    "b2_t": "Direct support from the founder",
+    "b2_d": "You talk to the person building the platform, no middlemen.",
+    "b3_t": "Real results, with your permission",
+    "b3_d": "We measure your deliveries, times and distances together. We only publish what you approve.",
+    "b4_t": "Fixed price, no per-delivery fees",
+    "b4_d": "You pay your plan's monthly fee, not a percentage of each delivery.",
+    "cta": "Apply for a pilot spot"
   }
 }
