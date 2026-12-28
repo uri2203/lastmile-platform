@@ -68,9 +68,25 @@ def ensure_columnas():
         logger.warning(f'[MUESTRA] marca de datos previos omitida: {e}')
 
 
+def _region(emp_id):
+    """(es_mexico, ciudad de la empresa). Fuera de Mexico los datos de muestra
+    no llevan RFC ni telefonos de Mexico (un aviso por SMS/WhatsApp a un numero
+    inventado con la lada de otro pais podria llegarle a un desconocido)."""
+    try:
+        r = query("SELECT EMP_PAIS, EMP_DIRECCION FROM EMPRESAS WHERE EMP_ID=?", [emp_id])
+    except Exception:
+        r = []
+    pais = str((r[0].get('EMP_PAIS') if r else '') or 'MX').upper()
+    ciudad = str((r[0].get("EMP_DIRECCION") if r else "") or "").strip()[:120]
+    return pais == 'MX', ciudad
+
+
 def sembrar(emp_id):
     """Crea los datos de muestra de una empresa nueva, ya marcados."""
+    mx, ciudad_emp = _region(emp_id)
     for nombre, rfc, contacto, email, tel, ciudad in CLIENTES:
+        if not mx:
+            rfc, tel, ciudad = '', '', ciudad_emp
         try:
             execute("INSERT INTO CLIENTES_LM (EMP_ID, CLI_RAZON_SOCIAL, CLI_RFC, CLI_CONTACTO, CLI_EMAIL, "
                     "CLI_TELEFONO, CLI_CIUDAD, CLI_ESTATUS, CLI_MUESTRA) VALUES (?, ?, ?, ?, ?, ?, ?, 'ACTIVO', 'S')",
@@ -78,6 +94,8 @@ def sembrar(emp_id):
         except Exception as e:
             logger.warning(f'[MUESTRA] cliente omitido: {e}')
     for nombre, apellido, tel, email, lic in CHOFERES:
+        if not mx:
+            tel = ''
         try:
             execute("INSERT INTO CHOFERES (EMP_ID, CHO_NOMBRE, CHO_APELLIDO, CHO_TELEFONO, CHO_EMAIL, CHO_LICENCIA, "
                     "CHO_ESTATUS, CHO_MUESTRA) VALUES (?, ?, ?, ?, ?, ?, 'ACTIVO', 'S')",
@@ -93,7 +111,8 @@ def sembrar(emp_id):
             execute("INSERT INTO PEDIDOS (EMP_ID, PED_CLIENTE_NOMBRE, PED_DESTINO_DIR, PED_DESTINO_CIUDAD, PED_BULTOS, "
                     "PED_COSTO_TOTAL, PED_FORMA_PAGO, PED_ESTADO, PED_FECHA_PEDIDO, PED_MUESTRA) "
                     "VALUES (?, ?, ?, ?, ?, ?, 'EFECTIVO', 'PENDIENTE', ?, 'S')",
-                    [emp_id, f'Cliente Demo {i + 1}', f'Direccion {i + 1}, Col. Centro', 'CDMX',
+                    [emp_id, f'Cliente Demo {i + 1}', f'Direccion {i + 1}, Col. Centro',
+                     'CDMX' if mx else ciudad_emp,
                      random.randint(1, 3), round(random.uniform(150, 800), 2), fecha])
         except Exception as e:
             logger.warning(f'[MUESTRA] pedido omitido: {e}')

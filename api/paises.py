@@ -370,3 +370,20 @@ def resumen_publico(codigo):
         'factura_electronica': d['factura_electronica'], 'mercado_pago': d['mercado_pago'],
         'aviso_fiscal': bool(d['aviso_fiscal']), 'mexico': c == 'MX',
     }
+
+
+def tel_empresa(emp_id, tel):
+    """Telefono capturado en el panel o la app para la empresa emp_id.
+
+    En Mexico se guarda tal cual (como siempre). Fuera de Mexico se guarda en
+    E.164 con la lada del pais de la empresa: asi WhatsApp/SMS y los enlaces
+    wa.me no suponen +52 para un numero nacional de otro pais."""
+    if not tel:
+        return tel
+    try:
+        pais = pais_empresa(emp_id)
+    except Exception:
+        return tel
+    if pais == 'MX':
+        return tel
+    return telefono_e164(tel, pais) or tel

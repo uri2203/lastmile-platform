@@ -1246,7 +1246,8 @@ def mobile_shipment_create():
     origen_dir = p.get('origin_address') or p.get('origen') or ''
     email, nombre_default = _cliente_email()
     cliente_nombre = p.get('destination_contact') or p.get('clienteNombre') or nombre_default
-    cliente_tel = p.get('destination_phone') or p.get('clienteTelefono') or ''
+    from paises import tel_empresa
+    cliente_tel = tel_empresa(emp_id, p.get('destination_phone') or p.get('clienteTelefono') or '')
 
     forma_pago = _normalizar_forma_pago(p.get('payment_method') or p.get('formaPago'), emp_id)
     if not forma_pago:
