@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Tracking - Mi Envio</title>
+  <title data-i18n="tracking.tracking_mi_envio">Tracking - Mi Envio</title>
   <meta name="theme-color" content="#6366f1">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="manifest" href="manifest.json">
@@ -268,20 +268,20 @@
       <p data-i18n="tracking.login_desc">Ingresa el token que recibiste por SMS o email para ver el estado de tu paquete en tiempo real.</p>
       <div class="login-input-group">
         <i class="fas fa-key"></i>
-        <input type="text" class="login-input" id="tokenInput" placeholder="Token de tu link de seguimiento">
+        <input type="text" class="login-input" id="tokenInput" placeholder="Token de tu link de seguimiento" data-i18n-placeholder="tracking.token_link_seguimiento">
       </div>
       <button class="login-btn" onclick="buscarPedido()">
         <i class="fas fa-search" style="margin-right:6px"></i><span data-i18n="tracking.track_button">Rastrear envio</span>
       </button>
       <p class="login-alt" data-i18n="tracking.alt_order_number">Tambien puedes usar tu numero de pedido</p>
       <div class="login-alt-row">
-        <input type="text" class="login-input" id="pedidoInput" placeholder="PED-XXXXXXX">
+        <input type="text" class="login-input" id="pedidoInput" placeholder="PED-XXXXXXX" data-i18n-placeholder="tracking.ped_xxxxxxx">
         <button class="login-alt-btn" onclick="buscarPorPedido()">
           <i class="fas fa-search"></i>
         </button>
       </div>
       <div style="margin-top:24px">
-        <a href="ayuda-cliente.html" style="font-size:var(--font-xs);color:var(--text-muted)">
+        <a href="ayuda-cliente.html" class="link-ayuda" style="font-size:var(--font-xs);color:var(--text-muted)">
           <i class="fas fa-circle-question" style="margin-right:4px"></i><span data-i18n="tracking.help_needed">Necesitas ayuda?</span>
         </a>
       </div>
@@ -292,7 +292,7 @@
   <header class="pub-header" id="appHeader" style="display:none">
     <a href="#" class="pub-logo">
       <div class="pub-logo-icon" data-brand-logo><i class="fas fa-cube"></i></div>
-      <span class="pub-logo-text" data-brand-name>Mi Envio</span>
+      <span class="pub-logo-text" data-brand-name><span data-i18n="tracking.mi_envio">Mi Envio</span></span>
     </a>
     <div class="header-actions">
       <select id="lang-select" onchange="window.i18n.setLanguage(this.value);location.reload()" style="background-color:#1a1a24;color:#e8e8ed;border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:4px 8px;font-size:12px;cursor:pointer;">
@@ -400,10 +400,10 @@
 
       <!-- Calificacion (solo con el link de tracking y pedido terminado) -->
       <div id="rateBox" style="display:none;margin:12px 0;padding:12px;border:1px solid var(--border-primary,#333);border-radius:10px;text-align:center">
-        <div style="font-size:var(--font-sm);margin-bottom:6px">Califica tu entrega</div>
+        <div style="font-size:var(--font-sm);margin-bottom:6px"><span data-i18n="tracking.califica_entrega">Califica tu entrega</span></div>
         <div id="rateStars" style="font-size:24px;cursor:pointer;letter-spacing:4px"></div>
-        <textarea id="rateComment" maxlength="1000" placeholder="Comentario (opcional)" style="width:100%;margin-top:8px;min-height:50px"></textarea>
-        <button class="share-btn" style="margin-top:8px" onclick="enviarCalificacion()">Enviar calificacion</button>
+        <textarea id="rateComment" maxlength="1000" placeholder="Comentario (opcional)" style="width:100%;margin-top:8px;min-height:50px" data-i18n-placeholder="tracking.comentario_opcional"></textarea>
+        <button class="share-btn" style="margin-top:8px" onclick="enviarCalificacion()"><span data-i18n="tracking.enviar_calificacion">Enviar calificacion</span></button>
       </div>
 
       <!-- Share -->
@@ -413,7 +413,7 @@
 
       <!-- Footer link -->
       <div style="text-align:center;margin-top:16px">
-        <a href="ayuda-cliente.html" style="font-size:var(--font-xs);color:var(--text-muted)">
+        <a href="ayuda-cliente.html" class="link-ayuda" style="font-size:var(--font-xs);color:var(--text-muted)">
           <i class="fas fa-circle-question" style="margin-right:4px"></i><span data-i18n="tracking.help_needed">Necesitas ayuda?</span>
         </a>
       </div>
@@ -487,6 +487,8 @@
         const d = await r.json();
         if (d.success && d.data) {
           trackingToken = token;
+          // El centro de ayuda manda el mensaje a la empresa de este envio.
+          document.querySelectorAll('.link-ayuda').forEach(a => { a.href = 'ayuda-cliente.html?t=' + encodeURIComponent(token); });
           trackingData = d.data;
           mostrarTracking(d.data);
         } else {
@@ -538,7 +540,7 @@
       }
 
       document.getElementById('pedNum').textContent = d.PED_NUMERO || window.i18n.t('tracking.no_number');
-      const estado = (d.PED_ESTADO || 'PENDIENTE').replace('_', ' ');
+      const estado = window.i18n.estado(d.PED_ESTADO || 'PENDIENTE');
       document.getElementById('pedEstado').textContent = estado;
       setEstadoBadge(d.PED_ESTADO);
 
@@ -583,14 +585,14 @@
       if (box.style.display === 'block') pintarEstrellas();
     }
     async function enviarCalificacion() {
-      if (!trackingToken || !rateValue) { Utils.toast('Elige de 1 a 5 estrellas', 'warning'); return; }
+      if (!trackingToken || !rateValue) { Utils.toast(_t('tracking.elige_1_5_estrellas'), 'warning'); return; }
       try {
         const r = await fetch(`${API}/api/cliente/rate`, {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ token: trackingToken, rating: rateValue, comment: document.getElementById('rateComment').value })
         });
         const d = await r.json();
-        Utils.toast(d.success ? (d.message || 'Gracias') : (d.error || 'No se pudo guardar'), d.success ? 'success' : 'error');
+        Utils.toast(d.success ? _srv(d.message, 'srv.calificacion_gracias') : _srv(d.error, 'tracking.no_se_pudo_guardar'), d.success ? 'success' : 'error');
         if (d.success) document.getElementById('rateBox').style.display = 'none';
       } catch (e) { Utils.toast(window.i18n.t('tracking.connection_error'), 'error'); }
     }
@@ -672,7 +674,7 @@
       const phone = trackingData?.CHO_TELEFONO || '';
       if (phone) {
         const digits = String(phone).replace(/\D/g, '');
-        window.open(`https://wa.me/${digits.length === 10 ? '52' + digits : digits}?text=${encodeURIComponent('Hola, estoy rastreando mi envio')}`, '_blank');
+        window.open(`https://wa.me/${digits.length === 10 ? '52' + digits : digits}?text=${encodeURIComponent(_t('tracking.hola_estoy_rastreando_mi_envio'))}`, '_blank');
       } else {
         Utils.toast(window.i18n.t('tracking.driver_phone_not_available'), 'warning');
       }
@@ -680,7 +682,7 @@
 
     function compartir() {
       if (navigator.share) {
-        navigator.share({title:'Mi Envio', text: window.i18n.t('tracking.share_status'), url:window.location.href});
+        navigator.share({title:_t('tracking.mi_envio'), text: window.i18n.t('tracking.share_status'), url:window.location.href});
       } else {
         navigator.clipboard.writeText(window.location.href);
         Utils.toast(window.i18n.t('tracking.link_copied'), 'success');
@@ -691,12 +693,12 @@
   </script>
   <script src="js/cookie-consent.js"></script>
   <div style="text-align:center; padding:1rem; color:#666; font-size:0.75rem; border-top:1px solid #eee; margin-top:2rem;">
-    <a href="/legal/terminos-condiciones.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;">Terminos y Condiciones</a> |
-    <a href="/legal/aviso-privacidad.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;">Aviso de Privacidad</a> |
-    <a href="/legal/politica-cookies.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;">Politica de Cookies</a> |
-    <a href="/legal/politica-cobros-reembolsos.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;">Politica de Cobros</a> |
-    <a href="/legal/deslinde-responsabilidades.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;">Deslinde</a> |
-    <a href="/legal/politica-ia.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;">Politica de IA</a>
+    <a href="/legal/terminos-condiciones.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_terminos">Terminos y Condiciones</a> |
+    <a href="/legal/aviso-privacidad.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_privacidad">Aviso de Privacidad</a> |
+    <a href="/legal/politica-cookies.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_cookies">Politica de Cookies</a> |
+    <a href="/legal/politica-cobros-reembolsos.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_cobros">Politica de Cobros</a> |
+    <a href="/legal/deslinde-responsabilidades.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_deslinde">Deslinde</a> |
+    <a href="/legal/politica-ia.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_ia">Politica de IA</a>
   </div>
 </body>
 </html>

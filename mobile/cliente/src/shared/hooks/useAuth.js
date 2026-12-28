@@ -17,6 +17,7 @@ import {
 } from '../auth';
 import { post } from '../api';
 import { onSessionExpired } from '../session';
+import { t } from '../i18n-core';
 
 /** @type {{token: string|null, user: object|null, isLoading: boolean}} */
 let snapshot = { token: null, user: null, isLoading: true };
@@ -71,7 +72,11 @@ export default function useAuth() {
     try {
       const response = await post('/api/auth/login', { user: identifier, pass: password }, false);
       if (!response?.success || !response?.token) {
-        throw new Error(response?.error || 'Credenciales inválidas');
+        // El servidor responde en espanol; la app muestra el texto en el idioma activo.
+        const failure = new Error(t('apiError.LOGIN_FAILED'));
+        failure.code = 'LOGIN_FAILED';
+        failure.serverMessage = response?.error || null;
+        throw failure;
       }
       const userData = response.data || {};
       await setToken(response.token);

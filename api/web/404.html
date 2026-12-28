@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>404 - Pagina no encontrada | Last Mile</title>
+  <title data-i18n="e404.titulo_pagina">404 - Pagina no encontrada | Last Mile</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; background: #0f0f1a; color: #e0e0e0; display: flex; align-items: center; justify-content: center; min-height: 100vh; }
@@ -15,24 +15,27 @@
     .btn:hover { background: #5558e6; }
     .icon { font-size: 48px; margin-bottom: 12px; opacity: 0.4; }
   </style>
-<script src="js/esc.js"></script>
+<script src="/js/esc.js"></script>
 </head>
 <body>
+  <div data-lang-mount style="position:fixed;top:12px;inset-inline-end:12px;"></div>
   <div class="container">
     <div class="icon">📦</div>
     <div class="code">404</div>
-    <div class="title">Pagina no encontrada</div>
-    <div class="desc">La ruta que buscas no existe o fue movida. Verifica la URL o regresa al inicio.</div>
-    <a href="/" class="btn">Ir al Inicio</a>
+    <div class="title" data-i18n="e404.titulo">Pagina no encontrada</div>
+    <div class="desc" data-i18n="e404.desc">La ruta que buscas no existe o fue movida. Verifica la URL o regresa al inicio.</div>
+    <a href="/" class="btn" data-i18n="e404.inicio">Ir al Inicio</a>
   </div>
-  <script src="js/cookie-consent.js"></script>
+  <script src="/js/i18n.js"></script>
+  <script>window.i18n.init();</script>
+  <script src="/js/cookie-consent.js"></script>
   <div style="text-align:center; padding:1rem; color:#666; font-size:0.75rem; border-top:1px solid #eee; margin-top:2rem;">
-    <a href="/legal/terminos-condiciones.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;">Terminos y Condiciones</a> |
-    <a href="/legal/aviso-privacidad.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;">Aviso de Privacidad</a> |
-    <a href="/legal/politica-cookies.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;">Politica de Cookies</a> |
-    <a href="/legal/politica-cobros-reembolsos.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;">Politica de Cobros</a> |
-    <a href="/legal/deslinde-responsabilidades.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;">Deslinde</a> |
-    <a href="/legal/politica-ia.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;">Politica de IA</a>
+    <a href="/legal/terminos-condiciones.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_terminos">Terminos y Condiciones</a> |
+    <a href="/legal/aviso-privacidad.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_privacidad">Aviso de Privacidad</a> |
+    <a href="/legal/politica-cookies.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_cookies">Politica de Cookies</a> |
+    <a href="/legal/politica-cobros-reembolsos.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_cobros">Politica de Cobros</a> |
+    <a href="/legal/deslinde-responsabilidades.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_deslinde">Deslinde</a> |
+    <a href="/legal/politica-ia.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_ia">Politica de IA</a>
   </div>
 </body>
 </html>

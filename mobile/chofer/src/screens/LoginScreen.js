@@ -20,11 +20,15 @@ import Input from '../shared/components/Input';
 import Button from '../shared/components/Button';
 import { colors, typography, spacing, borderRadius, shadows } from '../shared/theme';
 import { SUPPORT_EMAIL, API_URL } from '../shared/config';
+import { useI18n } from '../shared/i18n';
+import { localizedError } from '../shared/errors';
+import LanguagePicker from '../components/LanguagePicker';
 
 const { width, height } = Dimensions.get('window');
 
 export default function LoginScreen() {
   const { login, isLoading } = useAuth();
+  const { t } = useI18n();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [emailError, setEmailError] = useState('');
@@ -63,14 +67,14 @@ export default function LoginScreen() {
     setLoginError('');
 
     if (!email || !email.trim()) {
-      setEmailError('El usuario es requerido');
+      setEmailError(t('login.userRequired'));
       valid = false;
     } else {
       setEmailError('');
     }
 
     if (!password || password.length < 4) {
-      setPasswordError('La contraseña es requerida');
+      setPasswordError(t('val.passwordRequired'));
       valid = false;
     } else {
       setPasswordError('');
@@ -87,11 +91,7 @@ export default function LoginScreen() {
     try {
       await login(email.trim(), password);
     } catch (error) {
-      const message =
-        error?.data?.message ||
-        error?.message ||
-        'Error al iniciar sesión. Verifica tus credenciales.';
-      setLoginError(message);
+      setLoginError(localizedError(error, 'login.genericError'));
     } finally {
       setLoginLoading(false);
     }
@@ -99,9 +99,9 @@ export default function LoginScreen() {
 
   const handleForgotPassword = () => {
     Alert.alert(
-      'Recuperar contraseña',
-      `Contacta a soporte para restablecer tu contraseña: ${SUPPORT_EMAIL}`,
-      [{ text: 'Entendido' }]
+      t('login.forgotTitle'),
+      t('login.forgotBody', { email: SUPPORT_EMAIL }),
+      [{ text: t('common.understood') }]
     );
   };
 
@@ -138,14 +138,12 @@ export default function LoginScreen() {
                   <Ionicons name="cube" size={40} color="#ffffff" />
                 </View>
                 <Text style={styles.appName}>Last Mile</Text>
-                <Text style={styles.appSubtitle}>Chofer</Text>
+                <Text style={styles.appSubtitle}>{t('login.driverSubtitle')}</Text>
               </Animated.View>
 
               <View style={styles.formCard}>
-                <Text style={styles.formTitle}>Iniciar Sesión</Text>
-                <Text style={styles.formSubtitle}>
-                  Ingresa tus credenciales para continuar
-                </Text>
+                <Text style={styles.formTitle}>{t('login.title')}</Text>
+                <Text style={styles.formSubtitle}>{t('login.subtitle')}</Text>
 
                 {loginError ? (
                   <View style={styles.errorBanner}>
@@ -155,14 +153,14 @@ export default function LoginScreen() {
                 ) : null}
 
                 <Input
-                  label="Usuario"
+                  label={t('login.user')}
                   value={email}
                   onChangeText={(text) => {
                     setEmail(text);
                     if (emailError) setEmailError('');
                     if (loginError) setLoginError('');
                   }}
-                  placeholder="Tu usuario"
+                  placeholder={t('login.userPlaceholder')}
                   error={emailError}
                   autoCapitalize="none"
                   autoCorrect={false}
@@ -171,14 +169,14 @@ export default function LoginScreen() {
                 />
 
                 <Input
-                  label="Contraseña"
+                  label={t('login.password')}
                   value={password}
                   onChangeText={(text) => {
                     setPassword(text);
                     if (passwordError) setPasswordError('');
                     if (loginError) setLoginError('');
                   }}
-                  placeholder="Ingresa tu contraseña"
+                  placeholder={t('login.passwordPlaceholder')}
                   error={passwordError}
                   secureTextEntry={!showPassword}
                   icon={<Ionicons name="lock-closed-outline" size={20} color={colors.neutral[400]} />}
@@ -209,16 +207,16 @@ export default function LoginScreen() {
                         <Ionicons name="checkmark" size={14} color="#ffffff" />
                       )}
                     </View>
-                    <Text style={styles.rememberText}>Recordar</Text>
+                    <Text style={styles.rememberText}>{t('login.remember')}</Text>
                   </TouchableOpacity>
 
                   <TouchableOpacity onPress={handleForgotPassword}>
-                    <Text style={styles.forgotText}>¿Olvidaste tu contraseña?</Text>
+                    <Text style={styles.forgotText}>{t('login.forgot')}</Text>
                   </TouchableOpacity>
                 </View>
 
                 <Button
-                  title="Iniciar Sesión"
+                  title={t('login.submit')}
                   onPress={handleLogin}
                   loading={loginLoading}
                   disabled={loginLoading}
@@ -229,16 +227,15 @@ export default function LoginScreen() {
 
               <View style={styles.footer}>
                 <Ionicons name="shield-checkmark" size={16} color="rgba(255,255,255,0.6)" />
-                <Text style={styles.footerText}>
-                  Conexión segura con Last Mile Platform
-                </Text>
+                <Text style={styles.footerText}>{t('login.secure')}</Text>
               </View>
               <TouchableOpacity
                 onPress={() => Linking.openURL(`${API_URL}/legal/aviso-privacidad.html`)}
                 style={styles.privacyLink}
               >
-                <Text style={styles.privacyText}>Aviso de Privacidad</Text>
+                <Text style={styles.privacyText}>{t('common.privacy')}</Text>
               </TouchableOpacity>
+              <LanguagePicker variant="light" />
             </Animated.View>
           </ScrollView>
         </KeyboardAvoidingView>

@@ -6,6 +6,7 @@ import {
   ScrollView,
   TouchableOpacity,
   Linking,
+  Share,
   Alert,
   ActivityIndicator,
 } from 'react-native';
@@ -18,24 +19,36 @@ import { get, del } from '../shared/api';
 import { formatCurrency, formatDateTime, formatPhone } from '../shared/formatters';
 import { API_BASE_URL } from '../shared/constants';
 import { colors, typography, spacing, borderRadius, shadows } from '../shared/theme';
+import { useI18n, directionalIcon } from '../shared/i18n';
+import { localizedError } from '../shared/errors';
 
 const MAP_HEIGHT = 220;
 
+// Etiquetas en shipment.step.<step> (12 idiomas).
 const TIMELINE_STEPS = [
-  { key: 'PENDIENTE', label: 'Orden creada', icon: 'document-text' },
-  { key: 'ASIGNADO', label: 'Recogido', icon: 'cube' },
-  { key: 'EN_RUTA', label: 'En tránsito', icon: 'car' },
-  { key: 'EN_RUTA', label: 'Fuera para entrega', icon: 'bicycle' },
-  { key: 'ENTREGADO', label: 'Entregado', icon: 'checkmark-circle' },
+  { key: 'PENDIENTE', step: 'created', icon: 'document-text' },
+  { key: 'ASIGNADO', step: 'pickedUp', icon: 'cube' },
+  { key: 'EN_RUTA', step: 'inTransit', icon: 'car' },
+  { key: 'EN_RUTA', step: 'outForDelivery', icon: 'bicycle' },
+  { key: 'ENTREGADO', step: 'delivered', icon: 'checkmark-circle' },
 ];
 
 function getStepIndex(status) {
-  const map = { PENDIENTE: 0, ASIGNADO: 1, EN_RUTA: 2, ENTREGADO: 4, CANCELADO: -1, FALLIDO: -1 };
+  const map = { PENDIENTE: 0, ASIGNADO: 1, RECOLECTADO: 1, EN_RUTA: 2, ENTREGADO: 4, CANCELADO: -1, FALLIDO: -1, NO_ENTREGADO: -1, DEVUELTO: -1 };
   return map[status] ?? 0;
+}
+
+/** Tipo de servicio traducido (express/estandar/economico); otro valor, tal cual. */
+function serviceLabel(service, t) {
+  const id = String(service || '').trim().toLowerCase();
+  const key = `create.service.${id}`;
+  const text = t(key);
+  return text === key ? id.charAt(0).toUpperCase() + id.slice(1) : text;
 }
 
 export default function ShipmentDetailScreen({ route, navigation }) {
   const { theme } = useTheme();
+  const { t } = useI18n();
   const { shipmentId } = route.params || {};
   const [shipment, setShipment] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -51,7 +64,7 @@ export default function ShipmentDetailScreen({ route, navigation }) {
       const data = await get(`/api/shipments/${shipmentId}`);
       setShipment(data);
     } catch (error) {
-      Alert.alert('Error', 'No se pudo cargar el envío');
+      Alert.alert(t('common.error'), localizedError(error, 'shipment.loadError'));
       navigation.goBack();
     } finally {
       setLoading(false);
@@ -62,28 +75,28 @@ export default function ShipmentDetailScreen({ route, navigation }) {
     if (shipment?.driver_phone) {
       Linking.openURL(`tel:${shipment.driver_phone}`);
     } else {
-      Alert.alert('Sin chofer', 'Aún no se ha asignado un chofer a este envío.');
+      Alert.alert(t('shipment.noDriverTitle'), t('shipment.noDriver'));
     }
   };
 
   const handleCancel = () => {
     Alert.alert(
-      'Cancelar envío',
-      '¿Estás seguro de que deseas cancelar este envío? Esta acción no se puede deshacer.',
+      t('shipment.cancel'),
+      t('shipment.cancelConfirm'),
       [
-        { text: 'No', style: 'cancel' },
+        { text: t('common.no'), style: 'cancel' },
         {
-          text: 'Sí, cancelar',
+          text: t('shipment.cancelYes'),
           style: 'destructive',
           onPress: async () => {
             setCancelling(true);
             try {
               await del(`/api/shipments/${shipmentId}`);
-              Alert.alert('Cancelado', 'El envío ha sido cancelado.', [
-                { text: 'OK', onPress: () => navigation.goBack() },
+              Alert.alert(t('shipment.cancelledTitle'), t('shipment.cancelled'), [
+                { text: t('common.ok'), onPress: () => navigation.goBack() },
               ]);
             } catch (error) {
-              Alert.alert('Error', error?.message || 'No se pudo cancelar el envío');
+              Alert.alert(t('common.error'), localizedError(error, 'shipment.cancelError'));
             } finally {
               setCancelling(false);
             }
@@ -93,14 +106,17 @@ export default function ShipmentDetailScreen({ route, navigation }) {
     );
   };
 
-  const handleShareTracking = () => {
+  const handleShareTracking = async () => {
     const tracking = shipment?.tracking_number || shipment?.folio || shipmentId;
     const url = `${API_BASE_URL}/tracking-cliente.html?pedido=${encodeURIComponent(tracking)}`;
-    Alert.alert(
-      'Compartir tracking',
-      `Número de rastreo: ${tracking}\n\n${url}`,
-      [{ text: 'Cerrar' }]
-    );
+    const message = t('shipment.shareMessage', { tracking, url });
+    // Hoja de compartir del sistema (WhatsApp, SMS, correo...); antes solo
+    // se mostraba un aviso con el enlace.
+    try {
+      await Share.share({ title: t('shipment.shareTitle'), message });
+    } catch (error) {
+      Alert.alert(t('shipment.shareTitle'), message, [{ text: t('common.close') }]);
+    }
   };
 
   if (loading) {
@@ -135,7 +151,7 @@ export default function ShipmentDetailScreen({ route, navigation }) {
               }}
             >
               <Ionicons name="open-outline" size={16} color="#fff" />
-              <Text style={styles.openMapsText}>Abrir en Maps</Text>
+              <Text style={styles.openMapsText}>{t('detail.openMaps')}</Text>
             </TouchableOpacity>
           </View>
 
@@ -144,7 +160,7 @@ export default function ShipmentDetailScreen({ route, navigation }) {
             style={styles.backOverlay}
             onPress={() => navigation.goBack()}
           >
-            <Ionicons name="arrow-back" size={24} color={theme.text} />
+            <Ionicons name={directionalIcon('arrow-back')} size={24} color={theme.text} />
           </TouchableOpacity>
         </View>
 
@@ -153,9 +169,7 @@ export default function ShipmentDetailScreen({ route, navigation }) {
           <Card style={[styles.statusCard, { backgroundColor: theme.surface }]}>
             <View style={styles.statusHeader}>
               <View>
-                <Text style={[styles.trackingLabel, { color: theme.textSecondary }]}>
-                  Tracking
-                </Text>
+                <Text style={[styles.trackingLabel, { color: theme.textSecondary }]}>{t('shipment.tracking')}</Text>
                 <Text style={[styles.trackingNumber, { color: theme.text }]}>
                   {shipment.tracking_number || shipment.folio || '—'}
                 </Text>
@@ -167,7 +181,7 @@ export default function ShipmentDetailScreen({ route, navigation }) {
               <View style={styles.routePoint}>
                 <View style={[styles.routeDot, { backgroundColor: colors.primary[500] }]} />
                 <View style={styles.routeTextContainer}>
-                  <Text style={[styles.routeLabel, { color: theme.textSecondary }]}>Origen</Text>
+                  <Text style={[styles.routeLabel, { color: theme.textSecondary }]}>{t('shipment.origin')}</Text>
                   <Text style={[styles.routeAddress, { color: theme.text }]} numberOfLines={2}>
                     {origin}
                   </Text>
@@ -181,7 +195,7 @@ export default function ShipmentDetailScreen({ route, navigation }) {
               <View style={styles.routePoint}>
                 <View style={[styles.routeDot, { backgroundColor: colors.success[500] }]} />
                 <View style={styles.routeTextContainer}>
-                  <Text style={[styles.routeLabel, { color: theme.textSecondary }]}>Destino</Text>
+                  <Text style={[styles.routeLabel, { color: theme.textSecondary }]}>{t('shipment.destination')}</Text>
                   <Text style={[styles.routeAddress, { color: theme.text }]} numberOfLines={2}>
                     {destination}
                   </Text>
@@ -192,7 +206,7 @@ export default function ShipmentDetailScreen({ route, navigation }) {
 
           {/* Timeline */}
           <Card style={[styles.timelineCard, { backgroundColor: theme.surface }]}>
-            <Text style={[styles.cardTitle, { color: theme.text }]}>Progreso</Text>
+            <Text style={[styles.cardTitle, { color: theme.text }]}>{t('shipment.progress')}</Text>
             {TIMELINE_STEPS.map((step, index) => {
               const isCompleted = index <= currentStep;
               const isCurrent = index === currentStep;
@@ -242,12 +256,10 @@ export default function ShipmentDetailScreen({ route, navigation }) {
                         },
                       ]}
                     >
-                      {step.label}
+                      {t(`shipment.step.${step.step}`)}
                     </Text>
                     {isCurrent && (
-                      <Text style={[styles.timelineCurrent, { color: theme.primary }]}>
-                        Estado actual
-                      </Text>
+                      <Text style={[styles.timelineCurrent, { color: theme.primary }]}>{t('shipment.currentStatus')}</Text>
                     )}
                   </View>
                 </View>
@@ -258,7 +270,7 @@ export default function ShipmentDetailScreen({ route, navigation }) {
           {/* Driver Info */}
           {shipment.driver_name && (
             <Card style={[styles.driverCard, { backgroundColor: theme.surface }]}>
-              <Text style={[styles.cardTitle, { color: theme.text }]}>Tu chofer</Text>
+              <Text style={[styles.cardTitle, { color: theme.text }]}>{t('shipment.yourDriver')}</Text>
               <View style={styles.driverInfo}>
                 <View style={[styles.driverAvatar, { backgroundColor: colors.primary[100] }]}>
                   <Ionicons name="person" size={24} color={colors.primary[500]} />
@@ -282,30 +294,30 @@ export default function ShipmentDetailScreen({ route, navigation }) {
 
           {/* Shipment Info */}
           <Card style={[styles.infoCard, { backgroundColor: theme.surface }]}>
-            <Text style={[styles.cardTitle, { color: theme.text }]}>Detalles</Text>
+            <Text style={[styles.cardTitle, { color: theme.text }]}>{t('shipment.details')}</Text>
             {shipment.description && (
               <View style={styles.infoRow}>
-                <Text style={[styles.infoLabel, { color: theme.textSecondary }]}>Contenido</Text>
+                <Text style={[styles.infoLabel, { color: theme.textSecondary }]}>{t('shipment.content')}</Text>
                 <Text style={[styles.infoValue, { color: theme.text }]}>{shipment.description}</Text>
               </View>
             )}
             {shipment.weight_kg && (
               <View style={styles.infoRow}>
-                <Text style={[styles.infoLabel, { color: theme.textSecondary }]}>Peso</Text>
-                <Text style={[styles.infoValue, { color: theme.text }]}>{shipment.weight_kg} kg</Text>
+                <Text style={[styles.infoLabel, { color: theme.textSecondary }]}>{t('create.weightField')}</Text>
+                <Text style={[styles.infoValue, { color: theme.text }]}>{t('create.weightValue', { kg: shipment.weight_kg })}</Text>
               </View>
             )}
             {shipment.service_type && (
               <View style={styles.infoRow}>
-                <Text style={[styles.infoLabel, { color: theme.textSecondary }]}>Servicio</Text>
+                <Text style={[styles.infoLabel, { color: theme.textSecondary }]}>{t('create.service')}</Text>
                 <Text style={[styles.infoValue, { color: theme.text }]}>
-                  {shipment.service_type.charAt(0).toUpperCase() + shipment.service_type.slice(1)}
+                  {serviceLabel(shipment.service_type, t)}
                 </Text>
               </View>
             )}
             {shipment.declared_value > 0 && (
               <View style={styles.infoRow}>
-                <Text style={[styles.infoLabel, { color: theme.textSecondary }]}>Valor declarado</Text>
+                <Text style={[styles.infoLabel, { color: theme.textSecondary }]}>{t('shipment.declaredValue')}</Text>
                 <Text style={[styles.infoValue, { color: theme.text }]}>
                   {formatCurrency(shipment.declared_value)}
                 </Text>
@@ -313,7 +325,7 @@ export default function ShipmentDetailScreen({ route, navigation }) {
             )}
             {shipment.created_at && (
               <View style={styles.infoRow}>
-                <Text style={[styles.infoLabel, { color: theme.textSecondary }]}>Creado</Text>
+                <Text style={[styles.infoLabel, { color: theme.textSecondary }]}>{t('shipment.created')}</Text>
                 <Text style={[styles.infoValue, { color: theme.text }]}>
                   {formatDateTime(shipment.created_at)}
                 </Text>
@@ -324,14 +336,14 @@ export default function ShipmentDetailScreen({ route, navigation }) {
           {/* Actions */}
           <View style={styles.actions}>
             <Button
-              title="Llamar chofer"
+              title={t('shipment.callDriver')}
               onPress={handleCallDriver}
               variant="secondary"
               icon={<Ionicons name="call-outline" size={18} color={colors.primary[500]} />}
               style={styles.actionButton}
             />
             <Button
-              title="Compartir"
+              title={t('shipment.share')}
               onPress={handleShareTracking}
               variant="secondary"
               icon={<Ionicons name="share-outline" size={18} color={colors.primary[500]} />}
@@ -341,7 +353,7 @@ export default function ShipmentDetailScreen({ route, navigation }) {
 
           {shipment.status !== 'ENTREGADO' && shipment.status !== 'CANCELADO' && (
             <Button
-              title="Cancelar envío"
+              title={t('shipment.cancel')}
               onPress={handleCancel}
               variant="danger"
               loading={cancelling}

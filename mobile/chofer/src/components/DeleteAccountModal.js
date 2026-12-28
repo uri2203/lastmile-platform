@@ -13,6 +13,8 @@ import {
 import { post } from '../shared/api';
 import { getRefreshToken } from '../shared/auth';
 import { API_URL } from '../shared/config';
+import { useI18n } from '../shared/i18n';
+import { localizedError } from '../shared/errors';
 
 /**
  * Eliminacion de cuenta dentro de la app (requisito de Google Play).
@@ -22,7 +24,8 @@ export default function DeleteAccountModal({ visible, onClose, onDeleted, theme 
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const t = theme || {};
+  const { t } = useI18n();
+  const th = theme || {};
 
   const close = () => {
     if (loading) return;
@@ -33,7 +36,7 @@ export default function DeleteAccountModal({ visible, onClose, onDeleted, theme 
 
   const submit = async () => {
     if (!password) {
-      setError('Escribe tu contraseña para confirmar.');
+      setError(t('deleteAccount.passwordRequired'));
       return;
     }
     setLoading(true);
@@ -46,10 +49,10 @@ export default function DeleteAccountModal({ visible, onClose, onDeleted, theme 
         refresh_token: refreshToken || '',
       });
       setPassword('');
-      Alert.alert('Cuenta eliminada', res?.message || 'Tu cuenta fue eliminada.');
+      Alert.alert(t('deleteAccount.doneTitle'), t('deleteAccount.done'));
       onDeleted && onDeleted();
     } catch (e) {
-      setError(e?.message || 'No se pudo eliminar la cuenta.');
+      setError(localizedError(e, 'deleteAccount.error'));
     } finally {
       setLoading(false);
     }
@@ -58,20 +61,18 @@ export default function DeleteAccountModal({ visible, onClose, onDeleted, theme 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={close}>
       <View style={styles.overlay}>
-        <View style={[styles.card, { backgroundColor: t.surface || '#ffffff' }]}>
-          <Text style={[styles.title, { color: t.text || '#111827' }]}>Eliminar mi cuenta</Text>
-          <Text style={[styles.body, { color: t.textSecondary || '#4b5563' }]}>
-            Se borran o anonimizan tu nombre, correo, teléfono, contraseña y dispositivos. Las facturas y los
-            importes de los envíos se conservan sin vínculo contigo porque la ley fiscal obliga a guardarlos.
-            Esta acción no se puede deshacer.
+        <View style={[styles.card, { backgroundColor: th.surface || '#ffffff' }]}>
+          <Text style={[styles.title, { color: th.text || '#111827' }]}>{t('deleteAccount.title')}</Text>
+          <Text style={[styles.body, { color: th.textSecondary || '#4b5563' }]}>
+            {t('deleteAccount.body')}
           </Text>
           <TouchableOpacity onPress={() => Linking.openURL(`${API_URL}/eliminar-cuenta.html`)}>
-            <Text style={styles.link}>Ver detalles</Text>
+            <Text style={styles.link}>{t('deleteAccount.details')}</Text>
           </TouchableOpacity>
           <TextInput
-            style={[styles.input, { color: t.text || '#111827', borderColor: t.border || '#d1d5db' }]}
-            placeholder="Tu contraseña"
-            placeholderTextColor={t.textDisabled || '#9ca3af'}
+            style={[styles.input, { color: th.text || '#111827', borderColor: th.border || '#d1d5db' }]}
+            placeholder={t('deleteAccount.passwordPlaceholder')}
+            placeholderTextColor={th.textDisabled || '#9ca3af'}
             secureTextEntry
             autoCapitalize="none"
             value={password}
@@ -81,10 +82,10 @@ export default function DeleteAccountModal({ visible, onClose, onDeleted, theme 
           {!!error && <Text style={styles.error}>{error}</Text>}
           <View style={styles.actions}>
             <TouchableOpacity style={[styles.btn, styles.btnGhost]} onPress={close} disabled={loading}>
-              <Text style={styles.btnGhostText}>Cancelar</Text>
+              <Text style={styles.btnGhostText}>{t('common.cancel')}</Text>
             </TouchableOpacity>
             <TouchableOpacity style={[styles.btn, styles.btnDanger]} onPress={submit} disabled={loading}>
-              {loading ? <ActivityIndicator color="#ffffff" /> : <Text style={styles.btnDangerText}>Eliminar</Text>}
+              {loading ? <ActivityIndicator color="#ffffff" /> : <Text style={styles.btnDangerText}>{t('deleteAccount.confirm')}</Text>}
             </TouchableOpacity>
           </View>
         </View>

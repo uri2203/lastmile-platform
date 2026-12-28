@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Privacidad en Estados Unidos - EDGAR APOLONIO AGUILERA (RFC: AOAE781008V98)</title>
+  <title data-i18n="legal.privacidad_eeuu" data-i18n-suffix=" - EDGAR APOLONIO AGUILERA (RFC: AOAE781008V98)">Privacidad en Estados Unidos - EDGAR APOLONIO AGUILERA (RFC: AOAE781008V98)</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/design-system.css">
   <style>
@@ -43,11 +43,13 @@ hr{border:none;border-top:1px solid var(--border-primary);margin:32px 0}
 <script src="js/esc.js"></script>
 </head>
 <body>
-  <div class="legal-container">
-    <a href="/" class="back-link"><i class="fas fa-arrow-left"></i> Volver al inicio</a>
+  <div class="legal-container" data-legal-es lang="es" dir="ltr">
+    <a href="/" class="back-link"><i class="fas fa-arrow-left"></i> <span data-i18n="ui.volver_inicio">Volver al inicio</span></a>
+        <div data-lang-mount style="margin:0 0 12px"></div>
+        <div class="legal-lang-notice" data-legal-notice hidden style="margin:0 0 20px;padding:10px 14px;border-left:4px solid #6366f1;background:rgba(99,102,241,.08);border-radius:4px;font-size:.9rem;line-height:1.5" data-i18n="legal.aviso_idioma"></div>
 
     <div class="legal-header">
-      <h1>Privacidad en Estados Unidos</h1>
+      <h1 data-i18n="legal.privacidad_eeuu">Privacidad en Estados Unidos</h1>
       <div class="subtitle">Politica de Cumplimiento de Leyes de Privacidad Estatales - EDGAR APOLONIO AGUILERA (RFC: AOAE781008V98)</div>
       <div class="badge">24 Leyes Estatales | COPPA | BIPA | MHMDA | TRAIGA</div>
     </div>
@@ -258,7 +260,7 @@ hr{border:none;border-top:1px solid var(--border-primary);margin:32px 0}
       </table>
 
       <div class="alert alert-info">
-        <strong>Cumplimiento de EDGAR APOLONIO AGUILERA (RFC: AOAE781008V98):</strong> Nuestros 8 agentes de IA cumplen con TRAIGA (Texas), y estan disenados conforme al Colorado AI Act (2027). Ver nuestra <a href="/regulaciones-ia">Politica de Regulaciones de IA</a> para detalles completos.
+        <strong>Cumplimiento de EDGAR APOLONIO AGUILERA (RFC: AOAE781008V98):</strong> Nuestros 8 agentes de IA cumplen con TRAIGA (Texas), y estan disenados conforme al Colorado AI Act (2027). Ver nuestra <a href="/regulaciones-ia" data-i18n="ui.legal_regulaciones_ia">Politica de Regulaciones de IA</a> para detalles completos.
       </div>
     </div>
 
@@ -299,12 +301,14 @@ hr{border:none;border-top:1px solid var(--border-primary);margin:32px 0}
 
   <script src="js/cookie-consent.js"></script>
   <div style="text-align:center; padding:1rem; color:#666; font-size:0.75rem; border-top:1px solid #eee; margin-top:2rem;">
-    <a href="/legal/terminos-condiciones.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;">Terminos y Condiciones</a> |
-    <a href="/legal/aviso-privacidad.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;">Aviso de Privacidad</a> |
-    <a href="/legal/politica-cookies.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;">Politica de Cookies</a> |
-    <a href="/legal/politica-cobros-reembolsos.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;">Politica de Cobros</a> |
-    <a href="/legal/deslinde-responsabilidades.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;">Deslinde</a> |
-    <a href="/legal/politica-ia.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;">Politica de IA</a>
+    <a href="/legal/terminos-condiciones.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_terminos">Terminos y Condiciones</a> |
+    <a href="/legal/aviso-privacidad.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_privacidad">Aviso de Privacidad</a> |
+    <a href="/legal/politica-cookies.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_cookies">Politica de Cookies</a> |
+    <a href="/legal/politica-cobros-reembolsos.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_cobros">Politica de Cobros</a> |
+    <a href="/legal/deslinde-responsabilidades.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_deslinde">Deslinde</a> |
+    <a href="/legal/politica-ia.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_ia">Politica de IA</a>
   </div>
+<script src="/js/i18n.js"></script>
+<script>window.i18n.init();</script>
 </body>
 </html>

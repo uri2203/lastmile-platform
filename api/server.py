@@ -6,7 +6,7 @@ Multi-tenant: cada request lleva X-Emp-Id
 Produccion-ready: HTTPS, rate limiting, logging, CORS restricciones
 """
 
-from flask import Flask, Request, request, jsonify, send_from_directory, g, Response
+from flask import Flask, Request, request, jsonify, send_from_directory, g, Response, redirect
 from werkzeug.exceptions import HTTPException
 from flask_cors import CORS
 from flask_limiter import Limiter
@@ -32,7 +32,7 @@ import json
 import io
 import logging
 from logging.handlers import RotatingFileHandler
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 import hmac as _hmac
 import yaml
 
@@ -123,6 +123,10 @@ from finanzas_bp import finanzas_bp  # noqa: E402
 app.register_blueprint(finanzas_bp)
 app.register_blueprint(mobile_bp)
 app.register_blueprint(paneles_bp)
+from sucursales import sucursales_bp  # noqa: E402
+app.register_blueprint(sucursales_bp)
+from mantenimiento import mantenimiento_bp  # noqa: E402
+app.register_blueprint(mantenimiento_bp)
 
 # ========================================
 # MONITORING: Sentry + metrics
@@ -1031,6 +1035,13 @@ def ensure_security_tables():
 ensure_security_tables()
 
 try:
+    # Idioma de empresa / usuario / cliente (EMP_IDIOMA, USU_IDIOMA, CLI_IDIOMA).
+    from idiomas import ensure_columnas as _ensure_columnas_idioma
+    _ensure_columnas_idioma()
+except Exception as _e:
+    print(f'[DB] Idioma columns check skipped: {_e}')
+
+try:
     # Facturacion/cobros/conciliacion: idempotente, corre en PostgreSQL y SQLite.
     from finanzas_schema import ensure_finanzas_schema
     ensure_finanzas_schema()
@@ -1070,6 +1081,7 @@ def _limite_plan(recurso, incremento=1, emp_id=None):
 # Rutas /api publicas: no requieren token.
 PUBLIC_API_PATHS = {
     '/api/health',
+    '/api/idiomas',
     '/api/auth/login',
     '/api/auth/refresh',
     '/api/auth/forgot-password',
@@ -1094,6 +1106,7 @@ PUBLIC_API_PATHS = {
     '/api/cliente/rate',          # publico: autenticado por token de tracking
     '/api/ecommerce/webhook',     # publico: autenticado por firma HMAC del tenant
     '/api/branding',
+    '/api/ayuda/contacto',        # publico: formulario y chat del centro de ayuda (limitado por IP)
 }
 # Prefijos publicos: tracking del cliente final por token opaco en la URL.
 PUBLIC_API_PREFIXES = ('/api/cliente-final/', '/api/cliente/tracking/', '/api/saas/planes', '/api/webhooks/')
@@ -1266,7 +1279,9 @@ def after_request(response):
         emp_id = getattr(g, 'emp_id', '-')
         ip = request.remote_addr or '-'
         request_logger.info(f'{method} {path} => {status} [{elapsed}ms] emp={emp_id} ip={ip}')
-    return response
+    # Mensajes de la API en el idioma de quien los pide (X-Lang / usuario / navegador).
+    from idiomas import traducir_respuesta
+    return traducir_respuesta(response)
 
 
 @app.errorhandler(429)
@@ -1597,6 +1612,14 @@ def onboarding_register():
         return jsonify({'success': False, 'error': reg_err}), 400
     usr_data['usuario'] = reg['usuario']
 
+    # Idioma de la empresa y de su admin: el que eligio en la pantalla de alta
+    # (register.html lo manda), si no el de la pantalla/navegador, si no espanol.
+    import idiomas as _idiomas
+    idioma = (_idiomas.normalizar(emp_data.get('idioma') or data.get('idioma') or usr_data.get('idioma'))
+              or _idiomas.idioma_de_pantalla()
+              or _idiomas.de_accept_language(request.headers.get('Accept-Language'))
+              or _idiomas.POR_DEFECTO)
+
     # Create empresa
     import string
     import random
@@ -1635,12 +1658,12 @@ def onboarding_register():
         emp_id = execute_returning(
             "INSERT INTO EMPRESAS (EMP_RFC, EMP_NOMBRE, EMP_EMAIL, EMP_ESTATUS, EMP_PLAN, "
             "EMP_MAX_USUARIOS, EMP_MAX_CHOFERES, EMP_MAX_PEDIDOS_MES, EMP_REFERRAL_CODE, EMP_REFERRED_BY, "
-            "EMP_EMAIL_VERIFIED, EMP_VERIFICATION_TOKEN, EMP_VERIFICATION_EXPIRES) "
-            "VALUES (?, ?, ?, 'PENDIENTE_VERIFICACION', ?, ?, ?, ?, ?, ?, 'N', ?, ?) RETURNING EMP_ID",
+            "EMP_EMAIL_VERIFIED, EMP_VERIFICATION_TOKEN, EMP_VERIFICATION_EXPIRES, EMP_IDIOMA) "
+            "VALUES (?, ?, ?, 'PENDIENTE_VERIFICACION', ?, ?, ?, ?, ?, ?, 'N', ?, ?, ?) RETURNING EMP_ID",
             [emp_data['rfc'].upper(), emp_data['nombre'],
              usr_data.get('email', ''),
              plan, plan_cfg['max_usuarios'], plan_cfg['max_choferes'], plan_cfg['max_pedidos_mes'],
-             referral_code, referred_by, verification_token, verification_expires]
+             referral_code, referred_by, verification_token, verification_expires, idioma]
         )
         if not emp_id:
             r = query("SELECT MAX(EMP_ID) as id FROM EMPRESAS")
@@ -1655,8 +1678,8 @@ def onboarding_register():
         try:
             execute(
                 "INSERT INTO REFERRALS (REF_REFERRER_EMP_ID, REFREFERRED_EMP_ID, REFREFERRED_USR_ID, "
-                "REFREFERRED_NAME, REFREFERRED_EMAIL, REF_BONUS_DAYS) "
-                "VALUES (?, ?, 0, ?, ?, 14)",
+                "REFREFERRED_NAME, REFREFERRED_EMAIL, REF_BONUS_DAYS, REF_STATUS) "
+                "VALUES (?, ?, 0, ?, ?, 14, 'PENDIENTE')",
                 [referrer_emp_id, emp_id, emp_data['nombre'], usr_data.get('email', '')]
             )
         except Exception:
@@ -1667,12 +1690,12 @@ def onboarding_register():
     try:
         usr_id = execute_returning(
             "INSERT INTO USUARIOS (USU_EMP_ID, USU_USUARIO, USU_PASS, USU_NOMBRE, USU_EMAIL, "
-            "USU_TELEFONO, USU_ROL, USU_ACTIVO, USU_CREATED) "
-            "VALUES (?, ?, ?, ?, ?, ?, 'admin', 'S', NOW()) RETURNING USU_ID",
+            "USU_TELEFONO, USU_ROL, USU_ACTIVO, USU_CREATED, USU_IDIOMA) "
+            "VALUES (?, ?, ?, ?, ?, ?, 'admin', 'S', NOW(), ?) RETURNING USU_ID",
             [emp_id, usr_data.get('usuario', 'admin'), password_hash,
              usr_data.get('nombre', usr_data.get('email', 'Admin')),
              usr_data.get('email', ''),
-             usr_data.get('telefono', '')]
+             usr_data.get('telefono', ''), idioma]
         )
         if not usr_id:
             usr_row = query("SELECT MAX(USR_ID) as id FROM USUARIOS WHERE USU_EMP_ID=?", [emp_id])
@@ -1715,6 +1738,12 @@ def onboarding_register():
                 trial_days = int(cfg[0]['CONFIG_VALUE'])
         except Exception:
             pass
+        # Referidos: la empresa que llega con codigo valido gana 2 semanas
+        # extra de prueba (register.html lo promete). La que refirio las gana
+        # al verificarse el correo (referidos.bono_al_referente).
+        if referrer_emp_id:
+            from referidos import BONO_DIAS
+            trial_days += BONO_DIAS
         fin = (datetime.utcnow() + timedelta(days=trial_days)).strftime('%Y-%m-%d')
         execute(
             "INSERT INTO SAAS_SUSCRIPCIONES (EMP_ID, PLAN_ID, SUS_ESTADO, SUS_FECHA_INICIO, "
@@ -1736,25 +1765,13 @@ def onboarding_register():
     except Exception as e:
         print(f'[ERROR] Seed data: {e}')
 
-    # Send verification email
-    verify_url = f'{request.host_url.rstrip("/")}/api/auth/verify-email?token={verification_token}'
-    html_body = f"""
-    <div style="font-family: Arial, sans-serif; max-width: 500px; margin: 0 auto;">
-        <h2 style="color: #1a1a2e;">Verifica tu correo electrónico</h2>
-        <p>Hola <strong>{usr_data.get('nombre', 'Usuario')}</strong>,</p>
-        <p>Gracias por registrar <strong>{emp_data.get('nombre', 'Empresa')}</strong> en Last Mile Delivery.</p>
-        <p>Para activar tu cuenta, haz clic en el siguiente enlace:</p>
-        <div style="text-align: center; margin: 30px 0;">
-            <a href="{verify_url}" style="background: #4F46E5; color: white; padding: 14px 28px; text-decoration: none; border-radius: 8px; font-weight: bold;">Verificar mi correo</a>
-        </div>
-        <p style="color: #666; font-size: 14px;">O copia y pega este enlace en tu navegador:</p>
-        <p style="color: #4F46E5; font-size: 12px; word-break: break-all;">{verify_url}</p>
-        <p style="color: #999; font-size: 12px;">Este enlace expira en 24 horas.</p>
-        <p style="color: #666; font-size: 14px;">Si no creaste esta cuenta, ignora este mensaje.</p>
-        <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;">
-        <p style="color: #999; font-size: 12px;">Last Mile Delivery Platform</p>
-    </div>
-    """
+    # Correo de verificacion, en el idioma de la empresa. El enlace lleva el
+    # idioma para que la pagina de confirmacion tambien salga en el suyo.
+    from correos_i18n import correo_verificacion
+    verify_url = (f'{request.host_url.rstrip("/")}/api/auth/verify-email?token={verification_token}'
+                  f'&lang={idioma}')
+    asunto_verif, html_body = correo_verificacion(idioma, usr_data.get('nombre') or usr_data.get('email', ''),
+                                                  emp_data.get('nombre', ''), verify_url)
     # El correo decide si el cliente puede entrar: la cuenta nace como
     # PENDIENTE_VERIFICACION y el login la rechaza hasta que verifique. Si el
     # envio falla hay que DECIRLO; callarlo deja a la persona esperando un
@@ -1764,7 +1781,7 @@ def onboarding_register():
         from notification_service import email_service
         correo = email_service.send(
             to=usr_data['email'],
-            subject='Verifica tu correo - Last Mile Delivery',
+            subject=asunto_verif,
             html_body=html_body
         ) or correo
     except Exception as e:
@@ -1784,6 +1801,7 @@ def onboarding_register():
                     'verificacion, asi que todavia no puedes entrar. Pide que te la '
                     'activen y entras enseguida.'),
         'emp_id': emp_id,
+        'idioma': idioma,
         'login': usr_data.get('usuario', 'admin'),
         'email': usr_data.get('email', ''),
         'referral_code': referral_code,
@@ -1794,54 +1812,31 @@ def onboarding_register():
 
 
 def _seed_demo_data(emp_id):
-    """Seed demo data for new tenant."""
-    import random
+    """Datos de muestra de una empresa nueva (marcados: no cuentan contra el
+    plan y se borran de un clic; ver datos_muestra.py)."""
+    from datos_muestra import sembrar
+    sembrar(emp_id)
 
-    clients = [
-        ('Distribuidora Norte', 'DNO230303', 'Pedro Hernandez', 'pedidos@distnorte.mx', '5551111113', 'CDMX'),
-        ('Tienda Express', 'TEX230303', 'Laura Sanchez', 'contacto@tienda.mx', '5551111114', 'CDMX'),
-        ('Comercializadora Sur', 'CSU230303', 'Roberto Diaz', 'ventas@sur.mx', '5551111115', 'CDMX'),
-    ]
-    for rfc, nombre, contacto, email, tel, ciudad in clients:
-        try:
-            execute(
-                "INSERT INTO CLIENTES_LM (EMP_ID, CLI_RAZON_SOCIAL, CLI_RFC, CLI_CONTACTO, "
-                "CLI_EMAIL, CLI_TELEFONO, CLI_CIUDAD, CLI_ESTATUS) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, 'ACTIVO')",
-                [emp_id, nombre, rfc, contacto, email, tel, ciudad]
-            )
-        except Exception:
-            pass
 
-    choferes = [
-        ('Carlos', 'Rodriguez', '5551001001', 'carlos@delivery.mx', 'LIC-001'),
-        ('Maria', 'Lopez', '5551001002', 'maria@delivery.mx', 'LIC-002'),
-        ('Ana', 'Martinez', '5551001003', 'ana@delivery.mx', 'LIC-003'),
-    ]
-    for nombre, apellido, tel, email, lic in choferes:
-        try:
-            execute(
-                "INSERT INTO CHOFERES (EMP_ID, CHO_NOMBRE, CHO_APELLIDO, CHO_TELEFONO, "
-                "CHO_EMAIL, CHO_LICENCIA, CHO_ESTATUS) "
-                "VALUES (?, ?, ?, ?, ?, ?, 'ACTIVO')",
-                [emp_id, nombre, apellido, tel, email, lic]
-            )
-        except Exception:
-            pass
+@app.route('/api/empresa/datos-muestra', methods=['GET'])
+@requiere_rol('admin', 'operacion', 'superadmin')
+def datos_muestra_resumen():
+    from datos_muestra import contar
+    return jsonify({'success': True, 'data': contar(get_emp_id())})
 
-    for i in range(5):
-        try:
-            execute(
-                "INSERT INTO PEDIDOS (EMP_ID, PED_CLIENTE_NOMBRE, PED_DESTINO_DIR, "
-                "PED_DESTINO_CIUDAD, PED_BULTOS, PED_COSTO_TOTAL, PED_FORMA_PAGO, "
-                "PED_ESTADO, PED_FECHA_PEDIDO) "
-                "VALUES (?, ?, ?, ?, ?, ?, 'EFECTIVO', 'PENDIENTE', "
-                "CURRENT_TIMESTAMP - INTERVAL '1 day' * %s)",
-                [emp_id, f'Cliente Demo {i + 1}', f'Direccion {i + 1}, Col. Centro',
-                 'CDMX', random.randint(1, 3), round(random.uniform(150, 800), 2), i]
-            )
-        except Exception:
-            pass
+
+@app.route('/api/empresa/datos-muestra', methods=['DELETE'])
+@requiere_rol('admin', 'superadmin')
+def datos_muestra_borrar():
+    from datos_muestra import borrar, contar
+    emp_id = get_emp_id()
+    try:
+        res = borrar(emp_id)
+    except Exception as e:
+        return safe_error(e, 'datos_muestra_borrar')
+    log_audit('datos_muestra_borrados', json.dumps(res))
+    res['restantes'] = contar(emp_id)
+    return jsonify({'success': True, 'data': res, 'message': 'Datos de muestra borrados'})
 
 
 # ========================================
@@ -2342,6 +2337,79 @@ def _throttled_response(seconds):
     }), 429
 
 
+def _idioma_al_entrar(usuario):
+    """Idioma del usuario al iniciar sesion. Si nunca eligio uno, se queda con
+    el de la pantalla desde la que entro (X-Lang): asi sus correos, avisos y
+    push le llegan en el idioma en que usa el sistema."""
+    import idiomas as _idiomas
+    usu_id = usuario.get('USU_ID')
+    try:
+        fila = query("SELECT USU_IDIOMA FROM USUARIOS WHERE USU_ID=?", [usu_id])
+        guardado = _idiomas.normalizar((fila[0] if fila else {}).get('USU_IDIOMA'))
+    except Exception:
+        guardado = None
+    if guardado:
+        return guardado
+    pantalla = _idiomas.idioma_de_pantalla()
+    if pantalla:
+        try:
+            execute("UPDATE USUARIOS SET USU_IDIOMA=? WHERE USU_ID=?", [pantalla, usu_id])
+        except Exception:
+            pass
+        return pantalla
+    return _idiomas.idioma_usuario(usu_id, usuario.get('USU_EMP_ID'))
+
+
+@app.route('/api/idiomas', methods=['GET'])
+def idiomas_disponibles():
+    """Los 12 idiomas y el que corresponde a quien pregunta."""
+    import idiomas as _idiomas
+    lang = _idiomas.idioma_respuesta()
+    return jsonify({'success': True, 'idiomas': list(_idiomas.IDIOMAS), 'rtl': list(_idiomas.RTL),
+                    'idioma': lang, 'dir': _idiomas.direccion(lang)})
+
+
+@app.route('/api/auth/idioma', methods=['GET', 'PUT'])
+@requiere_auth
+def idioma_propio():
+    """Idioma del usuario de la sesion (correos, avisos, push y mensajes de la API).
+    El panel lo manda al cambiar de idioma."""
+    import idiomas as _idiomas
+    if request.method == 'PUT':
+        data = request.get_json(silent=True) or {}
+        lang = _idiomas.normalizar(data.get('idioma') or data.get('lang'))
+        if not lang:
+            return jsonify({'success': False, 'error': 'Idioma no soportado',
+                            'idiomas': list(_idiomas.IDIOMAS)}), 400
+        execute("UPDATE USUARIOS SET USU_IDIOMA=? WHERE USU_ID=? AND USU_EMP_ID=?", [lang, g.usu_id, g.emp_id])
+        request.environ['lastmile.idioma'] = lang
+        return jsonify({'success': True, 'idioma': lang, 'dir': _idiomas.direccion(lang),
+                        'message': 'Idioma actualizado'})
+    lang = _idiomas.idioma_usuario(g.usu_id, g.emp_id)
+    return jsonify({'success': True, 'idioma': lang, 'dir': _idiomas.direccion(lang),
+                    'idioma_empresa': _idiomas.idioma_empresa(g.emp_id)})
+
+
+@app.route('/api/empresa/idioma', methods=['GET', 'PUT'])
+@requiere_rol('admin', 'superadmin')
+def idioma_de_la_empresa():
+    """Idioma de la empresa: el de sus clientes y choferes que no eligieron
+    uno, el de las facturas impresas y el de los correos de cobro."""
+    import idiomas as _idiomas
+    emp_id = get_emp_id()
+    if request.method == 'PUT':
+        data = request.get_json(silent=True) or {}
+        lang = _idiomas.normalizar(data.get('idioma') or data.get('lang'))
+        if not lang:
+            return jsonify({'success': False, 'error': 'Idioma no soportado',
+                            'idiomas': list(_idiomas.IDIOMAS)}), 400
+        execute("UPDATE EMPRESAS SET EMP_IDIOMA=? WHERE EMP_ID=?", [lang, emp_id])
+        log_audit('empresa_idioma', f'idioma={lang}', 'EMPRESAS', emp_id)
+        return jsonify({'success': True, 'idioma': lang, 'message': 'Idioma actualizado'})
+    lang = _idiomas.idioma_empresa(emp_id)
+    return jsonify({'success': True, 'idioma': lang, 'dir': _idiomas.direccion(lang)})
+
+
 @app.route('/api/auth/login', methods=['POST'])
 @limiter.limit("10 per minute")
 def auth_login():
@@ -2518,11 +2586,14 @@ def auth_login():
     refresh = generate_refresh_token(
         matched['USU_ID'], matched['USU_EMP_ID'], matched['USU_ROL'], matched['USU_USUARIO'], tv=tv
     )
+    idioma = _idioma_al_entrar(matched)
     return jsonify({
         'success': True,
         'token': token,
         'refresh_token': refresh,
         'expires_in': 43200,
+        'idioma': idioma,
+        'dir': 'rtl' if idioma == 'ar' else 'ltr',
         'data': {
             'emp_id': matched['USU_EMP_ID'],
             'usuario': matched['USU_USUARIO'],
@@ -2584,7 +2655,9 @@ def auth_logout():
 @requiere_auth
 def change_password():
     """Cambia la contrasena del usuario autenticado. Invalida TODAS sus sesiones."""
-    from auth import bump_token_version
+    from auth import bump_token_version, via_api_key
+    if via_api_key():
+        return jsonify({'success': False, 'error': 'Esta accion requiere iniciar sesion (no una llave de API)'}), 403
     data = request.get_json() or {}
     current_pass = data.get('current_password', '')
     new_pass = data.get('new_password', '')
@@ -2631,6 +2704,86 @@ def change_password():
 
 
 # ========================================
+# MI CUENTA: perfil y llaves de API
+# ========================================
+_EMAIL_RE = re.compile(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
+
+
+def _solo_sesion():
+    """Perfil y llaves se gestionan con sesion, no con una llave de API."""
+    from auth import via_api_key
+    if via_api_key():
+        return jsonify({'success': False, 'error': 'Esta accion requiere iniciar sesion (no una llave de API)'}), 403
+    return None
+
+
+@app.route('/api/auth/perfil', methods=['GET', 'PUT'])
+@requiere_auth
+def mi_perfil():
+    """Datos de la persona que inicio sesion (Mi cuenta > Mi perfil)."""
+    if request.method == 'GET':
+        rows = query("SELECT USU_USUARIO, USU_NOMBRE, USU_EMAIL, USU_TELEFONO, USU_ROL, USU_CARGO FROM USUARIOS "
+                     "WHERE USU_ID=? AND USU_EMP_ID=?", [g.usu_id, g.emp_id])
+        if not rows:
+            return jsonify({'success': False, 'error': 'Usuario no encontrado'}), 404
+        return jsonify({'success': True, 'data': rows[0]})
+    bloqueo = _solo_sesion()
+    if bloqueo:
+        return bloqueo
+    data = request.get_json(silent=True) or {}
+    nombre = str(data.get('nombre') or '').strip()[:120]
+    email = str(data.get('email') or '').strip()[:160]
+    telefono = re.sub(r'[^\d+]', '', str(data.get('telefono') or ''))[:20]
+    cargo = str(data.get('cargo') or '').strip()[:80]
+    if not nombre:
+        return jsonify({'success': False, 'error': 'El nombre es obligatorio'}), 400
+    if email and not _EMAIL_RE.match(email):
+        return jsonify({'success': False, 'error': 'Email invalido'}), 400
+    if email and query("SELECT USU_ID FROM USUARIOS WHERE UPPER(USU_EMAIL)=UPPER(?) AND USU_ID<>? AND USU_ROL<>'cliente'",
+                       [email, g.usu_id]):
+        return jsonify({'success': False, 'error': 'Ese email ya lo usa otra cuenta'}), 400
+    execute("UPDATE USUARIOS SET USU_NOMBRE=?, USU_EMAIL=?, USU_TELEFONO=?, USU_CARGO=? WHERE USU_ID=? AND USU_EMP_ID=?",
+            [nombre, email, telefono, cargo, g.usu_id, g.emp_id])
+    log_audit('perfil_actualizado', f'usu_id={g.usu_id}', 'USUARIOS', g.usu_id)
+    return jsonify({'success': True, 'message': 'Perfil actualizado'})
+
+
+@app.route('/api/empresa/api-keys', methods=['GET', 'POST'])
+@requiere_rol('admin')
+def empresa_api_keys():
+    import api_keys
+    bloqueo = _solo_sesion()
+    if bloqueo:
+        return bloqueo
+    emp_id = get_emp_id()
+    permitida = api_keys.api_permitida(emp_id)
+    if request.method == 'GET':
+        return jsonify({'success': True, 'data': api_keys.listar(emp_id), 'permitida': permitida})
+    if not permitida:
+        return jsonify({'success': False, 'code': 'PLAN_SIN_API', 'upgrade_url': '/panel-admin.html#billing',
+                        'error': 'Tu plan no incluye la API: sube a Pro o Enterprise para generar llaves'}), 402
+    llave, fila = api_keys.crear(emp_id, g.usu_id, (request.get_json(silent=True) or {}).get('nombre'))
+    if not llave:
+        return jsonify({'success': False, 'error': fila}), 400
+    log_audit('api_key_creada', f'key_id={fila.get("KEY_ID")}', 'API_KEYS', fila.get('KEY_ID'))
+    return jsonify({'success': True, 'data': dict(fila, llave=llave),
+                    'message': 'Copia la llave ahora: no se volvera a mostrar'})
+
+
+@app.route('/api/empresa/api-keys/<int:key_id>', methods=['DELETE'])
+@requiere_rol('admin')
+def empresa_api_key_revocar(key_id):
+    import api_keys
+    bloqueo = _solo_sesion()
+    if bloqueo:
+        return bloqueo
+    if not api_keys.revocar(get_emp_id(), key_id):
+        return jsonify({'success': False, 'error': 'Llave no encontrada'}), 404
+    log_audit('api_key_revocada', f'key_id={key_id}', 'API_KEYS', key_id)
+    return jsonify({'success': True, 'message': 'Llave revocada'})
+
+
+# ========================================
 # AUTH: Email Verification
 # ========================================
 @app.route('/api/auth/verify-email', methods=['GET'])
@@ -2656,7 +2809,16 @@ def verify_email():
     except Exception:
         return send_from_directory('web', 'landing.html')
 
+    # Quien abre el enlace del correo es una persona en su navegador: en vez del
+    # JSON crudo se le lleva al login, que le avisa en su idioma si quedo
+    # verificada (verificado=1/0) y abre en el idioma de la cuenta (lang=xx).
+    # Un cliente de la API sigue recibiendo JSON.
+    import idiomas as _idiomas
+    desde_navegador = request.accept_mimetypes.best_match(['application/json', 'text/html']) == 'text/html'
+
     if not rows:
+        if desde_navegador:
+            return redirect('/login?verificado=0&lang=%s' % _idiomas.idioma_respuesta())
         return jsonify({'success': False, 'error': 'Token inválido, expirado o ya utilizado'}), 400
 
     empresa = rows[0]
@@ -2669,7 +2831,15 @@ def verify_email():
         )
     except Exception:
         return jsonify({'success': False, 'error': 'Error activando cuenta'}), 500
+    try:
+        from referidos import bono_al_referente
+        bono_al_referente(empresa['EMP_ID'])
+    except Exception as e:
+        print(f'[REFERIDOS] bono omitido: {e}')
 
+    if desde_navegador:
+        lang = _idiomas.idioma_de_pantalla() or _idiomas.idioma_empresa(empresa['EMP_ID'])
+        return redirect('/login?verificado=1&lang=%s' % lang)
     return jsonify({
         'success': True,
         'message': 'Email verificado. Ya puedes iniciar sesión.',
@@ -2738,26 +2908,17 @@ def resend_verification():
         except Exception:
             pass
 
-    verify_url = f'{request.host_url.rstrip("/")}/api/auth/verify-email?token={token}'
-    html_body = f"""
-    <div style="font-family: Arial, sans-serif; max-width: 500px; margin: 0 auto;">
-        <h2 style="color: #1a1a2e;">Verifica tu correo electrónico</h2>
-        <p>Hola <strong>{empresa.get('EMP_NOMBRE', 'Usuario')}</strong>,</p>
-        <p>Haz clic en el siguiente enlace para activar tu cuenta:</p>
-        <div style="text-align: center; margin: 30px 0;">
-            <a href="{verify_url}" style="background: #4F46E5; color: white; padding: 14px 28px; text-decoration: none; border-radius: 8px; font-weight: bold;">Verificar mi correo</a>
-        </div>
-        <p style="color: #999; font-size: 12px;">Este enlace expira en 24 horas.</p>
-        <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;">
-        <p style="color: #999; font-size: 12px;">Last Mile Delivery Platform</p>
-    </div>
-    """
+    from correos_i18n import correo_verificacion
+    from idiomas import idioma_empresa
+    idioma = idioma_empresa(empresa['EMP_ID'])
+    verify_url = f'{request.host_url.rstrip("/")}/api/auth/verify-email?token={token}&lang={idioma}'
+    asunto_verif, html_body = correo_verificacion(idioma, empresa.get('EMP_NOMBRE', ''), None, verify_url)
     correo = {'success': False, 'status': 'FALLIDO'}
     try:
         from notification_service import email_service
         correo = email_service.send(
             to=email,
-            subject='Verifica tu correo - Last Mile Delivery',
+            subject=asunto_verif,
             html_body=html_body
         ) or correo
     except Exception as e:
@@ -2927,27 +3088,16 @@ def forgot_password():
     except Exception:
         return jsonify({'success': False, 'error': 'Error generando código'}), 500
 
-    html_body = f"""
-    <div style="font-family: Arial, sans-serif; max-width: 500px; margin: 0 auto;">
-        <h2 style="color: #1a1a2e;">Recuperación de Contraseña</h2>
-        <p>Hola <strong>{user.get('USU_NOMBRE', 'Usuario')}</strong>,</p>
-        <p>Recibimos una solicitud para restablecer tu contraseña.</p>
-        <div style="background: #f8f9fa; padding: 20px; border-radius: 8px; text-align: center; margin: 20px 0;">
-            <p style="margin: 0; color: #666;">Tu código de verificación es:</p>
-            <h1 style="margin: 10px 0; color: #1a1a2e; letter-spacing: 5px;">{reset_code}</h1>
-            <p style="margin: 0; color: #999; font-size: 12px;">Expira en 15 minutos</p>
-        </div>
-        <p style="color: #666; font-size: 14px;">Si no solicitaste este cambio, ignora este mensaje.</p>
-        <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;">
-        <p style="color: #999; font-size: 12px;">Last Mile Delivery Platform</p>
-    </div>
-    """
+    from correos_i18n import correo_recuperacion
+    from idiomas import idioma_usuario
+    asunto_reset, html_body = correo_recuperacion(idioma_usuario(user['USU_ID'], user.get('USU_EMP_ID')),
+                                                  user.get('USU_NOMBRE') or '', reset_code)
 
     try:
         from notification_service import email_service
         email_service.send(
             to=email,
-            subject='Código de Verificación - Recuperación de Contraseña',
+            subject=asunto_reset,
             html_body=html_body
         )
     except Exception:
@@ -3220,6 +3370,7 @@ def setup_zonas():
                 ZTA_DISTANCIA_MAX_KM REAL DEFAULT 50.0,
                 ZTA_MONTO_MINIMO REAL DEFAULT 35.0,
                 ZTA_SEGURO_PCT REAL DEFAULT 0,
+                ZTA_RECARGO_URGENTE REAL DEFAULT 50,
                 ZTA_ACTIVO TEXT DEFAULT 'S',
                 ZTA_CREATED TEXT DEFAULT (datetime('now'))
             )
@@ -3271,6 +3422,13 @@ def setup_zonas():
 # ========================================
 # CRUD: ZONAS DE COBERTURA
 # ========================================
+def _recargo_urgente_de(t):
+    """Recargo por prioridad URGENTE que captura Zonas y tarifas (sin dato: el
+    que promete la web, +$50; nunca negativo)."""
+    from tarifas import recargo_urgente_de_entrada
+    return recargo_urgente_de_entrada(t.get('recargo_urgente'))
+
+
 @app.route('/api/zonas', methods=['GET'])
 def get_zonas():
     emp_id = get_emp_id()
@@ -3298,11 +3456,12 @@ def create_zona():
         zon_id = rows[0]['ZON_ID'] if rows else None
 
         for t in data.get('tarifas', []):
-            execute("INSERT INTO ZONA_TARIFAS (ZTA_ZON_ID, ZTA_EMP_ID, ZTA_SERVICIO, ZTA_MONTO_BASE, ZTA_MONTO_POR_KG, ZTA_MONTO_POR_KM, ZTA_MONTO_POR_M3, ZTA_PESO_MIN_KG, ZTA_PESO_MAX_KG, ZTA_DISTANCIA_MAX_KM, ZTA_MONTO_MINIMO, ZTA_SEGURO_PCT) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+            execute("INSERT INTO ZONA_TARIFAS (ZTA_ZON_ID, ZTA_EMP_ID, ZTA_SERVICIO, ZTA_MONTO_BASE, ZTA_MONTO_POR_KG, ZTA_MONTO_POR_KM, ZTA_MONTO_POR_M3, ZTA_PESO_MIN_KG, ZTA_PESO_MAX_KG, ZTA_DISTANCIA_MAX_KM, ZTA_MONTO_MINIMO, ZTA_SEGURO_PCT, ZTA_RECARGO_URGENTE) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
                     [zon_id, emp_id, t.get('servicio', 'ESTANDAR'),
                      t.get('monto_base', 0), t.get('monto_por_kg', 0), t.get('monto_por_km', 0),
                      t.get('monto_por_m3', 0), t.get('peso_min_kg', 0.5), t.get('peso_max_kg', 30.0),
-                     t.get('distancia_max_km', 50.0), t.get('monto_minimo', 35.0), t.get('seguro_pct', 0)])
+                     t.get('distancia_max_km', 50.0), t.get('monto_minimo', 35.0), t.get('seguro_pct', 0),
+                     _recargo_urgente_de(t)])
 
         return jsonify({'success': True, 'message': f'Zona "{nombre}" creada', 'zon_id': zon_id})
     except Exception as e:
@@ -3334,18 +3493,26 @@ def update_zona(zon_id):
 
         for t in data.get('tarifas', []):
             zta_id = t.get('id')
+            if not zta_id:
+                # El panel edita las tarifas por servicio: si ya hay una activa
+                # de ese servicio en la zona se ACTUALIZA. Antes cada edicion
+                # insertaba otra fila y la cotizacion seguia tomando la vieja.
+                previa = query("SELECT ZTA_ID FROM ZONA_TARIFAS WHERE ZTA_ZON_ID=? AND ZTA_EMP_ID=? "
+                               "AND ZTA_SERVICIO=? AND COALESCE(ZTA_ACTIVO,'S')='S' ORDER BY ZTA_ID LIMIT 1",
+                               [zon_id, emp_id, t.get('servicio', 'ESTANDAR')])
+                zta_id = previa[0]['ZTA_ID'] if previa else None
             if zta_id:
-                execute("UPDATE ZONA_TARIFAS SET ZTA_SERVICIO=?, ZTA_MONTO_BASE=?, ZTA_MONTO_POR_KG=?, ZTA_MONTO_POR_KM=?, ZTA_MONTO_POR_M3=?, ZTA_PESO_MIN_KG=?, ZTA_PESO_MAX_KG=?, ZTA_DISTANCIA_MAX_KM=?, ZTA_MONTO_MINIMO=?, ZTA_SEGURO_PCT=? WHERE ZTA_ID=? AND ZTA_EMP_ID=?",
+                execute("UPDATE ZONA_TARIFAS SET ZTA_SERVICIO=?, ZTA_MONTO_BASE=?, ZTA_MONTO_POR_KG=?, ZTA_MONTO_POR_KM=?, ZTA_MONTO_POR_M3=?, ZTA_PESO_MIN_KG=?, ZTA_PESO_MAX_KG=?, ZTA_DISTANCIA_MAX_KM=?, ZTA_MONTO_MINIMO=?, ZTA_SEGURO_PCT=?, ZTA_RECARGO_URGENTE=? WHERE ZTA_ID=? AND ZTA_EMP_ID=? AND ZTA_ZON_ID=?",
                         [t.get('servicio', 'ESTANDAR'), t.get('monto_base', 0), t.get('monto_por_kg', 0),
                          t.get('monto_por_km', 0), t.get('monto_por_m3', 0), t.get('peso_min_kg', 0.5),
                          t.get('peso_max_kg', 30.0), t.get('distancia_max_km', 50.0), t.get('monto_minimo', 35.0),
-                         t.get('seguro_pct', 0), zta_id, emp_id])
+                         t.get('seguro_pct', 0), _recargo_urgente_de(t), zta_id, emp_id, zon_id])
             else:
-                execute("INSERT INTO ZONA_TARIFAS (ZTA_ZON_ID, ZTA_EMP_ID, ZTA_SERVICIO, ZTA_MONTO_BASE, ZTA_MONTO_POR_KG, ZTA_MONTO_POR_KM, ZTA_MONTO_POR_M3, ZTA_PESO_MIN_KG, ZTA_PESO_MAX_KG, ZTA_DISTANCIA_MAX_KM, ZTA_MONTO_MINIMO, ZTA_SEGURO_PCT) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                execute("INSERT INTO ZONA_TARIFAS (ZTA_ZON_ID, ZTA_EMP_ID, ZTA_SERVICIO, ZTA_MONTO_BASE, ZTA_MONTO_POR_KG, ZTA_MONTO_POR_KM, ZTA_MONTO_POR_M3, ZTA_PESO_MIN_KG, ZTA_PESO_MAX_KG, ZTA_DISTANCIA_MAX_KM, ZTA_MONTO_MINIMO, ZTA_SEGURO_PCT, ZTA_RECARGO_URGENTE) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
                         [zon_id, emp_id, t.get('servicio', 'ESTANDAR'), t.get('monto_base', 0), t.get('monto_por_kg', 0),
                          t.get('monto_por_km', 0), t.get('monto_por_m3', 0), t.get('peso_min_kg', 0.5),
                          t.get('peso_max_kg', 30.0), t.get('distancia_max_km', 50.0), t.get('monto_minimo', 35.0),
-                         t.get('seguro_pct', 0)])
+                         t.get('seguro_pct', 0), _recargo_urgente_de(t)])
 
         return jsonify({'success': True, 'message': 'Zona actualizada'})
     except Exception as e:
@@ -3378,6 +3545,8 @@ def cotizar_envio():
     alto_cm = float(data.get('alto_cm', 0))
     distancia_km = float(data.get('distancia_km', 0))
     valor_declarado = float(data.get('valor_declarado', 0))
+    from tarifas import es_urgente, recargo_urgente_de_tarifa
+    urgente = es_urgente(data.get('prioridad') or data.get('priority'))
 
     if not zon_id:
         return jsonify({'success': False, 'error': 'zona_id requerido'})
@@ -3405,6 +3574,10 @@ def cotizar_envio():
     monto_min = float(t.get('ZTA_MONTO_MINIMO', 0))
     if total < monto_min:
         total = monto_min
+    # Prioridad URGENTE: recargo fijo de la tarifa (Zonas y tarifas), encima
+    # del minimo. Antes se guardaba la prioridad pero se cobraba como normal.
+    recargo = recargo_urgente_de_tarifa(t) if urgente else 0.0
+    total += recargo
 
     return jsonify({
         'success': True,
@@ -3419,6 +3592,8 @@ def cotizar_envio():
             'seguro': round(seguro, 2),
             'subtotal': round(subtotal, 2),
             'monto_minimo': monto_min,
+            'urgente': urgente,
+            'recargo_urgente': round(recargo, 2),
             'total': round(max(total, monto_min), 2)
         }
     })
@@ -3573,6 +3748,11 @@ def get_pedidos():
     if numero:
         sql += ' AND UPPER(PED_NUMERO) = UPPER(?)'
         params.append(numero)
+    # Multi-sucursal: la vista no trae la columna nueva, se filtra por PEDIDOS.
+    suc = (request.args.get('sucursal') or '').strip()
+    if suc.isdigit():
+        sql += ' AND PED_ID IN (SELECT PED_ID FROM PEDIDOS WHERE EMP_ID = ? AND PED_SUC_ID = ?)'
+        params += [emp_id, int(suc)]
     sql += f' ORDER BY PED_FECHA_PEDIDO DESC LIMIT {limite_int}'
 
     data = query(sql, params)
@@ -3683,7 +3863,13 @@ def create_pedido():
                   'PED_DESTINO_CP': p.get('destinoCp'), 'PED_REFERENCIA': p.get('referencia'),
                   # Carta Porte: el estado va con la clave del SAT (JAL, CMX...).
                   'PED_DESTINO_ESTADO': p.get('destinoEstado'), 'PED_CP_ORIGEN': p.get('origenCp'),
-                  'PED_DISTANCIA_KM': p.get('distanciaKm')}
+                  'PED_DISTANCIA_KM': p.get('distanciaKm'),
+                  # Lo que captura "Nuevo envio" con cotizacion por zona.
+                  'PED_DESCRIPCION': p.get('descripcion'), 'PED_VALOR_DECLARADO': p.get('valorDeclarado')}
+        from sucursales import sucursal_valida
+        suc = sucursal_valida(emp_id, p.get('sucId'))
+        if suc:
+            extras['PED_SUC_ID'] = suc
         extras = {k: str(v)[:500] for k, v in extras.items() if v not in (None, '')}
         if new_id and extras:
             execute("UPDATE PEDIDOS SET " + ', '.join(f'{k}=?' for k in extras) + " WHERE PED_ID=? AND EMP_ID=?",
@@ -3779,7 +3965,8 @@ def _ensure_entrega_row(ped_id, emp_id, cho_id, veh_id=None):
         numero = ped[0].get('PED_NUMERO', f'#{ped_id}') if ped else f'#{ped_id}'
         destino = ped[0].get('PED_DESTINO_DIR', '') if ped else ''
         send_push_to_chofer(cho_id, emp_id, 'Nuevo pedido asignado',
-                            f'{numero} - {destino}', {'ped_id': ped_id})
+                            f'{numero} - {destino}', {'ped_id': ped_id},
+                            clave='asignado', vars={'numero': numero, 'destino': destino})
     except Exception as e:
         app.logger.warning(f'send_push_to_chofer error: {str(e)}')
 
@@ -4256,6 +4443,10 @@ def get_choferes():
     (antes leia RFC, licencia y telefono de todos los choferes)."""
     emp_id = get_emp_id()
     if g.rol in _STAFF_ROLES:
+        suc = (request.args.get('sucursal') or '').strip()
+        if suc.isdigit():  # multi-sucursal
+            return jsonify({'success': True, 'data': query('SELECT * FROM CHOFERES WHERE EMP_ID = ? AND CHO_SUC_ID = ? '
+                                                           'ORDER BY CHO_NOMBRE', [emp_id, int(suc)])})
         return jsonify({'success': True, 'data': query('SELECT * FROM CHOFERES WHERE EMP_ID = ? ORDER BY CHO_NOMBRE', [emp_id])})
     if g.rol == 'chofer':
         return jsonify({'success': True, 'data': query('SELECT * FROM CHOFERES WHERE EMP_ID = ? AND CHO_USU_ID = ?', [emp_id, g.usu_id])})
@@ -4328,11 +4519,16 @@ def create_chofer():
              c.get('email', c.get('CHO_EMAIL', '')), c.get('estatus', c.get('CHO_ESTATUS', 'ACTIVO')),
              c.get('rfc', c.get('CHO_RFC', ''))]
         )
-        if 'veh_id' in c:
-            nuevo = query("SELECT MAX(CHO_ID) as M FROM CHOFERES WHERE EMP_ID=?", [emp_id])
-            if nuevo and nuevo[0].get('M'):
-                _set_chofer_vehiculo(nuevo[0]['M'], emp_id, c.get('veh_id'))
-        return jsonify({'success': True, 'message': 'Chofer creado'})
+        nuevo = query("SELECT MAX(CHO_ID) as M FROM CHOFERES WHERE EMP_ID=?", [emp_id])
+        cho_id = nuevo[0].get('M') if nuevo else None
+        from sucursales import sucursal_valida
+        suc = sucursal_valida(emp_id, c.get('sucId'))
+        if suc and cho_id:
+            execute("UPDATE CHOFERES SET CHO_SUC_ID=? WHERE CHO_ID=? AND EMP_ID=?", [suc, cho_id, emp_id])
+        if 'veh_id' in c and cho_id:
+            _set_chofer_vehiculo(cho_id, emp_id, c.get('veh_id'))
+        # El id sirve a las integraciones por API (llaves de API) y al panel.
+        return jsonify({'success': True, 'message': 'Chofer creado', 'cho_id': cho_id})
     except Exception as e:
         return safe_error(e, 'create_chofer')
 
@@ -4417,7 +4613,8 @@ def reportar_percance(cho_id):
             return jsonify({'success': False, 'error': 'No autorizado'}), 403
 
     data = request.json or {}
-    motivo = (data.get('motivo') or '').strip() or 'Percance reportado por el chofer'
+    motivo_chofer = (data.get('motivo') or '').strip()[:500]
+    motivo = motivo_chofer or 'Percance reportado por el chofer'
 
     pendientes = query(
         "SELECT ENT_ID, PED_ID FROM ENTREGAS WHERE CHO_ID=? AND EMP_ID=? AND ENT_ESTADO='PENDIENTE'",
@@ -4439,7 +4636,9 @@ def reportar_percance(cho_id):
         send_push_to_admins(
             emp_id, 'Percance reportado',
             f'{chofer_nombre}: {motivo}. Tiene {len(pendientes)} pedido(s) pendientes de reasignar.',
-            {'cho_id': cho_id, 'tipo': 'percance', 'pedidos_afectados': len(pendientes)}
+            {'cho_id': cho_id, 'tipo': 'percance', 'pedidos_afectados': len(pendientes)},
+            clave='percance' if motivo_chofer else 'percance_sin_motivo',
+            vars={'chofer': chofer_nombre, 'motivo': motivo_chofer, 'n': len(pendientes)}
         )
     except Exception as e:
         app.logger.warning(f'send_push_to_admins error: {str(e)}')
@@ -4656,15 +4855,18 @@ def create_cliente():
         fiscal, err = _datos_fiscales_cliente(c)
         if err:
             return jsonify({'success': False, 'error': err}), 400
+        from idiomas import normalizar as _norm_idioma
         execute(
             "INSERT INTO CLIENTES_LM (EMP_ID, CLI_RAZON_SOCIAL, CLI_RFC, CLI_CONTACTO, CLI_TELEFONO, "
-            "CLI_EMAIL, CLI_ESTATUS, CLI_CP, CLI_REGIMEN_FISCAL, CLI_USO_CFDI) VALUES (?,?,?,?,?,?,?,?,?,?)",
+            "CLI_EMAIL, CLI_ESTATUS, CLI_CP, CLI_REGIMEN_FISCAL, CLI_USO_CFDI, CLI_IDIOMA) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?,?)",
             [emp_id, razon, c.get('rfc', c.get('CLI_RFC', '')),
              c.get('contacto', c.get('CLI_CONTACTO', '')),
              c.get('telefono', c.get('CLI_TELEFONO', '')),
              c.get('email', c.get('CLI_EMAIL', '')),
              c.get('estatus', c.get('CLI_ESTATUS', 'ACTIVO')),
-             fiscal['cp'], fiscal['regimen'], fiscal['uso']]
+             fiscal['cp'], fiscal['regimen'], fiscal['uso'],
+             _norm_idioma(c.get('idioma') or c.get('CLI_IDIOMA'))]
         )
         return jsonify({'success': True, 'message': 'Cliente creado'})
     except Exception as e:
@@ -4695,6 +4897,10 @@ def update_cliente(cli_id):
              fiscal['cp'], fiscal['regimen'], fiscal['uso'],
              cli_id, emp_id]
         )
+        from idiomas import normalizar as _norm_idioma
+        nuevo_idioma = _norm_idioma(c.get('idioma') or c.get('CLI_IDIOMA'))
+        if nuevo_idioma:
+            execute("UPDATE CLIENTES_LM SET CLI_IDIOMA=? WHERE CLI_ID=? AND EMP_ID=?", [nuevo_idioma, cli_id, emp_id])
         return jsonify({'success': True, 'message': 'Cliente actualizado'})
     except Exception as e:
         return safe_error(e, 'update_cliente')
@@ -4923,6 +5129,55 @@ def eliminar_incidencia(inc_id):
 def get_tracking(cho_id):
     emp_id = get_emp_id()
     return jsonify({'success': True, 'data': query('SELECT * FROM TRACKING WHERE CHO_ID = ? AND EMP_ID = ? ORDER BY TRK_FECHA DESC LIMIT 10', [cho_id, emp_id])})
+
+
+@app.route('/api/tracking/<int:cho_id>/recorrido', methods=['GET'])
+@requiere_rol('admin', 'operacion', 'superadmin')
+def get_recorrido(cho_id):
+    """Historial de ruta de un chofer en un dia del negocio, en orden, para
+    dibujarlo y reproducirlo en el mapa (la web promete "Historial de rutas y
+    reproduccion"; antes solo se veian los ultimos 10 puntos)."""
+    emp_id = get_emp_id()
+    if not query('SELECT CHO_ID FROM CHOFERES WHERE CHO_ID=? AND EMP_ID=?', [cho_id, emp_id]):
+        return jsonify({'success': False, 'error': 'Chofer no encontrado'}), 404
+    from fechas import hoy, zona
+    texto = (request.args.get('fecha') or '').strip()
+    try:
+        dia = datetime.strptime(texto, '%Y-%m-%d').date() if texto else hoy()
+    except ValueError:
+        return jsonify({'success': False, 'error': 'Fecha invalida (AAAA-MM-DD)'}), 400
+    # TRK_FECHA se guarda en UTC: el dia del negocio se traduce a su rango UTC.
+    try:
+        from zoneinfo import ZoneInfo
+        tz = ZoneInfo(zona())
+    except Exception:
+        tz = timezone(timedelta(hours=-6))
+    ini = datetime(dia.year, dia.month, dia.day, tzinfo=tz).astimezone(timezone.utc).replace(tzinfo=None)
+    fin = ini + timedelta(days=1)
+    filas = query('SELECT TRK_LATITUD, TRK_LONGITUD, TRK_VELOCIDAD, TRK_FECHA FROM TRACKING '
+                  'WHERE CHO_ID=? AND EMP_ID=? AND TRK_FECHA >= ? AND TRK_FECHA < ? '
+                  'AND TRK_LATITUD IS NOT NULL AND TRK_LONGITUD IS NOT NULL ORDER BY TRK_FECHA, TRK_ID LIMIT 5000',
+                  [cho_id, emp_id, ini.strftime('%Y-%m-%d %H:%M:%S'), fin.strftime('%Y-%m-%d %H:%M:%S')])
+    puntos, km = [], 0.0
+    import math
+    for f in filas:
+        try:
+            lat, lng = float(f['TRK_LATITUD']), float(f['TRK_LONGITUD'])
+        except (TypeError, ValueError):
+            continue
+        if not (-90 <= lat <= 90 and -180 <= lng <= 180) or (lat == 0 and lng == 0):
+            continue
+        if puntos:
+            p0 = puntos[-1]
+            dlat, dlng = math.radians(lat - p0['lat']), math.radians(lng - p0['lng'])
+            a = (math.sin(dlat / 2) ** 2 + math.cos(math.radians(p0['lat'])) * math.cos(math.radians(lat))
+                 * math.sin(dlng / 2) ** 2)
+            km += 6371.0 * 2 * math.asin(min(1.0, math.sqrt(a)))
+        fecha = f.get('TRK_FECHA')
+        puntos.append({'lat': lat, 'lng': lng, 'velocidad': f.get('TRK_VELOCIDAD'),
+                       'fecha': fecha.strftime('%Y-%m-%d %H:%M:%S') if hasattr(fecha, 'strftime') else str(fecha or '')})
+    return jsonify({'success': True, 'data': {'fecha': dia.isoformat(), 'puntos': puntos, 'km': round(km, 2),
+                                              'zona_horaria': zona()}})
 
 
 @app.route('/api/tracking', methods=['POST'])
@@ -5244,13 +5499,16 @@ def create_usuario():
             return limite
     pass_hash = hash_password(password)
     try:
+        from idiomas import normalizar as _norm_idioma
         execute(
-            "INSERT INTO USUARIOS (USU_EMP_ID, USU_USUARIO, USU_PASS, USU_NOMBRE, USU_EMAIL, USU_TELEFONO, USU_ROL, USU_ACTIVO) VALUES (?,?,?,?,?,?,?,?)",
+            "INSERT INTO USUARIOS (USU_EMP_ID, USU_USUARIO, USU_PASS, USU_NOMBRE, USU_EMAIL, USU_TELEFONO, USU_ROL, "
+            "USU_ACTIVO, USU_IDIOMA) VALUES (?,?,?,?,?,?,?,?,?)",
             [emp_id, usuario, pass_hash, nombre,
              u.get('email', u.get('USU_EMAIL', '')),
              u.get('telefono', u.get('USU_TELEFONO', '')),
              rol,
-             _norm_activo(u.get('activo', u.get('USU_ACTIVO')))]
+             _norm_activo(u.get('activo', u.get('USU_ACTIVO'))),
+             _norm_idioma(u.get('idioma') or u.get('USU_IDIOMA'))]
         )
         log_audit('usuario_created', f'usuario={usuario} rol={rol}', 'USUARIOS')
         return jsonify({'success': True, 'message': 'Usuario creado'})
@@ -5321,6 +5579,11 @@ def update_usuario(usu_id):
                 "UPDATE USUARIOS SET USU_USUARIO=?, USU_NOMBRE=?, USU_EMAIL=?, USU_TELEFONO=?, USU_ROL=?, USU_ACTIVO=? WHERE USU_ID=? AND USU_EMP_ID=?",
                 [usuario, nombre, email, telefono, rol, activo, usu_id, emp_id]
             )
+        # Idioma: solo si lo mandaron (si no, se conserva el que tenia).
+        from idiomas import normalizar as _norm_idioma
+        nuevo_idioma = _norm_idioma(u.get('idioma') or u.get('USU_IDIOMA'))
+        if nuevo_idioma:
+            execute("UPDATE USUARIOS SET USU_IDIOMA=? WHERE USU_ID=? AND USU_EMP_ID=?", [nuevo_idioma, usu_id, emp_id])
     except Exception as e:
         return safe_error(e, 'update_usuario')
 
@@ -5598,6 +5861,22 @@ except Exception as _export_err:
 _EXPORT_OPERACION = ('pedidos', 'clientes', 'choferes', 'vehiculos')
 
 
+def _marca_pdf(emp_id):
+    """Nombre, logo y color de la empresa para sus reportes en PDF."""
+    try:
+        from paneles import branding_for
+        b = branding_for(emp_id=emp_id) or {}
+    except Exception:
+        b = {}
+    if not b.get('nombre'):
+        try:
+            fila = query('SELECT EMP_NOMBRE FROM EMPRESAS WHERE EMP_ID=?', [emp_id])
+            b['nombre'] = fila[0]['EMP_NOMBRE'] if fila else ''
+        except Exception:
+            pass
+    return b
+
+
 @app.route('/api/export/<entity>', methods=['GET'])
 @requiere_rol('admin', 'operacion', 'superadmin')
 def export_entity(entity):
@@ -5662,7 +5941,7 @@ def export_entity(entity):
     elif fmt == 'pdf':
         if not data:
             return jsonify({'success': False, 'error': 'No hay datos para exportar'}), 404
-        result = export_service.to_pdf(data, config['columns'], title=config['title'])
+        result = export_service.to_pdf(data, config['columns'], title=config['title'], marca=_marca_pdf(emp_id))
     elif not data:
         # CSV vacio pero valido (solo encabezados) en vez de un error 400.
         result = {'success': True, 'content': ','.join(config['columns'].keys()) + '\n',
@@ -5713,7 +5992,7 @@ def export_custom():
         return safe_error(e, 'export_custom')
 
     if fmt == 'pdf':
-        result = export_service.to_pdf(result_data, columns, title=title)
+        result = export_service.to_pdf(result_data, columns, title=title, marca=_marca_pdf(emp_id))
     else:
         result = export_service.to_csv(result_data, list(columns.keys()) if columns else None)
 
@@ -7383,16 +7662,8 @@ def run_migration():
 
 
 # ========================================
-# MANTENIMIENTO (EDGAR data - simulado)
+# MANTENIMIENTO: ver mantenimiento.py (antes devolvia listas vacias fijas)
 # ========================================
-@app.route('/api/mantenimiento/unidades', methods=['GET'])
-def get_unidades_mantto():
-    return jsonify({'success': True, 'data': []})
-
-
-@app.route('/api/mantenimiento/ots', methods=['GET'])
-def get_ots_mantto():
-    return jsonify({'success': True, 'data': []})
 
 
 # ========================================
@@ -8138,19 +8409,21 @@ def cliente_tracking(token):
     except Exception:
         pass
 
+    # Etiquetas en el idioma de quien abre el enlace (su navegador o ?lang=);
+    # si no lo dice, el de la empresa que hace el envio.
+    import idiomas as _idiomas
+    lang = _idiomas.idioma_de_pantalla() or _idiomas.de_accept_language(
+        request.headers.get('Accept-Language')) or _idiomas.idioma_empresa(emp_id)
+    request.environ['lastmile.idioma'] = lang
     return jsonify({
         'success': True,
+        'idioma': lang,
+        'dir': _idiomas.direccion(lang),
         'data': {
             'pedido': p,
             'chofer': chofer,
             'history': tracking_history,
-            'status_labels': {
-                'PENDIENTE': 'Pedido recibido',
-                'ASIGNADO': 'Chofer asignado',
-                'EN_RUTA': 'En camino',
-                'ENTREGADO': 'Entregado',
-                'FALLIDO': 'No se pudo entregar'
-            }
+            'status_labels': _idiomas.textos('seguimiento', lang),
         }
     })
 
@@ -8616,20 +8889,103 @@ def list_tickets():
         return jsonify({'success': False, 'error': 'No tenant'}), 400
     estado = request.args.get('estado')
     prioridad = request.args.get('prioridad')
-    sql = "SELECT * FROM TICKETS WHERE EMP_ID=%s"
+    sql = "SELECT * FROM TICKETS WHERE EMP_ID=?"
     params = [emp_id]
     if g.rol not in ('admin', 'superadmin'):
-        sql += " AND TICKET_CREADO_POR=%s"
+        sql += " AND TICKET_CREADO_POR=?"
         params.append(g.usu_id)
     if estado:
-        sql += " AND TICKET_ESTADO=%s"
+        sql += " AND TICKET_ESTADO=?"
         params.append(estado)
     if prioridad:
-        sql += " AND TICKET_PRIORIDAD=%s"
+        sql += " AND TICKET_PRIORIDAD=?"
         params.append(prioridad)
     sql += " ORDER BY TICKET_FECHA_CREACION DESC"
     tickets = query(sql, params)
     return jsonify({'success': True, 'tickets': tickets, 'total': len(tickets)})
+
+
+@app.route('/api/ayuda/contacto', methods=['POST'])
+@limiter.limit("8 per hour")
+def ayuda_contacto():
+    """Formulario y chat del centro de ayuda (ayuda-cliente.html).
+
+    Antes decia "Mensaje enviado" y "Un agente te atendera en breve" sin enviar
+    nada. Ahora el mensaje llega de verdad: si viene el token de rastreo del
+    envio (o el dominio propio de la empresa) se abre un ticket en Soporte de
+    esa empresa y se le avisa por correo; si no, va por correo al soporte de la
+    plataforma (SOPORTE_EMAIL). Si no se puede entregar, se dice."""
+    d = request.get_json(silent=True) or {}
+    nombre = str(d.get('nombre') or '').strip()[:120]
+    email = str(d.get('email') or '').strip()[:160]
+    asunto = str(d.get('asunto') or '').strip()[:160] or 'Centro de ayuda'
+    mensaje = str(d.get('mensaje') or '').strip()[:4000]
+    canal = 'CHAT' if str(d.get('canal') or '').upper() == 'CHAT' else 'FORMULARIO'
+    prioridad = str(d.get('prioridad') or 'MEDIA').strip().upper()
+    if prioridad not in ('BAJA', 'MEDIA', 'ALTA', 'CRITICA'):
+        prioridad = 'MEDIA'
+    token = str(d.get('token') or '').strip()[:128]
+    if not mensaje:
+        return jsonify({'success': False, 'error': 'Escribe tu mensaje'}), 400
+    if email and not _EMAIL_RE.match(email):
+        return jsonify({'success': False, 'error': 'Email invalido'}), 400
+    emp_id, ped_id = None, None
+    if token:
+        par = _pedido_por_token_publico(token)
+        if par:
+            ped_id, emp_id = par
+    if emp_id is None:
+        try:
+            from paneles import branding_for
+            b = branding_for(host=request.host.split(':')[0])
+            emp_id = b.get('emp_id') if b else None
+        except Exception:
+            emp_id = None
+    if not email and emp_id is None:
+        return jsonify({'success': False, 'error': 'Deja tu email para poder responderte'}), 400
+    numero = None
+    if ped_id:
+        fila = query('SELECT PED_NUMERO FROM PEDIDOS WHERE PED_ID=? AND EMP_ID=?', [ped_id, emp_id])
+        numero = fila[0].get('PED_NUMERO') if fila else None
+    detalle = '\n'.join(x for x in [
+        f'Canal: {canal}', f'Nombre: {nombre}' if nombre else '', f'Email: {email}' if email else '',
+        f'Envio: {numero or ped_id}' if ped_id else '', '', mensaje] if x is not None)
+    from html import escape as _esc
+    cuerpo_html = '<pre style="font-family:inherit;white-space:pre-wrap">' + _esc(detalle) + '</pre>'
+    ticket = None
+    if emp_id:
+        import secrets as _sec
+        ticket = f'TKT-{emp_id}-C{_sec.token_hex(3).upper()}'
+        try:
+            execute("INSERT INTO TICKETS (EMP_ID, TICKET_NUM, TICKET_ASUNTO, TICKET_DESCRIPCION, TICKET_PRIORIDAD, "
+                    "TICKET_CATEGORIA) VALUES (?, ?, ?, ?, ?, 'CLIENTE_FINAL')",
+                    [emp_id, ticket, asunto, detalle, prioridad])
+        except Exception as e:
+            app.logger.error(f'[AYUDA] ticket no guardado emp={emp_id}: {e}')
+            ticket = None
+        try:
+            dest = query('SELECT EMP_EMAIL FROM EMPRESAS WHERE EMP_ID=?', [emp_id])
+            dest = dest[0].get('EMP_EMAIL') if dest else ''
+            if dest:
+                from notification_service import email_service
+                email_service.send(to=dest, subject=f'[{ticket or "Ayuda"}] {asunto}', html_body=cuerpo_html)
+        except Exception as e:
+            app.logger.warning(f'[AYUDA] aviso por correo a la empresa omitido: {e}')
+        if ticket:
+            return jsonify({'success': True, 'ticket': ticket, 'message': 'Mensaje enviado. Te responderemos pronto.'})
+    destino = (os.environ.get('SOPORTE_EMAIL') or '').strip()
+    enviado = False
+    if destino:
+        try:
+            from notification_service import email_service
+            r = email_service.send(to=destino, subject=f'[Centro de ayuda] {asunto}', html_body=cuerpo_html) or {}
+            enviado = bool(r.get('success'))
+        except Exception as e:
+            app.logger.warning(f'[AYUDA] correo a soporte fallo: {e}')
+    if not enviado:
+        app.logger.error('[AYUDA] mensaje del centro de ayuda NO entregado (sin empresa ni SOPORTE_EMAIL que funcione)')
+        return jsonify({'success': False, 'error': 'No pudimos enviar tu mensaje. Intenta mas tarde.'}), 503
+    return jsonify({'success': True, 'message': 'Mensaje enviado. Te responderemos pronto.'})
 
 
 @app.route('/api/tickets', methods=['POST'])
@@ -8648,25 +9004,20 @@ def create_ticket():
     categoria = data.get('categoria', 'GENERAL')
     ident = current_identity() or {}
     user_id = ident.get('usu_id')
-    # Generate ticket number and INSERT (dedicated connection for reliability)
+    # Antes abria una conexion psycopg2 aparte (con sslmode=require forzado):
+    # en SQLite y en un Postgres local sin SSL el ticket nunca se guardaba.
     try:
-        import psycopg2
-        url = os.environ.get('DATABASE_URL', '')
-        if 'sslmode' not in url:
-            url += '&sslmode=require' if '?' in url else '?sslmode=require'
-        conn = psycopg2.connect(url, connect_timeout=10)
-        conn.autocommit = True
-        cur = conn.cursor()
-        cur.execute("SELECT COUNT(*) FROM TICKETS WHERE EMP_ID=%s", [emp_id])
-        num = (cur.fetchone()[0] or 0) + 1
+        r = query("SELECT COUNT(*) AS N FROM TICKETS WHERE EMP_ID=?", [emp_id])
+        num = int((r[0].get('N', r[0].get('n', 0)) if r else 0) or 0) + 1
         ticket_num = f"TKT-{emp_id}-{num:05d}"
-        cur.execute(
+        while query("SELECT TICKET_ID FROM TICKETS WHERE TICKET_NUM=?", [ticket_num]):
+            num += 1
+            ticket_num = f"TKT-{emp_id}-{num:05d}"
+        execute(
             "INSERT INTO TICKETS (EMP_ID, TICKET_NUM, TICKET_ASUNTO, TICKET_DESCRIPCION, "
-            "TICKET_PRIORIDAD, TICKET_CATEGORIA, TICKET_CREADO_POR) VALUES (%s,%s,%s,%s,%s,%s,%s)",
+            "TICKET_PRIORIDAD, TICKET_CATEGORIA, TICKET_CREADO_POR) VALUES (?,?,?,?,?,?,?)",
             [emp_id, ticket_num, asunto, desc, prioridad, categoria, user_id]
         )
-        cur.close()
-        conn.close()
     except Exception as e:
         print(f'[TICKETS] INSERT error: {e}')
         return jsonify({'success': False, 'error': 'Error creating ticket'}), 500
@@ -8681,7 +9032,7 @@ def get_ticket(ticket_id):
     emp_id = get_emp_id()
     if not emp_id:
         return jsonify({'success': False, 'error': 'No tenant'}), 400
-    tickets = query("SELECT * FROM TICKETS WHERE TICKET_ID=%s AND EMP_ID=%s", [ticket_id, emp_id])
+    tickets = query("SELECT * FROM TICKETS WHERE TICKET_ID=? AND EMP_ID=?", [ticket_id, emp_id])
     if not tickets:
         return jsonify({'success': False, 'error': 'Ticket no encontrado'}), 404
     if g.rol not in ('admin', 'superadmin') and tickets[0].get('TICKET_CREADO_POR') != g.usu_id:
@@ -8702,14 +9053,14 @@ def update_ticket(ticket_id):
     for field, db_col in [('estado', 'TICKET_ESTADO'), ('prioridad', 'TICKET_PRIORIDAD'),
                           ('asignado_a', 'TICKET_ASIGNADO_A'), ('respuesta', 'TICKET_RESPUESTA')]:
         if field in data:
-            updates.append(f"{db_col}=%s")
+            updates.append(f"{db_col}=?")
             params.append(data[field])
     if 'estado' in data and data['estado'] in ('CERRADO', 'RESUELTO'):
         updates.append("TICKET_FECHA_CIERRE=NOW()")
     if updates:
         updates.append("TICKET_FECHA_ACTUALIZACION=NOW()")
         params.extend([ticket_id, emp_id])
-        execute(f"UPDATE TICKETS SET {', '.join(updates)} WHERE TICKET_ID=%s AND EMP_ID=%s", params)
+        execute(f"UPDATE TICKETS SET {', '.join(updates)} WHERE TICKET_ID=? AND EMP_ID=?", params)
     return jsonify({'success': True, 'message': 'Ticket actualizado'})
 
 
@@ -8721,11 +9072,11 @@ def ticket_stats():
     if not emp_id:
         return jsonify({'success': False, 'error': 'No tenant'}), 400
     stats = query(
-        "SELECT TICKET_ESTADO, COUNT(*) as cnt FROM TICKETS WHERE EMP_ID=%s GROUP BY TICKET_ESTADO",
+        "SELECT TICKET_ESTADO, COUNT(*) as cnt FROM TICKETS WHERE EMP_ID=? GROUP BY TICKET_ESTADO",
         [emp_id]
     )
     by_priority = query(
-        "SELECT TICKET_PRIORIDAD, COUNT(*) as cnt FROM TICKETS WHERE EMP_ID=%s GROUP BY TICKET_PRIORIDAD",
+        "SELECT TICKET_PRIORIDAD, COUNT(*) as cnt FROM TICKETS WHERE EMP_ID=? GROUP BY TICKET_PRIORIDAD",
         [emp_id]
     )
     return jsonify({'success': True, 'by_estado': stats, 'by_prioridad': by_priority})

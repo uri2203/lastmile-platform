@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Last Mile - Portal Cliente</title>
+  <title data-i18n="cliente.last_mile_portal_cliente">Last Mile - Portal Cliente</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
   <link href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" rel="stylesheet">
@@ -108,7 +108,7 @@
         <img src="img/logo-ta.jpg" alt="Logo" data-brand-logo class="sidebar-brand-icon" style="width:40px;height:40px;border-radius:10px;object-fit:contain;background:#fff;padding:3px;box-shadow:0 2px 8px rgba(0,0,0,0.3);">
         <div>
           <div class="sidebar-brand-text" data-brand-name>Last Mile</div>
-          <div class="sidebar-brand-sub">Portal Cliente</div>
+          <div class="sidebar-brand-sub"><span data-i18n="cliente.portal_title">Portal Cliente</span></div>
         </div>
       </div>
       <div class="sidebar-nav">
@@ -145,7 +145,7 @@
           <a href="index.html" onclick="localStorage.clear();sessionStorage.clear()" style="color:var(--text-muted);font-size:var(--font-xs);text-decoration:none;display:flex;align-items:center;gap:6px;">
             <i class="fas fa-sign-out-alt"></i> <span data-i18n="cliente.nav_logout">Cerrar sesion</span>
           </a>
-          <button class="theme-toggle" title="Cambiar tema" data-i18n="cliente.cambiar_tema_title"><i class="fas fa-sun"></i></button>
+          <button class="theme-toggle" title="Cambiar tema" data-i18n="cliente.cambiar_tema_title" data-i18n-title="cliente.cambiar_tema"><i class="fas fa-sun"></i></button>
         </div>
         <select id="lang-select" onchange="window.i18n.setLanguage(this.value);location.reload()" style="background-color:#1a1a24;color:#e8e8ed;border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:4px 8px;font-size:12px;cursor:pointer;width:100%;">
           <option value="es">🇲🇽 ES</option>
@@ -173,7 +173,7 @@
           <span class="topbar-title" id="topbar-title">Dashboard</span>
         </div>
         <div class="topbar-right">
-          <button class="theme-toggle" title="Cambiar tema" data-i18n="cliente.cambiar_tema_title"><i class="fas fa-sun"></i></button>
+          <button class="theme-toggle" title="Cambiar tema" data-i18n="cliente.cambiar_tema_title" data-i18n-title="cliente.cambiar_tema"><i class="fas fa-sun"></i></button>
           <div class="avatar lg">MC</div>
         </div>
       </div>
@@ -231,25 +231,25 @@
           <div class="card" style="max-width:640px;">
             <div class="card-body">
               <div class="form-group">
-                <label class="form-label" for="nuevo-origen">Direccion de recoleccion</label>
-                <input type="text" id="nuevo-origen" placeholder="Donde recogemos el paquete (calle, numero, colonia)">
+                <label class="form-label" for="nuevo-origen"><span data-i18n="admin.direccion_recoleccion">Direccion de recoleccion</span></label>
+                <input type="text" id="nuevo-origen" placeholder="Donde recogemos el paquete (calle, numero, colonia)" data-i18n-placeholder="cliente.donde_recogemos_paquete_calle_numero">
               </div>
               <div class="form-group">
                 <label class="form-label" data-i18n="cliente.form_nombre">Nombre del destinatario *</label>
-                <input type="text" id="nuevo-nombre" data-i18n-ph="cliente.form_nombre_ph" placeholder="Nombre completo">
+                <input type="text" id="nuevo-nombre" data-i18n-ph="cliente.form_nombre_ph" placeholder="Nombre completo" data-i18n-placeholder="cliente.form_nombre_ph">
               </div>
               <div class="form-group">
                 <label class="form-label" data-i18n="cliente.form_telefono">Telefono *</label>
-                <input type="tel" id="nuevo-telefono" data-i18n-ph="cliente.form_telefono_ph" placeholder="10 digitos">
+                <input type="tel" id="nuevo-telefono" data-i18n-ph="cliente.form_telefono_ph" placeholder="10 digitos" data-i18n-placeholder="cliente.form_telefono_ph">
               </div>
               <div class="form-group">
                 <label class="form-label" data-i18n="cliente.form_direccion">Direccion completa *</label>
-                <input type="text" id="nuevo-direccion" data-i18n-ph="cliente.form_direccion_ph" placeholder="Calle, numero, colonia">
+                <input type="text" id="nuevo-direccion" data-i18n-ph="cliente.form_direccion_ph" placeholder="Calle, numero, colonia" data-i18n-placeholder="cliente.form_direccion_ph">
               </div>
               <div class="grid grid-2">
                 <div class="form-group">
                   <label class="form-label" data-i18n="cliente.form_colonia">Colonia *</label>
-                  <input type="text" id="nuevo-colonia" data-i18n-ph="cliente.form_colonia_ph" placeholder="Colonia">
+                  <input type="text" id="nuevo-colonia" data-i18n-ph="cliente.form_colonia_ph" placeholder="Colonia" data-i18n-placeholder="cliente.form_colonia">
                 </div>
                 <div class="form-group">
                   <label class="form-label" data-i18n="cliente.form_cp">Codigo Postal</label>
@@ -258,7 +258,7 @@
               </div>
               <div class="form-group">
                 <label class="form-label" data-i18n="cliente.form_referencias">Referencias</label>
-                <textarea id="nuevo-referencias" rows="2" data-i18n-ph="cliente.form_referencias_ph" placeholder="Entre calles, color de casa, etc."></textarea>
+                <textarea id="nuevo-referencias" rows="2" data-i18n-ph="cliente.form_referencias_ph" placeholder="Entre calles, color de casa, etc." data-i18n-placeholder="cliente.form_referencias_ph"></textarea>
               </div>
               <div class="grid grid-2">
                 <div class="form-group">
@@ -280,7 +280,7 @@
               </div>
               <div class="form-group">
                 <label class="form-label" data-i18n="cliente.form_indicaciones">Indicaciones especiales</label>
-                <textarea id="nuevo-indicaciones" rows="2" data-i18n-ph="cliente.form_indicaciones_ph" placeholder="Horario preferido, instrucciones especiales..."></textarea>
+                <textarea id="nuevo-indicaciones" rows="2" data-i18n-placeholder="cliente.form_indicaciones_ph" placeholder="Horario preferido, instrucciones especiales..."></textarea>
               </div>
               <button class="btn btn-primary btn-lg w-full" onclick="crearPedido()">
                 <i class="fas fa-paper-plane"></i> <span data-i18n="cliente.btn_crear_envio">Crear Envio</span>
@@ -301,7 +301,7 @@
           <div class="filter-bar">
             <div class="search-wrapper">
               <i class="fas fa-search"></i>
-              <input type="text" id="search-envio" data-i18n-ph="cliente.buscar_envio" placeholder="Buscar por numero..." oninput="filterEnvios()">
+              <input type="text" id="search-envio" data-i18n-ph="cliente.buscar_envio" placeholder="Buscar por numero..." oninput="filterEnvios()" data-i18n-placeholder="cliente.buscar_envio">
             </div>
             <select id="filter-estado" onchange="filterEnvios()" style="width:auto;min-width:120px;">
               <option value="" data-i18n="cliente.filtro_todos">Todos</option>
@@ -348,7 +348,7 @@
           <div class="card" style="max-width:640px;margin-bottom:20px;">
             <div class="card-body">
               <div class="tracking-search">
-                <input type="text" id="tracking-input" data-i18n-ph="cliente.tracking_placeholder" placeholder="Numero de envio (ej: PED-001)">
+                <input type="text" id="tracking-input" data-i18n-ph="cliente.tracking_placeholder" placeholder="Numero de envio (ej: PED-001)" data-i18n-placeholder="cliente.tracking_placeholder">
                 <button class="btn btn-primary" onclick="buscarPedido()"><i class="fas fa-search"></i> <span data-i18n="cliente.btn_buscar">Buscar</span></button>
               </div>
               <div id="tracking-result"></div>
@@ -632,7 +632,7 @@
         weight_kg: parseFloat(val('nuevo-peso')) || 1,
         packages: bultos,
         priority: val('nuevo-prioridad') || 'NORMAL',
-        description: [val('nuevo-indicaciones'), val('nuevo-referencias') ? 'Referencias: ' + val('nuevo-referencias') : ''].filter(Boolean).join(' | ') || 'Envio desde portal',
+        description: [val('nuevo-indicaciones'), val('nuevo-referencias') ? 'Referencias: ' + val('nuevo-referencias') : ''].filter(Boolean).join(' | ') || _t('cliente.envio_desde_portal'),
         service_type: 'estandar'
       };
 
@@ -653,7 +653,7 @@
         document.getElementById('nuevo-peso').value = '1';
         document.getElementById('nuevo-prioridad').value = 'NORMAL';
       } else {
-        Utils.toast(escHtml((result && result.error) || window.i18n.t('cliente.error_crear_envio')), 'error');
+        Utils.toast(escHtml(_srv(result && result.error, 'cliente.error_crear_envio')), 'error');
       }
     }
 
@@ -720,7 +720,7 @@
           div.className = 'invoice-item';
           const facId = parseInt(f.FAC_ID, 10);
           const folio = escHtml((f.FAC_SERIE || '') + '-' + (f.FAC_FOLIO || facId));
-          const prueba = f.PRUEBA ? ' <span class="badge badge-danger" title="Sin validez fiscal">PRUEBA</span>' : '';
+          const prueba = f.PRUEBA ? ' <span class="badge badge-danger" title="'+_t('ajs.sin_validez_fiscal')+'">'+_t('cliente.badge_prueba')+'</span>' : '';
           div.innerHTML = `
             <div class="invoice-info">
               <span class="invoice-num">${folio}${prueba}</span>
@@ -769,47 +769,47 @@
       const o = document.createElement('div');
       o.id = 'pago-envio-overlay';
       o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:9999;display:flex;align-items:center;justify-content:center;';
-      o.innerHTML = '<div class="card" style="max-width:440px;width:92%;padding:20px;"><h3 style="margin-bottom:12px;">Pagar envio</h3><div id="pago-envio-body">Cargando...</div><div style="text-align:right;margin-top:14px;"><button class="btn btn-ghost btn-sm" onclick="cerrarPagoEnvio()">Cerrar</button></div></div>';
+      o.innerHTML = '<div class="card" style="max-width:440px;width:92%;padding:20px;"><h3 style="margin-bottom:12px;">'+_t('cliente.pagar_envio')+'</h3><div id="pago-envio-body">'+_t('common.loading')+'</div><div style="text-align:right;margin-top:14px;"><button class="btn btn-ghost btn-sm" onclick="cerrarPagoEnvio()">'+_t('common.close')+'</button></div></div>';
       document.body.appendChild(o);
       const body = document.getElementById('pago-envio-body');
       try {
         const r = await fetch('/api/pedidos/' + pedId + '/metodos-pago');
         const j = await r.json();
-        if (!j.success) { body.textContent = j.error || 'No disponible'; return; }
+        if (!j.success) { body.textContent = _srv(j.error, 'ajs.no_disponible'); return; }
         const d = j.data;
-        let h = '<p style="margin-bottom:10px;">Total: <strong>' + Utils.$(d.monto) + ' MXN</strong></p>';
+        let h = '<p style="margin-bottom:10px;">'+_t('common.total')+' <strong>' + Utils.$(d.monto) + ' MXN</strong></p>';
         d.metodos.filter(m => m.metodo === 'OXXO' || m.metodo === 'SPEI').forEach(m => {
           h += m.disponible
             ? '<button class="btn btn-primary btn-sm" style="margin:4px;" onclick="generarPagoEnvio(' + pedId + ',\'' + m.metodo.toLowerCase() + '\')">' + escHtml(m.nombre) + '</button>'
             : '<div style="font-size:12px;color:var(--text-muted);margin:4px;">' + escHtml(m.nombre) + ': ' + escHtml(m.motivo || 'no disponible') + '</div>';
         });
         body.innerHTML = h + '<div id="pago-envio-ref" style="margin-top:12px;"></div>';
-      } catch (e) { body.textContent = 'Error de red'; }
+      } catch (e) { body.textContent = _t('ajs.error_red'); }
     }
     async function generarPagoEnvio(pedId, metodo) {
       const out = document.getElementById('pago-envio-ref');
-      out.textContent = 'Generando...';
+      out.textContent = _t('cliente.generando');
       try {
         const r = await fetch('/api/pedidos/' + pedId + '/pago/' + metodo, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}'});
         const d = await r.json();
-        if (!d.success) { out.textContent = d.error || 'No se pudo generar'; return; }
+        if (!d.success) { out.textContent = _srv(d.error, 'ajs.no_se_pudo_generar'); return; }
         let h = '';
         if (d.tipo === 'OXXO') {
-          h += '<div>Referencia OXXO: <strong style="font-family:monospace;">' + escHtml(d.referencia) + '</strong></div>';
-          if (d.expira) h += '<div style="font-size:12px;">Vence: ' + escHtml(new Date(d.expira * 1000).toLocaleString('es-MX')) + '</div>';
-          if (d.voucher_url && /^https:\/\//.test(d.voucher_url)) h += '<div><a href="' + escHtml(d.voucher_url) + '" target="_blank" rel="noopener">Abrir ficha para pagar en OXXO</a></div>';
+          h += '<div>'+_t('ajs.referencia_oxxo')+' <strong style="font-family:monospace;">' + escHtml(d.referencia) + '</strong></div>';
+          if (d.expira) h += '<div style="font-size:12px;">' + _t('ajs.vence') + ' ' + escHtml(_fmtDateTime(new Date(d.expira * 1000))) + '</div>';
+          if (d.voucher_url && /^https:\/\//.test(d.voucher_url)) h += '<div><a href="' + escHtml(d.voucher_url) + '" target="_blank" rel="noopener">'+_t('cliente.abrir_ficha_pagar_oxxo')+'</a></div>';
         } else {
           h += '<div>CLABE: <strong style="font-family:monospace;">' + escHtml(d.clabe || '') + '</strong> (' + escHtml(d.banco || '') + ')</div>';
-          h += '<div>Referencia: <strong style="font-family:monospace;">' + escHtml(d.referencia || '') + '</strong></div>';
-          if (d.instrucciones_url && /^https:\/\//.test(d.instrucciones_url)) h += '<div><a href="' + escHtml(d.instrucciones_url) + '" target="_blank" rel="noopener">Ver instrucciones</a></div>';
+          h += '<div>'+_t('billing.reference')+' <strong style="font-family:monospace;">' + escHtml(d.referencia || '') + '</strong></div>';
+          if (d.instrucciones_url && /^https:\/\//.test(d.instrucciones_url)) h += '<div><a href="' + escHtml(d.instrucciones_url) + '" target="_blank" rel="noopener">'+_t('ajs.ver_instrucciones')+'</a></div>';
         }
-        out.innerHTML = h + '<div style="font-size:11px;color:var(--text-muted);margin-top:6px;">Tu envio se marca pagado en cuanto el banco/OXXO confirma el pago.</div>';
-      } catch (e) { out.textContent = 'Error de red'; }
+        out.innerHTML = h + '<div style="font-size:11px;color:var(--text-muted);margin-top:6px;">'+_t('cliente.envio_se_marca_pagado_cuanto')+'</div>';
+      } catch (e) { out.textContent = _t('ajs.error_red'); }
     }
     async function descargarFactura(facId, fmt) {
       try {
         const r = await fetch('/api/cfdi/facturas/' + facId + '/' + fmt);
-        if (!r.ok) { const j = await r.json().catch(() => ({})); Utils.toast(escHtml(j.error || 'No disponible'), 'error'); return; }
+        if (!r.ok) { const j = await r.json().catch(() => ({})); Utils.toast(escHtml(_srv(j.error, 'ajs.no_disponible')), 'error'); return; }
         const cd = r.headers.get('Content-Disposition') || '';
         const m = cd.match(/filename="([^"]+)"/);
         const a = document.createElement('a');
@@ -817,18 +817,18 @@
         a.download = m ? m[1] : ('factura-' + facId + '.' + fmt);
         document.body.appendChild(a); a.click();
         setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
-      } catch (e) { Utils.toast('Error de red', 'error'); }
+      } catch (e) { Utils.toast(_t('ajs.error_red'), 'error'); }
     }
   </script>
   <script src="js/pwa-install.js"></script>
   <script src="js/cookie-consent.js"></script>
   <div style="text-align:center; padding:1rem; color:#666; font-size:0.75rem; border-top:1px solid #eee; margin-top:2rem;">
-    <a href="/legal/terminos-condiciones.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;">Terminos y Condiciones</a> |
-    <a href="/legal/aviso-privacidad.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;">Aviso de Privacidad</a> |
-    <a href="/legal/politica-cookies.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;">Politica de Cookies</a> |
-    <a href="/legal/politica-cobros-reembolsos.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;">Politica de Cobros</a> |
-    <a href="/legal/deslinde-responsabilidades.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;">Deslinde</a> |
-    <a href="/legal/politica-ia.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;">Politica de IA</a> |
+    <a href="/legal/terminos-condiciones.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_terminos">Terminos y Condiciones</a> |
+    <a href="/legal/aviso-privacidad.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_privacidad">Aviso de Privacidad</a> |
+    <a href="/legal/politica-cookies.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_cookies">Politica de Cookies</a> |
+    <a href="/legal/politica-cobros-reembolsos.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_cobros">Politica de Cobros</a> |
+    <a href="/legal/deslinde-responsabilidades.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_deslinde">Deslinde</a> |
+    <a href="/legal/politica-ia.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_ia">Politica de IA</a> |
     <a href="/eliminar-cuenta.html" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="baja.enlace">Eliminar mi cuenta</a>
   </div>
 </body>

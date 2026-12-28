@@ -145,20 +145,25 @@ def notificar_cambio_estado(emp_id, ped_id, estado, razon=None):
                 resultado['chofer'] = notification_service.send(
                     'pedido_asignado_chofer', ped_id, emp_id, chofer_id=chofer_id,
                     extra={'cliente': p.get('PED_CLIENTE_NOMBRE') or '', 'origen': '', 'destino': destino})
-            send_push_to_clientes(emp_id, 'Tu pedido va en camino', f'{numero}: {chofer_name} esta en ruta', ped_id)
+            send_push_to_clientes(emp_id, 'Tu pedido va en camino', f'{numero}: {chofer_name} esta en ruta', ped_id,
+                                  clave='en_ruta', vars={'numero': numero, 'chofer': chofer_name})
         elif estado == 'ENTREGADO':
             resultado['cliente'] = notification_service.send(
                 'pedido_entregado', ped_id, emp_id, cli_id=cli_id,
                 extra={'fecha_entrega': datetime.now().strftime('%d/%m/%Y %H:%M'), 'destino': destino})
-            send_push_to_clientes(emp_id, 'Pedido entregado', f'{numero} fue entregado', ped_id)
+            send_push_to_clientes(emp_id, 'Pedido entregado', f'{numero} fue entregado', ped_id,
+                                  clave='entregado', vars={'numero': numero})
         elif estado == 'CANCELADO':
             resultado['cliente'] = notification_service.send(
                 'pedido_cancelado', ped_id, emp_id, cli_id=cli_id,
                 extra={'razon': razon or 'Sin especificar'})
-            send_push_to_clientes(emp_id, 'Pedido cancelado', f'{numero} fue cancelado', ped_id)
+            send_push_to_clientes(emp_id, 'Pedido cancelado', f'{numero} fue cancelado', ped_id,
+                                  clave='cancelado', vars={'numero': numero})
         elif estado in _FALLA:
             send_push_to_clientes(emp_id, 'Intento de entrega fallido',
-                                  f'{numero}: no se pudo entregar{(" - " + razon) if razon else ""}', ped_id)
+                                  f'{numero}: no se pudo entregar{(" - " + razon) if razon else ""}', ped_id,
+                                  clave='fallido' if not razon else 'fallido_razon',
+                                  vars={'numero': numero, 'razon': razon or ''})
     except Exception as e:
         logger.warning(f'notificar_cambio_estado error ped={ped_id}: {e}')
     return resultado

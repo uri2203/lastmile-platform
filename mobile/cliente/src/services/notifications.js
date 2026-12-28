@@ -3,6 +3,7 @@ import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 import { post } from '../shared/api';
 import { TOKEN_KEY, PUSH_TOKEN_KEY, NOTIFICATIONS_ENABLED_KEY } from '../shared/auth';
+import { t } from '../shared/i18n-core';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -30,14 +31,14 @@ export async function requestNotificationPermissions() {
 
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync('shipments', {
-      name: 'Envíos',
+      name: t('nav.shipments'),
       importance: Notifications.AndroidImportance.HIGH,
       vibrationPattern: [0, 250, 250, 250],
       lightColor: '#6366f1',
     });
 
     await Notifications.setNotificationChannelAsync('invoices', {
-      name: 'Facturas',
+      name: t('invoices.title'),
       importance: Notifications.AndroidImportance.DEFAULT,
       lightColor: '#6366f1',
     });

@@ -1,0 +1,7 @@
+{
+  "NSCameraUsageDescription": "O Last Mile Chofer precisa de acesso à câmera para a foto de evidência de cada entrega.",
+  "NSPhotoLibraryUsageDescription": "O Last Mile Chofer precisa de acesso às suas fotos para a evidência de entrega.",
+  "NSLocationWhenInUseUsageDescription": "O Last Mile Chofer precisa da sua localização para rastrear suas entregas em tempo real e mostrar rotas.",
+  "NSLocationAlwaysAndWhenInUseUsageDescription": "O Last Mile Chofer precisa da sua localização em segundo plano para o rastreamento contínuo das suas entregas atribuídas.",
+  "NSLocationAlwaysUsageDescription": "O Last Mile Chofer precisa da sua localização em segundo plano para o rastreamento contínuo das suas entregas atribuídas."
+}

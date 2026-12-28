@@ -15,8 +15,10 @@ import Card from '../shared/components/Card';
 import Badge from '../shared/components/Badge';
 import EmptyState from '../shared/components/EmptyState';
 import { get } from '../shared/api';
-import { formatRelativeTime, truncate } from '../shared/formatters';
+import { formatRelativeTime, formatDateTime, truncate } from '../shared/formatters';
 import { colors, typography, spacing, borderRadius, shadows } from '../shared/theme';
+import { useI18n } from '../shared/i18n';
+import { localizedError } from '../shared/errors';
 
 export default function TrackingScreen({ navigation }) {
   const { theme } = useTheme();
@@ -26,6 +28,7 @@ export default function TrackingScreen({ navigation }) {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState(null);
+  const { t } = useI18n();
 
   const fetchShipments = useCallback(async () => {
     try {
@@ -38,7 +41,8 @@ export default function TrackingScreen({ navigation }) {
       setShipments(sorted);
       setFiltered(sorted);
     } catch (err) {
-      setError(err?.message || 'Error al cargar envíos');
+      // Se guarda el error y se traduce al pintar (si cambia el idioma, cambia el texto).
+      setError(err || {});
     } finally {
       setLoading(false);
     }
@@ -103,14 +107,14 @@ export default function TrackingScreen({ navigation }) {
         <View style={styles.routePoint}>
           <View style={[styles.routeDot, { backgroundColor: colors.primary[500] }]} />
           <Text style={[styles.routeText, { color: theme.text }]} numberOfLines={1}>
-            {truncate(item.origin_address || item.origen || 'Origen', 30)}
+            {truncate(item.origin_address || item.origen || t('shipment.origin'), 30)}
           </Text>
         </View>
         <View style={styles.routeLine} />
         <View style={styles.routePoint}>
           <View style={[styles.routeDot, { backgroundColor: colors.success[500] }]} />
           <Text style={[styles.routeText, { color: theme.text }]} numberOfLines={1}>
-            {truncate(item.destination_address || item.destino || 'Destino', 30)}
+            {truncate(item.destination_address || item.destino || t('shipment.destination'), 30)}
           </Text>
         </View>
       </View>
@@ -120,8 +124,8 @@ export default function TrackingScreen({ navigation }) {
           <Ionicons name="time-outline" size={14} color={theme.textSecondary} />
           <Text style={[styles.deliveryTime, { color: theme.textSecondary }]}>
             {item.estimated_delivery
-              ? `Entrega: ${truncate(item.estimated_delivery, 16)}`
-              : 'Sin estimación'}
+              ? t('tracking.eta', { date: formatDateTime(item.estimated_delivery) || truncate(String(item.estimated_delivery), 16) })
+              : t('tracking.noEta')}
           </Text>
         </View>
         <Text style={[styles.lastUpdate, { color: theme.textDisabled }]}>
@@ -135,9 +139,9 @@ export default function TrackingScreen({ navigation }) {
     <View style={[styles.container, { backgroundColor: theme.background }]}>
       {/* Header */}
       <View style={styles.header}>
-        <Text style={[styles.headerTitle, { color: theme.text }]}>Rastrear envío</Text>
+        <Text style={[styles.headerTitle, { color: theme.text }]}>{t('tracking.title')}</Text>
         <Text style={[styles.headerSubtitle, { color: theme.textSecondary }]}>
-          {filtered.length} envío{filtered.length !== 1 ? 's' : ''}
+          {t('shipments.count', { count: filtered.length })}
         </Text>
       </View>
 
@@ -147,7 +151,7 @@ export default function TrackingScreen({ navigation }) {
           <Ionicons name="search" size={20} color={theme.textSecondary} />
           <TextInput
             style={[styles.searchInput, { color: theme.text }]}
-            placeholder="Buscar por folio, tracking o dirección"
+            placeholder={t('tracking.searchPlaceholder')}
             placeholderTextColor={theme.textDisabled}
             value={searchQuery}
             onChangeText={setSearchQuery}
@@ -169,20 +173,16 @@ export default function TrackingScreen({ navigation }) {
       ) : error ? (
         <EmptyState
           icon={<Ionicons name="cloud-offline-outline" size={64} color={colors.error[400]} />}
-          title="Error de conexión"
-          subtitle={error}
-          actionLabel="Reintentar"
+          title={t('tracking.connectionError')}
+          subtitle={localizedError(error, 'tracking.loadError')}
+          actionLabel={t('common.retry')}
           onAction={fetchShipments}
         />
       ) : filtered.length === 0 ? (
         <EmptyState
           icon={<Ionicons name="cube-outline" size={64} color={theme.textDisabled} />}
-          title={searchQuery ? 'Sin resultados' : 'Sin envíos'}
-          subtitle={
-            searchQuery
-              ? 'No se encontraron envíos con ese criterio'
-              : 'Crea tu primer envío para comenzar a rastrear'
-          }
+          title={searchQuery ? t('tracking.noResults') : t('shipments.emptyTitle')}
+          subtitle={searchQuery ? t('tracking.noResultsBody') : t('tracking.emptyBody')}
         />
       ) : (
         <FlatList

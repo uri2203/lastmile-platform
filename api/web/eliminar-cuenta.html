@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Eliminar mi cuenta - Last Mile Delivery</title>
+  <title data-i18n="elim.titulo_pagina">Eliminar mi cuenta - Last Mile Delivery</title>
   <meta name="robots" content="index,follow">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -27,38 +27,39 @@
   </style>
 </head>
 <body>
+  <div data-lang-mount style="position:fixed;top:12px;inset-inline-end:12px;z-index:100;"></div>
   <main class="container">
-    <h1>Eliminar mi cuenta</h1>
-    <p>Esta página es para las apps <strong>Last Mile Cliente</strong> y <strong>Last Mile Chofer</strong>. Puedes eliminar tu cuenta desde la app (Perfil &gt; Eliminar mi cuenta) o aquí mismo.</p>
+    <h1 data-i18n="baja.enlace">Eliminar mi cuenta</h1>
+    <p data-i18n-html="elim.intro">Esta página es para las apps <strong>Last Mile Cliente</strong> y <strong>Last Mile Chofer</strong>. Puedes eliminar tu cuenta desde la app (Perfil &gt; Eliminar mi cuenta) o aquí mismo.</p>
 
-    <h2>Cómo hacerlo desde la app</h2>
+    <h2 data-i18n="elim.como_app">Cómo hacerlo desde la app</h2>
     <ol>
-      <li>Abre la app e inicia sesión.</li>
-      <li>Ve a <strong>Perfil</strong>.</li>
-      <li>Toca <strong>Eliminar mi cuenta</strong>, escribe tu contraseña y confirma.</li>
+      <li data-i18n="elim.paso1">Abre la app e inicia sesión.</li>
+      <li data-i18n-html="elim.paso2">Ve a <strong>Perfil</strong>.</li>
+      <li data-i18n-html="elim.paso3">Toca <strong>Eliminar mi cuenta</strong>, escribe tu contraseña y confirma.</li>
     </ol>
 
-    <h2>Qué se borra y qué se conserva</h2>
+    <h2 data-i18n="elim.que_se_borra">Qué se borra y qué se conserva</h2>
     <ul>
-      <li><strong>Se borra o anonimiza:</strong> tu nombre, correo, teléfono y contraseña; tus dispositivos para notificaciones; el vínculo entre tu persona y tus envíos. Tus envíos pendientes se cancelan.</li>
-      <li><strong>Se conserva sin vínculo contigo:</strong> las facturas (CFDI) y los importes de los envíos, porque la ley fiscal obliga a guardarlos hasta 5 años (Código Fiscal de la Federación, art. 30).</li>
-      <li><strong>Choferes:</strong> se elimina tu cuenta de acceso; el registro operativo que lleva tu empresa se queda con ella.</li>
-      <li>Si tienes envíos en camino, podrás eliminar la cuenta cuando se entreguen.</li>
+      <li data-i18n-html="elim.borra"><strong>Se borra o anonimiza:</strong> tu nombre, correo, teléfono y contraseña; tus dispositivos para notificaciones; el vínculo entre tu persona y tus envíos. Tus envíos pendientes se cancelan.</li>
+      <li data-i18n-html="elim.conserva"><strong>Se conserva sin vínculo contigo:</strong> las facturas (CFDI) y los importes de los envíos, porque la ley fiscal obliga a guardarlos hasta 5 años (Código Fiscal de la Federación, art. 30).</li>
+      <li data-i18n-html="elim.choferes"><strong>Choferes:</strong> se elimina tu cuenta de acceso; el registro operativo que lleva tu empresa se queda con ella.</li>
+      <li data-i18n="elim.en_camino">Si tienes envíos en camino, podrás eliminar la cuenta cuando se entreguen.</li>
     </ul>
-    <p>Más detalles en el <a href="/legal/aviso-privacidad.html">Aviso de Privacidad</a>.</p>
+    <p><span data-i18n="elim.mas_detalles">Más detalles en el</span> <a href="/legal/aviso-privacidad.html" data-i18n="ui.legal_privacidad">Aviso de Privacidad</a>.</p>
 
     <section class="card" aria-labelledby="form-title">
-      <h2 id="form-title" style="margin-top:0">Eliminar desde la web</h2>
+      <h2 id="form-title" style="margin-top:0" data-i18n="elim.desde_web">Eliminar desde la web</h2>
       <form id="form-baja" autocomplete="on">
-        <label for="usuario">Usuario o correo</label>
+        <label for="usuario" data-i18n="elim.usuario">Usuario o correo</label>
         <input id="usuario" name="usuario" type="text" autocomplete="username" required>
-        <label for="password">Contraseña</label>
+        <label for="password" data-i18n="elim.password">Contraseña</label>
         <input id="password" name="password" type="password" autocomplete="current-password" required>
-        <label class="check"><input id="confirmo" type="checkbox" required> Entiendo que la eliminación no se puede deshacer.</label>
-        <button id="btn" type="submit">Eliminar mi cuenta</button>
+        <label class="check"><input id="confirmo" type="checkbox" required> <span data-i18n="elim.entiendo">Entiendo que la eliminación no se puede deshacer.</span></label>
+        <button id="btn" type="submit" data-i18n="baja.enlace">Eliminar mi cuenta</button>
       </form>
       <div id="msg" class="msg" role="status"></div>
-      <p class="note">Por seguridad pedimos tu contraseña. Si la olvidaste, recupérala primero desde la app o en <a href="/login">iniciar sesión</a>.</p>
+      <p class="note" data-i18n-html="elim.nota">Por seguridad pedimos tu contraseña. Si la olvidaste, recupérala primero desde la app o en <a href="/login">iniciar sesión</a>.</p>
     </section>
   </main>
   <script>
@@ -69,7 +70,7 @@
       function show(text, ok) { msg.textContent = text; msg.className = 'msg ' + (ok ? 'ok' : 'err'); }
       form.addEventListener('submit', async function (ev) {
         ev.preventDefault();
-        if (!document.getElementById('confirmo').checked) { show('Marca la casilla para confirmar.', false); return; }
+        if (!document.getElementById('confirmo').checked) { show(_t('elim.marca_casilla'), false); return; }
         var usuario = document.getElementById('usuario').value.trim();
         var password = document.getElementById('password').value;
         btn.disabled = true;
@@ -79,23 +80,25 @@
             body: JSON.stringify({ user: usuario, pass: password })
           });
           var d = await r.json().catch(function () { return {}; });
-          if (!r.ok || !d.token) { show(d.error || 'Usuario o contraseña incorrectos.', false); return; }
+          if (!r.ok || !d.token) { show(_srv(d.error, 'elim.credenciales') || _t('elim.credenciales'), false); return; }
           var r2 = await fetch('/api/mobile/account', {
             method: 'DELETE',
             headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + d.token },
             body: JSON.stringify({ password: password, refresh_token: d.refresh_token || '' })
           });
           var d2 = await r2.json().catch(function () { return {}; });
-          if (r2.ok && d2.success) { form.reset(); show(d2.message || 'Tu cuenta fue eliminada.', true); }
-          else if (r2.status === 403 && !d2.error) { show('Esta página es para cuentas de cliente o chofer. Los administradores dan de baja usuarios desde su panel.', false); }
-          else { show(d2.error || 'No se pudo eliminar la cuenta.', false); }
+          if (r2.ok && d2.success) { form.reset(); show(_srv(d2.message, 'elim.eliminada') || _t('elim.eliminada'), true); }
+          else if (r2.status === 403 && !d2.error) { show(_t('elim.solo_cliente_chofer'), false); }
+          else { show(_srv(d2.error, 'elim.no_se_pudo') || _t('elim.no_se_pudo'), false); }
         } catch (e) {
-          show('No hay conexión. Intenta de nuevo.', false);
+          show(_t('elim.sin_conexion'), false);
         } finally {
           btn.disabled = false;
         }
       });
     })();
   </script>
+  <script src="js/i18n.js"></script>
+  <script>window.i18n.init();</script>
 </body>
 </html>

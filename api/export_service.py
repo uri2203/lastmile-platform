@@ -40,14 +40,49 @@ class ExportService:
             'content_type': 'text/csv'
         }
 
-    def to_pdf(self, data, columns, title='Reporte', filename=None, totals=None):
-        """Export data to PDF format with branded header."""
+    @staticmethod
+    def _logo_flowable(logo_url, Image):
+        """Logo de la empresa para el PDF: data URI (lo que guarda Marca) o https."""
+        import base64
+        if not logo_url:
+            return None
+        datos = None
+        try:
+            if logo_url.startswith('data:image/'):
+                datos = base64.b64decode(logo_url.split(',', 1)[1])
+            elif logo_url.startswith('https://'):
+                import requests
+                r = requests.get(logo_url, timeout=3)
+                if r.ok and r.headers.get('Content-Type', '').startswith('image/'):
+                    datos = r.content
+        except Exception as e:
+            logger.info(f'logo del PDF omitido: {e}')
+            return None
+        if not datos or len(datos) > 2 * 1024 * 1024:
+            return None
+        try:
+            from reportlab.lib.utils import ImageReader
+            ancho, alto = ImageReader(io.BytesIO(datos)).getSize()
+            escala = min(120.0 / max(ancho, 1), 40.0 / max(alto, 1), 1.0)
+            img = Image(io.BytesIO(datos), width=ancho * escala, height=alto * escala)
+            img.hAlign = 'LEFT'
+            return img
+        except Exception as e:
+            logger.info(f'logo del PDF ilegible: {e}')
+            return None
+
+    def to_pdf(self, data, columns, title='Reporte', filename=None, totals=None, marca=None):
+        """Export data to PDF format with branded header.
+
+        marca: {'nombre', 'logo_url', 'color_primary'} de la empresa (Marca /
+        white label). La web promete reportes "con el logo de tu empresa":
+        antes salian siempre con el nombre de la plataforma y sin logo."""
         try:
             from reportlab.lib import colors
-            from reportlab.lib.pagesizes import letter, A4
+            from reportlab.lib.pagesizes import A4
             from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
-            from reportlab.lib.units import inch, mm
-            from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer
+            from reportlab.lib.units import mm
+            from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer, Image
             from reportlab.lib.enums import TA_CENTER, TA_RIGHT
         except ImportError:
             return {'success': False, 'error': 'reportlab not installed'}
@@ -60,11 +95,20 @@ class ExportService:
 
         buffer = io.BytesIO()
         doc = SimpleDocTemplate(buffer, pagesize=A4,
-                                topMargin=30*mm, bottomMargin=20*mm,
-                                leftMargin=15*mm, rightMargin=15*mm)
+                                topMargin=30 * mm, bottomMargin=20 * mm,
+                                leftMargin=15 * mm, rightMargin=15 * mm)
 
         elements = []
         styles = getSampleStyleSheet()
+        marca = marca or {}
+        nombre = marca.get('nombre') or self.company_name
+        color = marca.get('color_primary') or '#6366f1'
+        if not (isinstance(color, str) and len(color) == 7 and color.startswith('#')):
+            color = '#6366f1'
+        logo = self._logo_flowable(marca.get('logo_url') or self.company_logo, Image)
+        if logo is not None:
+            elements.append(logo)
+            elements.append(Spacer(1, 6))
 
         # Title
         title_style = ParagraphStyle('CustomTitle', parent=styles['Title'],
@@ -76,7 +120,7 @@ class ExportService:
                                         fontSize=10, textColor=colors.grey,
                                         spaceAfter=20)
         elements.append(Paragraph(
-            f'{self.company_name} | {datetime.now().strftime("%d/%m/%Y %H:%M")}',
+            f'{nombre} | {datetime.now().strftime("%d/%m/%Y %H:%M")}',
             subtitle_style
         ))
 
@@ -91,7 +135,7 @@ class ExportService:
         # Create table
         table = Table(table_data, repeatRows=1)
         table.setStyle(TableStyle([
-            ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#6366f1')),
+            ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor(color)),
             ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
             ('ALIGN', (0, 0), (-1, -1), 'LEFT'),
             ('FONTSIZE', (0, 0), (-1, 0), 9),
@@ -122,7 +166,7 @@ class ExportService:
                                       fontSize=8, textColor=colors.grey,
                                       alignment=TA_CENTER)
         elements.append(Paragraph(
-            f'Generado por {self.company_name} - {datetime.now().strftime("%d/%m/%Y %H:%M:%S")}',
+            f'{nombre} - {datetime.now().strftime("%d/%m/%Y %H:%M:%S")}',
             footer_style
         ))
 

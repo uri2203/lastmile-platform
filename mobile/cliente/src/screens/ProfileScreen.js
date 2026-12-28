@@ -20,6 +20,9 @@ import { get } from '../shared/api';
 import { formatCurrency } from '../shared/formatters';
 import { SUPPORT_EMAIL, API_BASE_URL } from '../shared/constants';
 import DeleteAccountModal from '../components/DeleteAccountModal';
+import LanguagePicker from '../components/LanguagePicker';
+import { useI18n, directionalIcon } from '../shared/i18n';
+import { localizedError } from '../shared/errors';
 import { colors, typography, spacing, borderRadius, shadows } from '../shared/theme';
 import {
   isPushNotificationsEnabled,
@@ -32,8 +35,11 @@ const SECTION_ENDPOINTS = {
   tax: '/api/mobile/fiscal-profile',
 };
 
+const APP_VERSION = '2.0.0';
+
 export default function ProfileScreen({ navigation }) {
   const { theme, toggleTheme, isDarkMode } = useTheme();
+  const { t } = useI18n();
   const { user, logout } = useAuth();
   const [stats, setStats] = useState({ totalShipments: 0, totalSpent: 0 });
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
@@ -69,10 +75,7 @@ export default function ProfileScreen({ navigation }) {
       if (value) {
         const token = await registerForPushNotifications();
         if (!token) {
-          Alert.alert(
-            'Notificaciones',
-            'No se pudo activar. Revisa los permisos de notificaciones del dispositivo.'
-          );
+          Alert.alert(t('profile.notifications'), t('profile.notificationsDenied'));
           return;
         }
       } else {
@@ -80,10 +83,7 @@ export default function ProfileScreen({ navigation }) {
       }
       setNotificationsEnabled(value);
     } catch (error) {
-      Alert.alert(
-        'Error',
-        error?.message || 'No se pudo actualizar la preferencia de notificaciones.'
-      );
+      Alert.alert(t('common.error'), localizedError(error, 'profile.notificationsError'));
     } finally {
       setNotificationsLoading(false);
     }
@@ -98,7 +98,7 @@ export default function ProfileScreen({ navigation }) {
       const data = await get(SECTION_ENDPOINTS[id]);
       setSectionData(data);
     } catch (error) {
-      setSectionError(error?.message || 'No se pudo cargar la información.');
+      setSectionError(localizedError(error, 'profile.sectionError'));
     } finally {
       setSectionLoading(false);
     }
@@ -111,13 +111,14 @@ export default function ProfileScreen({ navigation }) {
         : sectionData?.payment_methods || sectionData?.methods || sectionData?.data || [];
       if (methods.length === 0) {
         return (
-          <Text style={[styles.sectionEmpty, { color: theme.textSecondary }]}>
-            No tienes métodos de pago registrados.
-          </Text>
+          <Text style={[styles.sectionEmpty, { color: theme.textSecondary }]}>{t('profile.noPaymentMethods')}</Text>
         );
       }
       return methods.map((method, index) => {
-        const brand = method.brand || method.type || method.metodo || 'Método de pago';
+        const code = String(method.code || method.id || '').toUpperCase();
+        const codeKey = code === 'EFECTIVO' ? 'payment.cashOnDelivery' : `payment.${code}`;
+        const brand = (code && t(codeKey) !== codeKey ? t(codeKey) : null)
+          || method.brand || method.type || method.metodo || t('profile.paymentMethod');
         const last4 = method.last4 || method.last_four || method.masked_number || '';
         const label = last4 ? `${brand} ···· ${String(last4).slice(-4)}` : brand;
         return (
@@ -130,7 +131,7 @@ export default function ProfileScreen({ navigation }) {
               <Text style={[styles.sectionItemTitle, { color: theme.text }]}>{label}</Text>
               {method.expiry ? (
                 <Text style={[styles.sectionItemSubtitle, { color: theme.textSecondary }]}>
-                  Vence {method.expiry}
+                  {t('profile.expires', { date: method.expiry })}
                 </Text>
               ) : null}
             </View>
@@ -145,17 +146,15 @@ export default function ProfileScreen({ navigation }) {
     const profile =
       sectionData?.fiscal_profile || sectionData?.profile || sectionData?.data || sectionData || {};
     const rows = [
-      { label: 'Razón social', value: profile.razon_social || profile.nombre || profile.name },
-      { label: 'RFC', value: profile.rfc },
-      { label: 'Correo', value: profile.email || profile.correo },
-      { label: 'Teléfono', value: profile.phone || profile.telefono },
-      { label: 'Dirección', value: profile.address || profile.direccion },
+      { label: t('profile.legalName'), value: profile.razon_social || profile.nombre || profile.name },
+      { label: t('profile.rfc'), value: profile.rfc },
+      { label: t('profile.email'), value: profile.email || profile.correo },
+      { label: t('detail.phone'), value: profile.phone || profile.telefono },
+      { label: t('detail.address'), value: profile.address || profile.direccion },
     ].filter((row) => row.value);
     if (rows.length === 0) {
       return (
-        <Text style={[styles.sectionEmpty, { color: theme.textSecondary }]}>
-          Aún no tienes datos fiscales registrados.
-        </Text>
+        <Text style={[styles.sectionEmpty, { color: theme.textSecondary }]}>{t('profile.noTaxData')}</Text>
       );
     }
     return rows.map((row) => (
@@ -169,52 +168,52 @@ export default function ProfileScreen({ navigation }) {
   };
 
   const handleLogout = () => {
-    Alert.alert('Cerrar sesión', '¿Estás seguro de que deseas cerrar sesión?', [
-      { text: 'Cancelar', style: 'cancel' },
-      { text: 'Cerrar sesión', style: 'destructive', onPress: logout },
+    Alert.alert(t('profile.logout'), t('profile.logoutConfirm'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('profile.logout'), style: 'destructive', onPress: logout },
     ]);
   };
 
   const menuItems = [
     {
       id: 'tax',
-      label: 'Datos fiscales',
+      label: t('profile.taxData'),
       icon: 'document-text',
       color: colors.primary[500],
     },
     {
       id: 'addresses',
-      label: 'Direcciones guardadas',
+      label: t('profile.addresses'),
       icon: 'location',
       color: colors.success[500],
     },
     {
       id: 'payments',
-      label: 'Métodos de pago',
+      label: t('profile.paymentMethods'),
       icon: 'card',
       color: '#7c3aed',
     },
     {
       id: 'support',
-      label: 'Soporte',
+      label: t('profile.support'),
       icon: 'help-circle',
       color: colors.error[500],
     },
     {
       id: 'about',
-      label: 'Acerca de',
+      label: t('profile.about'),
       icon: 'information-circle',
       color: colors.neutral[500],
     },
     {
       id: 'privacy',
-      label: 'Aviso de Privacidad',
+      label: t('common.privacy'),
       icon: 'shield-checkmark',
       color: colors.primary[500],
     },
     {
       id: 'delete',
-      label: 'Eliminar mi cuenta',
+      label: t('deleteAccount.title'),
       icon: 'trash',
       color: colors.error[500],
     },
@@ -227,7 +226,7 @@ export default function ProfileScreen({ navigation }) {
     }
     switch (id) {
       case 'support':
-        Alert.alert('Soporte', `Contacta soporte en: ${SUPPORT_EMAIL}`);
+        Alert.alert(t('profile.support'), t('profile.supportBody', { email: SUPPORT_EMAIL }));
         break;
       case 'privacy':
         Linking.openURL(`${API_BASE_URL}/legal/aviso-privacidad.html`);
@@ -236,13 +235,10 @@ export default function ProfileScreen({ navigation }) {
         setShowDelete(true);
         break;
       case 'about':
-        Alert.alert(
-          'Last Mile',
-          'Versión 2.0.0\n\nTu plataforma de delivery de confianza.\n\n© 2026 Last Mile Platform'
-        );
+        Alert.alert('Last Mile', t('profile.aboutClientBody', { version: APP_VERSION }));
         break;
       default:
-        Alert.alert('Próximamente', 'Esta funcionalidad estará disponible pronto.');
+        Alert.alert(t('profile.comingSoonTitle'), t('profile.comingSoon'));
     }
   };
 
@@ -254,8 +250,8 @@ export default function ProfileScreen({ navigation }) {
     >
       {/* Profile Header */}
       <View style={[styles.profileHeader, { backgroundColor: theme.primary }]}>
-        <Avatar name={user?.nombre || 'Cliente'} size="lg" />
-        <Text style={styles.profileName}>{user?.nombre || 'Cliente'}</Text>
+        <Avatar name={user?.nombre || t('common.client')} size="lg" />
+        <Text style={styles.profileName}>{user?.nombre || t('common.client')}</Text>
         {user?.empresa && (
           <Text style={styles.profileCompany}>{user.empresa}</Text>
         )}
@@ -265,21 +261,21 @@ export default function ProfileScreen({ navigation }) {
       <Card style={[styles.infoCard, { backgroundColor: theme.surface, marginTop: -20 }]}>
         <View style={styles.infoRow}>
           <Ionicons name="mail-outline" size={18} color={theme.textSecondary} />
-          <Text style={[styles.infoLabel, { color: theme.textSecondary }]}>Email</Text>
+          <Text style={[styles.infoLabel, { color: theme.textSecondary }]}>{t('profile.email')}</Text>
           <Text style={[styles.infoValue, { color: theme.text }]}>
             {user?.email || '—'}
           </Text>
         </View>
         <View style={styles.infoRow}>
           <Ionicons name="call-outline" size={18} color={theme.textSecondary} />
-          <Text style={[styles.infoLabel, { color: theme.textSecondary }]}>Teléfono</Text>
+          <Text style={[styles.infoLabel, { color: theme.textSecondary }]}>{t('detail.phone')}</Text>
           <Text style={[styles.infoValue, { color: theme.text }]}>
             {user?.phone || user?.telefono || '—'}
           </Text>
         </View>
         <View style={styles.infoRow}>
           <Ionicons name="card-outline" size={18} color={theme.textSecondary} />
-          <Text style={[styles.infoLabel, { color: theme.textSecondary }]}>RFC</Text>
+          <Text style={[styles.infoLabel, { color: theme.textSecondary }]}>{t('profile.rfc')}</Text>
           <Text style={[styles.infoValue, { color: theme.text }]}>
             {user?.rfc || '—'}
           </Text>
@@ -292,17 +288,13 @@ export default function ProfileScreen({ navigation }) {
           <Text style={[styles.statNumber, { color: theme.primary }]}>
             {stats.totalShipments}
           </Text>
-          <Text style={[styles.statLabel, { color: theme.textSecondary }]}>
-            Envíos totales
-          </Text>
+          <Text style={[styles.statLabel, { color: theme.textSecondary }]}>{t('profile.totalShipments')}</Text>
         </Card>
         <Card style={[styles.statCard, { backgroundColor: theme.surface }]}>
           <Text style={[styles.statNumber, { color: colors.success[500] }]}>
             {formatCurrency(stats.totalSpent)}
           </Text>
-          <Text style={[styles.statLabel, { color: theme.textSecondary }]}>
-            Total gastado
-          </Text>
+          <Text style={[styles.statLabel, { color: theme.textSecondary }]}>{t('profile.totalSpent')}</Text>
         </Card>
       </View>
 
@@ -315,7 +307,7 @@ export default function ProfileScreen({ navigation }) {
               size={20}
               color={theme.primary}
             />
-            <Text style={[styles.settingLabel, { color: theme.text }]}>Modo oscuro</Text>
+            <Text style={[styles.settingLabel, { color: theme.text }]}>{t('profile.darkMode')}</Text>
           </View>
           <Switch
             value={isDarkMode}
@@ -331,7 +323,7 @@ export default function ProfileScreen({ navigation }) {
         <View style={styles.settingRow}>
           <View style={styles.settingLeft}>
             <Ionicons name="notifications-outline" size={20} color={theme.primary} />
-            <Text style={[styles.settingLabel, { color: theme.text }]}>Notificaciones</Text>
+            <Text style={[styles.settingLabel, { color: theme.text }]}>{t('profile.notifications')}</Text>
           </View>
           {notificationsLoading ? (
             <ActivityIndicator size="small" color={theme.primary} />
@@ -344,6 +336,11 @@ export default function ProfileScreen({ navigation }) {
             />
           )}
         </View>
+      </Card>
+
+      {/* Idioma (12 idiomas) */}
+      <Card style={[styles.settingCard, { backgroundColor: theme.surface }]}>
+        <LanguagePicker theme={theme} />
       </Card>
 
       {/* Menu */}
@@ -364,7 +361,7 @@ export default function ProfileScreen({ navigation }) {
               <Ionicons name={item.icon} size={20} color={item.color} />
             </View>
             <Text style={[styles.menuLabel, { color: theme.text }]}>{item.label}</Text>
-            <Ionicons name="chevron-forward" size={18} color={theme.textDisabled} />
+            <Ionicons name={directionalIcon('chevron-forward')} size={18} color={theme.textDisabled} />
           </TouchableOpacity>
         ))}
       </Card>
@@ -372,12 +369,12 @@ export default function ProfileScreen({ navigation }) {
       {/* Logout */}
       <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
         <Ionicons name="log-out-outline" size={20} color={colors.error[500]} />
-        <Text style={styles.logoutText}>Cerrar sesión</Text>
+        <Text style={styles.logoutText}>{t('profile.logout')}</Text>
       </TouchableOpacity>
 
       {/* Version */}
       <Text style={[styles.version, { color: theme.textDisabled }]}>
-        Last Mile v2.0.0
+        {t('profile.versionClient', { version: APP_VERSION })}
       </Text>
 
       <DeleteAccountModal
@@ -406,7 +403,7 @@ export default function ProfileScreen({ navigation }) {
           <View style={[styles.modalContent, { backgroundColor: theme.surface }]}>
             <View style={styles.modalHeader}>
               <Text style={[styles.modalTitle, { color: theme.text }]}>
-                {activeSection === 'payments' ? 'Métodos de pago' : 'Datos fiscales'}
+                {activeSection === 'payments' ? t('profile.paymentMethods') : t('profile.taxData')}
               </Text>
               <TouchableOpacity onPress={() => setActiveSection(null)}>
                 <Ionicons name="close" size={22} color={theme.textSecondary} />

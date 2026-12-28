@@ -4,6 +4,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme-context';
+import { useI18n } from '../shared/i18n';
 
 import DeliveriesScreen from '../screens/DeliveriesScreen';
 import DeliveryDetailScreen from '../screens/DeliveryDetailScreen';
@@ -45,6 +46,7 @@ function HistoryStack() {
 
 export default function MainNavigator() {
   const { theme } = useTheme();
+  const { t } = useI18n();
 
   return (
     <Tab.Navigator
@@ -88,9 +90,10 @@ export default function MainNavigator() {
         },
       })}
     >
-      <Tab.Screen name="Entregas" component={DeliveriesStack} />
-      <Tab.Screen name="Historial" component={HistoryStack} />
-      <Tab.Screen name="Perfil" component={ProfileScreen} />
+      {/* Los nombres de ruta no cambian (las notificaciones navegan a "Entregas"); la etiqueta si. */}
+      <Tab.Screen name="Entregas" component={DeliveriesStack} options={{ tabBarLabel: t('nav.deliveries') }} />
+      <Tab.Screen name="Historial" component={HistoryStack} options={{ tabBarLabel: t('history.title') }} />
+      <Tab.Screen name="Perfil" component={ProfileScreen} options={{ tabBarLabel: t('profile.title') }} />
     </Tab.Navigator>
   );
 }

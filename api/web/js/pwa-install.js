@@ -5,6 +5,9 @@
 (function() {
   'use strict';
 
+  // Texto traducido con respaldo en espanol si i18n aun no cargo.
+  function tx(k, fb) { const v = window._t ? window._t(k) : ''; return (v && v !== k) ? v : fb; }
+
   // ========================================
   // INSTALL PROMPT
   // ========================================
@@ -25,10 +28,10 @@
     banner.innerHTML = `
       <div style="position:fixed;bottom:0;left:0;right:0;z-index:10000;background:var(--surface,#1a1a2e);border-top:1px solid var(--border,#2a2a3e);padding:12px 16px;display:flex;align-items:center;gap:12px;box-shadow:0 -4px 20px rgba(0,0,0,0.5);font-family:var(--font-family,system-ui);">
         <div style="flex:1;">
-          <div style="font-weight:600;font-size:14px;color:var(--text,#e0e0e0);">📱 Instalar Last Mile</div>
-          <div style="font-size:12px;color:var(--text-muted,#888);">Añade a tu pantalla para acceso rápido</div>
+          <div style="font-weight:600;font-size:14px;color:var(--text,#e0e0e0);">${tx('ui.pwa_instalar_titulo', '📱 Instalar Last Mile')}</div>
+          <div style="font-size:12px;color:var(--text-muted,#888);">${tx('ui.pwa_instalar_desc', 'Añade a tu pantalla para acceso rápido')}</div>
         </div>
-        <button id="pwa-install-btn" style="background:var(--primary,#6366f1);color:#fff;border:none;border-radius:8px;padding:8px 16px;font-weight:600;cursor:pointer;font-size:13px;">Instalar</button>
+        <button id="pwa-install-btn" style="background:var(--primary,#6366f1);color:#fff;border:none;border-radius:8px;padding:8px 16px;font-weight:600;cursor:pointer;font-size:13px;">${tx('ui.pwa_instalar', 'Instalar')}</button>
         <button id="pwa-install-dismiss" style="background:none;border:none;color:var(--text-muted,#888);cursor:pointer;font-size:18px;padding:4px 8px;">✕</button>
       </div>
     `;
@@ -66,7 +69,8 @@
     const el = document.createElement('div');
     el.id = 'offline-indicator';
     el.style.cssText = 'display:none;position:fixed;top:0;left:0;right:0;z-index:10001;background:#ef4444;color:#fff;text-align:center;padding:6px;font-size:12px;font-weight:600;font-family:var(--font-family,system-ui);';
-    el.textContent = '📡 Sin conexión - Modo offline activo';
+    el.setAttribute('data-i18n', 'ui.offline_banner');
+    el.textContent = tx('ui.offline_banner', '📡 Sin conexión - Modo offline activo');
     document.body.prepend(el);
     return el;
   }
@@ -95,7 +99,7 @@
   function showReconnectingToast() {
     const toast = document.createElement('div');
     toast.style.cssText = 'position:fixed;top:12px;right:12px;z-index:10002;background:#22c55e;color:#fff;padding:10px 16px;border-radius:8px;font-size:13px;font-weight:500;animation:fadeIn 0.3s;box-shadow:0 4px 12px rgba(0,0,0,0.3);font-family:var(--font-family,system-ui);';
-    toast.textContent = '✅ Conexión restaurada';
+    toast.textContent = tx('ui.conexion_restaurada', '✅ Conexión restaurada');
     document.body.appendChild(toast);
     setTimeout(() => toast.remove(), 3000);
   }
@@ -155,7 +159,7 @@
         return;
       }
       if (d.type === 'SYNC_COMPLETE' && d.synced) {
-        showToast('✅ Datos sincronizados');
+        showToast(tx('ui.datos_sincronizados', '✅ Datos sincronizados'));
       }
       if (d.type === 'REFRESH_DATA') {
         window.dispatchEvent(new CustomEvent('pwa-refresh'));
@@ -198,10 +202,10 @@
     banner.style.cssText = 'position:fixed;bottom:60px;left:8px;right:8px;z-index:10000;background:var(--surface,#1a1a2e);border:1px solid var(--primary,#6366f1);border-radius:12px;padding:14px 16px;display:flex;align-items:center;gap:12px;box-shadow:0 8px 30px rgba(99,102,241,0.3);font-family:var(--font-family,system-ui);';
     banner.innerHTML = `
       <div style="flex:1;">
-        <div style="font-weight:600;font-size:14px;color:var(--text,#e0e0e0);">🔄 Actualización disponible</div>
-        <div style="font-size:12px;color:var(--text-muted,#888);">Nueva versión de Last Mile</div>
+        <div style="font-weight:600;font-size:14px;color:var(--text,#e0e0e0);">${tx('ui.pwa_actualizacion', '🔄 Actualización disponible')}</div>
+        <div style="font-size:12px;color:var(--text-muted,#888);">${tx('ui.pwa_nueva_version', 'Nueva versión de Last Mile')}</div>
       </div>
-      <button id="pwa-update-btn" style="background:var(--primary,#6366f1);color:#fff;border:none;border-radius:8px;padding:8px 14px;font-weight:600;cursor:pointer;font-size:13px;">Actualizar</button>
+      <button id="pwa-update-btn" style="background:var(--primary,#6366f1);color:#fff;border:none;border-radius:8px;padding:8px 14px;font-weight:600;cursor:pointer;font-size:13px;">${tx('ui.pwa_actualizar', 'Actualizar')}</button>
       <button id="pwa-update-dismiss" style="background:none;border:none;color:var(--text-muted,#888);cursor:pointer;font-size:18px;">✕</button>
     `;
     document.body.appendChild(banner);

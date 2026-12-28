@@ -1,0 +1,7 @@
+{
+  "NSCameraUsageDescription": "Last Mile Chofer 需要使用相机来拍摄每次配送的凭证照片。",
+  "NSPhotoLibraryUsageDescription": "Last Mile Chofer 需要访问你的照片以提供配送凭证。",
+  "NSLocationWhenInUseUsageDescription": "Last Mile Chofer 需要使用你的位置来实时追踪配送并显示路线。",
+  "NSLocationAlwaysAndWhenInUseUsageDescription": "Last Mile Chofer 需要在后台使用你的位置，以持续追踪分配给你的配送。",
+  "NSLocationAlwaysUsageDescription": "Last Mile Chofer 需要在后台使用你的位置，以持续追踪分配给你的配送。"
+}

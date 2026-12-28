@@ -10,6 +10,7 @@ import hmac
 import json
 import time
 from datetime import date, timedelta
+from fechas import hoy as hoy_negocio
 
 import pytest
 
@@ -365,7 +366,7 @@ def test_stripe_flujo_completo_suscripcion(client, stripe_cfg, monkeypatch):
         'currency': 'mxn', 'attempt_count': 1})
     assert _post_stripe(client, fail).status_code == 200
     s = sus(t['emp_id'])
-    assert s['SUS_ESTADO'] == 'EN_MORA' and s['SUS_MORA_DESDE'] == date.today().isoformat()
+    assert s['SUS_ESTADO'] == 'EN_MORA' and s['SUS_MORA_DESDE'] == hoy_negocio().isoformat()
     assert licencia_bloqueo(t['emp_id']) is None
 
     # un pago posterior saca de mora
@@ -394,7 +395,7 @@ def test_stripe_subscription_deleted_por_impago_pausa(client, stripe_cfg):
     t = crear_tenant('PRO', dias=-2, metodo='STRIPE')
     sub_id = f"sub_imp_{t['emp_id']}"
     fijar(t['emp_id'], SUS_STRIPE_SUBSCRIPTION_ID=sub_id, SUS_ESTADO='EN_MORA',
-          SUS_MORA_DESDE=(date.today() - timedelta(days=6)).isoformat())
+          SUS_MORA_DESDE=(hoy_negocio() - timedelta(days=6)).isoformat())
     ev = _evento('customer.subscription.deleted', {'id': sub_id, 'status': 'canceled',
                                                    'cancellation_details': {'reason': 'payment_failed'}})
     assert _post_stripe(client, ev).status_code == 200
@@ -495,7 +496,7 @@ def test_pago_reactiva_cuenta_pausada_por_impago(client, mp_api):
                                          'currency_id': 'MXN', 'external_reference': f"emp_{t['emp_id']}_STARTER"}
     assert _post_mp(client, 'payment', pid).status_code == 200
     assert licencia_bloqueo(t['emp_id']) is None
-    assert date.fromisoformat(sus(t['emp_id'])['SUS_FECHA_FIN']) == _sumar_mes(date.today())
+    assert date.fromisoformat(sus(t['emp_id'])['SUS_FECHA_FIN']) == _sumar_mes(hoy_negocio())
     assert empresa(t['emp_id'])['EMP_ESTATUS'] == 'ACTIVA'
 
 
@@ -532,9 +533,9 @@ def test_barrido_suspende_vencidas_y_mora_agotada(client, monkeypatch):
     monkeypatch.setattr(notification_service.notification_service.email, 'enabled', False)
     vencida = crear_tenant('STARTER', dias=-10)
     mora = crear_tenant('STARTER', dias=-1, metodo='STRIPE', stripe_sub='sub_m')
-    fijar(mora['emp_id'], SUS_ESTADO='EN_MORA', SUS_MORA_DESDE=(date.today() - timedelta(days=8)).isoformat())
+    fijar(mora['emp_id'], SUS_ESTADO='EN_MORA', SUS_MORA_DESDE=(hoy_negocio() - timedelta(days=8)).isoformat())
     gracia = crear_tenant('STARTER', dias=-1, metodo='STRIPE', stripe_sub='sub_g')
-    fijar(gracia['emp_id'], SUS_ESTADO='EN_MORA', SUS_MORA_DESDE=(date.today() - timedelta(days=2)).isoformat())
+    fijar(gracia['emp_id'], SUS_ESTADO='EN_MORA', SUS_MORA_DESDE=(hoy_negocio() - timedelta(days=2)).isoformat())
     res = {r['emp_id']: r for r in suspender_licencias_vencidas()}
     assert res[vencida['emp_id']]['motivo'] == 'vencida'
     assert res[mora['emp_id']]['motivo'] == 'mora'
@@ -551,7 +552,7 @@ def test_cron_auto_charge_protegido_y_verifica_webhooks(client, monkeypatch):
     t = crear_tenant('PRO', dias=-1, metodo='STRIPE', stripe_sub='sub_x')
     s = {**sus(t['emp_id']), 'EMP_NOMBRE': 'x'}
     assert process_subscription_charge(s)['status'] == 'sin_confirmar'
-    fijar(t['emp_id'], SUS_FECHA_FIN=(date.today() + timedelta(days=30)).isoformat())
+    fijar(t['emp_id'], SUS_FECHA_FIN=(hoy_negocio() + timedelta(days=30)).isoformat())
     assert process_subscription_charge({**sus(t['emp_id'])})['status'] == 'confirmado_por_webhook'
     r = client.post('/api/billing/auto-charge', headers={'X-Cron-Key': 'cron-w4'})
     assert r.status_code == 200 and 'avisos_vencimiento' in r.get_json()['data']

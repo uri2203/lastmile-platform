@@ -3,6 +3,7 @@ import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 import { post } from '../shared/api';
 import { TOKEN_KEY } from '../shared/auth';
+import { t } from '../shared/i18n-core';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -72,7 +73,7 @@ export async function requestNotificationPermissions() {
 
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync('deliveries', {
-      name: 'Entregas',
+      name: t('nav.deliveries'),
       importance: Notifications.AndroidImportance.HIGH,
       vibrationPattern: [0, 250, 250, 250],
       lightColor: '#6366f1',

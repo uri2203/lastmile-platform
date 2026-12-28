@@ -15,18 +15,16 @@ import Card from '../shared/components/Card';
 import Badge from '../shared/components/Badge';
 import EmptyState from '../shared/components/EmptyState';
 import { get } from '../shared/api';
-import { formatCurrency, formatDate, formatRelativeTime } from '../shared/formatters';
+import { formatCurrency, formatDate, formatRelativeTime, formatPercent } from '../shared/formatters';
 import { colors, typography, spacing, borderRadius, shadows } from '../shared/theme';
+import { useI18n } from '../shared/i18n';
 
-const DATE_FILTERS = [
-  { key: 'today', label: 'Hoy' },
-  { key: 'week', label: 'Semana' },
-  { key: 'month', label: 'Mes' },
-  { key: 'all', label: 'Todo' },
-];
+// Etiquetas en history.filter.<key> (12 idiomas).
+const DATE_FILTERS = ['today', 'week', 'month', 'all'];
 
 export default function HistoryScreen({ navigation }) {
   const { theme } = useTheme();
+  const { t } = useI18n();
   const insets = useSafeAreaInsets();
 
   const [deliveries, setDeliveries] = useState([]);
@@ -84,7 +82,7 @@ export default function HistoryScreen({ navigation }) {
       <View style={styles.cardHeader}>
         <View style={styles.cardHeaderLeft}>
           <Text style={[styles.clientName, { color: theme.text }]}>
-            {item.cliente_nombre || item.client_name || 'Cliente'}
+            {item.cliente_nombre || item.client_name || t('common.client')}
           </Text>
           <Text style={[styles.dateText, { color: theme.textSecondary }]}>
             {formatDate(item.created_at || item.fecha)}
@@ -97,7 +95,7 @@ export default function HistoryScreen({ navigation }) {
         <View style={styles.infoRow}>
           <Ionicons name="location-outline" size={16} color={theme.textSecondary} />
           <Text style={[styles.addressText, { color: theme.textSecondary }]} numberOfLines={1}>
-            {item.direccion || item.address || 'Sin dirección'}
+            {item.direccion || item.address || t('common.noAddress')}
           </Text>
         </View>
         <View style={styles.amountRow}>
@@ -113,25 +111,25 @@ export default function HistoryScreen({ navigation }) {
   return (
     <View style={[styles.container, { backgroundColor: theme.background, paddingTop: insets.top }]}>
       <View style={[styles.header, { backgroundColor: theme.surface, borderBottomColor: theme.border }]}>
-        <Text style={[styles.headerTitle, { color: theme.text }]}>Historial</Text>
+        <Text style={[styles.headerTitle, { color: theme.text }]}>{t('history.title')}</Text>
       </View>
 
       <View style={[styles.statsRow, { backgroundColor: theme.surface }]}>
-        <StatItem label="Total" value={stats.total} color={theme.primary} theme={theme} />
-        <StatItem label="Entregadas" value={stats.delivered} color={colors.success[500]} theme={theme} />
-        <StatItem label="Cobrado" value={formatCurrency(stats.collected)} color={colors.accent[500]} theme={theme} small />
-        <StatItem label="Éxito" value={`${successRate}%`} color={colors.success[600]} theme={theme} />
+        <StatItem label={t('history.total')} value={stats.total} color={theme.primary} theme={theme} />
+        <StatItem label={t('history.delivered')} value={stats.delivered} color={colors.success[500]} theme={theme} />
+        <StatItem label={t('deliveries.collected')} value={formatCurrency(stats.collected)} color={colors.accent[500]} theme={theme} small />
+        <StatItem label={t('history.success')} value={formatPercent(successRate)} color={colors.success[600]} theme={theme} />
       </View>
 
       <View style={[styles.filterBar, { backgroundColor: theme.surface, borderBottomColor: theme.border }]}>
-        {DATE_FILTERS.map((f) => (
+        {DATE_FILTERS.map((key) => (
           <TouchableOpacity
-            key={f.key}
-            style={[styles.filterTab, dateFilter === f.key && { backgroundColor: theme.primary }]}
-            onPress={() => setDateFilter(f.key)}
+            key={key}
+            style={[styles.filterTab, dateFilter === key && { backgroundColor: theme.primary }]}
+            onPress={() => setDateFilter(key)}
           >
-            <Text style={[styles.filterText, { color: dateFilter === f.key ? '#ffffff' : theme.textSecondary }]}>
-              {f.label}
+            <Text style={[styles.filterText, { color: dateFilter === key ? '#ffffff' : theme.textSecondary }]}>
+              {t(`history.filter.${key}`)}
             </Text>
           </TouchableOpacity>
         ))}
@@ -148,8 +146,8 @@ export default function HistoryScreen({ navigation }) {
         ListEmptyComponent={
           <EmptyState
             icon={<Ionicons name="time-outline" size={64} color={theme.textDisabled} />}
-            title="Sin historial"
-            subtitle="No hay entregas en este período"
+            title={t('history.emptyTitle')}
+            subtitle={t('history.emptySubtitle')}
           />
         }
       />

@@ -5,6 +5,7 @@ Clase de falla ya vista tres veces (series de folios, reenvio de verificacion,
 llave del PAC). Estas pruebas no miran "si truena", sino si el cliente puede
 llegar a donde el propio mensaje lo manda.
 """
+import json
 import os
 import re
 import sys
@@ -33,7 +34,12 @@ def test_la_pantalla_de_la_llave_del_pac_se_alcanza_desde_el_panel():
     assert os.path.exists(os.path.join(WEB, 'fiscal-onboarding.html'))
     panel = _lee('panel-admin.html') + _lee('panel-admin.js')
     assert 'fiscal-onboarding.html' in panel, 'la pantalla de la llave fiscal quedo huerfana'
-    assert 'Modo PRUEBA' in panel and 'fiscal-onboarding.html' in panel, (
+    # El aviso se traduce (clave ajs.modo_prueba en i18n/*.json): basta con que el
+    # panel lo muestre por su clave o con el texto en espanol.
+    with open(os.path.join(WEB, 'i18n', 'es.json'), encoding='utf-8') as fh:
+        aviso = json.load(fh)['ajs']['modo_prueba']
+    assert 'PRUEBA' in aviso.upper()
+    assert ('Modo PRUEBA' in panel or "_t('ajs.modo_prueba')" in panel) and 'fiscal-onboarding.html' in panel, (
         'el aviso de modo PRUEBA no lleva a ningun lado')
 
 

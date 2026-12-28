@@ -157,438 +157,79 @@ class SMSService:
 # NOTIFICATION TEMPLATES (MULTI-LANGUAGE)
 # ========================================
 
-TEMPLATES_I18N = {
-    'pedido_creado': {
-        'es': {
-            'email_subject': 'Pedido #{pedido_id} recibido',
-            'email_html': '''
-            <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;">
-                <div style="background:#6366f1;color:white;padding:20px;text-align:center;">
-                    <h1 style="margin:0;font-size:20px;">Last Mile Delivery</h1>
-                </div>
-                <div style="padding:24px;background:#fff;">
-                    <h2 style="color:#111827;">Pedido confirmado</h2>
-                    <p>Tu pedido <strong>#{pedido_id}</strong> ha sido recibido exitosamente.</p>
-                    <table style="width:100%;border-collapse:collapse;margin:16px 0;">
-                        <tr><td style="padding:8px;color:#6b7280;">Destino:</td><td style="padding:8px;font-weight:600;">{destino}</td></tr>
-                        <tr><td style="padding:8px;color:#6b7280;">Costo:</td><td style="padding:8px;font-weight:600;">{costo}</td></tr>
-                        <tr><td style="padding:8px;color:#6b7280;">Forma de pago:</td><td style="padding:8px;">{pago}</td></tr>
-                    </table>
-                    <p style="color:#6b7280;font-size:13px;">Podras dar seguimiento desde tu portal de cliente.</p>
-                </div>
-                <div style="padding:16px;background:#f8f9fc;text-align:center;color:#9ca3af;font-size:11px;">
-                    Last Mile Delivery Platform &copy; 2026
-                </div>
-            </div>
-            ''',
-            'sms': 'Last Mile: Tu pedido #{pedido_id} fue recibido. Destino: {destino}. Costo: {costo}.'
-        },
-        'en': {
-            'email_subject': 'Order #{pedido_id} received',
-            'email_html': '''
-            <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;">
-                <div style="background:#6366f1;color:white;padding:20px;text-align:center;">
-                    <h1 style="margin:0;font-size:20px;">Last Mile Delivery</h1>
-                </div>
-                <div style="padding:24px;background:#fff;">
-                    <h2 style="color:#111827;">Order confirmed</h2>
-                    <p>Your order <strong>#{pedido_id}</strong> has been received successfully.</p>
-                    <table style="width:100%;border-collapse:collapse;margin:16px 0;">
-                        <tr><td style="padding:8px;color:#6b7280;">Destination:</td><td style="padding:8px;font-weight:600;">{destino}</td></tr>
-                        <tr><td style="padding:8px;color:#6b7280;">Cost:</td><td style="padding:8px;font-weight:600;">{costo}</td></tr>
-                        <tr><td style="padding:8px;color:#6b7280;">Payment method:</td><td style="padding:8px;">{pago}</td></tr>
-                    </table>
-                    <p style="color:#6b7280;font-size:13px;">You can track your order from your client portal.</p>
-                </div>
-                <div style="padding:16px;background:#f8f9fc;text-align:center;color:#9ca3af;font-size:11px;">
-                    Last Mile Delivery Platform &copy; 2026
-                </div>
-            </div>
-            ''',
-            'sms': 'Last Mile: Your order #{pedido_id} was received. Destination: {destino}. Cost: {costo}.'
-        },
-        'pt': {
-            'email_subject': 'Pedido #{pedido_id} recebido',
-            'email_html': '''
-            <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;">
-                <div style="background:#6366f1;color:white;padding:20px;text-align:center;">
-                    <h1 style="margin:0;font-size:20px;">Last Mile Delivery</h1>
-                </div>
-                <div style="padding:24px;background:#fff;">
-                    <h2 style="color:#111827;">Pedido confirmado</h2>
-                    <p>Seu pedido <strong>#{pedido_id}</strong> foi recebido com sucesso.</p>
-                    <table style="width:100%;border-collapse:collapse;margin:16px 0;">
-                        <tr><td style="padding:8px;color:#6b7280;">Destino:</td><td style="padding:8px;font-weight:600;">{destino}</td></tr>
-                        <tr><td style="padding:8px;color:#6b7280;">Custo:</td><td style="padding:8px;font-weight:600;">{costo}</td></tr>
-                        <tr><td style="padding:8px;color:#6b7280;">Forma de pagamento:</td><td style="padding:8px;">{pago}</td></tr>
-                    </table>
-                    <p style="color:#6b7280;font-size:13px;">Voce pode acompanhar pelo portal do cliente.</p>
-                </div>
-                <div style="padding:16px;background:#f8f9fc;text-align:center;color:#9ca3af;font-size:11px;">
-                    Last Mile Delivery Platform &copy; 2026
-                </div>
-            </div>
-            ''',
-            'sms': 'Last Mile: Seu pedido #{pedido_id} foi recebido. Destino: {destino}. Custo: {costo}.'
-        }
-    },
-    'pedido_asignado_chofer': {
-        'es': {
-            'email_subject': 'Te asignaron el pedido #{pedido_id}',
-            'email_html': '''
-            <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;">
-                <div style="background:#059669;color:white;padding:20px;text-align:center;">
-                    <h1 style="margin:0;font-size:20px;">Last Mile Delivery</h1>
-                </div>
-                <div style="padding:24px;background:#fff;">
-                    <h2 style="color:#111827;">Nuevo pedido asignado</h2>
-                    <p>Se te ha asignado el pedido <strong>#{pedido_id}</strong>.</p>
-                    <table style="width:100%;border-collapse:collapse;margin:16px 0;">
-                        <tr><td style="padding:8px;color:#6b7280;">Cliente:</td><td style="padding:8px;font-weight:600;">{cliente}</td></tr>
-                        <tr><td style="padding:8px;color:#6b7280;">Origen:</td><td style="padding:8px;">{origen}</td></tr>
-                        <tr><td style="padding:8px;color:#6b7280;">Destino:</td><td style="padding:8px;font-weight:600;">{destino}</td></tr>
-                        <tr><td style="padding:8px;color:#6b7280;">Bultos:</td><td style="padding:8px;">{bultos}</td></tr>
-                    </table>
-                    <a href="{tracking_url}" style="display:inline-block;background:#6366f1;color:white;padding:12px 24px;border-radius:6px;text-decoration:none;font-weight:600;">Ver detalles</a>
-                </div>
-                <div style="padding:16px;background:#f8f9fc;text-align:center;color:#9ca3af;font-size:11px;">
-                    Last Mile Delivery Platform &copy; 2026
-                </div>
-            </div>
-            ''',
-            'sms': 'Last Mile: Te asignaron pedido #{pedido_id}. Cliente: {cliente}. Destino: {destino}. Abre la app para ver detalles.'
-        },
-        'en': {
-            'email_subject': 'Order #{pedido_id} assigned to you',
-            'email_html': '''
-            <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;">
-                <div style="background:#059669;color:white;padding:20px;text-align:center;">
-                    <h1 style="margin:0;font-size:20px;">Last Mile Delivery</h1>
-                </div>
-                <div style="padding:24px;background:#fff;">
-                    <h2 style="color:#111827;">New order assigned</h2>
-                    <p>Order <strong>#{pedido_id}</strong> has been assigned to you.</p>
-                    <table style="width:100%;border-collapse:collapse;margin:16px 0;">
-                        <tr><td style="padding:8px;color:#6b7280;">Client:</td><td style="padding:8px;font-weight:600;">{cliente}</td></tr>
-                        <tr><td style="padding:8px;color:#6b7280;">Origin:</td><td style="padding:8px;">{origen}</td></tr>
-                        <tr><td style="padding:8px;color:#6b7280;">Destination:</td><td style="padding:8px;font-weight:600;">{destino}</td></tr>
-                        <tr><td style="padding:8px;color:#6b7280;">Packages:</td><td style="padding:8px;">{bultos}</td></tr>
-                    </table>
-                    <a href="{tracking_url}" style="display:inline-block;background:#6366f1;color:white;padding:12px 24px;border-radius:6px;text-decoration:none;font-weight:600;">View details</a>
-                </div>
-                <div style="padding:16px;background:#f8f9fc;text-align:center;color:#9ca3af;font-size:11px;">
-                    Last Mile Delivery Platform &copy; 2026
-                </div>
-            </div>
-            ''',
-            'sms': 'Last Mile: Order #{pedido_id} assigned to you. Client: {cliente}. Destination: {destino}. Open the app for details.'
-        },
-        'pt': {
-            'email_subject': 'Pedido #{pedido_id} atribuido a voce',
-            'email_html': '''
-            <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;">
-                <div style="background:#059669;color:white;padding:20px;text-align:center;">
-                    <h1 style="margin:0;font-size:20px;">Last Mile Delivery</h1>
-                </div>
-                <div style="padding:24px;background:#fff;">
-                    <h2 style="color:#111827;">Novo pedido atribuido</h2>
-                    <p>O pedido <strong>#{pedido_id}</strong> foi atribuido a voce.</p>
-                    <table style="width:100%;border-collapse:collapse;margin:16px 0;">
-                        <tr><td style="padding:8px;color:#6b7280;">Cliente:</td><td style="padding:8px;font-weight:600;">{cliente}</td></tr>
-                        <tr><td style="padding:8px;color:#6b7280;">Origem:</td><td style="padding:8px;">{origen}</td></tr>
-                        <tr><td style="padding:8px;color:#6b7280;">Destino:</td><td style="padding:8px;font-weight:600;">{destino}</td></tr>
-                        <tr><td style="padding:8px;color:#6b7280;">Pacotes:</td><td style="padding:8px;">{bultos}</td></tr>
-                    </table>
-                    <a href="{tracking_url}" style="display:inline-block;background:#6366f1;color:white;padding:12px 24px;border-radius:6px;text-decoration:none;font-weight:600;">Ver detalhes</a>
-                </div>
-                <div style="padding:16px;background:#f8f9fc;text-align:center;color:#9ca3af;font-size:11px;">
-                    Last Mile Delivery Platform &copy; 2026
-                </div>
-            </div>
-            ''',
-            'sms': 'Last Mile: Pedido #{pedido_id} atribuido a voce. Cliente: {cliente}. Destino: {destino}. Abra o app para detalhes.'
-        }
-    },
-    'pedido_en_ruta': {
-        'es': {
-            'email_subject': 'Pedido #{pedido_id} en camino',
-            'email_html': '''
-            <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;">
-                <div style="background:#2563eb;color:white;padding:20px;text-align:center;">
-                    <h1 style="margin:0;font-size:20px;">Last Mile Delivery</h1>
-                </div>
-                <div style="padding:24px;background:#fff;">
-                    <h2 style="color:#111827;">Tu pedido va en camino</h2>
-                    <p>El pedido <strong>#{pedido_id}</strong> esta en ruta de entrega.</p>
-                    <table style="width:100%;border-collapse:collapse;margin:16px 0;">
-                        <tr><td style="padding:8px;color:#6b7280;">Chofer:</td><td style="padding:8px;font-weight:600;">{chofer}</td></tr>
-                        <tr><td style="padding:8px;color:#6b7280;">Destino:</td><td style="padding:8px;">{destino}</td></tr>
-                    </table>
-                    <a href="{tracking_url}" style="display:inline-block;background:#2563eb;color:white;padding:12px 24px;border-radius:6px;text-decoration:none;font-weight:600;">Rastrear pedido</a>
-                </div>
-                <div style="padding:16px;background:#f8f9fc;text-align:center;color:#9ca3af;font-size:11px;">
-                    Last Mile Delivery Platform &copy; 2026
-                </div>
-            </div>
-            ''',
-            'sms': 'Last Mile: Tu pedido #{pedido_id} va en camino. Chofer: {chofer}. Rastrea en: {tracking_url}'
-        },
-        'en': {
-            'email_subject': 'Order #{pedido_id} on the way',
-            'email_html': '''
-            <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;">
-                <div style="background:#2563eb;color:white;padding:20px;text-align:center;">
-                    <h1 style="margin:0;font-size:20px;">Last Mile Delivery</h1>
-                </div>
-                <div style="padding:24px;background:#fff;">
-                    <h2 style="color:#111827;">Your order is on the way</h2>
-                    <p>Order <strong>#{pedido_id}</strong> is on its delivery route.</p>
-                    <table style="width:100%;border-collapse:collapse;margin:16px 0;">
-                        <tr><td style="padding:8px;color:#6b7280;">Driver:</td><td style="padding:8px;font-weight:600;">{chofer}</td></tr>
-                        <tr><td style="padding:8px;color:#6b7280;">Destination:</td><td style="padding:8px;">{destino}</td></tr>
-                    </table>
-                    <a href="{tracking_url}" style="display:inline-block;background:#2563eb;color:white;padding:12px 24px;border-radius:6px;text-decoration:none;font-weight:600;">Track order</a>
-                </div>
-                <div style="padding:16px;background:#f8f9fc;text-align:center;color:#9ca3af;font-size:11px;">
-                    Last Mile Delivery Platform &copy; 2026
-                </div>
-            </div>
-            ''',
-            'sms': 'Last Mile: Your order #{pedido_id} is on the way. Driver: {chofer}. Track at: {tracking_url}'
-        },
-        'pt': {
-            'email_subject': 'Pedido #{pedido_id} a caminho',
-            'email_html': '''
-            <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;">
-                <div style="background:#2563eb;color:white;padding:20px;text-align:center;">
-                    <h1 style="margin:0;font-size:20px;">Last Mile Delivery</h1>
-                </div>
-                <div style="padding:24px;background:#fff;">
-                    <h2 style="color:#111827;">Seu pedido esta a caminho</h2>
-                    <p>O pedido <strong>#{pedido_id}</strong> esta em rota de entrega.</p>
-                    <table style="width:100%;border-collapse:collapse;margin:16px 0;">
-                        <tr><td style="padding:8px;color:#6b7280;">Motorista:</td><td style="padding:8px;font-weight:600;">{chofer}</td></tr>
-                        <tr><td style="padding:8px;color:#6b7280;">Destino:</td><td style="padding:8px;">{destino}</td></tr>
-                    </table>
-                    <a href="{tracking_url}" style="display:inline-block;background:#2563eb;color:white;padding:12px 24px;border-radius:6px;text-decoration:none;font-weight:600;">Rastrear pedido</a>
-                </div>
-                <div style="padding:16px;background:#f8f9fc;text-align:center;color:#9ca3af;font-size:11px;">
-                    Last Mile Delivery Platform &copy; 2026
-                </div>
-            </div>
-            ''',
-            'sms': 'Last Mile: Seu pedido #{pedido_id} esta a caminho. Motorista: {chofer}. Rastreie em: {tracking_url}'
-        }
-    },
-    'pedido_entregado': {
-        'es': {
-            'email_subject': 'Pedido #{pedido_id} entregado',
-            'email_html': '''
-            <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;">
-                <div style="background:#059669;color:white;padding:20px;text-align:center;">
-                    <h1 style="margin:0;font-size:20px;">Last Mile Delivery</h1>
-                </div>
-                <div style="padding:24px;background:#fff;">
-                    <h2 style="color:#059669;">Entrega completada</h2>
-                    <p>El pedido <strong>#{pedido_id}</strong> fue entregado exitosamente.</p>
-                    <table style="width:100%;border-collapse:collapse;margin:16px 0;">
-                        <tr><td style="padding:8px;color:#6b7280;">Fecha entrega:</td><td style="padding:8px;font-weight:600;">{fecha_entrega}</td></tr>
-                        <tr><td style="padding:8px;color:#6b7280;">Destino:</td><td style="padding:8px;">{destino}</td></tr>
-                    </table>
-                    <p style="color:#6b7280;font-size:13px;">Gracias por confiar en Last Mile Delivery.</p>
-                </div>
-                <div style="padding:16px;background:#f8f9fc;text-align:center;color:#9ca3af;font-size:11px;">
-                    Last Mile Delivery Platform &copy; 2026
-                </div>
-            </div>
-            ''',
-            'sms': 'Last Mile: Tu pedido #{pedido_id} fue entregado. Gracias por tu compra.'
-        },
-        'en': {
-            'email_subject': 'Order #{pedido_id} delivered',
-            'email_html': '''
-            <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;">
-                <div style="background:#059669;color:white;padding:20px;text-align:center;">
-                    <h1 style="margin:0;font-size:20px;">Last Mile Delivery</h1>
-                </div>
-                <div style="padding:24px;background:#fff;">
-                    <h2 style="color:#059669;">Delivery completed</h2>
-                    <p>Order <strong>#{pedido_id}</strong> has been delivered successfully.</p>
-                    <table style="width:100%;border-collapse:collapse;margin:16px 0;">
-                        <tr><td style="padding:8px;color:#6b7280;">Delivery date:</td><td style="padding:8px;font-weight:600;">{fecha_entrega}</td></tr>
-                        <tr><td style="padding:8px;color:#6b7280;">Destination:</td><td style="padding:8px;">{destino}</td></tr>
-                    </table>
-                    <p style="color:#6b7280;font-size:13px;">Thank you for choosing Last Mile Delivery.</p>
-                </div>
-                <div style="padding:16px;background:#f8f9fc;text-align:center;color:#9ca3af;font-size:11px;">
-                    Last Mile Delivery Platform &copy; 2026
-                </div>
-            </div>
-            ''',
-            'sms': 'Last Mile: Your order #{pedido_id} has been delivered. Thank you for your purchase.'
-        },
-        'pt': {
-            'email_subject': 'Pedido #{pedido_id} entregue',
-            'email_html': '''
-            <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;">
-                <div style="background:#059669;color:white;padding:20px;text-align:center;">
-                    <h1 style="margin:0;font-size:20px;">Last Mile Delivery</h1>
-                </div>
-                <div style="padding:24px;background:#fff;">
-                    <h2 style="color:#059669;">Entrega concluida</h2>
-                    <p>O pedido <strong>#{pedido_id}</strong> foi entregue com sucesso.</p>
-                    <table style="width:100%;border-collapse:collapse;margin:16px 0;">
-                        <tr><td style="padding:8px;color:#6b7280;">Data de entrega:</td><td style="padding:8px;font-weight:600;">{fecha_entrega}</td></tr>
-                        <tr><td style="padding:8px;color:#6b7280;">Destino:</td><td style="padding:8px;">{destino}</td></tr>
-                    </table>
-                    <p style="color:#6b7280;font-size:13px;">Obrigado por escolher o Last Mile Delivery.</p>
-                </div>
-                <div style="padding:16px;background:#f8f9fc;text-align:center;color:#9ca3af;font-size:11px;">
-                    Last Mile Delivery Platform &copy; 2026
-                </div>
-            </div>
-            ''',
-            'sms': 'Last Mile: Seu pedido #{pedido_id} foi entregue. Obrigado pela sua compra.'
-        }
-    },
-    'pedido_cancelado': {
-        'es': {
-            'email_subject': 'Pedido #{pedido_id} cancelado',
-            'email_html': '''
-            <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;">
-                <div style="background:#dc2626;color:white;padding:20px;text-align:center;">
-                    <h1 style="margin:0;font-size:20px;">Last Mile Delivery</h1>
-                </div>
-                <div style="padding:24px;background:#fff;">
-                    <h2 style="color:#dc2626;">Pedido cancelado</h2>
-                    <p>El pedido <strong>#{pedido_id}</strong> ha sido cancelado.</p>
-                    <p style="color:#6b7280;">Razon: {razon}</p>
-                </div>
-                <div style="padding:16px;background:#f8f9fc;text-align:center;color:#9ca3af;font-size:11px;">
-                    Last Mile Delivery Platform &copy; 2026
-                </div>
-            </div>
-            ''',
-            'sms': 'Last Mile: Tu pedido #{pedido_id} fue cancelado. Razon: {razon}'
-        },
-        'en': {
-            'email_subject': 'Order #{pedido_id} cancelled',
-            'email_html': '''
-            <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;">
-                <div style="background:#dc2626;color:white;padding:20px;text-align:center;">
-                    <h1 style="margin:0;font-size:20px;">Last Mile Delivery</h1>
-                </div>
-                <div style="padding:24px;background:#fff;">
-                    <h2 style="color:#dc2626;">Order cancelled</h2>
-                    <p>Order <strong>#{pedido_id}</strong> has been cancelled.</p>
-                    <p style="color:#6b7280;">Reason: {razon}</p>
-                </div>
-                <div style="padding:16px;background:#f8f9fc;text-align:center;color:#9ca3af;font-size:11px;">
-                    Last Mile Delivery Platform &copy; 2026
-                </div>
-            </div>
-            ''',
-            'sms': 'Last Mile: Your order #{pedido_id} has been cancelled. Reason: {razon}'
-        },
-        'pt': {
-            'email_subject': 'Pedido #{pedido_id} cancelado',
-            'email_html': '''
-            <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;">
-                <div style="background:#dc2626;color:white;padding:20px;text-align:center;">
-                    <h1 style="margin:0;font-size:20px;">Last Mile Delivery</h1>
-                </div>
-                <div style="padding:24px;background:#fff;">
-                    <h2 style="color:#dc2626;">Pedido cancelado</h2>
-                    <p>O pedido <strong>#{pedido_id}</strong> foi cancelado.</p>
-                    <p style="color:#6b7280;">Motivo: {razon}</p>
-                </div>
-                <div style="padding:16px;background:#f8f9fc;text-align:center;color:#9ca3af;font-size:11px;">
-                    Last Mile Delivery Platform &copy; 2026
-                </div>
-            </div>
-            ''',
-            'sms': 'Last Mile: Seu pedido #{pedido_id} foi cancelado. Motivo: {razon}'
-        }
-    },
-    'pago_recibido': {
-        'es': {
-            'email_subject': 'Pago de ${monto} recibido',
-            'email_html': '''
-            <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;">
-                <div style="background:#059669;color:white;padding:20px;text-align:center;">
-                    <h1 style="margin:0;font-size:20px;">Last Mile Delivery</h1>
-                </div>
-                <div style="padding:24px;background:#fff;">
-                    <h2 style="color:#059669;">Pago confirmado</h2>
-                    <p>Recibimos tu pago de <strong>{monto}</strong>.</p>
-                    <table style="width:100%;border-collapse:collapse;margin:16px 0;">
-                        <tr><td style="padding:8px;color:#6b7280;">Metodo:</td><td style="padding:8px;">{metodo}</td></tr>
-                        <tr><td style="padding:8px;color:#6b7280;">Referencia:</td><td style="padding:8px;">{referencia}</td></tr>
-                        <tr><td style="padding:8px;color:#6b7280;">Fecha:</td><td style="padding:8px;">{fecha}</td></tr>
-                    </table>
-                </div>
-                <div style="padding:16px;background:#f8f9fc;text-align:center;color:#9ca3af;font-size:11px;">
-                    Last Mile Delivery Platform &copy; 2026
-                </div>
-            </div>
-            ''',
-            'sms': 'Last Mile: Pago de {monto} recibido via {metodo}. Ref: {referencia}.'
-        },
-        'en': {
-            'email_subject': 'Payment of ${monto} received',
-            'email_html': '''
-            <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;">
-                <div style="background:#059669;color:white;padding:20px;text-align:center;">
-                    <h1 style="margin:0;font-size:20px;">Last Mile Delivery</h1>
-                </div>
-                <div style="padding:24px;background:#fff;">
-                    <h2 style="color:#059669;">Payment confirmed</h2>
-                    <p>We received your payment of <strong>{monto}</strong>.</p>
-                    <table style="width:100%;border-collapse:collapse;margin:16px 0;">
-                        <tr><td style="padding:8px;color:#6b7280;">Method:</td><td style="padding:8px;">{metodo}</td></tr>
-                        <tr><td style="padding:8px;color:#6b7280;">Reference:</td><td style="padding:8px;">{referencia}</td></tr>
-                        <tr><td style="padding:8px;color:#6b7280;">Date:</td><td style="padding:8px;">{fecha}</td></tr>
-                    </table>
-                </div>
-                <div style="padding:16px;background:#f8f9fc;text-align:center;color:#9ca3af;font-size:11px;">
-                    Last Mile Delivery Platform &copy; 2026
-                </div>
-            </div>
-            ''',
-            'sms': 'Last Mile: Payment of {monto} received via {metodo}. Ref: {referencia}.'
-        },
-        'pt': {
-            'email_subject': 'Pagamento de ${monto} recebido',
-            'email_html': '''
-            <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;">
-                <div style="background:#059669;color:white;padding:20px;text-align:center;">
-                    <h1 style="margin:0;font-size:20px;">Last Mile Delivery</h1>
-                </div>
-                <div style="padding:24px;background:#fff;">
-                    <h2 style="color:#059669;">Pagamento confirmado</h2>
-                    <p>Recebemos seu pagamento de <strong>{monto}</strong>.</p>
-                    <table style="width:100%;border-collapse:collapse;margin:16px 0;">
-                        <tr><td style="padding:8px;color:#6b7280;">Metodo:</td><td style="padding:8px;">{metodo}</td></tr>
-                        <tr><td style="padding:8px;color:#6b7280;">Referencia:</td><td style="padding:8px;">{referencia}</td></tr>
-                        <tr><td style="padding:8px;color:#6b7280;">Data:</td><td style="padding:8px;">{fecha}</td></tr>
-                    </table>
-                </div>
-                <div style="padding:16px;background:#f8f9fc;text-align:center;color:#9ca3af;font-size:11px;">
-                    Last Mile Delivery Platform &copy; 2026
-                </div>
-            </div>
-            ''',
-            'sms': 'Last Mile: Pagamento de {monto} recebido via {metodo}. Ref: {referencia}.'
-        }
-    }
+# Las plantillas se arman desde los textos de cada idioma (textos_i18n_*.py):
+# mismo diseno para los 12 idiomas, con lang/dir en el correo (arabe RTL).
+_EVENTOS = {
+    # evento: (color, color del titulo, filas [(etiqueta, variable, negrita)], boton, nota)
+    'pedido_creado': ('#6366f1', '#111827',
+                      [('destino', 'destino', True), ('costo', 'costo', True), ('pago', 'pago', False)],
+                      False, True),
+    'pedido_asignado_chofer': ('#059669', '#111827',
+                               [('cliente', 'cliente', True), ('origen', 'origen', False),
+                                ('destino', 'destino', True), ('bultos', 'bultos', False)],
+                               True, False),
+    'pedido_en_ruta': ('#2563eb', '#111827', [('chofer', 'chofer', True), ('destino', 'destino', False)],
+                       True, False),
+    'pedido_entregado': ('#059669', '#059669',
+                         [('fecha_entrega', 'fecha_entrega', True), ('destino', 'destino', False)], False, True),
+    'pedido_cancelado': ('#dc2626', '#dc2626', [], False, False),
+    'pago_recibido': ('#059669', '#059669',
+                      [('metodo', 'metodo', False), ('referencia', 'referencia', False), ('fecha', 'fecha', False)],
+                      False, False),
 }
 
-# Language detection from country code
-COUNTRY_LANG = {
-    'MX': 'es', 'CO': 'es', 'AR': 'es', 'CL': 'es', 'PE': 'es', 'UY': 'es',
-    'BR': 'pt',
-    'EC': 'es',
-}
+
+def _llaves(texto):
+    """Escapa llaves para str.format dejando solo las {variables} del evento."""
+    return texto.replace('{', '{{').replace('}', '}}')
+
+
+def _plantilla(evento, lang):
+    from idiomas import t, direccion
+    color, color_titulo, filas, boton, nota = _EVENTOS[evento]
+    pre = 'notif.%s.' % evento
+    # {pedido} y {monto_html} son marcadores del texto traducido: se cambian
+    # por la variable con su formato antes de escapar el resto.
+    intro = t(pre + 'intro', lang, pedido='\x00P\x00', monto_html='\x00M\x00')
+    intro = _llaves(intro).replace('\x00P\x00', '<strong>#{pedido_id}</strong>').replace(
+        '\x00M\x00', '<strong>{monto}</strong>')
+    tabla = ''
+    if filas:
+        celdas = ''.join(
+            '<tr><td style="padding:8px;color:#6b7280;">%s:</td><td style="padding:8px;%s">{%s}</td></tr>'
+            % (_llaves(t('notif.l.' + etiqueta, lang)), 'font-weight:600;' if negrita else '', var)
+            for etiqueta, var, negrita in filas)
+        tabla = '<table style="width:100%;border-collapse:collapse;margin:16px 0;">' + celdas + '</table>'
+    extra = ''
+    if evento == 'pedido_cancelado':
+        extra = '<p style="color:#6b7280;">%s: {razon}</p>' % _llaves(t('notif.l.razon', lang))
+    if boton:
+        extra += ('<a href="{tracking_url}" style="display:inline-block;background:%s;color:white;padding:12px 24px;'
+                  'border-radius:6px;text-decoration:none;font-weight:600;">%s</a>'
+                  % ('#2563eb' if evento == 'pedido_en_ruta' else '#6366f1', _llaves(t(pre + 'boton', lang))))
+    if nota:
+        extra += '<p style="color:#6b7280;font-size:13px;">%s</p>' % _llaves(t(pre + 'nota', lang))
+    html = ('<div lang="%s" dir="%s" style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;">'
+            '<div style="background:%s;color:white;padding:20px;text-align:center;">'
+            '<h1 style="margin:0;font-size:20px;">Last Mile Delivery</h1></div>'
+            '<div style="padding:24px;background:#fff;"><h2 style="color:%s;">%s</h2><p>%s</p>%s%s</div>'
+            '<div style="padding:16px;background:#f8f9fc;text-align:center;color:#9ca3af;font-size:11px;">'
+            'Last Mile Delivery Platform &copy; 2026</div></div>'
+            % (lang, direccion(lang), color, color_titulo, _llaves(t(pre + 'titulo', lang)), intro, tabla, extra))
+    return {'email_subject': t(pre + 'asunto', lang, pedido_id='{pedido_id}', monto='{monto}'),
+            'email_html': html,
+            'sms': t(pre + 'sms', lang)}
+
+
+def _construir_plantillas():
+    from idiomas import IDIOMAS
+    return {ev: {lang: _plantilla(ev, lang) for lang in IDIOMAS} for ev in _EVENTOS}
+
+
+TEMPLATES_I18N = _construir_plantillas()
+
+# Pais fiscal -> idioma (respaldo cuando la empresa no eligio idioma).
+from idiomas import IDIOMA_DEL_PAIS as COUNTRY_LANG  # noqa: E402,F401  (se sigue exportando)
 
 # Legacy templates fallback (Spanish only, for backward compatibility)
 TEMPLATES = {}
@@ -715,8 +356,46 @@ class NotificationService:
         return 'MX'
 
     def _get_tenant_lang(self, emp_id):
-        """Detect language from tenant's fiscal country config."""
-        return COUNTRY_LANG.get(self._get_tenant_country(emp_id), 'es')
+        """Idioma de la empresa: el que eligio (EMP_IDIOMA) o el de su pais fiscal."""
+        from idiomas import idioma_empresa
+        return idioma_empresa(emp_id)
+
+    def _idioma_cliente_final(self, pedido_data, cli_id, emp_id):
+        """Idioma del destinatario del pedido: el del cliente del catalogo, o el de
+        su cuenta de cliente (mismo email), o el de la empresa."""
+        import idiomas
+        from db import query
+        cli_id = cli_id or (pedido_data or {}).get('CLI_ID')
+        if cli_id:
+            f = query("SELECT CLI_IDIOMA FROM CLIENTES_LM WHERE CLI_ID=? AND EMP_ID=?", [cli_id, emp_id])
+            lang = idiomas.normalizar((f[0] if f else {}).get('CLI_IDIOMA'))
+            if lang:
+                return lang
+        email = (pedido_data or {}).get('PED_CLIENTE_EMAIL')
+        if email:
+            try:
+                f = query("SELECT USU_IDIOMA FROM USUARIOS WHERE USU_EMP_ID=? AND LOWER(USU_EMAIL)=LOWER(?) "
+                          "AND USU_IDIOMA IS NOT NULL ORDER BY USU_ID LIMIT 1", [emp_id, email])
+                lang = idiomas.normalizar((f[0] if f else {}).get('USU_IDIOMA'))
+                if lang:
+                    return lang
+            except Exception:
+                pass
+        return idiomas.idioma_empresa(emp_id)
+
+    def _idiomas_de_correos(self, emp_id, emails):
+        """{email: idioma} de los usuarios de la empresa (para las copias internas)."""
+        import idiomas
+        from db import query
+        out = {}
+        for e in emails:
+            try:
+                f = query("SELECT USU_ID FROM USUARIOS WHERE USU_EMP_ID=? AND USU_EMAIL=? ORDER BY USU_ID LIMIT 1",
+                          [emp_id, e])
+                out[e] = idiomas.idioma_usuario(f[0]['USU_ID'], emp_id) if f else idiomas.idioma_empresa(emp_id)
+            except Exception:
+                out[e] = idiomas.idioma_empresa(emp_id)
+        return out
 
     def get_empresa_contacts(self, emp_id):
         """Email y telefono de admin/operacion del tenant (nunca choferes ni
@@ -789,9 +468,11 @@ class NotificationService:
             dest['name'] = pedido_data.get('PED_CLIENTE_NOMBRE')
         return dest
 
-    def _enviar_canales(self, template_key, template, vars, email, phone, pais, folio, brand=None, usar=None):
+    def _enviar_canales(self, template_key, template, vars, email, phone, pais, folio, brand=None, usar=None,
+                        lang=None):
         """Envia por correo/SMS/WhatsApp. `brand`: marca del tenant (whitelabel) en el
-        correo; `usar`: canales que el tenant dejo encendidos (por defecto todos)."""
+        correo; `usar`: canales que el tenant dejo encendidos (por defecto todos);
+        `lang`: idioma del destinatario (elige tambien la plantilla de WhatsApp)."""
         usar = usar or {}
         out = {'email': None, 'sms': None, 'whatsapp': None}
         if email and usar.get('email', True):
@@ -805,7 +486,8 @@ class NotificationService:
             if self.whatsapp and usar.get('whatsapp', True):
                 if hasattr(self.whatsapp, 'send_evento'):
                     out['whatsapp'] = self.whatsapp.send_evento(
-                        phone, template_key, sms_text, _wa_variables(template_key, folio, vars), pais=pais)
+                        phone, template_key, sms_text, _wa_variables(template_key, folio, vars), pais=pais,
+                        idioma=lang)
                 elif self.whatsapp.enabled:
                     out['whatsapp'] = self.whatsapp.send(phone, sms_text)
         return out
@@ -813,14 +495,16 @@ class NotificationService:
     def send(self, template_key, pedido_id, emp_id=None, chofer_id=None, cli_id=None, extra=None, lang=None):
         """Send notification using template. Returns dict with the real result per channel
         and recipient, plus 'estado' (ENVIADO/PARCIAL/FALLIDO/NO_CONFIGURADO/SIN_DESTINATARIO)."""
-        if not lang and emp_id:
-            lang = self._get_tenant_lang(emp_id)
-        if not lang:
-            lang = 'es'
+        # Idioma: si quien llama lo fija, ese para todos; si no, cada destinatario
+        # recibe el suyo (cliente, chofer, admin), con el de la empresa de respaldo.
+        lang_fijo = lang
         lang_templates = TEMPLATES_I18N.get(template_key)
         if not lang_templates:
             return {'success': False, 'error': f'Template {template_key} not found'}
-        template = lang_templates.get(lang) or lang_templates.get('es')
+
+        def plantilla(lang_dest):
+            return lang_templates.get(lang_dest) or lang_templates.get('es')
+
         pais = self._get_tenant_country(emp_id)
 
         extra = extra or {}
@@ -873,6 +557,21 @@ class NotificationService:
         folio = pedido_data.get('PED_NUMERO') or pedido_id
         brand = _tenant_brand(emp_id)
 
+        def vars_en(lang_dest):
+            """Los datos no se traducen; las palabras que pone el sistema, si."""
+            from idiomas import t
+            v = dict(vars)
+            forma = str(v.get('pago') or '').upper()
+            if forma and forma != 'N/A':
+                trad = t('notif.forma.' + forma, lang_dest)
+                if trad != 'notif.forma.' + forma:
+                    v['pago'] = trad
+            if extra.get('razon') == 'Sin especificar':
+                v['razon'] = t('notif.sin_especificar', lang_dest)
+            if extra.get('chofer') == 'Chofer':
+                v['chofer'] = t('notif.chofer', lang_dest)
+            return v
+
         results = {'email': None, 'sms': None, 'whatsapp': None}
 
         # Preferencias del tenant (Config > Notificaciones): eventos y canales
@@ -896,26 +595,35 @@ class NotificationService:
         if template_key in CLIENT_TEMPLATES:
             dest = self.get_destinatario_pedido(pedido_data, cli_id, emp_id)
             if dest.get('email') or dest.get('phone'):
-                canales = self._enviar_canales(template_key, template, vars, dest.get('email'),
-                                               dest.get('phone'), pais, folio, brand=brand, usar=usar)
+                lang_dest = lang_fijo or self._idioma_cliente_final(pedido_data, cli_id, emp_id)
+                canales = self._enviar_canales(template_key, plantilla(lang_dest), vars_en(lang_dest),
+                                               dest.get('email'), dest.get('phone'), pais, folio, brand=brand,
+                                               usar=usar, lang=lang_dest)
                 results['cliente'] = canales
                 results.update(canales)
 
         if chofer_id and template_key == 'pedido_asignado_chofer':
             contacts = self.get_chofer_contacts(chofer_id, emp_id)
             if contacts.get('email') or contacts.get('phone'):
-                canales = self._enviar_canales(template_key, template, vars, contacts.get('email'),
-                                               contacts.get('phone'), pais, folio, brand=brand, usar=usar)
+                from idiomas import idioma_chofer
+                lang_dest = lang_fijo or idioma_chofer(chofer_id, emp_id)
+                canales = self._enviar_canales(template_key, plantilla(lang_dest), vars_en(lang_dest),
+                                               contacts.get('email'), contacts.get('phone'), pais, folio,
+                                               brand=brand, usar=usar, lang=lang_dest)
                 results['chofer'] = canales
                 results.update(canales)
 
         if emp_id and template_key in EMPRESA_TEMPLATES:
             contacts = self.get_empresa_contacts(emp_id)
             if usar_email and contacts['emails']:
-                subject = template['email_subject'].format(**vars)
-                html = _apply_brand(template['email_html'].format(**vars), brand)
-                results['empresa'] = [self.email.send(email, subject, html)
-                                      for email in contacts['emails'][:MAX_COPIAS_EMPRESA]]
+                copias = contacts['emails'][:MAX_COPIAS_EMPRESA]
+                idiomas_copias = {e: lang_fijo for e in copias} if lang_fijo else self._idiomas_de_correos(emp_id, copias)
+                results['empresa'] = []
+                for email in copias:
+                    lang_dest = idiomas_copias.get(email) or 'es'
+                    tpl, v = plantilla(lang_dest), vars_en(lang_dest)
+                    results['empresa'].append(self.email.send(
+                        email, tpl['email_subject'].format(**v), _apply_brand(tpl['email_html'].format(**v), brand)))
 
         results['estado'] = estado_agregado(results)
 
@@ -1055,17 +763,37 @@ def _mobile_tokens_de_usuarios(emp_id, usu_ids):
     return list(dict.fromkeys(tokens))
 
 
-def send_push_to_chofer(cho_id, emp_id, title, body, data=None):
+def textos_push(clave, lang, vars=None):
+    """(titulo, cuerpo) de un push en el idioma de quien lo recibe."""
+    from idiomas import t
+    vars = vars or {}
+    return t('push.%s.titulo' % clave, lang, **vars), t('push.%s.cuerpo' % clave, lang, **vars)
+
+
+def _por_idioma(emp_id, usu_ids):
+    """{idioma: [usu_id, ...]} segun el idioma de cada usuario."""
+    from idiomas import idioma_usuario
+    grupos = {}
+    for u in usu_ids:
+        grupos.setdefault(idioma_usuario(u, emp_id), []).append(u)
+    return grupos
+
+
+def send_push_to_chofer(cho_id, emp_id, title, body, data=None, clave=None, vars=None):
     """Envia una notificacion push (Expo Push API) a todos los dispositivos
     Expo registrados de un chofer, y Web Push a su PWA. Lee de:
     - NOTIF_DISPOSITIVOS (panel web, DISP_PLATAFORMA='EXPO')
     - MOBILE_PUSH_TOKENS (apps Expo nativas, registran por usu_id)
     - PUSH_SUBSCRIPTIONS (Web Push de la PWA)
-    No falla el flujo que la llama si el envio no funciona -- es best-effort."""
+    No falla el flujo que la llama si el envio no funciona -- es best-effort.
+    Con `clave` (push.<clave>.titulo/cuerpo) el texto sale en el idioma del chofer."""
     if not cho_id:
         return
     try:
         from db import query
+        if clave:
+            from idiomas import idioma_chofer
+            title, body = textos_push(clave, idioma_chofer(cho_id, emp_id), vars)
         rows = query(
             "SELECT DISP_TOKEN FROM NOTIF_DISPOSITIVOS WHERE CHO_ID=? AND EMP_ID=? AND DISP_PLATAFORMA='EXPO' AND DISP_ACTIVO='S'",
             [cho_id, emp_id]
@@ -1088,11 +816,12 @@ def send_push_to_chofer(cho_id, emp_id, title, body, data=None):
         logger.warning(f'[EXPO PUSH] Error enviando a chofer {cho_id}: {str(e)}')
 
 
-def send_push_to_admins(emp_id, title, body, data=None):
+def send_push_to_admins(emp_id, title, body, data=None, clave=None, vars=None):
     """Envia una notificacion push a todos los usuarios admin/operacion del
     tenant que tengan un dispositivo Expo registrado, en CUALQUIERA de las dos
     fuentes: NOTIF_DISPOSITIVOS (via USR_ID) o MOBILE_PUSH_TOKENS (apps nativas),
-    y Web Push a sus suscripciones de la PWA. Best-effort."""
+    y Web Push a sus suscripciones de la PWA. Best-effort.
+    Con `clave` (push.<clave>.titulo/cuerpo) cada admin lo recibe en su idioma."""
     if not emp_id:
         return
     try:
@@ -1104,13 +833,24 @@ def send_push_to_admins(emp_id, title, body, data=None):
         usu_ids = [u['USU_ID'] for u in usuarios if u.get('USU_ID')]
         if not usu_ids:
             return
-        send_web_push_to_users(emp_id, usu_ids, title, body, '/panel-admin.html', data)
-        tokens = _mobile_tokens_de_usuarios(emp_id, usu_ids)
-        if not tokens:
-            return
-        _send_expo_messages(tokens, title, body, data)
+        _push_por_idioma(emp_id, usu_ids, title, body, data, '/panel-admin.html', clave, vars)
     except Exception as e:
         logger.warning(f'[EXPO PUSH] Error enviando a admins de emp {emp_id}: {str(e)}')
+
+
+def _push_por_idioma(emp_id, usu_ids, title, body, data, url, clave=None, vars=None):
+    """Web Push + Expo a `usu_ids`, cada grupo en su idioma si hay `clave`.
+    Un mismo dispositivo (token) recibe UN solo aviso aunque lo compartan dos
+    cuentas con idiomas distintos."""
+    grupos = _por_idioma(emp_id, usu_ids) if clave else {None: usu_ids}
+    vistos = set()
+    for lang, ids in grupos.items():
+        t_title, t_body = textos_push(clave, lang, vars) if clave else (title, body)
+        send_web_push_to_users(emp_id, ids, t_title, t_body, url, data)
+        tokens = [tk for tk in _mobile_tokens_de_usuarios(emp_id, ids) if tk not in vistos]
+        vistos.update(tokens)
+        if tokens:
+            _send_expo_messages(tokens, t_title, t_body, data)
 
 
 def usuarios_cliente_del_pedido(emp_id, ped_id):
@@ -1144,7 +884,7 @@ def usuarios_cliente_del_pedido(emp_id, ped_id):
     return [r['USU_ID'] for r in rows if r.get('USU_ID')]
 
 
-def send_push_to_clientes(emp_id, title, body, ped_id=None):
+def send_push_to_clientes(emp_id, title, body, ped_id=None, clave=None, vars=None):
     """Push (Expo + Web Push) SOLO al cliente dueno del pedido (email del
     pedido o su CLI_ID). Antes llegaba a todos los clientes del tenant y a
     cualquiera que se registrara con role='cliente' en el body.
@@ -1165,11 +905,8 @@ def send_push_to_clientes(emp_id, title, body, ped_id=None):
         if not usu_ids:
             return
         data = {'ped_id': ped_id, 'cho_id': cho_id, 'type': tipo}
-        send_web_push_to_users(emp_id, usu_ids, title, body, '/panel-cliente.html', data)
-        tokens = _mobile_tokens_de_usuarios(emp_id, usu_ids)
-        if not tokens:
-            return
-        _send_expo_messages(tokens, title, body, data)
+        # Con `clave` cada cliente lo recibe en su idioma.
+        _push_por_idioma(emp_id, usu_ids, title, body, data, '/panel-cliente.html', clave, vars)
     except Exception as e:
         logger.warning(f'[EXPO PUSH] Error enviando al cliente del pedido {ped_id}: {str(e)}')
 

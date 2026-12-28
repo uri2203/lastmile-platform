@@ -1,8 +1,9 @@
 /**
  * @module validators
- * @description Form validation utilities for the Last Mile Delivery app.
+ * @description Validaciones de formularios con mensajes en el idioma activo.
  * Includes email, phone, RFC, password, and required field validators.
  */
+import { t } from './i18n-core';
 
 /**
  * Validates an email address against RFC 5322 simplified pattern.
@@ -11,13 +12,13 @@
  */
 export function validateEmail(email) {
   if (!email || typeof email !== 'string') {
-    return { valid: false, error: 'El correo es requerido' };
+    return { valid: false, error: t('val.emailRequired') };
   }
   const trimmed = email.trim();
   // RFC 5322 simplified regex
   const pattern = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$/;
   if (!pattern.test(trimmed)) {
-    return { valid: false, error: 'Correo electrónico inválido' };
+    return { valid: false, error: t('val.emailInvalid') };
   }
   return { valid: true };
 }
@@ -29,11 +30,11 @@ export function validateEmail(email) {
  */
 export function validatePhone(phone) {
   if (!phone || typeof phone !== 'string') {
-    return { valid: false, error: 'El teléfono es requerido' };
+    return { valid: false, error: t('val.phoneRequired') };
   }
   const digits = phone.replace(/\D/g, '');
   if (digits.length !== 10) {
-    return { valid: false, error: 'El teléfono debe tener 10 dígitos' };
+    return { valid: false, error: t('val.phoneDigits') };
   }
   return { valid: true };
 }
@@ -46,7 +47,7 @@ export function validatePhone(phone) {
  */
 export function validateRFC(rfc) {
   if (!rfc || typeof rfc !== 'string') {
-    return { valid: false, error: 'El RFC es requerido' };
+    return { valid: false, error: t('val.rfcRequired') };
   }
   const cleaned = rfc.trim().toUpperCase();
   // Persona moral: 3 letters + 6 digits + 3 homoclave
@@ -54,7 +55,7 @@ export function validateRFC(rfc) {
   const patternPhysical = /^[A-ZÑ&]{4}\d{6}[A-Z0-9]{3}$/;
   const patternMoral = /^[A-ZÑ&]{3}\d{6}[A-Z0-9]{3}$/;
   if (!patternPhysical.test(cleaned) && !patternMoral.test(cleaned)) {
-    return { valid: false, error: 'RFC inválido. Formato: 4 letras + 6 dígitos + 3 caracteres' };
+    return { valid: false, error: t('val.rfcInvalid') };
   }
   return { valid: true };
 }
@@ -67,19 +68,19 @@ export function validateRFC(rfc) {
  */
 export function validatePassword(password) {
   if (!password || typeof password !== 'string') {
-    return { valid: false, error: 'La contraseña es requerida' };
+    return { valid: false, error: t('val.passwordRequired') };
   }
   if (password.length < 8) {
-    return { valid: false, error: 'La contraseña debe tener al menos 8 caracteres' };
+    return { valid: false, error: t('val.passwordLength') };
   }
   if (!/[A-Z]/.test(password)) {
-    return { valid: false, error: 'La contraseña debe incluir al menos una mayúscula' };
+    return { valid: false, error: t('val.passwordUpper') };
   }
   if (!/[a-z]/.test(password)) {
-    return { valid: false, error: 'La contraseña debe incluir al menos una minúscula' };
+    return { valid: false, error: t('val.passwordLower') };
   }
   if (!/\d/.test(password)) {
-    return { valid: false, error: 'La contraseña debe incluir al menos un número' };
+    return { valid: false, error: t('val.passwordNumber') };
   }
   return { valid: true };
 }
@@ -87,15 +88,15 @@ export function validatePassword(password) {
 /**
  * Validates that a required field is not empty.
  * @param {string} value - The field value.
- * @param {string} [fieldName='Este campo'] - Name for the error message.
+ * @param {string} [fieldName] - Nombre del campo ya traducido (por defecto "Este campo").
  * @returns {{ valid: boolean, error?: string }}
  */
-export function validateRequired(value, fieldName = 'Este campo') {
+export function validateRequired(value, fieldName = t('val.thisField')) {
   if (value === null || value === undefined) {
-    return { valid: false, error: `${fieldName} es requerido` };
+    return { valid: false, error: t('val.requiredField', { field: fieldName }) };
   }
   if (typeof value === 'string' && value.trim().length === 0) {
-    return { valid: false, error: `${fieldName} es requerido` };
+    return { valid: false, error: t('val.requiredField', { field: fieldName }) };
   }
   return { valid: true };
 }
@@ -104,12 +105,12 @@ export function validateRequired(value, fieldName = 'Este campo') {
  * Validates a confirmation field matches a source field.
  * @param {string} value - The confirmation value.
  * @param {string} source - The source value to match.
- * @param {string} [fieldName='La confirmación'] - Name for the error message.
+ * @param {string} [fieldName] - Nombre del campo ya traducido (por defecto "La confirmación").
  * @returns {{ valid: boolean, error?: string }}
  */
-export function validateConfirmation(value, source, fieldName = 'La confirmación') {
+export function validateConfirmation(value, source, fieldName = t('val.confirmation')) {
   if (value !== source) {
-    return { valid: false, error: `${fieldName} no coincide` };
+    return { valid: false, error: t('val.noMatch', { field: fieldName }) };
   }
   return { valid: true };
 }

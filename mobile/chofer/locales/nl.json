@@ -1,0 +1,7 @@
+{
+  "NSCameraUsageDescription": "Last Mile Chofer heeft toegang tot de camera nodig voor de bewijsfoto van elke bezorging.",
+  "NSPhotoLibraryUsageDescription": "Last Mile Chofer heeft toegang tot je foto's nodig voor het bezorgbewijs.",
+  "NSLocationWhenInUseUsageDescription": "Last Mile Chofer heeft je locatie nodig om je bezorgingen in realtime te volgen en routes te tonen.",
+  "NSLocationAlwaysAndWhenInUseUsageDescription": "Last Mile Chofer heeft je locatie op de achtergrond nodig om je toegewezen bezorgingen continu te volgen.",
+  "NSLocationAlwaysUsageDescription": "Last Mile Chofer heeft je locatie op de achtergrond nodig om je toegewezen bezorgingen continu te volgen."
+}

@@ -22,10 +22,16 @@ import useTracking from '../shared/hooks/useTracking';
 import usePushNotifications from '../shared/hooks/usePushNotifications';
 import { SUPPORT_EMAIL, API_URL } from '../shared/config';
 import DeleteAccountModal from '../components/DeleteAccountModal';
+import LanguagePicker from '../components/LanguagePicker';
+import { useI18n, directionalIcon } from '../shared/i18n';
+import { offlineQueue } from '../services/offlineSync';
+
+const APP_VERSION = '2.0.0';
 
 export default function ProfileScreen() {
   const { user, logout } = useAuth();
   const { theme, toggleTheme, isDarkMode } = useTheme();
+  const { t } = useI18n();
   const insets = useSafeAreaInsets();
 
   const [stats, setStats] = useState({
@@ -57,16 +63,28 @@ export default function ProfileScreen() {
     }
   };
 
-  const handleLogout = () => {
-    Alert.alert('Cerrar Sesión', '¿Estás seguro que deseas cerrar sesión?', [
-      { text: 'Cancelar', style: 'cancel' },
-      { text: 'Cerrar Sesión', style: 'destructive', onPress: logout },
+  const handleLogout = async () => {
+    // Si hay entregas guardadas sin conexion, se avisa: al cerrar sesion se pierden.
+    const pending = await offlineQueue.size().catch(() => 0);
+    const message = pending > 0
+      ? t('profile.logoutPending', { count: pending })
+      : t('profile.logoutConfirm');
+    Alert.alert(t('profile.logout'), message, [
+      { text: t('common.cancel'), style: 'cancel' },
+      {
+        text: t('profile.logout'),
+        style: 'destructive',
+        onPress: async () => {
+          await offlineQueue.clear().catch(() => {});
+          logout();
+        },
+      },
     ]);
   };
 
   const handleMenuPress = (item) => {
     if (item.key === 'support') {
-      Alert.alert('Soporte', `Escríbenos a ${SUPPORT_EMAIL}`);
+      Alert.alert(t('profile.support'), t('profile.supportBody', { email: SUPPORT_EMAIL }));
       return;
     }
     if (item.key === 'privacy') {
@@ -77,33 +95,37 @@ export default function ProfileScreen() {
       setShowDelete(true);
       return;
     }
-    Alert.alert(item.label, 'Función próximamente disponible');
+    if (item.key === 'about') {
+      Alert.alert(t('profile.about'), t('profile.aboutBody', { version: APP_VERSION, email: SUPPORT_EMAIL }));
+      return;
+    }
+    Alert.alert(item.label, t('profile.comingSoon'));
   };
 
   const menuItems = [
-    { icon: 'document-text-outline', label: 'Mis documentos', key: 'documents' },
-    { icon: 'wallet-outline', label: 'Historial de pagos', key: 'payments' },
-    { icon: 'chatbubble-ellipses-outline', label: 'Soporte', key: 'support' },
-    { icon: 'information-circle-outline', label: 'Acerca de', key: 'about' },
-    { icon: 'shield-checkmark-outline', label: 'Aviso de Privacidad', key: 'privacy' },
-    { icon: 'trash-outline', label: 'Eliminar mi cuenta', key: 'delete' },
+    { icon: 'document-text-outline', label: t('profile.documents'), key: 'documents' },
+    { icon: 'wallet-outline', label: t('profile.payments'), key: 'payments' },
+    { icon: 'chatbubble-ellipses-outline', label: t('profile.support'), key: 'support' },
+    { icon: 'information-circle-outline', label: t('profile.about'), key: 'about' },
+    { icon: 'shield-checkmark-outline', label: t('common.privacy'), key: 'privacy' },
+    { icon: 'trash-outline', label: t('deleteAccount.title'), key: 'delete' },
   ];
 
   return (
     <View style={[styles.container, { backgroundColor: theme.background, paddingTop: insets.top }]}>
       <View style={[styles.header, { backgroundColor: theme.surface, borderBottomColor: theme.border }]}>
-        <Text style={[styles.headerTitle, { color: theme.text }]}>Perfil</Text>
+        <Text style={[styles.headerTitle, { color: theme.text }]}>{t('profile.title')}</Text>
       </View>
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <View style={styles.profileSection}>
           <View style={styles.avatarContainer}>
-            <Avatar name={user?.nombre || 'Chofer'} size="lg" online={gpsEnabled} />
+            <Avatar name={user?.nombre || t('login.driverSubtitle')} size="lg" online={gpsEnabled} />
             <TouchableOpacity style={[styles.cameraBtn, { backgroundColor: theme.primary }]}>
               <Ionicons name="camera" size={16} color="#ffffff" />
             </TouchableOpacity>
           </View>
-          <Text style={[styles.userName, { color: theme.text }]}>{user?.nombre || 'Chofer'}</Text>
+          <Text style={[styles.userName, { color: theme.text }]}>{user?.nombre || t('login.driverSubtitle')}</Text>
           {user?.email && (
             <Text style={[styles.userEmail, { color: theme.textSecondary }]}>{user.email}</Text>
           )}
@@ -113,19 +135,19 @@ export default function ProfileScreen() {
         </View>
 
         <View style={[styles.statsGrid, { backgroundColor: theme.surface, borderColor: theme.cardBorder }]}>
-          <ProfileStat icon="cube-outline" label="Hoy" value={stats.today} color={theme.primary} theme={theme} />
-          <ProfileStat icon="calendar-outline" label="Semana" value={stats.week} color={colors.accent[500]} theme={theme} />
-          <ProfileStat icon="bar-chart-outline" label="Mes" value={stats.month} color={colors.success[500]} theme={theme} />
-          <ProfileStat icon="star-outline" label="Rating" value={stats.rating === null ? '—' : Number(stats.rating).toFixed(1)} color={colors.accent[400]} theme={theme} />
+          <ProfileStat icon="cube-outline" label={t('history.filter.today')} value={stats.today} color={theme.primary} theme={theme} />
+          <ProfileStat icon="calendar-outline" label={t('history.filter.week')} value={stats.week} color={colors.accent[500]} theme={theme} />
+          <ProfileStat icon="bar-chart-outline" label={t('history.filter.month')} value={stats.month} color={colors.success[500]} theme={theme} />
+          <ProfileStat icon="star-outline" label={t('profile.rating')} value={stats.rating === null ? '—' : Number(stats.rating).toFixed(1)} color={colors.accent[400]} theme={theme} />
         </View>
 
         <Card style={[styles.settingsCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-          <Text style={[styles.sectionTitle, { color: theme.text }]}>Configuración</Text>
+          <Text style={[styles.sectionTitle, { color: theme.text }]}>{t('profile.settings')}</Text>
 
           <View style={[styles.settingRow, { borderBottomColor: theme.border }]}>
             <View style={styles.settingLeft}>
               <Ionicons name="navigate" size={20} color={theme.primary} />
-              <Text style={[styles.settingLabel, { color: theme.text }]}>Rastreo GPS</Text>
+              <Text style={[styles.settingLabel, { color: theme.text }]}>{t('profile.gps')}</Text>
             </View>
             <Switch
               value={gpsEnabled}
@@ -138,7 +160,7 @@ export default function ProfileScreen() {
           <View style={[styles.settingRow, { borderBottomColor: theme.border }]}>
             <View style={styles.settingLeft}>
               <Ionicons name="notifications" size={20} color={colors.accent[500]} />
-              <Text style={[styles.settingLabel, { color: theme.text }]}>Notificaciones</Text>
+              <Text style={[styles.settingLabel, { color: theme.text }]}>{t('profile.notifications')}</Text>
             </View>
             <Switch
               value={notificationsEnabled}
@@ -148,10 +170,10 @@ export default function ProfileScreen() {
             />
           </View>
 
-          <View style={styles.settingRow}>
+          <View style={[styles.settingRow, { borderBottomColor: theme.border }]}>
             <View style={styles.settingLeft}>
               <Ionicons name="moon" size={20} color={colors.primary[400]} />
-              <Text style={[styles.settingLabel, { color: theme.text }]}>Modo oscuro</Text>
+              <Text style={[styles.settingLabel, { color: theme.text }]}>{t('profile.darkMode')}</Text>
             </View>
             <Switch
               value={isDarkMode}
@@ -160,6 +182,8 @@ export default function ProfileScreen() {
               thumbColor={isDarkMode ? colors.primary[400] : theme.textDisabled}
             />
           </View>
+
+          <LanguagePicker theme={theme} />
         </Card>
 
         <Card style={[styles.menuCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
@@ -176,13 +200,13 @@ export default function ProfileScreen() {
                 <Ionicons name={item.icon} size={22} color={theme.textSecondary} />
                 <Text style={[styles.menuLabel, { color: theme.text }]}>{item.label}</Text>
               </View>
-              <Ionicons name="chevron-forward" size={18} color={theme.textDisabled} />
+              <Ionicons name={directionalIcon('chevron-forward')} size={18} color={theme.textDisabled} />
             </TouchableOpacity>
           ))}
         </Card>
 
         <Button
-          title="Cerrar Sesión"
+          title={t('profile.logout')}
           onPress={handleLogout}
           variant="danger"
           size="lg"
@@ -191,7 +215,7 @@ export default function ProfileScreen() {
         />
 
         <Text style={[styles.versionText, { color: theme.textDisabled }]}>
-          Last Mile Chofer v2.0.0
+          {t('profile.version', { version: APP_VERSION })}
         </Text>
       </ScrollView>
       <DeleteAccountModal

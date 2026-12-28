@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Last Mile - SaaS Control Panel</title>
+  <title data-i18n="saas.last_mile_saas_control_panel">Last Mile - SaaS Control Panel</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
   <style>.fas,.fab,.far{font-weight:900!important}</style>
@@ -85,13 +85,13 @@ html[data-theme="light"] .toast-info{background:rgba(37,99,235,0.9)}
   <div style="padding:20px 20px 16px;border-bottom:1px solid var(--border-primary);">
     <div style="display:flex;align-items:center;gap:10px;">
       <img src="img/logo-ta.jpg" alt="Logo" style="width:40px;height:40px;border-radius:10px;object-fit:contain;background:#fff;padding:3px;box-shadow:0 2px 8px rgba(0,0,0,0.3);">
-      <div><div style="font-weight:600;font-size:13px;">Last Mile</div><div style="font-size:10px;color:var(--text-muted);">SaaS Control v1.0</div></div>
+      <div><div style="font-weight:600;font-size:13px;">Last Mile</div><div style="font-size:10px;color:var(--text-muted);"><span data-i18n="saas.saas_control_v1_0">SaaS Control v1.0</span></div></div>
     </div>
   </div>
   <nav style="padding:8px 0;">
     <div class="nav-section"><div class="nav-section-title" data-i18n="saas.nav_overview">Overview</div><div class="nav-item active" data-section="dashboard"><i class="fas fa-chart-pie"></i> <span data-i18n="saas.nav_dashboard">Dashboard</span></div></div>
     <div class="nav-section"><div class="nav-section-title" data-i18n="saas.nav_gestion">Gestion</div><div class="nav-item" data-section="tenants"><i class="fas fa-building"></i> <span data-i18n="saas.nav_tenants">Tenants</span></div><div class="nav-item" data-section="usuarios"><i class="fas fa-users"></i> <span data-i18n="saas.nav_usuarios">Usuarios</span></div><div class="nav-item" data-section="pedidos"><i class="fas fa-box"></i> <span data-i18n="saas.nav_pedidos_global">Pedidos Global</span></div></div>
-    <div class="nav-section"><div class="nav-section-title" data-i18n="saas.nav_revenue">Revenue</div><div class="nav-item" data-section="suscripciones"><i class="fas fa-rotate"></i> <span data-i18n="saas.nav_suscripciones">Suscripciones</span></div><div class="nav-item" data-section="cobros"><i class="fas fa-dollar-sign"></i> <span data-i18n="saas.nav_cobros">Cobros</span></div><div class="nav-item" data-section="licencias"><i class="fas fa-shield-halved"></i> <span>Licencias</span></div><div class="nav-item" data-section="planes"><i class="fas fa-tags"></i> <span data-i18n="saas.nav_planes">Planes</span></div></div>
+    <div class="nav-section"><div class="nav-section-title" data-i18n="saas.nav_revenue">Revenue</div><div class="nav-item" data-section="suscripciones"><i class="fas fa-rotate"></i> <span data-i18n="saas.nav_suscripciones">Suscripciones</span></div><div class="nav-item" data-section="cobros"><i class="fas fa-dollar-sign"></i> <span data-i18n="saas.nav_cobros">Cobros</span></div><div class="nav-item" data-section="licencias"><i class="fas fa-shield-halved"></i> <span><span data-i18n="saas.licencias">Licencias</span></span></div><div class="nav-item" data-section="planes"><i class="fas fa-tags"></i> <span data-i18n="saas.nav_planes">Planes</span></div></div>
     <div class="nav-section"><div class="nav-section-title" data-i18n="saas.nav_sistema">Sistema</div><div class="nav-item" data-section="soporte"><i class="fas fa-headset"></i> <span data-i18n="saas.nav_soporte">Soporte</span></div><div class="nav-item" data-section="auditoria"><i class="fas fa-clipboard-list"></i> <span data-i18n="saas.nav_auditoria">Auditoria</span></div><div class="nav-item" data-section="config"><i class="fas fa-cog"></i> <span data-i18n="saas.nav_config">Config</span></div></div>
   </nav>
   <div style="padding:16px 20px;border-top:1px solid var(--border-primary);margin-top:8px;">
@@ -110,7 +110,7 @@ html[data-theme="light"] .toast-info{background:rgba(37,99,235,0.9)}
       <div style="position:relative;"><i class="fas fa-search" style="position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--text-muted);font-size:12px;"></i><input type="text" data-i18n="saas.buscar_placeholder" placeholder="Buscar tenants, usuarios..." class="input" style="width:300px;padding-left:34px;" id="globalSearch" oninput="globalSearchFn()"></div>
     </div>
     <div style="display:flex;align-items:center;gap:14px;">
-      <button class="btn btn-ghost btn-sm" onclick="refreshAll()" title="Actualizar"><i class="fas fa-sync-alt" style="font-size:11px;"></i></button>
+      <button class="btn btn-ghost btn-sm" onclick="refreshAll()" title="Actualizar" data-i18n-title="saas.refresh"><i class="fas fa-sync-alt" style="font-size:11px;"></i></button>
       <select id="lang-select" onchange="window.i18n.setLanguage(this.value);location.reload()" style="background-color:#1a1a24;color:#e8e8ed;border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:4px 8px;font-size:12px;cursor:pointer;">
   <option value="es">🇲🇽 ES</option>
   <option value="en">🇺🇸 EN</option>
@@ -125,7 +125,7 @@ html[data-theme="light"] .toast-info{background:rgba(37,99,235,0.9)}
   <option value="it">🇮🇹 IT</option>
   <option value="nl">🇳🇱 NL</option>
 </select>
-      <button class="theme-toggle" title="Tema"><i class="fas fa-moon" id="theme-icon"></i></button>
+      <button class="theme-toggle" title="Tema" data-i18n-title="tenant.tema"><i class="fas fa-moon" id="theme-icon"></i></button>
       <div style="display:flex;align-items:center;gap:8px;"><div style="width:28px;height:28px;background:linear-gradient(135deg,var(--accent),#8b5cf6);border-radius:6px;display:flex;align-items:center;justify-content:center;"><span style="font-size:10px;font-weight:600;color:#fff;">SA</span></div><span style="font-size:12px;color:var(--text-secondary);" data-i18n="saas.dashboard_title">SaaS Admin</span></div>
     </div>
   </div>
@@ -187,7 +187,7 @@ html[data-theme="light"] .toast-info{background:rgba(37,99,235,0.9)}
     </div>
     <div style="display:flex;gap:10px;margin-bottom:16px;">
       <input type="text" class="input" data-i18n="saas.buscar_usuario" placeholder="Buscar usuario..." style="width:240px;" id="userSearch" oninput="renderUsuarios()">
-      <select class="input" style="width:160px;" id="userRolFilter" onchange="renderUsuarios()"><option value="" data-i18n="saas.filtro_todos_roles">Todos los roles</option><option value="admin">Admin</option><option value="operacion">Operacion</option><option value="chofer">Chofer</option><option value="cliente">Cliente</option></select>
+      <select class="input" style="width:160px;" id="userRolFilter" onchange="renderUsuarios()"><option value="" data-i18n="saas.filtro_todos_roles">Todos los roles</option><option value="admin">Admin</option><option value="operacion" data-i18n="estado.OPERACION">Operacion</option><option value="chofer" data-i18n="common.driver">Chofer</option><option value="cliente" data-i18n="common.client">Cliente</option></select>
     </div>
     <div class="card" style="padding:0;overflow:hidden;">
       <table><thead><tr><th data-i18n="saas.col_id">ID</th><th data-i18n="saas.col_nombre">Nombre</th><th data-i18n="saas.col_usuario">Usuario</th><th data-i18n="saas.col_rol">Rol</th><th data-i18n="saas.col_tenant">Tenant</th><th data-i18n="saas.col_email">Email</th><th data-i18n="saas.col_estado">Estado</th></tr></thead><tbody id="usuariosTableBody"></tbody></table>
@@ -244,12 +244,12 @@ html[data-theme="light"] .toast-info{background:rgba(37,99,235,0.9)}
     </div>
     <!-- CFDI de las mensualidades (la plataforma factura a cada tenant) -->
     <div style="display:flex;justify-content:space-between;align-items:center;margin:28px 0 12px;">
-      <h3 style="font-size:15px;font-weight:600;">CFDI de mensualidades</h3>
-      <div style="display:flex;gap:8px;"><button class="btn btn-primary btn-sm" onclick="emitirCfdiSaasPendientes()"><i class="fas fa-stamp" style="font-size:10px;"></i> Emitir pendientes</button><button class="btn btn-ghost btn-sm" onclick="loadCfdiSaas()"><i class="fas fa-sync-alt" style="font-size:10px;"></i></button></div>
+      <h3 style="font-size:15px;font-weight:600;"><span data-i18n="saas.cfdi_mensualidades">CFDI de mensualidades</span></h3>
+      <div style="display:flex;gap:8px;"><button class="btn btn-primary btn-sm" onclick="emitirCfdiSaasPendientes()"><i class="fas fa-stamp" style="font-size:10px;"></i> <span data-i18n="saas.emitir_pendientes">Emitir pendientes</span></button><button class="btn btn-ghost btn-sm" onclick="loadCfdiSaas()"><i class="fas fa-sync-alt" style="font-size:10px;"></i></button></div>
     </div>
     <div id="cfdiSaasAviso"></div>
     <div class="card" style="padding:0;overflow:hidden;">
-      <table><thead><tr><th>Cobro</th><th>Tenant</th><th>Monto</th><th>Fecha cobro</th><th>CFDI</th><th>Detalle</th><th>Acciones</th></tr></thead><tbody id="cfdiSaasBody"><tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:20px;">Abre esta seccion para cargar</td></tr></tbody></table>
+      <table><thead><tr><th><span data-i18n="saas.cobro">Cobro</span></th><th><span data-i18n="saas.tenant">Tenant</span></th><th><span data-i18n="billing.amount">Monto</span></th><th><span data-i18n="saas.fecha_cobro">Fecha cobro</span></th><th>CFDI</th><th><span data-i18n="saas.col_detalle">Detalle</span></th><th><span data-i18n="saas.col_acciones">Acciones</span></th></tr></thead><tbody id="cfdiSaasBody"><tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:20px;"><span data-i18n="saas.abre_esta_seccion_cargar">Abre esta seccion para cargar</span></td></tr></tbody></table>
     </div>
   </div>
 
@@ -272,7 +272,7 @@ html[data-theme="light"] .toast-info{background:rgba(37,99,235,0.9)}
       <div class="kpi-card" style="text-align:center;"><div style="font-size:22px;font-weight:600;color:var(--accent);" id="sp-progreso">0</div><div style="font-size:11px;color:var(--text-muted);" data-i18n="saas.kpi_en_progreso">En Progreso</div></div>
       <div class="kpi-card" style="text-align:center;"><div style="font-size:22px;font-weight:600;color:var(--success);" id="sp-cerrados">0</div><div style="font-size:11px;color:var(--text-muted);" data-i18n="saas.kpi_cerrados">Cerrados</div></div>
     </div>
-    <div class="card" style="padding:0;overflow:hidden;"><table><thead><tr><th>#</th><th data-i18n="settings.subject">Asunto</th><th data-i18n="common.priority">Prioridad</th><th data-i18n="common.status">Estado</th><th>Categoria</th><th data-i18n="common.created">Creado</th></tr></thead><tbody id="saasTicketsTableBody"></tbody></table></div>
+    <div class="card" style="padding:0;overflow:hidden;"><table><thead><tr><th>#</th><th data-i18n="settings.subject">Asunto</th><th data-i18n="common.priority">Prioridad</th><th data-i18n="common.status">Estado</th><th><span data-i18n="admin.categoria">Categoria</span></th><th data-i18n="common.created">Creado</th></tr></thead><tbody id="saasTicketsTableBody"></tbody></table></div>
   </div>
 
   <!-- ============ AUDITORIA ============ -->
@@ -295,7 +295,7 @@ html[data-theme="light"] .toast-info{background:rgba(37,99,235,0.9)}
       <div class="card"><h3 style="font-size:13px;font-weight:600;margin-bottom:16px;" data-i18n="saas.config_plataforma">Plataforma</h3>
         <div style="display:flex;flex-direction:column;gap:12px;">
           <div><label style="font-size:11px;color:var(--text-secondary);display:block;margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px;" data-i18n="saas.config_nombre">Nombre</label><input type="text" class="input" value="Last Mile Delivery SaaS" id="cfg-name"></div>
-          <div><label style="font-size:11px;color:var(--text-secondary);display:block;margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px;" data-i18n="saas.config_moneda">Moneda</label><select class="input"><option>MXN - Peso Mexicano</option><option>USD - Dolar</option></select></div>
+          <div><label style="font-size:11px;color:var(--text-secondary);display:block;margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px;" data-i18n="saas.config_moneda">Moneda</label><select class="input"><option data-i18n="admin.mxn_peso_mexicano">MXN - Peso Mexicano</option><option data-i18n="saas.usd_dolar">USD - Dolar</option></select></div>
           <div><label style="font-size:11px;color:var(--text-secondary);display:block;margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px;" data-i18n="saas.config_zona_horaria">Zona Horaria</label><select class="input"><option>America/Mexico_City</option></select></div>
           <div><label style="font-size:11px;color:var(--text-secondary);display:block;margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px;" data-i18n="saas.config_dias_trial">Dias de Trial</label><input type="number" class="input" value="14" id="cfg-trial-days"></div>
         </div>
@@ -329,42 +329,42 @@ html[data-theme="light"] .toast-info{background:rgba(37,99,235,0.9)}
   <!-- ============ LICENCIAS (monitoreo) ============ -->
   <div class="section" id="section-licencias">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:28px;">
-      <h2 style="font-size:18px;font-weight:600;">Monitoreo de Licencias</h2>
-      <button class="btn btn-primary" onclick="loadLicencias()"><i class="fas fa-sync-alt" style="font-size:10px;"></i> Actualizar</button>
+      <h2 style="font-size:18px;font-weight:600;"><span data-i18n="saas.monitoreo_licencias">Monitoreo de Licencias</span></h2>
+      <button class="btn btn-primary" onclick="loadLicencias()"><i class="fas fa-sync-alt" style="font-size:10px;"></i> <span data-i18n="saas.refresh">Actualizar</span></button>
     </div>
     <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:20px;">
-      <div class="kpi-card" style="text-align:center;"><div style="font-size:22px;font-weight:600;color:var(--success);" id="lic-activas">0</div><div style="font-size:11px;color:var(--text-muted);">Activas</div></div>
-      <div class="kpi-card" style="text-align:center;"><div style="font-size:22px;font-weight:600;" id="lic-trial">0</div><div style="font-size:11px;color:var(--text-muted);">Trial</div></div>
-      <div class="kpi-card" style="text-align:center;"><div style="font-size:22px;font-weight:600;color:var(--warning);" id="lic-morosas">0</div><div style="font-size:11px;color:var(--text-muted);">Morosas</div></div>
-      <div class="kpi-card" style="text-align:center;"><div style="font-size:22px;font-weight:600;color:var(--danger);" id="lic-vencidas">0</div><div style="font-size:11px;color:var(--text-muted);">Vencidas</div></div>
-      <div class="kpi-card" style="text-align:center;"><div style="font-size:22px;font-weight:600;color:var(--danger);" id="lic-suspendidas">0</div><div style="font-size:11px;color:var(--text-muted);">Suspendidas</div></div>
-      <div class="kpi-card" style="text-align:center;"><div style="font-size:22px;font-weight:600;" id="lic-bloqueadas">0</div><div style="font-size:11px;color:var(--text-muted);">Sin Acceso</div></div>
+      <div class="kpi-card" style="text-align:center;"><div style="font-size:22px;font-weight:600;color:var(--success);" id="lic-activas">0</div><div style="font-size:11px;color:var(--text-muted);"><span data-i18n="saas.kpi_activas">Activas</span></div></div>
+      <div class="kpi-card" style="text-align:center;"><div style="font-size:22px;font-weight:600;" id="lic-trial">0</div><div style="font-size:11px;color:var(--text-muted);"><span data-i18n="saas.trial">Trial</span></div></div>
+      <div class="kpi-card" style="text-align:center;"><div style="font-size:22px;font-weight:600;color:var(--warning);" id="lic-morosas">0</div><div style="font-size:11px;color:var(--text-muted);"><span data-i18n="saas.morosas">Morosas</span></div></div>
+      <div class="kpi-card" style="text-align:center;"><div style="font-size:22px;font-weight:600;color:var(--danger);" id="lic-vencidas">0</div><div style="font-size:11px;color:var(--text-muted);"><span data-i18n="saas.vencidas">Vencidas</span></div></div>
+      <div class="kpi-card" style="text-align:center;"><div style="font-size:22px;font-weight:600;color:var(--danger);" id="lic-suspendidas">0</div><div style="font-size:11px;color:var(--text-muted);"><span data-i18n="saas.suspendidas">Suspendidas</span></div></div>
+      <div class="kpi-card" style="text-align:center;"><div style="font-size:22px;font-weight:600;" id="lic-bloqueadas">0</div><div style="font-size:11px;color:var(--text-muted);"><span data-i18n="saas.sin_acceso">Sin Acceso</span></div></div>
     </div>
     <div style="display:flex;gap:10px;margin-bottom:16px;">
-      <input type="text" class="input" placeholder="Buscar empresa..." style="width:240px;" id="licSearch" oninput="renderLicencias()">
+      <input type="text" class="input" placeholder="Buscar empresa..." style="width:240px;" id="licSearch" oninput="renderLicencias()" data-i18n-placeholder="saas.buscar_empresa">
       <select class="input" style="width:180px;" id="licEstadoFilter" onchange="renderLicencias()">
-        <option value="">Todos los estados</option>
-        <option value="ACTIVA">Activas</option>
-        <option value="TRIAL">Trial</option>
-        <option value="MOROSA">Morosas</option>
-        <option value="LICENCIA_VENCIDA">Vencidas</option>
-        <option value="LICENCIA_SUSPENDIDA">Suspendidas</option>
+        <option value="" data-i18n="tenant.filtro_todos_estados">Todos los estados</option>
+        <option value="ACTIVA" data-i18n="saas.kpi_activas">Activas</option>
+        <option value="TRIAL" data-i18n="saas.trial">Trial</option>
+        <option value="MOROSA" data-i18n="saas.morosas">Morosas</option>
+        <option value="LICENCIA_VENCIDA" data-i18n="saas.vencidas">Vencidas</option>
+        <option value="LICENCIA_SUSPENDIDA" data-i18n="saas.suspendidas">Suspendidas</option>
       </select>
     </div>
     <div class="card" style="padding:0;overflow:hidden;">
       <table style="width:100%;font-size:12px;">
         <thead><tr style="border-bottom:1px solid var(--border-primary);color:var(--text-muted);text-transform:uppercase;font-size:10px;letter-spacing:.5px;">
           <th style="padding:12px;text-align:left;">ID</th>
-          <th style="padding:12px;text-align:left;">Empresa</th>
-          <th style="padding:12px;text-align:left;">Plan</th>
-          <th style="padding:12px;text-align:left;">Estado Lic.</th>
-          <th style="padding:12px;text-align:left;">Vence</th>
-          <th style="padding:12px;text-align:left;">Dias</th>
-          <th style="padding:12px;text-align:left;">Ult. Cobro</th>
-          <th style="padding:12px;text-align:center;">Acceso</th>
-          <th style="padding:12px;text-align:left;">Acciones</th>
+          <th style="padding:12px;text-align:left;"><span data-i18n="saas.col_empresa">Empresa</span></th>
+          <th style="padding:12px;text-align:left;"><span data-i18n="common.plan">Plan</span></th>
+          <th style="padding:12px;text-align:left;"><span data-i18n="saas.estado_lic">Estado Lic.</span></th>
+          <th style="padding:12px;text-align:left;"><span data-i18n="ajs.vence">Vence</span></th>
+          <th style="padding:12px;text-align:left;"><span data-i18n="saas.dias">Dias</span></th>
+          <th style="padding:12px;text-align:left;"><span data-i18n="saas.ult_cobro">Ult. Cobro</span></th>
+          <th style="padding:12px;text-align:center;"><span data-i18n="saas.acceso">Acceso</span></th>
+          <th style="padding:12px;text-align:left;"><span data-i18n="saas.col_acciones">Acciones</span></th>
         </tr></thead>
-        <tbody id="licenciasTableBody"><tr><td colspan="9" style="text-align:center;padding:24px;color:var(--text-muted);">Cargando...</td></tr></tbody>
+        <tbody id="licenciasTableBody"><tr><td colspan="9" style="text-align:center;padding:24px;color:var(--text-muted);"><span data-i18n="common.loading">Cargando...</span></td></tr></tbody>
       </table>
     </div>
   </div>
@@ -442,12 +442,12 @@ html[data-theme="light"] .toast-info{background:rgba(37,99,235,0.9)}
   <script src="js/pwa-install.js"></script>
   <script src="js/cookie-consent.js"></script>
   <div style="text-align:center; padding:1rem; color:#666; font-size:0.75rem; border-top:1px solid #eee; margin-top:2rem;">
-    <a href="/legal/terminos-condiciones.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;">Terminos y Condiciones</a> |
-    <a href="/legal/aviso-privacidad.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;">Aviso de Privacidad</a> |
-    <a href="/legal/politica-cookies.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;">Politica de Cookies</a> |
-    <a href="/legal/politica-cobros-reembolsos.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;">Politica de Cobros</a> |
-    <a href="/legal/deslinde-responsabilidades.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;">Deslinde</a> |
-    <a href="/legal/politica-ia.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;">Politica de IA</a>
+    <a href="/legal/terminos-condiciones.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_terminos">Terminos y Condiciones</a> |
+    <a href="/legal/aviso-privacidad.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_privacidad">Aviso de Privacidad</a> |
+    <a href="/legal/politica-cookies.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_cookies">Politica de Cookies</a> |
+    <a href="/legal/politica-cobros-reembolsos.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_cobros">Politica de Cobros</a> |
+    <a href="/legal/deslinde-responsabilidades.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_deslinde">Deslinde</a> |
+    <a href="/legal/politica-ia.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_ia">Politica de IA</a>
   </div>
 </body>
 </html>

@@ -1,0 +1,7 @@
+{
+  "NSCameraUsageDescription": "Last Mile Chofer को हर डिलीवरी की सबूत वाली फ़ोटो लेने के लिए कैमरे की अनुमति चाहिए।",
+  "NSPhotoLibraryUsageDescription": "Last Mile Chofer को डिलीवरी के सबूत के लिए आपकी फ़ोटो की अनुमति चाहिए।",
+  "NSLocationWhenInUseUsageDescription": "Last Mile Chofer को आपकी डिलीवरी रीयल टाइम में ट्रैक करने और रूट दिखाने के लिए आपकी लोकेशन चाहिए।",
+  "NSLocationAlwaysAndWhenInUseUsageDescription": "Last Mile Chofer को आपको सौंपी गई डिलीवरी लगातार ट्रैक करने के लिए बैकग्राउंड में आपकी लोकेशन चाहिए।",
+  "NSLocationAlwaysUsageDescription": "Last Mile Chofer को आपको सौंपी गई डिलीवरी लगातार ट्रैक करने के लिए बैकग्राउंड में आपकी लोकेशन चाहिए।"
+}

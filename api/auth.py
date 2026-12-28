@@ -361,10 +361,14 @@ def refresh_access_token(refresh_token):
 
 
 def _bearer_token():
-    """Extrae el token del header Authorization: Bearer <token>."""
+    """Extrae el token del header Authorization: Bearer <token> (o una llave de
+    API en X-API-Key)."""
     header = request.headers.get('Authorization', '')
     if header.startswith('Bearer '):
         return header[7:].strip()
+    llave = (request.headers.get('X-API-Key') or '').strip()
+    if llave:
+        return llave
     return None
 
 
@@ -380,9 +384,21 @@ def current_identity():
     cached = request.environ.get('lastmile.auth_ident')
     if cached and cached[0] == token:
         return cached[1]
-    ident = verify_access_token(token)
+    if token.startswith('lmk_'):
+        # Llave de API de la empresa (api_keys.py): actua con el rol vigente
+        # de quien la creo, solo si el plan incluye la API.
+        from api_keys import verificar
+        ident = verificar(token)
+    else:
+        ident = verify_access_token(token)
     request.environ['lastmile.auth_ident'] = (token, ident)
     return ident
+
+
+def via_api_key():
+    """True si la request se autentico con una llave de API (no con sesion)."""
+    ident = current_identity()
+    return bool(ident and ident.get('via') == 'api_key')
 
 
 def current_token():
