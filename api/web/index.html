@@ -312,6 +312,7 @@
         // Billing para pagar y reactivar su cuenta al momento.
         if (!data.success && data.billing_token && data.data) {
           sessionStorage.setItem('lm_token', data.billing_token);
+          sessionStorage.removeItem('lm_region');
           sessionStorage.setItem('lm_billing_only', '1');
           localStorage.setItem('empId', data.data.emp_id);
           localStorage.setItem('empNombre', data.data.empresa || '');
@@ -325,6 +326,7 @@
           sessionStorage.removeItem('lm_billing_only');
           const d = data.data;
           sessionStorage.setItem('lm_token', data.token || '');
+          sessionStorage.removeItem('lm_region');
           if (data.refresh_token) {
             localStorage.setItem('lm_refresh_token', data.refresh_token);
           }

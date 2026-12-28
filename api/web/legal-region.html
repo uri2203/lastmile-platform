@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title data-i18n="pais.legal_pagina_titulo">Avisos legales de tu región | Last Mile</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background: #0f0f1a; color: #e0e0e0; line-height: 1.6; }
+    .wrap { max-width: 760px; margin: 0 auto; padding: 48px 24px; }
+    h1 { font-size: 26px; margin-bottom: 12px; }
+    .aviso { border-inline-start: 4px solid #f59e0b; background: rgba(245,158,11,.08); padding: 14px 16px; border-radius: 6px; margin: 18px 0; }
+    .leyes { color: #a5b4fc; font-weight: 600; }
+    a { color: #818cf8; }
+    ul { margin: 10px 0 0 20px; }
+  </style>
+<script src="/js/esc.js"></script>
+</head>
+<body>
+  <div data-lang-mount style="position:fixed;top:12px;inset-inline-end:12px;"></div>
+  <div class="wrap">
+    <a href="/" data-i18n="ui.volver_inicio">Volver al inicio</a>
+    <h1 id="lr-titulo" data-i18n="pais.legal_pagina_titulo">Avisos legales de tu región</h1>
+    <p><span data-i18n="pais.legal_region_es">Región</span>: <strong id="lr-region" translate="no">-</strong></p>
+    <p><span data-i18n="pais.legal_leyes">Leyes que aplican a esta región</span>: <span class="leyes" id="lr-leyes" translate="no">-</span></p>
+    <div class="aviso" data-i18n="pais.legal_pendiente_largo">El texto de este documento para tu región está pendiente de revisión legal. Lo publicaremos aquí en cuanto esté revisado por un abogado de la región.</div>
+    <p data-i18n="pais.legal_documentos_publicados">Documentos publicados hoy (versión en español, ley mexicana):</p>
+    <ul>
+      <li><a href="/legal/aviso-privacidad.html" data-i18n="ui.legal_privacidad">Aviso de Privacidad</a></li>
+      <li><a href="/legal/terminos-condiciones.html" data-i18n="ui.legal_terminos">Terminos y Condiciones</a></li>
+      <li><a href="/legal/politica-cookies.html" data-i18n="ui.legal_cookies">Politica de Cookies</a></li>
+    </ul>
+    <p style="margin-top:18px;"><a href="#" onclick="if(window.CookieConsent){CookieConsent.reset();CookieConsent.show();}return false;" data-i18n="pais.legal_cambiar_cookies">Cambiar mis preferencias de cookies</a></p>
+  </div>
+  <script src="/js/i18n.js"></script>
+  <script>
+    // ?r=<region>&doc=privacidad|terminos|cookies: la pagina dice con claridad
+    // que el texto de esa region esta pendiente de revision legal.
+    window.i18n.init().then(function () {
+      var q = new URLSearchParams(location.search);
+      var region = (q.get('r') || '').toLowerCase().replace(/[^a-z]/g, '');
+      var doc = (q.get('doc') || '').toLowerCase();
+      fetch('/api/legal/region?region=' + encodeURIComponent(region)).then(function (r) { return r.json(); }).then(function (j) {
+        if (!j || !j.success) return;
+        document.getElementById('lr-region').textContent = j.region.toUpperCase();
+        document.getElementById('lr-leyes').textContent = (j.leyes || []).join(' · ');
+      }).catch(function () {});
+      var titulos = { privacidad: 'pais.legal_titulo_privacidad', terminos: 'pais.legal_titulo_terminos', cookies: 'pais.legal_titulo_cookies' };
+      if (titulos[doc]) document.getElementById('lr-titulo').setAttribute('data-i18n', titulos[doc]);
+      window.i18n.applyTranslations();
+    });
+  </script>
+  <script src="/js/cookie-consent.js"></script>
+</body>
+</html>

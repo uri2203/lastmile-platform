@@ -52,8 +52,13 @@ class TestFiscalCountries:
         assert r.status_code == 200
         d = r.get_json()
         assert d['success'] is True
-        assert len(d['data']) == 8
+        # Los 8 de Latinoamerica mas los paises del lanzamiento mundial con factura
+        # electronica obligatoria, declarados como "sistema local" (no disponibles).
+        assert len(d['data']) >= 8
         codes = [c['code'] for c in d['data']]
+        for cc in ('IT', 'IN', 'SA', 'KR', 'ES', 'FR', 'BE', 'PT'):
+            fila = next(c for c in d['data'] if c['code'] == cc)
+            assert fila['disponible'] is False and fila['sistema_local']
         assert 'MX' in codes
         assert 'BR' in codes
         assert 'CO' in codes
@@ -70,7 +75,7 @@ class TestFiscalProviders:
         assert r.status_code == 200
         d = r.get_json()
         assert d['success'] is True
-        assert len(d['data']) == 8
+        assert len(d['data']) >= 8
         for p in d['data']:
             assert 'code' in p
             assert 'currency' in p

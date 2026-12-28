@@ -20,6 +20,17 @@ LADA_PAIS = {
     'MX': '52', 'CO': '57', 'AR': '54', 'CL': '56', 'PE': '51',
     'UY': '598', 'BR': '55', 'EC': '593', 'US': '1',
 }
+# Lanzamiento mundial: la lada de todos los paises del alta (paises.py).
+try:
+    from paises import PAISES as _PAISES
+    for _cc, _d in _PAISES.items():
+        LADA_PAIS.setdefault(_cc, _d['prefijo'])
+except Exception:  # pragma: no cover
+    pass
+# Paises donde el numero nacional se marca con un 0 de larga distancia que NO
+# va en E.164 (07700 900123 en Reino Unido -> +44 7700 900123).
+TRONCAL_CERO = {'GB', 'IE', 'FR', 'DE', 'AT', 'CH', 'NL', 'BE', 'LU', 'AU', 'NZ', 'JP', 'KR', 'TW',
+                'IN', 'EG', 'SA', 'AE'}
 
 
 def normalizar_telefono(tel, pais='MX'):
@@ -44,6 +55,9 @@ def normalizar_telefono(tel, pais='MX'):
         digitos = digitos[2:]
         con_mas = True
     lada = LADA_PAIS.get(str(pais or 'MX').upper(), '52')
+    if not con_mas and str(pais or 'MX').upper() in TRONCAL_CERO and digitos.startswith('0') \
+            and not digitos.startswith('00'):
+        digitos = digitos[1:]
     if not con_mas:
         if lada == '52' and len(digitos) == 13 and digitos.startswith('521'):
             digitos = '52' + digitos[3:]
@@ -117,6 +131,29 @@ class EmailService:
 # ========================================
 # SMS SERVICE (Twilio)
 # ========================================
+
+def _costo_texto(emp_id, pedido):
+    """Costo del pedido para los avisos: en Mexico "$1,234.50" (como siempre);
+    fuera, con la moneda del pedido o de la empresa ("1.234,50 EUR")."""
+    monto = float((pedido or {}).get('PED_COSTO_TOTAL', 0) or 0)
+    moneda = str((pedido or {}).get('PED_MONEDA') or '').upper()
+    pais = 'MX'
+    try:
+        from paises import config_empresa
+        cfg = config_empresa(emp_id)
+        pais = cfg['pais']
+        moneda = moneda or cfg['moneda']
+    except Exception:
+        pass
+    if pais == 'MX' and moneda in ('', 'MXN'):
+        return f"${monto:,.2f}"
+    try:
+        from factura_generica import _monto
+        from idiomas import idioma_respuesta
+        return _monto(monto, moneda or 'MXN', idioma_respuesta(emp_id), pais)
+    except Exception:
+        return f"{monto:,.2f} {moneda}"
+
 
 class SMSService:
     def __init__(self):
@@ -348,6 +385,14 @@ class NotificationService:
             return 'MX'
         from db import query
         try:
+            # El pais elegido en el alta manda; las empresas de antes (sin pais)
+            # siguen con el de su configuracion fiscal, como siempre.
+            rows = query("SELECT EMP_PAIS FROM EMPRESAS WHERE EMP_ID=?", [emp_id])
+            if rows and rows[0].get('EMP_PAIS'):
+                return str(rows[0]['EMP_PAIS']).upper()
+        except Exception:
+            pass
+        try:
             rows = query("SELECT TFC_COUNTRY_CODE FROM TENANT_FISCAL_CONFIG WHERE EMP_ID=?", [emp_id])
             if rows and rows[0].get('TFC_COUNTRY_CODE'):
                 return str(rows[0]['TFC_COUNTRY_CODE']).upper()
@@ -541,7 +586,7 @@ class NotificationService:
             'pedido_id': pedido_data.get('PED_NUMERO') or pedido_id,
             'destino': pedido_data.get('PED_DESTINO_DIR', extra.get('destino', 'N/A')),
             'origen': pedido_data.get('PED_ORIGEN_DIR', extra.get('origen', 'N/A')),
-            'costo': f"${float(pedido_data.get('PED_COSTO_TOTAL', 0) or 0):,.2f}",
+            'costo': _costo_texto(emp_id, pedido_data),
             'pago': pedido_data.get('PED_FORMA_PAGO', 'N/A'),
             'cliente': pedido_data.get('PED_CLIENTE_NOMBRE', extra.get('cliente', 'N/A')),
             'chofer': extra.get('chofer', 'N/A'),

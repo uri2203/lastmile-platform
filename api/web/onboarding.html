@@ -393,14 +393,26 @@
           <p data-i18n="onboarding.step1_desc">Cuéntanos sobre tu negocio</p>
         </div>
 
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="emp-pais" data-i18n="pais.pais_empresa">País de tu empresa</label>
+            <select id="emp-pais"></select>
+          </div>
+          <div class="form-group" id="emp-zona-box" style="display:none;">
+            <label class="form-label" for="emp-zona" data-i18n="pais.zona_horaria">Zona horaria</label>
+            <select id="emp-zona"></select>
+          </div>
+        </div>
+
         <div class="form-group">
           <label class="form-label" data-i18n="onboarding.company_name">Nombre comercial *</label>
           <input type="text" id="emp-nombre" data-i18n-placeholder="onboarding.company_name_ph" placeholder="Ej: Mi Delivery MX">
         </div>
 
         <div class="form-group">
-          <label class="form-label" data-i18n="onboarding.rfc">RFC *</label>
+          <label class="form-label" id="emp-rfc-label" data-i18n="onboarding.rfc">RFC *</label>
           <input type="text" id="emp-rfc" data-i18n-placeholder="onboarding.rfc_ph" placeholder="Ej: DEL123456789" maxlength="13">
+          <small id="emp-fiscal-nota" style="display:none;font-size:11px;opacity:.8;"></small>
         </div>
 
         <div class="form-group">
@@ -409,7 +421,7 @@
         </div>
 
         <div class="form-row">
-          <div class="form-group">
+          <div class="form-group" id="emp-regimen-box">
             <label class="form-label" data-i18n="onboarding.regimen_fiscal">Régimen Fiscal</label>
             <select id="emp-regimen">
               <option value="601">601 - General de Ley</option>
@@ -419,7 +431,7 @@
           </div>
           <div class="form-group">
             <label class="form-label" data-i18n="onboarding.codigo_postal">Código Postal *</label>
-            <input type="text" id="emp-cp" placeholder="00000" maxlength="5">
+            <input type="text" id="emp-cp" placeholder="00000" maxlength="12">
           </div>
         </div>
 
@@ -504,17 +516,17 @@
         <div class="plan-grid">
           <div class="plan-option" onclick="selectPlan(this, 'starter')">
             <div class="plan-name">Starter</div>
-            <div class="plan-price"><span data-mxn="999">$999</span><small><span data-i18n="ui.por_mes">/mes</span></small></div>
+            <div class="plan-price"><span data-mxn="999" data-plan-precio="STARTER">$999</span><small><span data-i18n="ui.por_mes">/mes</span></small></div>
             <div class="plan-desc"><span data-i18n="onboarding.5_choferes_1k_envios">5 choferes, 1K envíos</span></div>
           </div>
           <div class="plan-option selected" onclick="selectPlan(this, 'pro')">
             <div class="plan-name">Pro ⭐</div>
-            <div class="plan-price"><span data-mxn="2499">$2,499</span><small><span data-i18n="ui.por_mes">/mes</span></small></div>
+            <div class="plan-price"><span data-mxn="2499" data-plan-precio="PRO">$2,499</span><small><span data-i18n="ui.por_mes">/mes</span></small></div>
             <div class="plan-desc"><span data-i18n="onboarding.25_choferes_10k_envios">25 choferes, 10K envíos</span></div>
           </div>
           <div class="plan-option" onclick="selectPlan(this, 'enterprise')">
             <div class="plan-name">Enterprise</div>
-            <div class="plan-price"><span data-mxn="5999">$5,999</span><small><span data-i18n="ui.por_mes">/mes</span></small></div>
+            <div class="plan-price"><span data-mxn="5999" data-plan-precio="ENTERPRISE">$5,999</span><small><span data-i18n="ui.por_mes">/mes</span></small></div>
             <div class="plan-desc"><span data-i18n="onboarding.ilimitado">Ilimitado</span></div>
           </div>
         </div>
@@ -715,7 +727,9 @@
       const pass2 = document.getElementById('usr-pass2').value;
       const telefono = document.getElementById('usr-telefono')?.value || '';
 
-      if (!nombre || !rfc || !email) {
+      const pais = document.getElementById('emp-pais').value || 'MX';
+      // RFC obligatorio solo en Mexico; fuera, el numero fiscal es opcional.
+      if (!nombre || (!rfc && pais === 'MX') || !email) {
         if(window.Utils&&Utils.toast)Utils.toast(window.i18n.t('onboarding.error_campos'), 'warning');
         else alert(window.i18n.t('onboarding.error_campos'));
         return;
@@ -759,8 +773,10 @@
               idioma: (window.i18n && window.i18n.getLanguage()) || 'es',
               nombre: nombre,
               rfc: rfc,
+              pais: pais,
+              zona_horaria: document.getElementById('emp-zona').value || null,
               razon_social: razon,
-              regimen_fiscal: regimen,
+              regimen_fiscal: pais === 'MX' ? regimen : '',
               codigo_postal: cp,
               telefono: telefono,
               plan: selectedPlan.toUpperCase()
@@ -807,6 +823,33 @@
     }
 
     document.addEventListener('DOMContentLoaded', () => { if(window.ThemeManager)ThemeManager.init(); });
+  </script>
+  <script src="js/pais.js"></script>
+  <script>
+    // Pais de la empresa: moneda del plan, zona horaria, numero fiscal y regimen (solo Mexico).
+    function alCambiarPaisOnb(p) {
+      if (!p) return;
+      LMPais.montarZonas(document.getElementById('emp-zona'), p, document.getElementById('emp-zona-box'));
+      const lbl = document.getElementById('emp-rfc-label'), inp = document.getElementById('emp-rfc');
+      const nota = document.getElementById('emp-fiscal-nota');
+      document.getElementById('emp-regimen-box').style.display = p.mexico ? '' : 'none';
+      const cp = document.getElementById('emp-cp');
+      cp.maxLength = p.mexico ? 5 : 12;
+      if (p.mexico) {
+        lbl.textContent = window.i18n.t('onboarding.rfc');
+        inp.maxLength = 13;
+        nota.style.display = 'none';
+      } else {
+        lbl.textContent = window.i18n.t('pais.numero_fiscal_opcional', {etiqueta: p.etiqueta_fiscal});
+        inp.placeholder = p.etiqueta_fiscal;
+        inp.maxLength = 30;
+        nota.textContent = p.factura_electronica ? window.i18n.t('pais.aviso_factura_local', {sistema: p.factura_electronica}) : '';
+        nota.style.display = p.factura_electronica ? '' : 'none';
+      }
+      const tel = document.getElementById('usr-telefono');
+      if (tel) tel.placeholder = p.mexico ? '5512345678' : '+' + p.prefijo;
+    }
+    window.i18n.ready().then(() => LMPais.montarSelect(document.getElementById('emp-pais'), alCambiarPaisOnb));
   </script>
   <script src="js/cookie-consent.js"></script>
 </body>

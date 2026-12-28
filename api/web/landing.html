@@ -867,17 +867,22 @@
       <div class="section-tag" data-i18n="pricing.tag">Precios transparentes</div>
       <h2 data-i18n="pricing.title">Cuota fija. Sin sorpresas.</h2>
       <p data-i18n="pricing.desc">Sin comisiones por envio. Cancela cuando quieras.</p>
+      <div style="margin-top:14px;display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;font-size:14px;">
+        <label for="landing-pais" data-i18n="pais.precios_para">Precios para</label>
+        <select id="landing-pais" data-pais-select style="background:#1a1a24;color:#e8e8ed;border:1px solid rgba(255,255,255,0.15);border-radius:8px;padding:6px 10px;"></select>
+      </div>
+      <p style="font-size:12px;opacity:.75;margin-top:6px;" data-precio-nota></p>
     </div>
     <div class="pricing-grid">
       <div class="price-card">
         <h3 data-i18n="pricing.starter">Starter</h3>
         <div class="desc" data-i18n="pricing.starter_desc">Micro-paqueterias y emprendedores</div>
-        <div class="price-val"><span data-mxn="999">$999</span><span class="period" data-i18n="pricing.period">/mes</span></div>
+        <div class="price-val"><span data-mxn="999" data-plan-precio="STARTER">$999</span><span class="period" data-i18n="pricing.period">/mes</span></div>
         <ul class="price-features">
           <li><i class="fas fa-check"></i> <span data-i18n="pricing.starter_f1">200 envios/mes</span></li>
           <li><i class="fas fa-check"></i> <span data-i18n="pricing.starter_f2">3 choferes</span></li>
           <li><i class="fas fa-check"></i> <span data-i18n="pricing.starter_f3">GPS en tiempo real</span></li>
-          <li><i class="fas fa-check"></i> <span data-i18n="pricing.starter_f4">Facturacion CFDI 4.0</span></li>
+          <li><i class="fas fa-check"></i> <span data-i18n="pricing.starter_f4" data-pais-mx>Facturacion CFDI 4.0</span><span data-i18n="pais.feature_factura" data-pais-otro style="display:none">Facturas con el impuesto de tu país</span></li>
           <li><i class="fas fa-check"></i> <span data-i18n="pricing.starter_f5">Portal cliente</span></li>
         </ul>
         <a href="onboarding.html" class="btn btn-ghost" style="width:100%;justify-content:center;" data-i18n="pricing.cta_start">Empezar</a>
@@ -886,13 +891,13 @@
         <div class="price-popular-tag" data-i18n="pricing.popular">Mas popular</div>
         <h3 data-i18n="pricing.pro">Pro</h3>
         <div class="desc" data-i18n="pricing.pro_desc">Empresas en crecimiento</div>
-        <div class="price-val"><span data-mxn="2499">$2,499</span><span class="period" data-i18n="pricing.period">/mes</span></div>
+        <div class="price-val"><span data-mxn="2499" data-plan-precio="PRO">$2,499</span><span class="period" data-i18n="pricing.period">/mes</span></div>
         <ul class="price-features">
           <li><i class="fas fa-check"></i> <span data-i18n="pricing.pro_f1">1,000 envios/mes</span></li>
           <li><i class="fas fa-check"></i> <span data-i18n="pricing.pro_f2">15 choferes</span></li>
           <li><i class="fas fa-check"></i> <span data-i18n="pricing.pro_f3">Todo del Starter</span></li>
           <li><i class="fas fa-check"></i> <span data-i18n="pricing.pro_f4">Optimizacion IA rutas</span></li>
-          <li><i class="fas fa-check"></i> <span data-i18n="pricing.pro_f5">Pagos OXXO + MP</span></li>
+          <li><i class="fas fa-check"></i> <span data-i18n="pricing.pro_f5" data-pais-mx>Pagos OXXO + MP</span><span data-i18n="pais.feature_pagos" data-pais-otro style="display:none">Pagos locales con Stripe</span></li>
           <li><i class="fas fa-check"></i> <span data-i18n="pricing.pro_f6">App chofer movil</span></li>
           <li><i class="fas fa-check"></i> <span data-i18n="pricing.pro_f7">Dashboard + reportes</span></li>
         </ul>
@@ -901,7 +906,7 @@
       <div class="price-card">
         <h3 data-i18n="pricing.enterprise">Enterprise</h3>
         <div class="desc" data-i18n="pricing.enterprise_desc">Flotas grandes y empresas establecidas</div>
-        <div class="price-val"><span data-mxn="5999">$5,999</span><span class="period" data-i18n="pricing.period">/mes</span></div>
+        <div class="price-val"><span data-mxn="5999" data-plan-precio="ENTERPRISE">$5,999</span><span class="period" data-i18n="pricing.period">/mes</span></div>
         <ul class="price-features">
           <li><i class="fas fa-check"></i> <span data-i18n="pricing.ent_f1">Envios ilimitados</span></li>
           <li><i class="fas fa-check"></i> <span data-i18n="pricing.ent_f2">Choferes ilimitados</span></li>
@@ -2015,8 +2020,19 @@
         document.querySelectorAll('.lang-dropdown-item').forEach(function(item) {
           item.classList.toggle('active', item.getAttribute('data-lang') === self.lang);
         });
+        if (window.landingPais) window.landingPais();
       };
     }
+    /* Lanzamiento mundial: fuera de Mexico el lema dice el pais elegido en
+       "Precios para" (Mexico conserva su texto de siempre). */
+    window.landingPais = function () {
+      var p = window.LMPais && window.LMPais.actual;
+      if (!p || p === 'MX' || !window.i18n || !window.i18n.translations.es) return;
+      var nombre = window.i18n.paisNombre(p);
+      document.querySelectorAll('[data-i18n="hero.badge"]').forEach(function (el) { el.textContent = window.i18n.t('pais.landing_badge', { pais: nombre }); });
+      document.querySelectorAll('[data-i18n="footer.desc"]').forEach(function (el) { el.textContent = window.i18n.t('pais.landing_footer', { pais: nombre }); });
+      document.title = window.i18n.t('pais.landing_titulo', { pais: nombre });
+    };
     window.landingI18n = new LandingI18n();
     window.landingI18n.applyAll();
     // i18n.js vuelve a pintar [data-i18n] cuando termina de bajar otro idioma:
@@ -2052,6 +2068,7 @@
       });
     })();
   </script>
+  <script src="js/pais.js"></script>
   <script src="js/cookie-consent.js"></script>
   <div style="text-align:center; padding:1rem; color:#666; font-size:0.75rem; border-top:1px solid #eee; margin-top:2rem;">
     <a href="/legal/terminos-condiciones.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_terminos">Terminos y Condiciones</a> |

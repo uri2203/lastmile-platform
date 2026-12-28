@@ -32,6 +32,7 @@
   "create.addressPlaceholder": "街道、门牌号、街区、城市",
   "create.breakdown.base": "基础费：{amount}",
   "create.breakdown.distance": "距离（{km} 公里）：{amount}",
+  "create.breakdown.distance_mi": "距离（{mi} 英里）：{amount}",
   "create.breakdown.insurance": "保险：{amount}",
   "create.breakdown.minimum": "已按最低收费 {amount} 计算",
   "create.breakdown.note.SIN_DISTANCIA_GENERAL": "无法计算起点到终点的距离：已收取基础费和重量费，未按公里计费。",

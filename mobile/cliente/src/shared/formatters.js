@@ -16,14 +16,56 @@ function pad2(n) {
   return String(n).padStart(2, '0');
 }
 
+// Moneda de la empresa de la sesion (la manda /api/auth/login). Las empresas de
+// Mexico (y cualquier sesion vieja sin el dato) siguen en MXN.
+let monedaEmpresa = 'MXN';
+
+export function setMoneda(codigo) {
+  const c = String(codigo || '').trim().toUpperCase();
+  monedaEmpresa = /^[A-Z]{3}$/.test(c) ? c : 'MXN';
+}
+
+export function getMoneda() {
+  return monedaEmpresa;
+}
+
+// Unidades de distancia de la empresa (km o mi; la manda /api/auth/login).
+let unidadesEmpresa = 'km';
+
+export function setUnidades(u) {
+  unidadesEmpresa = String(u || '').trim().toLowerCase() === 'mi' ? 'mi' : 'km';
+}
+
+export function getUnidades() {
+  return unidadesEmpresa;
+}
+
+/** Kilometros en la unidad de la empresa, redondeado a 1 decimal (numero). */
+export function kmEnUnidad(km) {
+  const n = Number(km) || 0;
+  return Math.round((unidadesEmpresa === 'mi' ? n / 1.609344 : n) * 10) / 10;
+}
+
 /**
- * Monto en pesos mexicanos con la puntuacion del idioma, siempre con "MXN"
- * para que no se confunda con otra moneda (p. ej. "$1,234.56 MXN",
- * "1.234,56 $ MXN").
+ * Monto con la puntuacion del idioma en la moneda de la empresa. En pesos
+ * mexicanos siempre lleva "MXN" para que no se confunda con otra moneda (p. ej.
+ * "$1,234.56 MXN", "1.234,56 $ MXN"); en otra moneda, su simbolo o codigo
+ * ("1.234,56 €", "¥8,300").
  * @param {number} amount
  * @param {string} [locale] - locale de Intl; por defecto el del idioma activo.
+ * @param {string} [currency] - moneda del monto; por defecto la de la empresa.
  */
-export function formatCurrency(amount, locale = getIntlLocale()) {
+export function formatCurrency(amount, locale = getIntlLocale(), currency) {
+  const moneda = (currency && /^[A-Za-z]{3}$/.test(currency)) ? currency.toUpperCase() : monedaEmpresa;
+  if (moneda !== 'MXN') {
+    let n = Number(amount);
+    if (amount === null || amount === undefined || isNaN(n)) n = 0;
+    try {
+      return new Intl.NumberFormat(locale, { style: 'currency', currency: moneda }).format(n);
+    } catch (error) {
+      return `${n.toFixed(2)} ${moneda}`;
+    }
+  }
   let num = Number(amount);
   if (amount === null || amount === undefined || isNaN(num)) num = 0;
   let text;

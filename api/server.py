@@ -33,6 +33,7 @@ import io
 import logging
 from logging.handlers import RotatingFileHandler
 from datetime import datetime, timedelta, timezone
+import paises as _paises_mod
 import hmac as _hmac
 import yaml
 
@@ -121,6 +122,8 @@ app.request_class = SanitizedRequest
 app.register_blueprint(webhook_bp)
 from finanzas_bp import finanzas_bp  # noqa: E402
 app.register_blueprint(finanzas_bp)
+from mundial_bp import mundial_bp  # noqa: E402
+app.register_blueprint(mundial_bp)
 app.register_blueprint(mobile_bp)
 app.register_blueprint(paneles_bp)
 from sucursales import sucursales_bp  # noqa: E402
@@ -1042,6 +1045,17 @@ except Exception as _e:
     print(f'[DB] Idioma columns check skipped: {_e}')
 
 try:
+    # Pais de la empresa (EMP_PAIS, zona, moneda, unidades) y precios por moneda.
+    from paises import ensure_columnas as _ensure_columnas_pais
+    _ensure_columnas_pais()
+    from precios_mundo import ensure_tabla as _ensure_precios_moneda
+    _ensure_precios_moneda()
+    from factura_generica import ensure_tabla as _ensure_facturas_genericas
+    _ensure_facturas_genericas()
+except Exception as _e:
+    print(f'[DB] Pais columns check skipped: {_e}')
+
+try:
     # Facturacion/cobros/conciliacion: idempotente, corre en PostgreSQL y SQLite.
     from finanzas_schema import ensure_finanzas_schema
     ensure_finanzas_schema()
@@ -1052,6 +1066,15 @@ except Exception as _e:
 def get_emp_id():
     """Tenant de la request, derivado del TOKEN verificado (nunca del header)."""
     return getattr(g, 'emp_id', None)
+
+
+def _moneda_emp(emp_id):
+    """Moneda de operacion de la empresa (MXN para las de Mexico, como siempre)."""
+    try:
+        from paises import moneda_empresa
+        return moneda_empresa(emp_id)
+    except Exception:
+        return 'MXN'
 
 
 def get_rol():
@@ -1080,6 +1103,9 @@ def _limite_plan(recurso, incremento=1, emp_id=None):
 # ========================================
 # Rutas /api publicas: no requieren token.
 PUBLIC_API_PATHS = {
+    '/api/paises',                # lanzamiento mundial: lista de paises del alta
+    '/api/billing/precios',       # precio del plan en la moneda de cada pais (landing y alta)
+    '/api/legal/region',          # aviso de privacidad / cookies de la region
     '/api/health',
     '/api/idiomas',
     '/api/auth/login',
@@ -1559,8 +1585,12 @@ def dar_de_baja_empresa():
         'envios_cancelados': len(pendientes),
         'usuarios_cerrados': len(cuentas),
         'cobro': cobro,
-        'conservado': 'Las facturas (CFDI) y los importes se conservan 5 anos por obligacion '
-                      'fiscal (CFF art. 30), sin vinculo con ninguna persona.'
+        # Mexico: CFDI y CFF art. 30 (como siempre). Fuera: la ley fiscal de su pais.
+        'conservado': ('Las facturas (CFDI) y los importes se conservan 5 anos por obligacion '
+                       'fiscal (CFF art. 30), sin vinculo con ninguna persona.'
+                       if _paises_mod.pais_empresa(emp_id) == 'MX' else
+                       'Las facturas y los importes se conservan el tiempo que exige la ley fiscal de tu pais, '
+                       'sin vinculo con ninguna persona.')
     })
 
 
@@ -1575,11 +1605,28 @@ def onboarding_register():
     usr_data = data.get('usuario', {})
     plan = data.get('plan', 'STARTER')
 
+    # Pais de la empresa (lanzamiento mundial): de el salen moneda, zona
+    # horaria, unidades, lada, numero fiscal y facturacion. Sin pais = Mexico,
+    # exactamente como antes (RFC obligatorio).
+    import paises as _paises
+    pais_txt = str(emp_data.get('pais') or data.get('pais') or '').strip()
+    pais = _paises.normalizar(pais_txt) if pais_txt else _paises.POR_DEFECTO
+    if not pais:
+        return jsonify({'success': False, 'error': 'Pais no disponible'}), 400
+    emp_data['rfc'] = str(emp_data.get('rfc') or emp_data.get('num_fiscal') or '').strip()
+
     # Validate
     if not emp_data.get('nombre'):
         return jsonify({'success': False, 'error': 'Nombre de empresa requerido'}), 400
-    if not emp_data.get('rfc'):
+    if pais == 'MX' and not emp_data.get('rfc'):
         return jsonify({'success': False, 'error': 'RFC requerido'}), 400
+    if pais != 'MX':
+        emp_data['rfc'] = _paises.normalizar_fiscal(emp_data['rfc'])
+        if not _paises.validar_fiscal(pais, emp_data['rfc']):
+            return jsonify({'success': False, 'error': 'Numero fiscal invalido para tu pais'}), 400
+        cp_ext = str(emp_data.get('codigo_postal') or emp_data.get('cp') or '').strip().upper()
+        if not _paises.validar_cp(pais, cp_ext):
+            return jsonify({'success': False, 'error': 'Codigo postal invalido para tu pais'}), 400
     if not usr_data.get('email') or '@' not in usr_data.get('email', ''):
         return jsonify({'success': False, 'error': 'Email inválido'}), 400
     pwd = usr_data.get('password', '')
@@ -1587,11 +1634,19 @@ def onboarding_register():
     if not pwd_ok:
         return jsonify({'success': False, 'error': pwd_err}), 400
 
-    # Check if RFC already exists
+    # Check if RFC already exists (fuera de Mexico: mismo numero fiscal en el mismo pais)
     try:
-        existing = query("SELECT EMP_ID FROM EMPRESAS WHERE EMP_RFC=?", [emp_data['rfc'].upper()])
+        if pais == 'MX':
+            existing = query("SELECT EMP_ID FROM EMPRESAS WHERE EMP_RFC=? AND COALESCE(EMP_PAIS, 'MX')='MX'",
+                             [emp_data['rfc'].upper()])
+        elif emp_data['rfc']:
+            existing = query("SELECT EMP_ID FROM EMPRESAS WHERE EMP_RFC=? AND EMP_PAIS=?",
+                             [emp_data['rfc'].upper(), pais])
+        else:
+            existing = []
         if existing:
-            return jsonify({'success': False, 'error': 'Ya existe una empresa con ese RFC'}), 400
+            return jsonify({'success': False, 'error': ('Ya existe una empresa con ese RFC' if pais == 'MX'
+                                                        else 'Ya existe una empresa con ese numero fiscal')}), 400
     except Exception:
         pass
 
@@ -1607,7 +1662,7 @@ def onboarding_register():
     # todo tenant nacia con USU_USUARIO="admin" (choca en el login y en el
     # bloqueo por intentos, que van por nombre de usuario).
     from paneles import datos_registro, guardar_datos_registro
-    reg, reg_err = datos_registro(emp_data, usr_data)
+    reg, reg_err = datos_registro(emp_data, usr_data, pais)
     if reg_err:
         return jsonify({'success': False, 'error': reg_err}), 400
     usr_data['usuario'] = reg['usuario']
@@ -1618,7 +1673,10 @@ def onboarding_register():
     idioma = (_idiomas.normalizar(emp_data.get('idioma') or data.get('idioma') or usr_data.get('idioma'))
               or _idiomas.idioma_de_pantalla()
               or _idiomas.de_accept_language(request.headers.get('Accept-Language'))
+              or (_paises.PAISES[pais]['idioma'] if pais != 'MX' else None)
               or _idiomas.POR_DEFECTO)
+    zona_emp = _paises.zona_valida(pais, emp_data.get('zona_horaria'))
+    unidades_emp = _paises.unidades_validas(pais, emp_data.get('unidades'))
 
     # Create empresa
     import string
@@ -1658,12 +1716,15 @@ def onboarding_register():
         emp_id = execute_returning(
             "INSERT INTO EMPRESAS (EMP_RFC, EMP_NOMBRE, EMP_EMAIL, EMP_ESTATUS, EMP_PLAN, "
             "EMP_MAX_USUARIOS, EMP_MAX_CHOFERES, EMP_MAX_PEDIDOS_MES, EMP_REFERRAL_CODE, EMP_REFERRED_BY, "
-            "EMP_EMAIL_VERIFIED, EMP_VERIFICATION_TOKEN, EMP_VERIFICATION_EXPIRES, EMP_IDIOMA) "
-            "VALUES (?, ?, ?, 'PENDIENTE_VERIFICACION', ?, ?, ?, ?, ?, ?, 'N', ?, ?, ?) RETURNING EMP_ID",
+            "EMP_EMAIL_VERIFIED, EMP_VERIFICATION_TOKEN, EMP_VERIFICATION_EXPIRES, EMP_IDIOMA, "
+            "EMP_PAIS, EMP_ZONA_HORARIA, EMP_MONEDA, EMP_UNIDADES) "
+            "VALUES (?, ?, ?, 'PENDIENTE_VERIFICACION', ?, ?, ?, ?, ?, ?, 'N', ?, ?, ?, ?, ?, ?, ?) RETURNING EMP_ID",
             [emp_data['rfc'].upper(), emp_data['nombre'],
              usr_data.get('email', ''),
              plan, plan_cfg['max_usuarios'], plan_cfg['max_choferes'], plan_cfg['max_pedidos_mes'],
-             referral_code, referred_by, verification_token, verification_expires, idioma]
+             referral_code, referred_by, verification_token, verification_expires, idioma,
+             pais, zona_emp if (pais != 'MX' or emp_data.get('zona_horaria')) else None,
+             _paises.PAISES[pais]['moneda'], unidades_emp]
         )
         if not emp_id:
             r = query("SELECT MAX(EMP_ID) as id FROM EMPRESAS")
@@ -1695,7 +1756,9 @@ def onboarding_register():
             [emp_id, usr_data.get('usuario', 'admin'), password_hash,
              usr_data.get('nombre', usr_data.get('email', 'Admin')),
              usr_data.get('email', ''),
-             usr_data.get('telefono', ''), idioma]
+             (usr_data.get('telefono', '') if pais == 'MX'
+              else (_paises.telefono_e164(usr_data.get('telefono'), pais) or usr_data.get('telefono', ''))),
+             idioma]
         )
         if not usr_id:
             usr_row = query("SELECT MAX(USR_ID) as id FROM USUARIOS WHERE USU_EMP_ID=?", [emp_id])
@@ -1802,6 +1865,8 @@ def onboarding_register():
                     'activen y entras enseguida.'),
         'emp_id': emp_id,
         'idioma': idioma,
+        'pais': pais,
+        'moneda': _paises.PAISES[pais]['moneda'],
         'login': usr_data.get('usuario', 'admin'),
         'email': usr_data.get('email', ''),
         'referral_code': referral_code,
@@ -2587,6 +2652,13 @@ def auth_login():
         matched['USU_ID'], matched['USU_EMP_ID'], matched['USU_ROL'], matched['USU_USUARIO'], tv=tv
     )
     idioma = _idioma_al_entrar(matched)
+    # Pais, moneda y unidades de la empresa: las apps moviles y el panel
+    # muestran montos y distancias como opera esa empresa (MXN y km en Mexico).
+    try:
+        from paises import config_empresa
+        _reg = config_empresa(matched['USU_EMP_ID'])
+    except Exception:
+        _reg = {'pais': 'MX', 'moneda': 'MXN', 'unidades': 'km'}
     return jsonify({
         'success': True,
         'token': token,
@@ -2600,7 +2672,10 @@ def auth_login():
             'nombre': matched['USU_NOMBRE'],
             'rol': matched['USU_ROL'],
             'email': matched.get('USU_EMAIL', ''),
-            'empresa': matched.get('EMP_NOMBRE', '')
+            'empresa': matched.get('EMP_NOMBRE', ''),
+            'pais': _reg['pais'],
+            'moneda': _reg['moneda'],
+            'unidades': _reg['unidades'],
         }
     })
 
@@ -3788,7 +3863,7 @@ def get_pedido(ped_id):
     return jsonify({'success': True, 'data': data[0] if data else None})
 
 
-def _geocode_address(direccion, colonia=None, ciudad=None):
+def _geocode_address(direccion, colonia=None, ciudad=None, pais=None):
     """Geocodifica una direccion a lat/lng via Nominatim (OpenStreetMap,
     gratis, sin API key). Best-effort: si falla o tarda, se sigue sin
     coordenadas en vez de bloquear la creacion del pedido -- sin esto, los
@@ -3796,12 +3871,20 @@ def _geocode_address(direccion, colonia=None, ciudad=None):
     (POST /api/ai/route) no tenia nada que optimizar."""
     if not direccion:
         return None, None
-    query_str = ', '.join(filter(None, [direccion, colonia, ciudad, 'Mexico']))
+    # Mexico: la misma consulta de siempre. Otro pais: sin ", Mexico" y
+    # acotada al pais de la empresa (countrycodes de Nominatim).
+    pais = (pais or 'MX').upper()
+    params = {'format': 'json', 'limit': 1}
+    if pais == 'MX':
+        params['q'] = ', '.join(filter(None, [direccion, colonia, ciudad, 'Mexico']))
+    else:
+        params['q'] = ', '.join(filter(None, [direccion, colonia, ciudad]))
+        params['countrycodes'] = pais.lower()
     try:
         import requests
         resp = requests.get(
             'https://nominatim.openstreetmap.org/search',
-            params={'q': query_str, 'format': 'json', 'limit': 1},
+            params=params,
             headers={'User-Agent': 'LastMileDelivery/1.0'},
             timeout=5
         )
@@ -3827,7 +3910,9 @@ def create_pedido():
         return jsonify({'success': False, 'error': 'Cliente no encontrado en este tenant'}), 400
     destino_lat, destino_lon = p.get('destinoLat'), p.get('destinoLon')
     if destino_lat is None and destino_lon is None:
-        destino_lat, destino_lon = _geocode_address(p.get('destinoDir'), p.get('destinoCol'), p.get('destinoCiudad'))
+        from paises import pais_empresa
+        destino_lat, destino_lon = _geocode_address(p.get('destinoDir'), p.get('destinoCol'), p.get('destinoCiudad'),
+                                                    pais_empresa(emp_id))
     execute(
         '''INSERT INTO PEDIDOS (EMP_ID, PED_NUMERO, CLI_ID, PED_CLIENTE_NOMBRE,
            PED_CLIENTE_TELEFONO, PED_DESTINO_DIR, PED_DESTINO_COL, PED_DESTINO_CIUDAD,
@@ -3836,10 +3921,10 @@ def create_pedido():
            PED_DESTINO_LAT, PED_DESTINO_LON, PED_LATITUD, PED_LONGITUD)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDIENTE', ?, ?, ?, ?, ?)''',
         [emp_id, p.get('pedNumero'), p.get('cliId'), p.get('clienteNombre'),
-         p.get('clienteTelefono'), p.get('destinoDir'), p.get('destinoCol'),
+         _paises_mod.tel_empresa(emp_id, p.get('clienteTelefono')), p.get('destinoDir'), p.get('destinoCol'),
          p.get('destinoCiudad'), p.get('pesoKg', 0), p.get('bultos', 1),
          p.get('costoTotal', 0), p.get('formaPago', 'EFECTIVO'),
-         p.get('moneda', 'MXN'), p.get('tipoEnvio', 'ESTANDAR'),
+         (p.get('moneda') or _moneda_emp(emp_id)), p.get('tipoEnvio', 'ESTANDAR'),
          # El pago queda PENDIENTE hasta que lo confirme un webhook del
          # procesador, el cobro contra entrega del chofer o el registro manual
          # del admin (POST /api/pedidos/<id>/pago-manual, con auditoria).
@@ -4071,7 +4156,7 @@ def update_pedido(ped_id):
             # habia en vez de borrarlo con NULL en cada edicion del pedido.
             "UPDATE PEDIDOS SET PED_CLIENTE_NOMBRE=?, PED_CLIENTE_TELEFONO=?, PED_DESTINO_DIR=?, PED_DESTINO_COL=?, PED_DESTINO_CIUDAD=?, PED_PESO_KG=?, PED_BULTOS=?, PED_COSTO_TOTAL=?, PED_FORMA_PAGO=?, PED_ESTADO=?, PED_PRIORIDAD=?, PED_DESTINO_LAT=COALESCE(?, PED_DESTINO_LAT), PED_DESTINO_LON=COALESCE(?, PED_DESTINO_LON), PED_LATITUD=COALESCE(?, PED_LATITUD), PED_LONGITUD=COALESCE(?, PED_LONGITUD) WHERE PED_ID=? AND EMP_ID=?",
             [p.get('clienteNombre', p.get('PED_CLIENTE_NOMBRE', '')),
-             p.get('clienteTelefono', p.get('PED_CLIENTE_TELEFONO', '')),
+             _paises_mod.tel_empresa(emp_id, p.get('clienteTelefono', p.get('PED_CLIENTE_TELEFONO', ''))),
              p.get('destinoDir', p.get('PED_DESTINO_DIR', '')),
              p.get('destinoCol', p.get('PED_DESTINO_COL', '')),
              p.get('destinoCiudad', p.get('PED_DESTINO_CIUDAD', '')),
@@ -4264,10 +4349,12 @@ def generate_settlement():
     insert_sql = (
         "INSERT INTO DRIVER_SETTLEMENTS "
         "(EMP_ID, CHO_ID, SETTLE_FECHA_INICIO, SETTLE_FECHA_FIN, SETTLE_TOTAL_PEDIDOS, "
-        "SETTLE_TOTAL_COD, SETTLE_TOTAL_COMISION, SETTLE_TOTAL_A_DEPOSITAR, SETTLE_ESTATUS, SETTLE_DIFERENCIA) "
-        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'PENDIENTE', ?)"
+        "SETTLE_TOTAL_COD, SETTLE_TOTAL_COMISION, SETTLE_TOTAL_A_DEPOSITAR, SETTLE_ESTATUS, SETTLE_DIFERENCIA, "
+        "SETTLE_MONEDA) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'PENDIENTE', ?, ?)"
     )
-    insert_params = [emp_id, cho_id, fecha_inicio, fecha_fin, len(holdings), total_cod, comision, a_depositar, a_depositar]
+    from paises import moneda_empresa
+    insert_params = [emp_id, cho_id, fecha_inicio, fecha_fin, len(holdings), total_cod, comision, a_depositar,
+                     a_depositar, moneda_empresa(emp_id)]
     if USE_POSTGRES:
         settle_id = execute_returning(insert_sql + ' RETURNING SETTLE_ID', insert_params)
     else:
@@ -4356,8 +4443,13 @@ def record_deposit(settle_id):
     log_audit('deposito_liquidacion', f'settle_id={settle_id} monto={monto} total={depositado} esperado={esperado}',
               tabla='DRIVER_SETTLEMENTS', registro_id=settle_id)
 
+    # Mexico como siempre ($); fuera, con el codigo de la moneda de la liquidacion.
+    moneda_liq = str(settlement.get('SETTLE_MONEDA') or '').upper() or _paises_mod.moneda_empresa(emp_id)
     return jsonify({'success': True,
-                    'message': 'Deposito registrado' + ('' if completo else f'; faltan ${diferencia:,.2f}'),
+                    'message': ('Deposito registrado' if completo else
+                                f'Deposito registrado; faltan ${diferencia:,.2f}' if moneda_liq == 'MXN' else
+                                f'Deposito registrado; faltan {diferencia:,.2f} {moneda_liq}'),
+                    'moneda': moneda_liq,
                     'estatus': estatus, 'depositado': depositado, 'esperado': esperado,
                     'diferencia': diferencia})
 
@@ -4387,11 +4479,14 @@ def cod_dashboard():
     """COD overview dashboard for admin."""
     emp_id = get_emp_id()
 
+    # "Hoy" es el dia de la empresa (su zona horaria), no el del servidor.
+    from paneles import _local_midnight_utc, DB_FMT as _DB_FMT
+    inicio_hoy = _local_midnight_utc(0, emp_id)
     total_cod_hoy = query(
         "SELECT COUNT(*) as count, COALESCE(SUM(PED_CANTIDAD_COBRADA), 0) as total "
         "FROM PEDIDOS WHERE EMP_ID=? AND PED_PAGO_ESTATUS='COBRADO' "
-        "AND DATE(PED_PAGO_FECHA) = CURRENT_DATE",
-        [emp_id]
+        "AND PED_PAGO_FECHA >= ? AND PED_PAGO_FECHA < ?",
+        [emp_id, inicio_hoy.strftime(_DB_FMT), (inicio_hoy + timedelta(days=1)).strftime(_DB_FMT)]
     )
 
     total_holdings = query(
@@ -4416,9 +4511,12 @@ def cod_dashboard():
         [emp_id]
     )
 
+    from paises import moneda_empresa
     return jsonify({
         'success': True,
+        'moneda': moneda_empresa(emp_id),
         'data': {
+            'moneda': moneda_empresa(emp_id),
             'cod_hoy': total_cod_hoy[0] if total_cod_hoy else {'count': 0, 'total': 0},
             'holdings': total_holdings[0] if total_holdings else {'total': 0, 'count': 0},
             'choferes_con_cobros': choferes_con_cobros,
@@ -4515,7 +4613,7 @@ def create_chofer():
         execute(
             "INSERT INTO CHOFERES (EMP_ID, CHO_NOMBRE, CHO_APELLIDO, CHO_TELEFONO, CHO_LICENCIA, CHO_EMAIL, CHO_ESTATUS, CHO_RFC) VALUES (?,?,?,?,?,?,?,?)",
             [emp_id, nombre, c.get('apellido', c.get('CHO_APELLIDO', '')),
-             c.get('telefono', c.get('CHO_TELEFONO', '')), c.get('licencia', c.get('CHO_LICENCIA', '')),
+             _paises_mod.tel_empresa(emp_id, c.get('telefono', c.get('CHO_TELEFONO', ''))), c.get('licencia', c.get('CHO_LICENCIA', '')),
              c.get('email', c.get('CHO_EMAIL', '')), c.get('estatus', c.get('CHO_ESTATUS', 'ACTIVO')),
              c.get('rfc', c.get('CHO_RFC', ''))]
         )
@@ -4544,7 +4642,7 @@ def update_chofer(cho_id):
         execute(
             "UPDATE CHOFERES SET CHO_NOMBRE=?, CHO_APELLIDO=?, CHO_TELEFONO=?, CHO_LICENCIA=?, CHO_EMAIL=?, CHO_ESTATUS=?, CHO_RFC=? WHERE CHO_ID=? AND EMP_ID=?",
             [c.get('nombre', c.get('CHO_NOMBRE', '')), c.get('apellido', c.get('CHO_APELLIDO', '')),
-             c.get('telefono', c.get('CHO_TELEFONO', '')), c.get('licencia', c.get('CHO_LICENCIA', '')),
+             _paises_mod.tel_empresa(emp_id, c.get('telefono', c.get('CHO_TELEFONO', ''))), c.get('licencia', c.get('CHO_LICENCIA', '')),
              c.get('email', c.get('CHO_EMAIL', '')), c.get('estatus', c.get('CHO_ESTATUS', 'ACTIVO')),
              c.get('rfc', c.get('CHO_RFC', '')), cho_id, emp_id]
         )
@@ -4862,7 +4960,7 @@ def create_cliente():
             "VALUES (?,?,?,?,?,?,?,?,?,?,?)",
             [emp_id, razon, c.get('rfc', c.get('CLI_RFC', '')),
              c.get('contacto', c.get('CLI_CONTACTO', '')),
-             c.get('telefono', c.get('CLI_TELEFONO', '')),
+             _paises_mod.tel_empresa(emp_id, c.get('telefono', c.get('CLI_TELEFONO', ''))),
              c.get('email', c.get('CLI_EMAIL', '')),
              c.get('estatus', c.get('CLI_ESTATUS', 'ACTIVO')),
              fiscal['cp'], fiscal['regimen'], fiscal['uso'],
@@ -4891,7 +4989,7 @@ def update_cliente(cli_id):
             [c.get('razon_social', c.get('CLI_RAZON_SOCIAL', '')),
              c.get('rfc', c.get('CLI_RFC', '')),
              c.get('contacto', c.get('CLI_CONTACTO', '')),
-             c.get('telefono', c.get('CLI_TELEFONO', '')),
+             _paises_mod.tel_empresa(emp_id, c.get('telefono', c.get('CLI_TELEFONO', ''))),
              c.get('email', c.get('CLI_EMAIL', '')),
              c.get('estatus', c.get('CLI_ESTATUS', 'ACTIVO')),
              fiscal['cp'], fiscal['regimen'], fiscal['uso'],
@@ -5143,13 +5241,13 @@ def get_recorrido(cho_id):
     from fechas import hoy, zona
     texto = (request.args.get('fecha') or '').strip()
     try:
-        dia = datetime.strptime(texto, '%Y-%m-%d').date() if texto else hoy()
+        dia = datetime.strptime(texto, '%Y-%m-%d').date() if texto else hoy(emp_id)
     except ValueError:
         return jsonify({'success': False, 'error': 'Fecha invalida (AAAA-MM-DD)'}), 400
     # TRK_FECHA se guarda en UTC: el dia del negocio se traduce a su rango UTC.
     try:
         from zoneinfo import ZoneInfo
-        tz = ZoneInfo(zona())
+        tz = ZoneInfo(zona(emp_id))
     except Exception:
         tz = timezone(timedelta(hours=-6))
     ini = datetime(dia.year, dia.month, dia.day, tzinfo=tz).astimezone(timezone.utc).replace(tzinfo=None)
@@ -5371,7 +5469,8 @@ def create_pago_transaccion():
         TRP_MONTO, TRP_MONEDA, TRP_METODO, TRP_ESTATUS)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?)''',
             [emp_id, p.get('pedId'), p.get('facId'), p.get('numReferencia'),
-             p.get('monto'), p.get('moneda', 'MXN'), p.get('metodo'), p.get('estatus', 'PENDIENTE')])
+             p.get('monto'), (p.get('moneda') or _moneda_emp(get_emp_id())), p.get('metodo'),
+             p.get('estatus', 'PENDIENTE')])
     return jsonify({'success': True, 'message': 'Pago registrado'})
 
 
@@ -5505,7 +5604,7 @@ def create_usuario():
             "USU_ACTIVO, USU_IDIOMA) VALUES (?,?,?,?,?,?,?,?,?)",
             [emp_id, usuario, pass_hash, nombre,
              u.get('email', u.get('USU_EMAIL', '')),
-             u.get('telefono', u.get('USU_TELEFONO', '')),
+             _paises_mod.tel_empresa(emp_id, u.get('telefono', u.get('USU_TELEFONO', ''))),
              rol,
              _norm_activo(u.get('activo', u.get('USU_ACTIVO'))),
              _norm_idioma(u.get('idioma') or u.get('USU_IDIOMA'))]
@@ -6078,7 +6177,7 @@ def create_suscripcion_manual():
     emp_id = get_emp_id()
     s = request.json
     from fechas import hoy as _hoy_negocio
-    hoy = _hoy_negocio()
+    hoy = _hoy_negocio(emp_id)
     proximo = hoy + timedelta(days=30)
     execute("INSERT INTO SAAS_SUSCRIPCIONES (EMP_ID, PLAN_ID, SUS_ESTADO, SUS_FECHA_INICIO, SUS_FECHA_FIN, SUS_FECHA_PROXIMO_COBRO) VALUES (?, ?, 'TRIAL', ?, ?, ?)",
             [emp_id, s.get('planId'), hoy.isoformat(), proximo.isoformat(), proximo.isoformat()])
@@ -7104,9 +7203,23 @@ def whatsapp_webhook():
 def get_planes():
     """Planes publicos desde SAAS_PLANES (fuente unica). max_* = None -> ilimitado."""
     from saas_billing import get_planes as _planes, stripe_habilitado, mp_habilitado
+    from paises import pais_empresa
+    from precios_mundo import moneda_cobro, precio_plan, opciones_de_pago, mp_disponible
+    # Ruta publica: con sesion, el precio y los metodos son los del pais de la empresa.
+    emp_planes = get_emp_id()
+    if not emp_planes:
+        from auth import current_identity
+        ident = current_identity() or {}
+        emp_planes = ident.get('emp_id')
+    pais = pais_empresa(emp_planes)
+    moneda = moneda_cobro(pais)
     planes = []
     for plan in _planes():
         planes.append({
+            # Lo que de verdad se le cobra a esta empresa (MXN en Mexico).
+            'precio': plan['precio'] if moneda == 'MXN' else precio_plan(plan['codigo'], moneda),
+            'moneda': moneda,
+            'metodos': opciones_de_pago(pais),
             'id': plan['codigo'],
             'plan_id': plan['plan_id'],
             'name': plan['nombre'],
@@ -7117,7 +7230,7 @@ def get_planes():
             'ilimitado': {k: plan[k] is None for k in ('max_usuarios', 'max_choferes', 'max_pedidos_mes')},
             'features': plan['features'],
             'stripe_available': stripe_habilitado(),
-            'mp_available': mp_habilitado(),
+            'mp_available': mp_habilitado() if pais == 'MX' else mp_disponible(pais),
         })
     return jsonify({'success': True, 'data': planes})
 
@@ -7177,8 +7290,12 @@ def create_checkout():
     cancel_url = f'{base_url}/panel-admin.html?billing=cancel#billing'
 
     if provider == 'stripe':
-        if metodo not in ('card', 'oxxo'):
+        from saas_billing import metodo_stripe_valido
+        from paises import es_mexico, pais_empresa
+        if es_mexico(pais_empresa(emp_id)) and metodo not in ('card', 'oxxo'):
             return jsonify({'success': False, 'error': 'Metodo no soportado (card u oxxo)'}), 400
+        if not metodo_stripe_valido(emp_id, metodo):
+            return jsonify({'success': False, 'error': 'Metodo de pago no disponible en tu pais'}), 400
         result = stripe_service.create_checkout_session(emp_id, plan_name, success_url, cancel_url,
                                                         data.get('country_code', 'MX'), metodo, email)
         if 'error' in result:
@@ -7241,7 +7358,7 @@ def activate_suscripcion():
         return jsonify({'success': False, 'error': 'meses debe estar entre 1 y 24'}), 400
     if not query("SELECT EMP_ID FROM EMPRESAS WHERE EMP_ID=?", [emp_id]):
         return jsonify({'success': False, 'error': 'Empresa no encontrada'}), 404
-    fin = sumar_meses(_hoy(), meses)
+    fin = sumar_meses(_hoy(emp_id), meses)
     activar_periodo(emp_id, plan_name, 'MANUAL', fin, notas=f'manual superadmin: {motivo[:120]}')
     log_audit('subscription_manual_activation',
               f'emp_id={emp_id} plan={plan_name} meses={meses} fin={fin.isoformat()} motivo={motivo[:200]}',
@@ -7379,13 +7496,17 @@ def _mp_billing_webhook():
     """Webhook de Mercado Pago para el cobro SaaS: valida x-signature con
     MP_WEBHOOK_SECRET y deja la verdad en la API de MP (re-consulta el recurso).
     Pagos, preapprovals y cobros recurrentes son idempotentes."""
-    from saas_billing import verificar_firma_mp, procesar_notificacion_mp
+    from saas_billing import verificar_firma_mp, procesar_notificacion_mp, mp_secreto_webhook
+    from paises import normalizar as _pais_valido
+    # Cuentas de Mercado Pago de otros paises: su notification_url trae ?pais=XX
+    # y se firman con MP_WEBHOOK_SECRET_<PAIS> (sin pais: la cuenta de Mexico).
+    pais_mp = _pais_valido(request.args.get('pais')) or 'MX'
     body = request.get_json(silent=True) or {}
     data_id = request.args.get('data.id') or (body.get('data') or {}).get('id') or request.args.get('id')
     body_id = (body.get('data') or {}).get('id')
     if body_id is not None and data_id is not None and str(body_id) != str(data_id):
         return jsonify({'error': 'data.id inconsistente'}), 400
-    secret = os.environ.get('MP_WEBHOOK_SECRET', '')
+    secret = mp_secreto_webhook(pais_mp)
     if not secret:
         print('[BILLING] MP_WEBHOOK_SECRET no configurado: webhook de Mercado Pago rechazado')
         return jsonify({'error': 'Webhook no configurado'}), 503
@@ -7394,7 +7515,7 @@ def _mp_billing_webhook():
         return jsonify({'error': 'Firma invalida'}), 401
     tipo = body.get('type') or request.args.get('type') or request.args.get('topic') or ''
     try:
-        resultado = procesar_notificacion_mp(tipo, data_id)
+        resultado = procesar_notificacion_mp(tipo, data_id, pais_mp)
     except Exception as e:
         print(f'[BILLING] MP webhook error ({tipo} {data_id}): {type(e).__name__}: {e}')
         return jsonify({'error': 'Error procesando notificacion'}), 500

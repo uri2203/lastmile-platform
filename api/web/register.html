@@ -157,13 +157,24 @@
 
             <!-- STEP 1: Empresa -->
             <div class="form-section active" id="step1">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="empPais" data-i18n="pais.pais_empresa">País de tu empresa</label>
+                        <select id="empPais"></select>
+                    </div>
+                    <div class="form-group" id="empZonaBox" style="display:none;">
+                        <label for="empZona" data-i18n="pais.zona_horaria">Zona horaria</label>
+                        <select id="empZona"></select>
+                    </div>
+                </div>
                 <div class="form-group">
                     <label data-i18n="register.companyName">Nombre de tu empresa</label>
                     <input type="text" id="empNombre" placeholder="Ej: Express Delivery MX" data-i18n-placeholder="register.ej_express_delivery_mx">
                 </div>
                 <div class="form-group">
-                    <label data-i18n="register.rfc">RFC</label>
+                    <label id="empRfcLabel" data-i18n="register.rfc">RFC</label>
                     <input type="text" id="empRfc" placeholder="Ej: EDM230303" style="text-transform: uppercase;" data-i18n-placeholder="register.ej_edm230303">
+                    <small id="empFiscalNota" style="display:none;color:var(--text-secondary);font-size:11px;"></small>
                 </div>
                 <div class="form-group">
                     <label data-i18n="register.razonSocial">Razón social</label>
@@ -232,27 +243,33 @@
                             <div class="plan-name">Starter</div>
                             <div class="plan-features"><span data-i18n="register.10_choferes_500_pedidos_mes">10 choferes · 500 pedidos/mes · 5 usuarios</span></div>
                         </div>
-                        <div class="plan-price"><span data-i18n="register.999_mes">$999/mes</span></div>
+                        <div class="plan-price"><span data-mxn="999" data-plan-precio="STARTER">$999</span><span data-i18n="ui.por_mes">/mes</span></div>
                     </div>
                     <div class="plan-card" onclick="selectPlan(this, 'PRO')" data-plan="PRO">
                         <div>
                             <div class="plan-name">Pro ⭐</div>
                             <div class="plan-features"><span data-i18n="register.50_choferes_5_000_pedidos">50 choferes · 5,000 pedidos/mes · GPS · CFDI</span></div>
                         </div>
-                        <div class="plan-price"><span data-i18n="register.2_499_mes">$2,499/mes</span></div>
+                        <div class="plan-price"><span data-mxn="2499" data-plan-precio="PRO">$2,499</span><span data-i18n="ui.por_mes">/mes</span></div>
                     </div>
                     <div class="plan-card" onclick="selectPlan(this, 'ENTERPRISE')" data-plan="ENTERPRISE">
                         <div>
                             <div class="plan-name">Enterprise</div>
                             <div class="plan-features"><span data-i18n="register.ilimitado_api_soporte_24_7">Ilimitado · API · Soporte 24/7</span></div>
                         </div>
-                        <div class="plan-price"><span data-i18n="register.5_999_mes">$5,999/mes</span></div>
+                        <div class="plan-price"><span data-mxn="5999" data-plan-precio="ENTERPRISE">$5,999</span><span data-i18n="ui.por_mes">/mes</span></div>
                     </div>
                 </div>
                 <div style="margin: 20px 0; padding: 20px; background: linear-gradient(135deg, rgba(99,102,241,0.08), rgba(139,92,246,0.08)); border: 1px solid rgba(99,102,241,0.3); border-radius: 14px;">
                     <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 16px;">
                         <i class="fas fa-shield-halved" style="color: var(--accent); font-size: 18px;"></i>
                         <span style="font-weight: 700; font-size: 14px; color: var(--text);"><span data-i18n="register.documentos_legales">Documentos Legales</span></span>
+                    </div>
+                    <div id="legalRegion" style="display:none;margin-bottom:12px;padding:10px 12px;border-left:3px solid var(--accent);background:rgba(0,0,0,0.2);border-radius:6px;font-size:12px;color:var(--text-secondary);">
+                        <div data-i18n="pais.legal_region_titulo">Avisos de tu región</div>
+                        <a id="legalRegionPriv" href="/legal-region.html" target="_blank" style="color:var(--accent);margin-inline-end:12px;" data-i18n="pais.legal_privacidad_region">Privacidad en tu región</a>
+                        <a id="legalRegionTerm" href="/legal-region.html" target="_blank" style="color:var(--accent);" data-i18n="pais.legal_terminos_region">Términos en tu región</a>
+                        <div id="legalRegionPend" style="display:none;margin-top:6px;" data-i18n="pais.legal_pendiente">El texto específico de tu región está pendiente de revisión legal.</div>
                     </div>
                     <div style="display: grid; gap: 8px; margin-bottom: 16px;">
                         <a href="/legal/terminos-condiciones.html" target="_blank" class="legal-link" style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-secondary); text-decoration: none; padding: 8px 12px; background: rgba(0,0,0,0.2); border-radius: 8px; transition: all 0.2s;">
@@ -426,7 +443,8 @@
                 const nombre = document.getElementById('empNombre').value.trim();
                 const rfc = document.getElementById('empRfc').value.trim();
                 if (!nombre) { showError(_t('register.nombre_empresa_es_requerido')); return; }
-                if (!rfc) { showError(_t('register.rfc_es_requerido')); return; }
+                // El RFC es obligatorio en Mexico; en otros paises el numero fiscal es opcional.
+                if (!rfc && paisAlta() === 'MX') { showError(_t('register.rfc_es_requerido')); return; }
             }
             if (step === 3) {
                 const usrNombre = document.getElementById('usrNombre').value.trim();
@@ -512,6 +530,8 @@
                     ciudad: document.getElementById('empCiudad').value.trim(),
                     cp: document.getElementById('empCp').value.trim(),
                     referral_code: document.getElementById('empReferral').value.trim().toUpperCase() || referralCodeFromURL,
+                    pais: paisAlta(),
+                    zona_horaria: document.getElementById('empZona').value || null,
                     // Idioma de la pantalla: el de los correos, avisos y facturas de la empresa.
                     idioma: (window.i18n && window.i18n.getLanguage()) || 'es'
                 },
@@ -573,6 +593,38 @@
                 btn.innerHTML = '<i class="fas fa-check" style="margin-right: 8px;"></i> '+_t('register.createAccount')+'';
             });
         }
+    </script>
+    <script src="js/pais.js"></script>
+    <script>
+        // Pais de la empresa: decide moneda y precio del plan, zona horaria,
+        // numero fiscal (RFC solo en Mexico) y los avisos legales de su region.
+        function paisAlta() { return (document.getElementById('empPais').value || 'MX'); }
+        function alCambiarPais(p) {
+            if (!p) return;
+            LMPais.montarZonas(document.getElementById('empZona'), p, document.getElementById('empZonaBox'));
+            const lbl = document.getElementById('empRfcLabel'), inp = document.getElementById('empRfc');
+            const nota = document.getElementById('empFiscalNota');
+            if (p.mexico) {
+                lbl.textContent = _t('register.rfc');
+                inp.placeholder = _t('register.ej_edm230303');
+                nota.style.display = 'none';
+            } else {
+                lbl.textContent = _t('pais.numero_fiscal_opcional', {etiqueta: p.etiqueta_fiscal});
+                inp.placeholder = p.etiqueta_fiscal;
+                nota.textContent = p.factura_electronica ? _t('pais.aviso_factura_local', {sistema: p.factura_electronica}) : '';
+                nota.style.display = p.factura_electronica ? '' : 'none';
+            }
+            document.getElementById('usrTelefono').placeholder = '+' + p.prefijo;
+            fetch('/api/legal/region?pais=' + p.codigo).then(r => r.json()).then(j => {
+                const box = document.getElementById('legalRegion');
+                if (!box || !j.success) return;
+                box.style.display = (j.region === 'mx') ? 'none' : '';
+                document.getElementById('legalRegionPriv').href = j.paginas.privacidad;
+                document.getElementById('legalRegionTerm').href = j.paginas.terminos;
+                document.getElementById('legalRegionPend').style.display = j.pendiente_revision_legal ? '' : 'none';
+            }).catch(() => {});
+        }
+        window.i18n.ready().then(() => LMPais.montarSelect(document.getElementById('empPais'), alCambiarPais));
     </script>
     <script src="js/cookie-consent.js"></script>
     <div style="text-align:center; padding:1rem; color:#666; font-size:0.75rem; border-top:1px solid #eee; margin-top:2rem;">

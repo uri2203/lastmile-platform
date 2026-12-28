@@ -56,24 +56,38 @@ def to_dt(value):
     return None
 
 
-def _local_midnight_utc(days_ago=0):
-    """Medianoche local (CDMX) de hace N dias, expresada en UTC naive."""
-    now_local = datetime.now(_TZ_MX)
+def _tz_empresa(emp_id=None):
+    """Zona horaria de la empresa (su "hoy" de negocio). Sin empresa, o una
+    empresa de Mexico sin zona elegida: la del negocio (centro de Mexico)."""
+    if emp_id:
+        try:
+            from fechas import zona
+            from zoneinfo import ZoneInfo as _ZI
+            return _ZI(zona(emp_id))
+        except Exception:
+            pass
+    return _TZ_MX
+
+
+def _local_midnight_utc(days_ago=0, emp_id=None):
+    """Medianoche local de la empresa (CDMX por defecto) de hace N dias, en UTC naive."""
+    now_local = datetime.now(_tz_empresa(emp_id))
     midnight = now_local.replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(days=days_ago)
     return midnight.astimezone(timezone.utc).replace(tzinfo=None)
 
 
-def periodo_rango(periodo):
-    """(inicio, fin, inicio_anterior) en UTC naive para hoy|semana|mes."""
+def periodo_rango(periodo, emp_id=None):
+    """(inicio, fin, inicio_anterior) en UTC naive para hoy|semana|mes, con los
+    dias de la zona horaria de la empresa."""
     now = datetime.now(timezone.utc).replace(tzinfo=None)
     if periodo == 'semana':
-        inicio = _local_midnight_utc(6)
+        inicio = _local_midnight_utc(6, emp_id)
         dur = timedelta(days=7)
     elif periodo == 'mes':
-        inicio = _local_midnight_utc(29)
+        inicio = _local_midnight_utc(29, emp_id)
         dur = timedelta(days=30)
     else:
-        inicio = _local_midnight_utc(0)
+        inicio = _local_midnight_utc(0, emp_id)
         dur = timedelta(days=1)
     return inicio, now, inicio - dur
 
@@ -102,7 +116,7 @@ def _fecha_entrega(p):
 def dashboard_periodo(emp_id, periodo='hoy'):
     """Metricas reales del periodo (y del periodo anterior, para comparar)."""
     periodo = periodo if periodo in ('hoy', 'semana', 'mes') else 'hoy'
-    inicio, fin, inicio_ant = periodo_rango(periodo)
+    inicio, fin, inicio_ant = periodo_rango(periodo, emp_id)
     desde = inicio_ant.strftime(DB_FMT)
     try:
         pedidos = query(
@@ -179,11 +193,12 @@ def dashboard_periodo(emp_id, periodo='hoy'):
 
 
 def dashboard_charts(emp_id):
-    """Series reales de los ultimos 7 dias (dias locales CDMX), cancelaciones
-    por mes (ultimos 7 meses) y actividad reciente."""
-    inicio = _local_midnight_utc(6)
+    """Series reales de los ultimos 7 dias (dias locales de la empresa; CDMX
+    por defecto), cancelaciones por mes (ultimos 7 meses) y actividad reciente."""
+    inicio = _local_midnight_utc(6, emp_id)
+    tz = _tz_empresa(emp_id)
     dias = [inicio + timedelta(days=i) for i in range(7)]
-    labels_dias = [(d.replace(tzinfo=timezone.utc).astimezone(_TZ_MX)).strftime('%Y-%m-%d') for d in dias]
+    labels_dias = [(d.replace(tzinfo=timezone.utc).astimezone(tz)).strftime('%Y-%m-%d') for d in dias]
     pedidos_cnt = [0] * 7
     ingresos = [0.0] * 7
     try:
@@ -206,7 +221,7 @@ def dashboard_charts(emp_id):
                     ingresos[idx] += _num(r.get('PED_COSTO_TOTAL'))
 
     # Cancelaciones por mes (ultimos 7 meses, incluido el actual)
-    hoy_local = datetime.now(_TZ_MX)
+    hoy_local = datetime.now(tz)
     meses = []
     y, m = hoy_local.year, hoy_local.month
     for _ in range(7):
@@ -654,9 +669,12 @@ def _edad(fecha):
     return hoy.year - nac.year - ((hoy.month, hoy.day) < (nac.month, nac.day))
 
 
-def datos_registro(emp, usr):
+def datos_registro(emp, usr, pais='MX'):
     """Normaliza/valida lo que mandan los formularios de alta. Devuelve
-    (datos, error)."""
+    (datos, error). Fuera de Mexico no aplican el CP de 5 digitos ni el regimen
+    del SAT (el alta ya valido el CP con el formato del pais) y el telefono se
+    guarda en E.164 con la lada del pais."""
+    mx = (pais or 'MX').upper() == 'MX'
     email = str(usr.get('email') or '').strip()
     usuario = str(usr.get('usuario') or '').strip() or email
     if not USUARIO_RE.match(usuario):
@@ -675,11 +693,15 @@ def datos_registro(emp, usr):
             return None, 'Fecha de nacimiento invalida (AAAA-MM-DD)'
     rfc = str(emp.get('rfc') or '').strip().upper()
     cp = str(emp.get('codigo_postal') or emp.get('cp') or '').strip()
-    if cp and not re.match(r'^\d{5}$', cp):
+    if mx and cp and not re.match(r'^\d{5}$', cp):
         return None, 'Codigo postal invalido (5 digitos)'
-    regimen = str(emp.get('regimen_fiscal') or emp.get('regimen') or '').strip()
+    regimen = str(emp.get('regimen_fiscal') or emp.get('regimen') or '').strip() if mx else ''
     if regimen and not re.match(r'^\d{3}$', regimen):
         return None, 'Regimen fiscal invalido (clave SAT de 3 digitos)'
+    telefono = str(emp.get('telefono') or usr.get('telefono') or '').strip()[:30]
+    if not mx and telefono:
+        from paises import telefono_e164
+        telefono = telefono_e164(telefono, pais) or telefono
     return {
         'usuario': usuario,
         'email': email,
@@ -688,10 +710,10 @@ def datos_registro(emp, usr):
         'regimen': regimen,
         'cp': cp,
         'ciudad': str(emp.get('ciudad') or '').strip()[:120],
-        'telefono': str(emp.get('telefono') or usr.get('telefono') or '').strip()[:30],
+        'telefono': telefono,
         'contacto': str(usr.get('nombre') or '').strip()[:200],
         'fecha_nacimiento': fnac or None,
-        'tipo_persona': 'F' if len(rfc) == 13 else 'M',
+        'tipo_persona': ('F' if len(rfc) == 13 else 'M') if mx else None,
     }, None
 
 
@@ -774,7 +796,7 @@ def enriquecer_rendimiento(rows, emp_id):
     if not ids:
         return rows
     marks = ','.join('?' for _ in ids)
-    hoy = _local_midnight_utc(0)
+    hoy = _local_midnight_utc(0, emp_id)
     hoy_s = hoy.strftime(DB_FMT)
     hoy_cnt, fallidas = {}, {}
     try:

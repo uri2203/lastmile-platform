@@ -79,14 +79,15 @@ def motivo_pagable(motivo):
 # ========================================
 # FECHAS
 # ========================================
-def hoy():
+def hoy(emp_id=None):
     """El dia de hoy para el negocio, no para el servidor (ver api/fechas.py).
 
     El servidor corre en UTC y Mexico esta en UTC-6: con utcnow() el dia
     cambiaba a las 18:00 hora local, y con el cambiaban los vencimientos.
+    Con emp_id es el dia de esa empresa (su zona horaria, ver paises.py).
     """
     from fechas import hoy as hoy_negocio
-    return hoy_negocio()
+    return hoy_negocio(emp_id)
 
 
 def parse_fecha(valor):
@@ -403,8 +404,8 @@ def actualizar_plan(plan_id, cambios):
 # ========================================
 # LIMITES DE PLAN
 # ========================================
-def inicio_mes(d=None):
-    d = d or hoy()
+def inicio_mes(d=None, emp_id=None):
+    d = d or hoy(emp_id)
     return d.replace(day=1).isoformat()
 
 
@@ -417,7 +418,7 @@ def uso_actual(emp_id, recurso):
     elif recurso == 'pedidos_mes':
         r = query("SELECT COUNT(*) AS N FROM PEDIDOS WHERE EMP_ID=? AND PED_FECHA_PEDIDO >= ? "
                   "AND COALESCE(PED_MUESTRA,'N') <> 'S'",
-                  [emp_id, inicio_mes()])
+                  [emp_id, inicio_mes(emp_id=emp_id)])
     elif recurso == 'usuarios':
         r = query("SELECT COUNT(*) AS N FROM USUARIOS WHERE USU_EMP_ID=? "
                   "AND USU_ROL IN ('admin','operacion') AND COALESCE(USU_ACTIVO,'S')='S'", [emp_id])
@@ -447,10 +448,24 @@ def verificar_limite(emp_id, recurso, incremento=1):
     if sig:
         tope_sig = sig.get(RECURSOS[recurso]['campo'])
         tope_txt = 'sin limite' if tope_sig is None else f'hasta {tope_sig:,}'
-        mensaje = (f"Tu plan {plan['nombre']} incluye hasta {maximo:,} {etiqueta} y ya usas {usado:,}. "
-                   f"Sube a {sig['nombre']} (${sig['precio']:,.0f} MXN/mes, {tope_txt}) para seguir.")
-        sugerido = {'codigo': sig['codigo'], 'nombre': sig['nombre'], 'precio': sig['precio'],
-                    'limite': tope_sig}
+        # Precio del plan siguiente en la moneda en que se le cobra a la empresa.
+        moneda_sig, precio_sig = 'MXN', sig['precio']
+        try:
+            from paises import pais_empresa
+            from precios_mundo import moneda_cobro, precio_plan
+            moneda_sig = moneda_cobro(pais_empresa(emp_id))
+            if moneda_sig != 'MXN':
+                precio_sig = precio_plan(sig['codigo'], moneda_sig) or sig['precio']
+        except Exception:
+            moneda_sig, precio_sig = 'MXN', sig['precio']
+        if moneda_sig == 'MXN':
+            mensaje = (f"Tu plan {plan['nombre']} incluye hasta {maximo:,} {etiqueta} y ya usas {usado:,}. "
+                       f"Sube a {sig['nombre']} (${sig['precio']:,.0f} MXN/mes, {tope_txt}) para seguir.")
+        else:
+            mensaje = (f"Tu plan {plan['nombre']} incluye hasta {maximo:,} {etiqueta} y ya usas {usado:,}. "
+                       f"Sube a {sig['nombre']} ({precio_sig:,.0f} {moneda_sig}/mes, {tope_txt}) para seguir.")
+        sugerido = {'codigo': sig['codigo'], 'nombre': sig['nombre'], 'precio': precio_sig,
+                    'moneda': moneda_sig, 'limite': tope_sig}
     else:
         mensaje = (f"Tu plan {plan['nombre']} incluye hasta {maximo:,} {etiqueta} y ya usas {usado:,}. "
                    "Contacta a soporte para ampliarlo.")
@@ -549,10 +564,10 @@ def activar_periodo(emp_id, plan_codigo, metodo, fin, stripe_sub=None, stripe_cu
     plan = get_plan(plan_codigo) or plan_de_empresa(emp_id) or get_plan('STARTER')
     fin_txt = fin.isoformat() if isinstance(fin, date) else str(fin)
     sus = sus_actual(emp_id)
-    hoy_txt = hoy().isoformat()
+    hoy_txt = hoy(emp_id).isoformat()
     nueva = (sus is None or (
         (sus.get('SUS_ESTADO') or '').upper() == 'CANCELADA'
-        and (parse_fecha(sus.get('SUS_FECHA_FIN')) or hoy()) < hoy()))
+        and (parse_fecha(sus.get('SUS_FECHA_FIN')) or hoy(emp_id)) < hoy(emp_id)))
     if nueva:
         execute(
             "INSERT INTO SAAS_SUSCRIPCIONES (EMP_ID, PLAN_ID, SUS_ESTADO, SUS_FECHA_INICIO, SUS_FECHA_FIN, "
@@ -604,7 +619,7 @@ def extender_un_mes(emp_id, plan_codigo, metodo, monto=None, referencia=None, mo
                     mp_sub=None):
     """Pago unico confirmado (OXXO, Mercado Pago, manual): +1 mes desde max(fin, hoy)."""
     sus = sus_actual(emp_id)
-    base = hoy()
+    base = hoy(emp_id)
     if sus and (sus.get('SUS_ESTADO') or '').upper() in ('ACTIVA', 'TRIAL', 'EN_MORA'):
         fin = parse_fecha(sus.get('SUS_FECHA_FIN'))
         if fin and fin > base:
@@ -627,7 +642,7 @@ def marcar_mora(emp_id, motivo='pago_fallido'):
         return  # conserva la fecha del primer fallo
     execute("UPDATE SAAS_SUSCRIPCIONES SET SUS_ESTADO='EN_MORA', SUS_MORA_DESDE=?, "
             "SUS_NOTAS=COALESCE(SUS_NOTAS,'') || ? WHERE SUS_ID=?",
-            [hoy().isoformat(), f' | mora ({motivo})', sus['SUS_ID']])
+            [hoy(emp_id).isoformat(), f' | mora ({motivo})', sus['SUS_ID']])
     _invalidar(emp_id)
 
 
@@ -774,22 +789,30 @@ def _stripe():
     return stripe
 
 
-def lookup_key_plan(codigo):
-    return f'lastmile_{codigo.lower()}_mensual_mxn'
+def lookup_key_plan(codigo, moneda=MONEDA):
+    """lastmile_<plan>_mensual_<moneda> (el de MXN es el mismo de siempre)."""
+    return f'lastmile_{codigo.lower()}_mensual_{(moneda or MONEDA).lower()}'
 
 
-def asegurar_precio_stripe(stripe, codigo, nombre, precio_mxn):
-    """Producto + precio mensual en MXN para el plan, idempotente (product id fijo y lookup_key).
+def asegurar_precio_stripe(stripe, codigo, nombre, precio_mxn, moneda=MONEDA):
+    """Producto + precio mensual del plan en `moneda` (MXN por defecto), idempotente
+    (product id fijo y lookup_key por moneda).
 
-    Si el precio de SAAS_PLANES cambio, crea uno nuevo y le transfiere el lookup_key.
+    Si el precio cambio, crea uno nuevo y le transfiere el lookup_key. Fuera de
+    Mexico, con Stripe Tax encendido, el precio es "sin impuestos" (exclusive):
+    Stripe suma el IVA/VAT/GST que toque segun la direccion del cliente.
     """
-    unit_amount = to_minor_units(precio_mxn, MONEDA)
-    key = lookup_key_plan(codigo)
+    moneda = (moneda or MONEDA).lower()
+    unit_amount = to_minor_units(precio_mxn, moneda)
+    key = lookup_key_plan(codigo, moneda)
+    from precios_mundo import stripe_tax_activo
+    tax_behavior = 'exclusive' if (moneda != MONEDA and stripe_tax_activo()) else None
     existentes = stripe.Price.list(lookup_keys=[key], active=True, limit=1)
     datos = existentes.get('data') if isinstance(existentes, dict) else getattr(existentes, 'data', [])
     if datos:
         precio = datos[0]
-        if int(precio['unit_amount'] or 0) == unit_amount and (precio.get('currency') or MONEDA) == MONEDA:
+        if (int(precio['unit_amount'] or 0) == unit_amount and (precio.get('currency') or MONEDA) == moneda
+                and (not tax_behavior or precio.get('tax_behavior') == tax_behavior)):
             return precio['id']
     product_id = f'lastmile_plan_{codigo.lower()}'
     try:
@@ -797,27 +820,65 @@ def asegurar_precio_stripe(stripe, codigo, nombre, precio_mxn):
     except Exception:
         stripe.Product.create(id=product_id, name=f'Last Mile - Plan {nombre}',
                               metadata={'plan': codigo, 'platform': 'last-mile-delivery'})
+    extra = {'tax_behavior': tax_behavior} if tax_behavior else {}
     precio = stripe.Price.create(
-        product=product_id, unit_amount=unit_amount, currency=MONEDA,
+        product=product_id, unit_amount=unit_amount, currency=moneda,
         recurring={'interval': 'month'}, lookup_key=key, transfer_lookup_key=True,
-        metadata={'plan': codigo, 'platform': 'last-mile-delivery'})
+        metadata={'plan': codigo, 'platform': 'last-mile-delivery'}, **extra)
     return precio['id']
 
 
-def stripe_price_id(codigo):
-    """STRIPE_PRICE_<PLAN> si esta definida; si no, el precio por lookup_key (lo crea si falta)."""
+def stripe_price_id(codigo, moneda=MONEDA):
+    """STRIPE_PRICE_<PLAN> (MXN) o STRIPE_PRICE_<PLAN>_<MONEDA> si esta definida; si no,
+    el precio por lookup_key (lo crea si falta)."""
     codigo = codigo.upper()
-    env = (os.environ.get(f'STRIPE_PRICE_{codigo}') or '').strip()
+    moneda = (moneda or MONEDA).lower()
+    env_nombre = f'STRIPE_PRICE_{codigo}' if moneda == MONEDA else f'STRIPE_PRICE_{codigo}_{moneda.upper()}'
+    env = (os.environ.get(env_nombre) or '').strip()
     if env:
         return env
-    if codigo in _precio_cache:
-        return _precio_cache[codigo]
+    clave = codigo if moneda == MONEDA else (codigo, moneda)
+    if clave in _precio_cache:
+        return _precio_cache[clave]
     plan = get_plan(codigo)
     if not plan:
         raise ValueError(f'Plan desconocido: {codigo}')
-    pid = asegurar_precio_stripe(_stripe(), codigo, plan['nombre'], plan['precio'])
-    _precio_cache[codigo] = pid
+    if moneda == MONEDA:
+        monto = plan['precio']
+    else:
+        from precios_mundo import precio_plan
+        monto = precio_plan(codigo, moneda.upper())
+    pid = asegurar_precio_stripe(_stripe(), codigo, plan['nombre'], monto, moneda)
+    _precio_cache[clave] = pid
     return pid
+
+
+def _region_cobro(emp_id):
+    """(pais, moneda en minusculas, recurrentes, pago_unico) del cobro del plan."""
+    from paises import pais_empresa
+    from precios_mundo import moneda_cobro, metodos_stripe
+    pais = pais_empresa(emp_id)
+    rec, unico = metodos_stripe(pais)
+    return pais, moneda_cobro(pais).lower(), rec, unico
+
+
+def metodo_stripe_valido(emp_id, metodo):
+    _pais, _moneda, rec, unico = _region_cobro(emp_id)
+    return metodo in rec or metodo in unico
+
+
+def _impuestos_stripe(params, pais, customer=None):
+    """Stripe Tax fuera de Mexico (STRIPE_TAX_ENABLED): calcula IVA/VAT/GST y pide
+    el numero fiscal del cliente (VAT, GST, ABN, EIN...) en el checkout."""
+    from precios_mundo import stripe_tax_activo
+    if pais == 'MX' or not stripe_tax_activo():
+        return params
+    params['automatic_tax'] = {'enabled': True}
+    params['tax_id_collection'] = {'enabled': True}
+    params['billing_address_collection'] = 'required'
+    if customer:
+        params['customer_update'] = {'address': 'auto', 'name': 'auto'}
+    return params
 
 
 def crear_checkout_stripe(emp_id, plan_codigo, metodo, success_url, cancel_url, email=''):
@@ -834,6 +895,31 @@ def crear_checkout_stripe(emp_id, plan_codigo, metodo, success_url, cancel_url, 
     # La pagina de pago de Stripe en el idioma de quien paga.
     from idiomas import idioma_respuesta, locale_stripe
     locale = locale_stripe(idioma_respuesta(emp_id))
+    pais, moneda, recurrentes, unicos = _region_cobro(emp_id)
+    if metodo != 'card' and metodo not in recurrentes and metodo not in unicos:
+        raise ValueError('Metodo de pago no disponible en tu pais')
+    if metodo in unicos and metodo != 'oxxo':
+        # Pago unico de un mes con el metodo local (Konbini, Boleto, PIX,
+        # Multibanco, TWINT, PayNow...): igual que OXXO, extiende un mes cuando
+        # Stripe confirma el pago.
+        from precios_mundo import precio_plan, opciones_unico
+        monto = precio_plan(plan['codigo'], moneda.upper())
+        tipo = f'mensualidad_{metodo}'
+        params = dict(
+            mode='payment', locale=locale, payment_method_types=[metodo],
+            line_items=[{'price_data': {
+                'currency': moneda, 'unit_amount': to_minor_units(monto, moneda),
+                'product_data': {'name': f"Last Mile - Plan {plan['nombre']} (1 mes)"}},
+                'quantity': 1}],
+            customer_email=email or None, client_reference_id=str(emp_id),
+            metadata={**meta, 'tipo': tipo, 'metodo': metodo},
+            payment_intent_data={'metadata': {**meta, 'tipo': tipo, 'metodo': metodo}},
+            success_url=success_url, cancel_url=cancel_url)
+        opciones = opciones_unico(metodo)
+        if opciones:
+            params['payment_method_options'] = opciones
+        sesion = stripe.checkout.Session.create(**_impuestos_stripe(params, pais))
+        return {'url': sesion['url'], 'id': sesion['id'], 'modo': 'payment'}
     if metodo == 'oxxo':
         sesion = stripe.checkout.Session.create(
             mode='payment',
@@ -856,11 +942,18 @@ def crear_checkout_stripe(emp_id, plan_codigo, metodo, success_url, cancel_url, 
     if sub_id and (sus.get('SUS_ESTADO') or '').upper() in ('ACTIVA', 'EN_MORA'):
         return cambiar_plan_stripe(emp_id, sus, plan)
 
+    # Mexico: solo tarjeta, como siempre. Fuera: la tarjeta mas los debitos
+    # locales que Stripe admite en suscripcion (SEPA, Bacs, BECS, ACH, iDEAL,
+    # Bancontact), o solo el que se eligio.
+    if pais == 'MX':
+        tipos = ['card']
+    else:
+        tipos = list(recurrentes) if metodo == 'card' else [metodo]
     params = dict(
         mode='subscription',
         locale=locale,
-        payment_method_types=['card'],
-        line_items=[{'price': stripe_price_id(plan['codigo']), 'quantity': 1}],
+        payment_method_types=tipos,
+        line_items=[{'price': stripe_price_id(plan['codigo'], moneda), 'quantity': 1}],
         client_reference_id=str(emp_id),
         metadata=meta,
         subscription_data={'metadata': meta},
@@ -870,7 +963,7 @@ def crear_checkout_stripe(emp_id, plan_codigo, metodo, success_url, cancel_url, 
         params['customer'] = customer
     elif email:
         params['customer_email'] = email
-    sesion = stripe.checkout.Session.create(**params)
+    sesion = stripe.checkout.Session.create(**_impuestos_stripe(params, pais, customer))
     return {'url': sesion['url'], 'id': sesion['id'], 'modo': 'subscription'}
 
 
@@ -887,9 +980,10 @@ def cambiar_plan_stripe(emp_id, sus, plan):
     sub = stripe.Subscription.retrieve(sub_id)
     item_id = sub['items']['data'][0]['id']
     upgrade = not actual or plan['precio'] > actual['precio']
+    _pais, moneda, _rec, _unico = _region_cobro(emp_id)
     stripe.Subscription.modify(
         sub_id,
-        items=[{'id': item_id, 'price': stripe_price_id(plan['codigo'])}],
+        items=[{'id': item_id, 'price': stripe_price_id(plan['codigo'], moneda)}],
         proration_behavior='always_invoice' if upgrade else 'none',
         cancel_at_period_end=False,
         metadata={'emp_id': str(emp_id), 'plan': plan['codigo'], 'origen': 'lastmile_saas'})
@@ -925,7 +1019,9 @@ def cancelar_en_pasarela(emp_id, cancelar=True):
     elif metodo == 'MERCADOPAGO' and sus.get('SUS_MP_SUBSCRIPTION_ID'):
         if not cancelar:
             raise ValueError('Mercado Pago no permite reanudar una suscripcion cancelada; contrata de nuevo.')
-        _mp_request('PUT', f"/preapproval/{sus['SUS_MP_SUBSCRIPTION_ID']}", {'status': 'cancelled'})
+        from paises import pais_empresa
+        _mp('PUT', f"/preapproval/{sus['SUS_MP_SUBSCRIPTION_ID']}", {'status': 'cancelled'},
+            pais=pais_empresa(emp_id))
         proveedor = 'mercadopago'
     else:
         proveedor = 'sin_renovacion_automatica'
@@ -969,7 +1065,7 @@ def _plan_de_factura(inv, meta):
             return str(pm['plan']).upper()
         lk = price.get('lookup_key') if isinstance(price, dict) else None
         for codigo in PLANES_DEFAULT:
-            if lk == lookup_key_plan(codigo):
+            if lk == lookup_key_plan(codigo) or str(lk or '').startswith(f'lastmile_{codigo.lower()}_mensual_'):
                 return codigo
     return None
 
@@ -1017,14 +1113,20 @@ def procesar_evento_stripe(event):
     return {'received': True, **resultado}, 200
 
 
-def _pago_unico_stripe(emp_id, plan, pi_id, monto_minor, moneda):
-    """Mensualidad pagada como pago unico (OXXO). Idempotente por PaymentIntent."""
+def _metodo_unico(obj):
+    """'OXXO' (como siempre) o el metodo local del pago unico (KONBINI, BOLETO...)."""
+    m = ((obj.get('metadata') or {}).get('metodo') or 'oxxo')
+    return str(m).upper()
+
+
+def _pago_unico_stripe(emp_id, plan, pi_id, monto_minor, moneda, metodo='OXXO'):
+    """Mensualidad pagada como pago unico (OXXO u otro metodo local). Idempotente por PaymentIntent."""
     clave = f'pi:{pi_id}'
     if not reclamar_evento('stripe', clave, 'mensualidad', emp_id):
         return {'accion': 'ya_aplicado'}
     monto = from_minor_units(monto_minor or 0, moneda or MONEDA)
     try:
-        fin = extender_un_mes(emp_id, plan, 'OXXO', float(monto), pi_id, (moneda or MONEDA).upper())
+        fin = extender_un_mes(emp_id, plan, metodo, float(monto), pi_id, (moneda or MONEDA).upper())
     except Exception:
         liberar_evento('stripe', clave)
         raise
@@ -1050,7 +1152,7 @@ def _aplicar_evento_stripe(tipo, obj):
             if obj.get('payment_status') == 'paid':
                 # El periodo exacto lo fija invoice.paid; aqui solo se asegura acceso
                 # inmediato aunque invoice.paid llegue despues.
-                fin = max(fin_actual or hoy(), sumar_meses(hoy(), 1))
+                fin = max(fin_actual or hoy(emp_id), sumar_meses(hoy(emp_id), 1))
                 activar_periodo(emp_id, plan, 'STRIPE', fin, stripe_sub=sub_id, stripe_customer=customer)
                 return {'accion': 'suscripcion_activada'}
             if sus:
@@ -1061,13 +1163,17 @@ def _aplicar_evento_stripe(tipo, obj):
             return {'accion': 'ignorado', 'motivo': f"mode={obj.get('mode')}"}
         pi = obj.get('payment_intent')
         pi = pi.get('id') if isinstance(pi, dict) else pi
+        metodo = _metodo_unico(obj)
         if obj.get('payment_status') == 'paid':
             return _pago_unico_stripe(emp_id, plan, pi or obj.get('id'), obj.get('amount_total'),
-                                      obj.get('currency'))
-        # OXXO: ficha generada, pendiente de pago en tienda.
-        registrar_cobro(emp_id, float(from_minor_units(obj.get('amount_total') or 0, obj.get('currency') or MONEDA)),
-                        'OXXO', pi or obj.get('id'), 'PENDIENTE', f'Ficha OXXO plan {plan}')
-        return {'accion': 'oxxo_pendiente'}
+                                      obj.get('currency'), metodo)
+        # OXXO (o Konbini, Boleto...): ficha generada, pendiente de pago.
+        moneda_ficha = obj.get('currency') or MONEDA
+        registrar_cobro(emp_id, float(from_minor_units(obj.get('amount_total') or 0, moneda_ficha)),
+                        metodo, pi or obj.get('id'), 'PENDIENTE',
+                        f'Ficha {"OXXO" if metodo == "OXXO" else metodo.title()} plan {plan}',
+                        moneda_ficha.upper())
+        return {'accion': 'oxxo_pendiente' if metodo == 'OXXO' else 'pago_unico_pendiente'}
 
     if tipo == 'checkout.session.async_payment_succeeded':
         meta = obj.get('metadata') or {}
@@ -1077,7 +1183,8 @@ def _aplicar_evento_stripe(tipo, obj):
         plan = (meta.get('plan') or plan_de_empresa(emp_id)['codigo']).upper()
         pi = obj.get('payment_intent')
         pi = pi.get('id') if isinstance(pi, dict) else pi
-        return _pago_unico_stripe(emp_id, plan, pi or obj.get('id'), obj.get('amount_total'), obj.get('currency'))
+        return _pago_unico_stripe(emp_id, plan, pi or obj.get('id'), obj.get('amount_total'), obj.get('currency'),
+                                  _metodo_unico(obj))
 
     if tipo == 'checkout.session.async_payment_failed':
         meta = obj.get('metadata') or {}
@@ -1086,16 +1193,20 @@ def _aplicar_evento_stripe(tipo, obj):
             return {'sin_tenant': True}
         pi = obj.get('payment_intent')
         pi = pi.get('id') if isinstance(pi, dict) else pi
-        registrar_cobro(emp_id, float(from_minor_units(obj.get('amount_total') or 0, obj.get('currency') or MONEDA)),
-                        'OXXO', pi or obj.get('id'), 'FALLIDO', 'Ficha OXXO vencida sin pago')
-        return {'accion': 'oxxo_vencido'}
+        metodo = _metodo_unico(obj)
+        moneda_ficha = obj.get('currency') or MONEDA
+        registrar_cobro(emp_id, float(from_minor_units(obj.get('amount_total') or 0, moneda_ficha)),
+                        metodo, pi or obj.get('id'), 'FALLIDO',
+                        'Ficha OXXO vencida sin pago' if metodo == 'OXXO' else f'Pago {metodo.title()} vencido sin pago',
+                        moneda_ficha.upper())
+        return {'accion': 'oxxo_vencido' if metodo == 'OXXO' else 'pago_unico_vencido'}
 
     if tipo == 'invoice.paid':
         emp_id, sub_id, meta = _emp_de_factura(obj)
         if not emp_id or not _emp_existe(emp_id):
             return {'sin_tenant': True}
         plan = _plan_de_factura(obj, meta) or plan_de_empresa(emp_id)['codigo']
-        fin = _fin_de_factura(obj) or sumar_meses(hoy(), 1)
+        fin = _fin_de_factura(obj) or sumar_meses(hoy(emp_id), 1)
         customer = obj.get('customer')
         customer = customer.get('id') if isinstance(customer, dict) else customer
         activar_periodo(emp_id, plan, 'STRIPE', fin, stripe_sub=sub_id, stripe_customer=customer)
@@ -1164,14 +1275,31 @@ def _aplicar_evento_stripe(tipo, obj):
 MP_API = 'https://api.mercadopago.com'
 
 
-def mp_habilitado():
-    return bool(os.environ.get('MP_ACCESS_TOKEN'))
+def _mp_token(pais='MX'):
+    """Cada cuenta de Mercado Pago cobra solo en su pais y su moneda: Mexico usa
+    MP_ACCESS_TOKEN (como siempre); Argentina, Brasil, Chile, Colombia, Peru y
+    Uruguay usan MP_ACCESS_TOKEN_<PAIS> de su propia cuenta."""
+    pais = (pais or 'MX').upper()
+    if pais == 'MX':
+        return os.environ.get('MP_ACCESS_TOKEN', '')
+    return os.environ.get(f'MP_ACCESS_TOKEN_{pais}', '')
 
 
-def _mp_request(metodo, ruta, payload=None):
+def mp_habilitado(pais='MX'):
+    return bool(_mp_token(pais))
+
+
+def mp_secreto_webhook(pais='MX'):
+    pais = (pais or 'MX').upper()
+    if pais == 'MX':
+        return os.environ.get('MP_WEBHOOK_SECRET', '')
+    return os.environ.get(f'MP_WEBHOOK_SECRET_{pais}', '') or os.environ.get('MP_WEBHOOK_SECRET', '')
+
+
+def _mp_request(metodo, ruta, payload=None, pais='MX'):
     """Llamada autenticada a la API de Mercado Pago. Devuelve el JSON o lanza RuntimeError."""
     import requests
-    token = os.environ.get('MP_ACCESS_TOKEN', '')
+    token = _mp_token(pais)
     if not token:
         raise RuntimeError('Mercado Pago no configurado')
     resp = requests.request(metodo, MP_API + ruta, json=payload, timeout=20,
@@ -1185,12 +1313,20 @@ def _mp_request(metodo, ruta, payload=None):
     return data
 
 
-def _mp_notification_url(base_url):
+def _mp(metodo, ruta, payload=None, pais='MX'):
+    """_mp_request con la cuenta del pais (Mexico: la llamada de siempre)."""
+    if (pais or 'MX').upper() == 'MX':
+        return _mp_request(metodo, ruta, payload)
+    return _mp_request(metodo, ruta, payload, pais=pais)
+
+
+def _mp_notification_url(base_url, pais='MX'):
     url = (os.environ.get('MP_WEBHOOK_URL') or '').strip()
     if not url:
         url = base_url.rstrip('/') + '/api/billing/webhook/mercadopago'
     sep = '&' if '?' in url else '?'
-    return url + sep + 'source_news=webhooks'
+    extra = '' if (pais or 'MX').upper() == 'MX' else f'&pais={pais.upper()}'
+    return url + sep + 'source_news=webhooks' + extra
 
 
 def ref_externa(emp_id, plan_codigo):
@@ -1215,6 +1351,11 @@ def crear_checkout_mp(emp_id, plan_codigo, recurrente, email, success_url, failu
         raise ValueError('Plan no disponible')
     if not email:
         raise ValueError('La empresa no tiene correo; Mercado Pago lo exige para el pagador')
+    from paises import pais_empresa, datos as datos_pais
+    pais = pais_empresa(emp_id)
+    if pais != 'MX':
+        return _crear_checkout_mp_pais(emp_id, plan, pais, datos_pais(pais), recurrente, email, success_url,
+                                       failure_url, base_url)
     ref = ref_externa(emp_id, plan['codigo'])
     if recurrente:
         data = _mp_request('POST', '/preapproval', {
@@ -1240,6 +1381,38 @@ def crear_checkout_mp(emp_id, plan_codigo, recurrente, email, success_url, failu
         'notification_url': _mp_notification_url(base_url),
         'metadata': {'emp_id': int(emp_id), 'plan': plan['codigo'], 'origen': 'lastmile_saas'},
     })
+    return {'url': data.get('init_point'), 'id': data.get('id'), 'modo': 'preference'}
+
+
+def _crear_checkout_mp_pais(emp_id, plan, pais, dp, recurrente, email, success_url, failure_url, base_url):
+    """Mercado Pago fuera de Mexico: la cuenta del pais, en su moneda y con el precio
+    de la tabla por moneda (precios_mundo)."""
+    from precios_mundo import precio_plan
+    if not dp.get('mercado_pago'):
+        raise ValueError('Mercado Pago no opera en tu pais; paga con Stripe')
+    if not mp_habilitado(pais):
+        raise ValueError('Mercado Pago no esta configurado para tu pais todavia; paga con Stripe')
+    moneda = dp['moneda']
+    monto = float(precio_plan(plan['codigo'], moneda))
+    ref = ref_externa(emp_id, plan['codigo'])
+    if recurrente:
+        data = _mp('POST', '/preapproval', {
+            'reason': f"Last Mile - Plan {plan['nombre']}", 'external_reference': ref,
+            'payer_email': email, 'back_url': success_url, 'status': 'pending',
+            'auto_recurring': {'frequency': 1, 'frequency_type': 'months',
+                               'transaction_amount': monto, 'currency_id': moneda},
+            'notification_url': _mp_notification_url(base_url, pais),
+        }, pais=pais)
+        return {'url': data.get('init_point'), 'id': data.get('id'), 'modo': 'preapproval'}
+    data = _mp('POST', '/checkout/preferences', {
+        'items': [{'id': plan['codigo'], 'title': f"Last Mile - Plan {plan['nombre']} (1 mes)",
+                   'quantity': 1, 'unit_price': monto, 'currency_id': moneda}],
+        'payer': {'email': email},
+        'back_urls': {'success': success_url, 'failure': failure_url, 'pending': success_url},
+        'auto_return': 'approved', 'external_reference': ref,
+        'notification_url': _mp_notification_url(base_url, pais),
+        'metadata': {'emp_id': int(emp_id), 'plan': plan['codigo'], 'origen': 'lastmile_saas', 'pais': pais},
+    }, pais=pais)
     return {'url': data.get('init_point'), 'id': data.get('id'), 'modo': 'preference'}
 
 
@@ -1272,12 +1445,26 @@ def verificar_firma_mp(x_signature, x_request_id, data_id, secret):
     return hmac.compare_digest(esperado, v1.lower())
 
 
-def _monto_suficiente(monto, plan, moneda):
-    if (moneda or 'MXN').upper() != 'MXN' or not plan:
+def _monto_suficiente(monto, plan, moneda, emp_id=None):
+    """El pago cubre el plan en la moneda que se le cobra a la empresa (MXN en
+    Mexico, como siempre; la de su pais para las cuentas de Mercado Pago de
+    Latinoamerica)."""
+    if not plan:
+        return False
+    esperada = 'MXN'
+    if emp_id:
+        from paises import pais_empresa, datos as datos_pais
+        pais = pais_empresa(emp_id)
+        if pais != 'MX':
+            esperada = datos_pais(pais)['moneda']
+    if (moneda or 'MXN').upper() != esperada:
         return False
     try:
-        return to_minor_units(monto, 'mxn') >= to_minor_units(plan['precio'], 'mxn')
-    except ValueError:
+        if esperada == 'MXN':
+            return to_minor_units(monto, 'mxn') >= to_minor_units(plan['precio'], 'mxn')
+        from precios_mundo import precio_plan
+        return to_minor_units(monto, esperada) >= to_minor_units(precio_plan(plan['codigo'], esperada), esperada)
+    except (ValueError, TypeError):
         return False
 
 
@@ -1291,7 +1478,7 @@ def _aplicar_pago_mp(emp_id, plan_codigo, pago, mp_sub=None):
         monto = pago.get('transaction_amount') or 0
         moneda = pago.get('currency_id') or 'MXN'
         plan = get_plan(plan_codigo) or plan_de_empresa(emp_id)
-        if not _monto_suficiente(monto, plan, moneda):
+        if not _monto_suficiente(monto, plan, moneda, emp_id):
             registrar_cobro(emp_id, monto, 'MERCADOPAGO', pid, 'REVISION',
                             f'Monto {monto} {moneda} no cubre el plan', moneda)
             return {'accion': 'monto_insuficiente'}
@@ -1304,14 +1491,16 @@ def _aplicar_pago_mp(emp_id, plan_codigo, pago, mp_sub=None):
     return {'accion': 'mes_extendido', 'fin': fin.isoformat()}
 
 
-def procesar_notificacion_mp(tipo, data_id):
+def procesar_notificacion_mp(tipo, data_id, pais='MX'):
     """Aplica una notificacion de Mercado Pago (firma ya validada). Re-consulta el
-    recurso en la API: el cuerpo de la notificacion nunca se toma como verdad."""
+    recurso en la API (con la cuenta del pais que la mando): el cuerpo de la
+    notificacion nunca se toma como verdad."""
     tipo = (tipo or '').strip()
+    pais = (pais or 'MX').upper()
     if not data_id:
         return {'accion': 'ignorado', 'motivo': 'sin data.id'}
     if tipo == 'payment':
-        pago = _mp_request('GET', f'/v1/payments/{data_id}')
+        pago = _mp('GET', f'/v1/payments/{data_id}', pais=pais)
         status = pago.get('status') or ''
         emp_id, plan = parse_ref_externa(pago.get('external_reference'))
         meta = pago.get('metadata') or {}
@@ -1341,7 +1530,7 @@ def procesar_notificacion_mp(tipo, data_id):
         return {'accion': 'pendiente', 'status': status}
 
     if tipo in ('subscription_preapproval', 'preapproval'):
-        pre = _mp_request('GET', f'/preapproval/{data_id}')
+        pre = _mp('GET', f'/preapproval/{data_id}', pais=pais)
         status = pre.get('status') or ''
         emp_id, plan = parse_ref_externa(pre.get('external_reference'))
         emp_id = emp_id or emp_por_mp_sub(data_id)
@@ -1368,12 +1557,12 @@ def procesar_notificacion_mp(tipo, data_id):
         return {'accion': 'preapproval_' + (status or 'desconocido')}
 
     if tipo in ('subscription_authorized_payment', 'authorized_payment'):
-        ap = _mp_request('GET', f'/authorized_payments/{data_id}')
+        ap = _mp('GET', f'/authorized_payments/{data_id}', pais=pais)
         pre_id = ap.get('preapproval_id')
         emp_id = emp_por_mp_sub(pre_id)
         plan = None
         if not emp_id and pre_id:
-            pre = _mp_request('GET', f'/preapproval/{pre_id}')
+            pre = _mp('GET', f'/preapproval/{pre_id}', pais=pais)
             emp_id, plan = parse_ref_externa(pre.get('external_reference'))
         if not emp_id or not _emp_existe(emp_id):
             return {'accion': 'ignorado', 'motivo': 'no es una suscripcion SaaS'}

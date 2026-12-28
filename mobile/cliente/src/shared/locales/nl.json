@@ -32,6 +32,7 @@
   "create.addressPlaceholder": "Straat, huisnummer, wijk, plaats",
   "create.breakdown.base": "Basistarief: {amount}",
   "create.breakdown.distance": "Afstand ({km} km): {amount}",
+  "create.breakdown.distance_mi": "Afstand ({mi} mi): {amount}",
   "create.breakdown.insurance": "Verzekering: {amount}",
   "create.breakdown.minimum": "Het minimum van {amount} is toegepast",
   "create.breakdown.note.SIN_DISTANCIA_GENERAL": "De afstand tussen herkomst en bestemming kon niet worden berekend: het basistarief en het gewicht zijn berekend, zonder kilometerprijs.",

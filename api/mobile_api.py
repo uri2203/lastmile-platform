@@ -110,13 +110,16 @@ _GEO_TTL_FALLA = 10 * 60
 _GEO_MAX = 1000
 
 
-def _geocode_cached(direccion):
+def _geocode_cached(direccion, pais='MX'):
     """Geocodifica con el mismo geocodificador del backend (server._geocode_address,
     Nominatim con timeout de 5 s), con cache en memoria. Las fallas tambien se
     cachean un rato para no castigar cada alta con otro timeout."""
     clave = ' '.join(str(direccion or '').lower().split())
     if not clave:
         return None, None
+    pais = (pais or 'MX').upper()
+    if pais != 'MX':
+        clave = pais + '|' + clave
     ahora = time.time()
     with _GEO_LOCK:
         hit = _GEO_CACHE.get(clave)
@@ -125,7 +128,7 @@ def _geocode_cached(direccion):
     lat = lon = None
     try:
         from server import _geocode_address
-        lat, lon = _geocode_address(direccion)
+        lat, lon = _geocode_address(direccion, pais=pais)
     except Exception:
         lat = lon = None
     with _GEO_LOCK:
@@ -403,6 +406,7 @@ def _map_pedido(row, driver=None):
         'declared_value': row.get('PED_VALOR_DECLARADO') or 0,
         'amount': row.get('PED_COSTO_TOTAL') or 0,
         'monto': row.get('PED_COSTO_TOTAL') or 0,
+        'moneda': row.get('PED_MONEDA') or 'MXN',
         'payment_method': row.get('PED_FORMA_PAGO') or 'EFECTIVO',
         'metodo_pago': row.get('PED_FORMA_PAGO') or 'EFECTIVO',
         'origin_address': origen,
@@ -1142,12 +1146,30 @@ def mobile_shipment_detail(shipment_id):
     return jsonify(_map_shipment(row, _driver_de(row)))
 
 
+def _pais_emp(emp_id):
+    try:
+        from paises import pais_empresa
+        return pais_empresa(emp_id)
+    except Exception:
+        return 'MX'
+
+
+def _moneda_empresa(emp_id):
+    try:
+        from paises import moneda_empresa
+        return moneda_empresa(emp_id)
+    except Exception:
+        return 'MXN'
+
+
 def _metodos_pago_tenant(emp_id):
     """Codigos de forma de pago habilitados para el pais del tenant (los
     mismos que lista /api/mobile/payment-methods)."""
     country = 'MX'
     try:
-        cfg = query("SELECT TFC_COUNTRY_CODE FROM TENANT_FISCAL_CONFIG WHERE EMP_ID=?", [emp_id])
+        emp = query("SELECT EMP_PAIS FROM EMPRESAS WHERE EMP_ID=?", [emp_id])
+        cfg = ([{'TFC_COUNTRY_CODE': emp[0]['EMP_PAIS']}] if emp and emp[0].get('EMP_PAIS') else
+               query("SELECT TFC_COUNTRY_CODE FROM TENANT_FISCAL_CONFIG WHERE EMP_ID=?", [emp_id]))
         if cfg and cfg[0].get('TFC_COUNTRY_CODE'):
             country = str(cfg[0]['TFC_COUNTRY_CODE']).upper()
     except Exception:
@@ -1224,7 +1246,8 @@ def mobile_shipment_create():
     origen_dir = p.get('origin_address') or p.get('origen') or ''
     email, nombre_default = _cliente_email()
     cliente_nombre = p.get('destination_contact') or p.get('clienteNombre') or nombre_default
-    cliente_tel = p.get('destination_phone') or p.get('clienteTelefono') or ''
+    from paises import tel_empresa
+    cliente_tel = tel_empresa(emp_id, p.get('destination_phone') or p.get('clienteTelefono') or '')
 
     forma_pago = _normalizar_forma_pago(p.get('payment_method') or p.get('formaPago'), emp_id)
     if not forma_pago:
@@ -1233,9 +1256,9 @@ def mobile_shipment_create():
                         'methods': [m['code'] for m in methods]}), 400
 
     if destino_lat is None or destino_lon is None:
-        destino_lat, destino_lon = _geocode_cached(dest_dir)
+        destino_lat, destino_lon = _geocode_cached(dest_dir, _pais_emp(emp_id))
     if (origen_lat is None or origen_lon is None) and origen_dir:
-        origen_lat, origen_lon = _geocode_cached(origen_dir)
+        origen_lat, origen_lon = _geocode_cached(origen_dir, _pais_emp(emp_id))
 
     try:
         numero = f"LM-{int(datetime.utcnow().timestamp() * 1000)}"
@@ -1287,7 +1310,7 @@ def mobile_shipment_create():
             origen_dir, dest_dir, p.get('dest_colonia') or '', p.get('dest_city') or '',
             peso_kg, bultos, p.get('description') or '',
             valor_declarado, costo_total,
-            forma_pago, 'MXN', service,
+            forma_pago, _moneda_empresa(emp_id), service,
             'PENDIENTE', 'PENDIENTE', prioridad, destino_lat, destino_lon, origen_lat, origen_lon,
             destino_lat, destino_lon, cotizacion.get('distancia_km'),
         ],

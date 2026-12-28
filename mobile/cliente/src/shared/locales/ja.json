@@ -32,6 +32,7 @@
   "create.addressPlaceholder": "番地、地区、市区町村",
   "create.breakdown.base": "基本料金：{amount}",
   "create.breakdown.distance": "距離（{km} km）：{amount}",
+  "create.breakdown.distance_mi": "距離（{mi} マイル）：{amount}",
   "create.breakdown.insurance": "保険：{amount}",
   "create.breakdown.minimum": "最低料金 {amount} が適用されました",
   "create.breakdown.note.SIN_DISTANCIA_GENERAL": "出発地から目的地までの距離を計算できませんでした。基本料金と重量料金のみを請求し、距離料金はかかりません。",

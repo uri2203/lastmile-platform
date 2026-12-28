@@ -1,4 +1,5 @@
-"""Multi-Country Fiscal Providers - 8 countries (MX, BR, CO, AR, CL, PE, UY, EC)"""
+"""Multi-Country Fiscal Providers - 8 paises integrados o declarados (MX, BR, CO, AR, CL, PE, UY, EC) mas los
+paises del lanzamiento mundial con factura electronica obligatoria, declarados como "sistema local"."""
 import logging
 from abc import ABC, abstractmethod
 from typing import Dict, Any, Optional, List
@@ -238,19 +239,63 @@ class EcuadorProvider(ProveedorNoDisponible):
         super().__init__(c)
         self.base_url = c.get('base_url') or ''
 
+def no_disponible_local(cc, provider_name, sistema):
+    """Pais del lanzamiento mundial donde la factura electronica entre empresas es
+    obligatoria y aun no hay integracion: se dice claro y se manda a su sistema local."""
+    return {'success': False, 'provider': provider_name, 'implementado': False, 'no_disponible': True,
+            'sistema_local': sistema,
+            'error': f'La facturacion electronica de {cc} ({sistema}) no esta disponible todavia en Last Mile: '
+                     f'por ahora emite la factura de ese pais con su sistema local'}
+
+
+class ProveedorSistemaLocal(ProveedorNoDisponible):
+    """Declarado con honestidad: la factura de este pais se emite con su sistema local."""
+    SISTEMA = ''
+
+    def _nd(self):
+        return no_disponible_local(self.COUNTRY_CODE, self.__class__.__name__, self.SISTEMA)
+
+    def emit_invoice(self, d):
+        return self._nd()
+
+    def cancel_invoice(self, did, reason):
+        return self._nd()
+
+    def get_document_status(self, did):
+        return self._nd()
+
+    def test_connection(self):
+        return self._nd()
+
+
+def _proveedores_sistema_local():
+    """Una clase por pais con factura electronica obligatoria que aun no tiene
+    proveedor integrado (Italia SdI, India IRP, Arabia Saudita ZATCA, Corea NTS,
+    Espana, Francia, Belgica, Portugal, Taiwan, Egipto, EAU, Centroamerica...)."""
+    from paises import PAISES
+    out = {}
+    for cc, d in PAISES.items():
+        if d.get('factura_electronica') and cc not in ('MX', 'BR', 'CO', 'AR', 'CL', 'PE', 'UY', 'EC'):
+            out[cc] = type('SistemaLocal%sProvider' % cc, (ProveedorSistemaLocal,),
+                           {'COUNTRY_CODE': cc, 'CURRENCY': d['moneda'], 'SISTEMA': d['factura_electronica']})
+    return out
+
+
 class FiscalProviderRegistry:
     PROVIDERS = {
         'MX': MexicoProvider, 'BR': BrazilProvider, 'CO': ColombiaProvider,
         'AR': ArgentinaProvider, 'CL': ChileProvider, 'PE': PeruProvider,
         'UY': UruguayProvider, 'EC': EcuadorProvider
     }
+    PROVIDERS.update(_proveedores_sistema_local())
     @classmethod
     def get_provider(cls, cc, config):
         pc = cls.PROVIDERS.get(cc)
         return pc(config) if pc else None
     @classmethod
     def get_available_countries(cls):
-        return [{'code': c, 'provider': p.__name__, 'currency': p.CURRENCY, 'disponible': p.DISPONIBLE}
+        return [{'code': c, 'provider': p.__name__, 'currency': p.CURRENCY, 'disponible': p.DISPONIBLE,
+                 'sistema_local': getattr(p, 'SISTEMA', None) or None}
                 for c, p in cls.PROVIDERS.items()]
 
 

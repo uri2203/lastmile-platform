@@ -536,7 +536,8 @@
       document.getElementById('rnd-exitosas').textContent = Number(ch.ENTREGAS_REALIZADAS) || 0;
       document.getElementById('rnd-fallidas').textContent = Number(ch.ENTREGAS_FALLIDAS) || 0;
       document.getElementById('rnd-espera').textContent = ch.TIEMPO_PROM_MIN != null ? ch.TIEMPO_PROM_MIN + 'm' : '--';
-      document.getElementById('kpi-km').textContent = Number(ch.KM_HOY || 0).toFixed(1);
+      // Distancia de hoy en km o en millas, segun la empresa.
+      document.getElementById('kpi-km').textContent = window.i18n.formatDistance(ch.KM_HOY || 0);
       const cal = ch.CALIFICACION_PROMEDIO;
       document.getElementById('rnd-stars').textContent = cal != null ? ('★'.repeat(Math.round(cal)) + '☆'.repeat(5 - Math.round(cal)) + ' ' + cal) : '--';
     }

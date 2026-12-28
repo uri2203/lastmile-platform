@@ -32,6 +32,7 @@
   "create.addressPlaceholder": "सड़क, नंबर, मोहल्ला, शहर",
   "create.breakdown.base": "मूल शुल्क: {amount}",
   "create.breakdown.distance": "दूरी ({km} किमी): {amount}",
+  "create.breakdown.distance_mi": "दूरी ({mi} मील): {amount}",
   "create.breakdown.insurance": "बीमा: {amount}",
   "create.breakdown.minimum": "{amount} का न्यूनतम शुल्क लागू किया गया",
   "create.breakdown.note.SIN_DISTANCIA_GENERAL": "प्रस्थान से गंतव्य तक की दूरी की गणना नहीं हो सकी: मूल शुल्क और वज़न का शुल्क लिया गया, प्रति किलोमीटर शुल्क नहीं।",

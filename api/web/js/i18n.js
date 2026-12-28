@@ -17,6 +17,68 @@ class I18n {
         this.translations = {};
         this.listeners = [];
         this.rtlLanguages = ['ar'];
+        // Region de la empresa (lanzamiento mundial): moneda de operacion,
+        // unidades km/mi y pais. Sin sesion o empresa de Mexico: MXN y km.
+        this.region = null;
+        try { this.region = JSON.parse(sessionStorage.getItem('lm_region') || 'null'); } catch (e) {}
+    }
+
+    // Moneda en que opera la empresa de la sesion (MXN si es de Mexico o no hay sesion).
+    getMoneda() {
+        return (this.region && this.region.moneda) || 'MXN';
+    }
+
+    getUnidades() {
+        return (this.region && this.region.unidades) || 'km';
+    }
+
+    esMexico() {
+        return !this.region || this.region.mexico !== false;
+    }
+
+    // Nombre del pais en el idioma de la pantalla (CLDR del navegador).
+    paisNombre(code) {
+        try { return new Intl.DisplayNames([this._getLocale()], { type: 'region' }).of(code) || code; } catch (e) { return code; }
+    }
+
+    // Distancias y velocidades: el sistema guarda km; una empresa en millas las ve en mi.
+    formatDistance(km, dec = 1) {
+        const n = parseFloat(km) || 0;
+        const mi = this.getUnidades() === 'mi';
+        return new Intl.NumberFormat(this._getLocale(), { maximumFractionDigits: dec }).format(mi ? n / 1.609344 : n) + (mi ? ' mi' : ' km');
+    }
+
+    formatSpeed(kmh) {
+        const n = parseFloat(kmh) || 0;
+        const mi = this.getUnidades() === 'mi';
+        return new Intl.NumberFormat(this._getLocale(), { maximumFractionDigits: 0 }).format(mi ? n / 1.609344 : n) + (mi ? ' mph' : ' km/h');
+    }
+
+    // Con sesion abierta se pregunta una vez la region de la empresa y se
+    // esconden las piezas que solo aplican en Mexico (CFDI, Carta Porte, OXXO, SPEI).
+    async _cargarRegion() {
+        let token = '';
+        try { token = sessionStorage.getItem('lm_token') || ''; } catch (e) {}
+        if (!token || this.region) return;
+        try {
+            const r = await fetch('/api/empresa/pais', { headers: { 'Authorization': 'Bearer ' + token } });
+            const j = await r.json();
+            if (j && j.success && j.data) {
+                this.region = { pais: j.data.pais, moneda: j.data.moneda, unidades: j.data.unidades,
+                                mexico: !!j.data.mexico, moneda_cobro: j.data.moneda_cobro,
+                                zona_horaria: j.data.zona_horaria };
+                try { sessionStorage.setItem('lm_region', JSON.stringify(this.region)); } catch (e) {}
+            }
+        } catch (e) {}
+    }
+
+    _aplicarRegion() {
+        const mx = this.esMexico();
+        document.querySelectorAll('[data-solo-mx]').forEach(el => { el.style.display = mx ? '' : 'none'; });
+        document.querySelectorAll('[data-fuera-mx]').forEach(el => { el.style.display = mx ? 'none' : ''; });
+        document.querySelectorAll('[data-distancia-km]').forEach(el => {
+            el.textContent = this.formatDistance(el.getAttribute('data-distancia-km'));
+        });
     }
 
     async load(lang) {
@@ -33,7 +95,7 @@ class I18n {
 
     async init() {
         if (this._initPromise) { await this._initPromise; this.applyTranslations(); return this; }
-        this._initPromise = this._cargarIniciales();
+        this._initPromise = Promise.all([this._cargarIniciales(), this._cargarRegion()]);
         await this._initPromise;
         this._avisarSW();
         this.applyTranslations();
@@ -216,6 +278,7 @@ class I18n {
         document.querySelectorAll('[data-legal-notice]').forEach(el => {
             el.hidden = this.lang === 'es';
         });
+        this._aplicarRegion();
         document.documentElement.lang = this.lang;
         document.documentElement.dir = this.isRTL() ? 'rtl' : 'ltr';
     }
@@ -265,12 +328,29 @@ class I18n {
         return `${this.formatDate(d)} ${this.formatTime(d)}`;
     }
 
-    // Los importes del sistema estan en pesos mexicanos: el idioma cambia el
-    // formato (separadores, simbolo "MX$"), nunca la moneda. Antes un usuario en
-    // ingles veia "$1,234.00" interpretado como dolares y uno en japones "￥".
+    // Los importes del sistema estan en la moneda de la empresa (MXN en Mexico;
+    // EUR, USD, JPY... para las de otros paises): el idioma cambia el formato
+    // (separadores, simbolo "MX$"), nunca la moneda.
+    // Montos con la convencion del pais cuando la pantalla esta en su idioma
+    // (es-ES "49 €", fr-CH, de-AT, en-GB...). Mexico y cualquier otro caso: el
+    // locale de siempre del idioma.
+    _localeMonto() {
+        const base = this._getLocale();
+        const pais = (this.region && this.region.pais) || this.paisPrecios || '';
+        const porIdioma = {
+            es: ['ES', 'CO', 'AR', 'CL', 'PE', 'UY', 'EC', 'GT', 'CR', 'PA', 'DO', 'BO', 'PY', 'SV', 'HN', 'PR'],
+            en: ['GB', 'IE', 'CA', 'AU', 'NZ', 'IN', 'SG'], pt: ['PT'], fr: ['BE', 'CH', 'LU', 'CA'],
+            de: ['AT', 'CH'], it: ['CH'], nl: ['BE'], zh: ['TW', 'HK', 'SG'], ar: ['AE', 'EG', 'QA', 'KW']
+        };
+        if (!pais || pais === 'MX' || !(porIdioma[this.lang] || []).includes(pais)) return base;
+        const cand = this.lang + '-' + pais;
+        try { return Intl.NumberFormat.supportedLocalesOf([cand]).length ? cand : base; } catch (e) { return base; }
+    }
+
     formatCurrency(amount, currency, opts = {}) {
-        const locale = this._getLocale();
-        const curr = currency || 'MXN';
+        const locale = this._localeMonto();
+        // Sin moneda explicita: la de la empresa de la sesion (MXN en Mexico).
+        const curr = currency || this.getMoneda();
         const n = parseFloat(amount);
         try {
             return new Intl.NumberFormat(locale, Object.assign({ style: 'currency', currency: curr }, opts)).format(isNaN(n) ? 0 : n);

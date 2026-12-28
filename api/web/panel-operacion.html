@@ -522,7 +522,7 @@
           `<div style="font-family:Inter,sans-serif;min-width:160px">
             <strong style="font-size:14px">${escHtml(data.nombre || '')} ${escHtml(data.apellido || '')}</strong><br>
             <span class="badge badge-success" style="margin:6px 0">ACTIVO</span><br>
-            <small style="color:#6b7280">${window.i18n.t('operacion.velocidad')}: ${Number(data.speed) || 0} km/h</small><br>
+            <small style="color:#6b7280">${window.i18n.t('operacion.velocidad')}: ${window.i18n.formatSpeed(Number(data.speed) || 0)}</small><br>
             <small style="color:#6b7280">${window.i18n.t('operacion.bateria')}: ${Number(data.battery) || 0}%</small><br>
             <small style="color:#6b7280">${Number(data.lat).toFixed(4)}, ${Number(data.lng).toFixed(4)}</small>
           </div>`
@@ -560,7 +560,7 @@
     function driverPopup(d) {
       return `<div style="font-family:Inter,sans-serif;min-width:160px">
               <strong style="font-size:14px">${escHtml(d.nombre)}</strong><br>
-              <small style="color:#6b7280">${window.i18n.t('operacion.velocidad')}: ${d.speed.toFixed(0)} km/h</small><br>
+              <small style="color:#6b7280">${window.i18n.t('operacion.velocidad')}: ${window.i18n.formatSpeed(d.speed)}</small><br>
               <small style="color:#6b7280">${window.i18n.t('operacion.bateria')}: ${d.battery}%</small><br>
               <small style="color:#6b7280">${d.lat.toFixed(4)}, ${d.lng.toFixed(4)}</small><br>
               <small style="color:#6b7280">${d.lastUpdate ? escHtml(Utils.relative(d.lastUpdate)) : ''}</small>
@@ -988,7 +988,7 @@
           <td>
             <div class="flex gap-xs">
               ${tel ? `<a class="btn btn-sm btn-ghost" href="tel:${escHtml(tel)}" title="Llamar"><i class="fas fa-phone"></i></a>` : `<button class="btn btn-sm btn-ghost" disabled title="${_t('ops.sin_telefono_registrado')}"><i class="fas fa-phone"></i></button>`}
-              ${wa ? `<a class="btn btn-sm btn-ghost" href="https://wa.me/${wa.length === 10 ? '52' + wa : wa}" target="_blank" rel="noopener" title="${_t('ops.mensaje_whatsapp')}"><i class="fas fa-comment"></i></a>` : `<button class="btn btn-sm btn-ghost" disabled title="${_t('ops.sin_telefono_registrado')}"><i class="fas fa-comment"></i></button>`}
+              ${wa ? `<a class="btn btn-sm btn-ghost" href="https://wa.me/${wa.length === 10 && window.i18n.esMexico() ? '52' + wa : wa}" target="_blank" rel="noopener" title="${_t('ops.mensaje_whatsapp')}"><i class="fas fa-comment"></i></a>` : `<button class="btn btn-sm btn-ghost" disabled title="${_t('ops.sin_telefono_registrado')}"><i class="fas fa-comment"></i></button>`}
               <button class="btn btn-sm btn-ghost" onclick="verPedidosDeChofer(${escHtml(JSON.stringify(nombre))})" title="${_t('ops.ver_reasignar_sus_pedidos')}">
                 <i class="fas fa-exchange-alt"></i>
               </button>
