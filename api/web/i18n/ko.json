@@ -2718,6 +2718,9 @@
     "legal_titulo_cookies": "해당 지역 쿠키 정책",
     "fg_desde_envio": "배송 완료된 건 청구하기(선택)",
     "fg_sin_envio": "직접 입력",
-    "fg_envio_num": "배송 {numero}"
+    "fg_envio_num": "배송 {numero}",
+    "landing_badge": "배송 플랫폼 · {pais}",
+    "landing_footer": "SaaS 배송 플랫폼 · {pais}.",
+    "landing_titulo": "Last Mile Delivery - SaaS 배송 플랫폼 · {pais}"
   }
 }

@@ -121,6 +121,7 @@
     render: function () {
       if (!precios || !window.i18n) return;
       window.i18n.paisPrecios = precios.pais || LMPais.actual;
+      if (window.landingPais) window.landingPais();
       var mapa = {};
       (precios.planes || []).forEach(function (p) { mapa[p.id] = p; });
       document.querySelectorAll('[data-plan-precio]').forEach(function (el) {

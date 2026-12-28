@@ -2020,8 +2020,19 @@
         document.querySelectorAll('.lang-dropdown-item').forEach(function(item) {
           item.classList.toggle('active', item.getAttribute('data-lang') === self.lang);
         });
+        if (window.landingPais) window.landingPais();
       };
     }
+    /* Lanzamiento mundial: fuera de Mexico el lema dice el pais elegido en
+       "Precios para" (Mexico conserva su texto de siempre). */
+    window.landingPais = function () {
+      var p = window.LMPais && window.LMPais.actual;
+      if (!p || p === 'MX' || !window.i18n || !window.i18n.translations.es) return;
+      var nombre = window.i18n.paisNombre(p);
+      document.querySelectorAll('[data-i18n="hero.badge"]').forEach(function (el) { el.textContent = window.i18n.t('pais.landing_badge', { pais: nombre }); });
+      document.querySelectorAll('[data-i18n="footer.desc"]').forEach(function (el) { el.textContent = window.i18n.t('pais.landing_footer', { pais: nombre }); });
+      document.title = window.i18n.t('pais.landing_titulo', { pais: nombre });
+    };
     window.landingI18n = new LandingI18n();
     window.landingI18n.applyAll();
     // i18n.js vuelve a pintar [data-i18n] cuando termina de bajar otro idioma:

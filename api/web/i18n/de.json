@@ -2718,6 +2718,9 @@
     "legal_titulo_cookies": "Cookie-Richtlinie für Ihre Region",
     "fg_desde_envio": "Zugestellte Sendung abrechnen (optional)",
     "fg_sin_envio": "Manuell erfassen",
-    "fg_envio_num": "Sendung {numero}"
+    "fg_envio_num": "Sendung {numero}",
+    "landing_badge": "Lieferplattform · {pais}",
+    "landing_footer": "SaaS-Lieferplattform · {pais}.",
+    "landing_titulo": "Last Mile Delivery - SaaS-Lieferplattform · {pais}"
   }
 }

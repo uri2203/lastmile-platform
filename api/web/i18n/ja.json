@@ -2718,6 +2718,9 @@
     "legal_titulo_cookies": "お住まいの地域のCookieポリシー",
     "fg_desde_envio": "配達済みの配送を請求する（任意）",
     "fg_sin_envio": "手動で入力",
-    "fg_envio_num": "配送 {numero}"
+    "fg_envio_num": "配送 {numero}",
+    "landing_badge": "配送プラットフォーム · {pais}",
+    "landing_footer": "SaaS 配送プラットフォーム · {pais}。",
+    "landing_titulo": "Last Mile Delivery - SaaS 配送プラットフォーム · {pais}"
   }
 }

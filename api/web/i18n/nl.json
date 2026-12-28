@@ -2718,6 +2718,9 @@
     "legal_titulo_cookies": "Cookiebeleid voor jouw regio",
     "fg_desde_envio": "Een afgeleverde zending factureren (optioneel)",
     "fg_sin_envio": "Handmatig invoeren",
-    "fg_envio_num": "Zending {numero}"
+    "fg_envio_num": "Zending {numero}",
+    "landing_badge": "Bezorgplatform · {pais}",
+    "landing_footer": "SaaS-bezorgplatform · {pais}.",
+    "landing_titulo": "Last Mile Delivery - SaaS-bezorgplatform · {pais}"
   }
 }

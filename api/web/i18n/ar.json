@@ -2718,6 +2718,9 @@
     "legal_titulo_cookies": "سياسة ملفات تعريف الارتباط لمنطقتك",
     "fg_desde_envio": "إصدار فاتورة لشحنة تم تسليمها (اختياري)",
     "fg_sin_envio": "إدخال يدوي",
-    "fg_envio_num": "الشحنة {numero}"
+    "fg_envio_num": "الشحنة {numero}",
+    "landing_badge": "منصة توصيل · {pais}",
+    "landing_footer": "منصة SaaS للتوصيل · {pais}.",
+    "landing_titulo": "Last Mile Delivery - منصة SaaS للتوصيل · {pais}"
   }
 }

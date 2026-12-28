@@ -2718,6 +2718,9 @@
     "legal_titulo_cookies": "Cookie policy per la tua regione",
     "fg_desde_envio": "Fattura una spedizione consegnata (facoltativo)",
     "fg_sin_envio": "Inserimento manuale",
-    "fg_envio_num": "Spedizione {numero}"
+    "fg_envio_num": "Spedizione {numero}",
+    "landing_badge": "Piattaforma di consegna · {pais}",
+    "landing_footer": "Piattaforma SaaS di consegna · {pais}.",
+    "landing_titulo": "Last Mile Delivery - Piattaforma SaaS di consegna · {pais}"
   }
 }

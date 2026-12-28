@@ -2718,6 +2718,9 @@
     "legal_titulo_cookies": "आपके क्षेत्र की कुकी नीति",
     "fg_desde_envio": "डिलीवर हो चुकी शिपमेंट का बिल बनाएँ (वैकल्पिक)",
     "fg_sin_envio": "खुद भरें",
-    "fg_envio_num": "शिपमेंट {numero}"
+    "fg_envio_num": "शिपमेंट {numero}",
+    "landing_badge": "डिलीवरी प्लेटफ़ॉर्म · {pais}",
+    "landing_footer": "SaaS डिलीवरी प्लेटफ़ॉर्म · {pais}।",
+    "landing_titulo": "Last Mile Delivery - SaaS डिलीवरी प्लेटफ़ॉर्म · {pais}"
   }
 }

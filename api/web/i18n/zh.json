@@ -2718,6 +2718,9 @@
     "legal_titulo_cookies": "您所在地区的 Cookie 政策",
     "fg_desde_envio": "为已送达的货件开具发票（选填）",
     "fg_sin_envio": "手动输入",
-    "fg_envio_num": "货件 {numero}"
+    "fg_envio_num": "货件 {numero}",
+    "landing_badge": "配送平台 · {pais}",
+    "landing_footer": "SaaS 配送平台 · {pais}。",
+    "landing_titulo": "Last Mile Delivery - SaaS 配送平台 · {pais}"
   }
 }
