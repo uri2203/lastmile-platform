@@ -1352,6 +1352,22 @@ def before_request():
         pass
 
 
+@app.teardown_request
+def _devolver_conexion_db(_exc=None):
+    """Devuelve al pool la conexion que haya quedado tomada en la peticion.
+
+    set_tenant_context() toma una conexion al inicio de cada peticion con
+    empresa; si el endpoint ya no consultaba la base (respuestas en cache,
+    validaciones que cortan antes) la conexion se quedaba en el greenlet de
+    eventlet que muere al terminar la peticion y nunca volvia al pool. Tras unas
+    cuantas, "connection pool exhausted" y 500 en todo el panel."""
+    try:
+        from db import liberar_conexion
+        liberar_conexion()
+    except Exception:
+        pass
+
+
 @app.after_request
 def after_request(response):
     # Security headers
