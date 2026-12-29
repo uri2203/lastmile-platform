@@ -93,6 +93,13 @@ def test_crea_una_empresa_lista_por_idioma(creados):
         assert query("SELECT VEH_ID FROM VEHICULOS WHERE VEH_ID=? AND EMP_ID=?", [cho['veh_id'], emp['emp_id']])
         cli = _usuario(emp, 'cliente')
         assert query("SELECT CLI_ID FROM CLIENTES_LM WHERE CLI_ID=? AND CLI_EMAIL=?", [cli['cli_id'], cli['email']])
+        # Mexico: emisor fiscal de prueba listo para el CFDI simulado (CP fiscal incluido).
+        from cfdi_service import emisor_config
+        em = emisor_config(emp['emp_id'])
+        if pais == 'MX':
+            assert em['rfc'] == 'EKU9003173C9' and em['regimen'] == '601' and em['cp'] == '06600'
+        else:
+            assert not em['rfc']
 
 
 def test_contrasenas_fuertes_solo_como_hash_y_sirven_para_entrar(client, creados):
@@ -337,7 +344,7 @@ def test_no_timbra_ante_el_sat(creados, monkeypatch):
 def test_no_cobran(client, creados):
     emp = _por_pais(creados)['US']
     tok = _entrar(client, usu_id=_usuario(emp, 'admin')['usu_id']).get_json()['token']
-    for ruta in ('/api/billing/checkout', '/api/billing/portal', '/api/billing/suscripcion', '/api/billing/pago'):
+    for ruta in ('/api/billing/portal', '/api/billing/suscripcion', '/api/billing/pago'):
         r = client.post(ruta, headers=_h(tok), json={'plan': 'PRO', 'provider': 'stripe'})
         assert r.status_code == 403 and r.get_json()['code'] == 'EMPRESA_DE_PRUEBA', ruta
     # Tampoco se le cobra a sus destinatarios con la pasarela (OXXO / SPEI).
@@ -474,3 +481,43 @@ def test_borrar_datos_de_prueba_las_elimina_por_completo(client, creados):
     r = client.post('/api/saas/datos-prueba', headers=_sa())
     assert r.status_code == 200 and r.get_json()['nuevas'] == 12
     creados['data'] = r.get_json()['data']
+
+
+def test_checkout_simulado_sin_tocar_la_pasarela(client, creados, monkeypatch):
+    """Con llaves de produccion el checkout de una empresa de prueba se recorre
+    completo pero es simulado: la pasarela ni se entera."""
+    import saas_billing
+    llamadas = []
+    monkeypatch.setattr(saas_billing, 'crear_checkout_stripe', lambda *a, **k: llamadas.append(a) or {'url': 'x'})
+    monkeypatch.setenv('STRIPE_SECRET_KEY', 'sk_live_NO_DEBE_USARSE')
+    monkeypatch.setenv('MP_ACCESS_TOKEN', 'APP_USR-NO_DEBE_USARSE')
+    emp = _por_pais(creados)['US']
+    tok = _entrar(client, usu_id=_usuario(emp, 'admin')['usu_id']).get_json()['token']
+    for cuerpo in ({'plan': 'PRO', 'provider': 'stripe', 'metodo': 'card'}, {'plan': 'STARTER', 'provider': 'mercadopago'}):
+        r = client.post('/api/billing/checkout', headers=_h(tok), json=cuerpo)
+        d = r.get_json()
+        assert r.status_code == 200 and d['simulado'] and d['modo'] == 'simulado', d
+        assert 'billing=simulado' in d['checkout_url'] and 'plan=' + cuerpo['plan'] in d['checkout_url']
+    assert not llamadas
+
+
+def test_checkout_de_prueba_con_llave_de_prueba(client, creados, monkeypatch):
+    """Con la llave de PRUEBA de Stripe (sk_test_) si se crea la sesion de checkout:
+    es el modo de prueba de la pasarela, sin dinero real."""
+    import saas_billing
+    import datos_prueba
+    monkeypatch.setenv('STRIPE_SECRET_KEY', 'sk_test_ambiente')
+    assert datos_prueba.checkout_real_permitido('stripe')
+    monkeypatch.setattr(saas_billing, 'crear_checkout_stripe',
+                        lambda *a, **k: {'url': 'https://checkout.stripe.com/c/pay/cs_test_1', 'id': 'cs_test_1',
+                                         'modo': 'subscription'})
+    import server
+    monkeypatch.setattr(server.stripe_service, 'enabled', True, raising=False)
+    emp = _por_pais(creados)['US']
+    tok = _entrar(client, usu_id=_usuario(emp, 'admin')['usu_id']).get_json()['token']
+    r = client.post('/api/billing/checkout', headers=_h(tok), json={'plan': 'PRO', 'provider': 'stripe', 'metodo': 'card'})
+    d = r.get_json()
+    assert r.status_code == 200 and d['session_id'] == 'cs_test_1' and not d.get('simulado'), d
+    monkeypatch.setenv('STRIPE_SECRET_KEY', 'sk_live_x')
+    assert not datos_prueba.checkout_real_permitido('stripe')
+    assert not datos_prueba.checkout_real_permitido('otro')

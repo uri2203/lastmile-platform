@@ -1156,8 +1156,10 @@ BILLING_REACTIVATION_PATHS = {
     '/api/billing/portal', '/api/billing/pagos',
 }
 # Lo que cobra o toca la pasarela: cerrado para las empresas de prueba.
+# El checkout NO va aqui: una empresa de prueba lo recorre completo y termina en
+# un checkout simulado (o en el modo de prueba de la pasarela), sin cobrar.
 COBRO_API_PATHS = {
-    '/api/billing/checkout', '/api/billing/portal', '/api/billing/suscripcion', '/api/billing/pago',
+    '/api/billing/portal', '/api/billing/suscripcion', '/api/billing/pago',
     '/api/billing/cancelar', '/api/billing/reanudar',
 }
 # Cobros a los destinatarios con la pasarela (Stripe: tarjeta, OXXO, SPEI).
@@ -1373,7 +1375,9 @@ def after_request(response):
             "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com "
             "https://fonts.googleapis.com https://unpkg.com; "
             "font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com; "
-            "img-src 'self' data: https:; "
+            # blob:: la foto de evidencia del chofer se previsualiza y comprime desde
+            # un blob (URL.createObjectURL); sin esto la PWA no podia tomar la foto.
+            "img-src 'self' data: blob: https:; "
             "connect-src 'self' wss: ws: https:; "
             "frame-ancestors 'none'"
         )
@@ -4001,13 +4005,14 @@ def create_pedido():
         from paises import pais_empresa
         destino_lat, destino_lon = _geocode_address(p.get('destinoDir'), p.get('destinoCol'), p.get('destinoCiudad'),
                                                     pais_empresa(emp_id))
-    execute(
+    from db import execute_returning
+    nuevo_id = execute_returning(
         '''INSERT INTO PEDIDOS (EMP_ID, PED_NUMERO, CLI_ID, PED_CLIENTE_NOMBRE,
            PED_CLIENTE_TELEFONO, PED_DESTINO_DIR, PED_DESTINO_COL, PED_DESTINO_CIUDAD,
            PED_PESO_KG, PED_BULTOS, PED_COSTO_TOTAL, PED_FORMA_PAGO, PED_MONEDA,
            PED_TIPO_ENVIO, PED_PAGO_ESTATUS, PED_ESTADO, PED_PRIORIDAD,
            PED_DESTINO_LAT, PED_DESTINO_LON, PED_LATITUD, PED_LONGITUD)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDIENTE', ?, ?, ?, ?, ?)''',
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDIENTE', ?, ?, ?, ?, ?) RETURNING PED_ID''',
         [emp_id, p.get('pedNumero'), p.get('cliId'), p.get('clienteNombre'),
          _paises_mod.tel_empresa(emp_id, p.get('clienteTelefono')), p.get('destinoDir'), p.get('destinoCol'),
          p.get('destinoCiudad'), p.get('pesoKg', 0), p.get('bultos', 1),
@@ -4025,10 +4030,16 @@ def create_pedido():
          # /api/ai/route) y las columnas historicas del schema usan nombres distintos.
          destino_lat, destino_lon, destino_lat, destino_lon]
     )
-    # Get the new pedido ID
     try:
-        last = query("SELECT MAX(PED_ID) as id FROM PEDIDOS WHERE EMP_ID=?", [emp_id])
-        new_id = (last[0].get('id') or last[0].get('ID')) if last else None
+        new_id = nuevo_id
+        if not new_id:
+            last = query("SELECT MAX(PED_ID) as id FROM PEDIDOS WHERE EMP_ID=?", [emp_id])
+            new_id = (last[0].get('id') or last[0].get('ID')) if last else None
+        if new_id and not (p.get('pedNumero') or '').strip():
+            # Sin folio capturado: PED-<id> (el mismo que ya mostraba el panel). Sin
+            # folio el chofer, el seguimiento publico y los avisos no tenian numero.
+            execute("UPDATE PEDIDOS SET PED_NUMERO=? WHERE PED_ID=? AND EMP_ID=? AND (PED_NUMERO IS NULL OR PED_NUMERO='')",
+                    [f'PED-{new_id}', new_id, emp_id])
         # Fecha compromiso, instrucciones, origen y email del destinatario que
         # captura el modal "Nuevo pedido" del panel admin.
         extras = {'PED_FECHA_ENTREGA_EST': p.get('fechaEntregaEst'), 'PED_INSTRUCCIONES': p.get('instrucciones'),
@@ -5007,19 +5018,30 @@ def delete_cliente(cli_id):
         return safe_error(e, 'delete_cliente')
 
 
-def _datos_fiscales_cliente(c):
+def _datos_fiscales_cliente(c, emp_id=None):
     """Valida los datos fiscales del cliente si vienen. Devuelve (datos, error).
 
     Se pueden dejar vacios (no todo cliente factura), pero si traen algo tiene
     que ser del catalogo del SAT: guardar un regimen inventado solo mueve el
     rechazo al momento de timbrar, cuando el cliente ya esta esperando.
+    El CP de 5 digitos es regla de Mexico; fuera ("1012 JS", "01310-100",
+    "SW1A 1AA") se acepta el formato de cada pais.
     """
     from sat_catalogos import REGIMENES_FISCALES, USOS_CFDI
     cp = str(c.get('cp') or c.get('CLI_CP') or '').strip()
     regimen = str(c.get('regimen_fiscal') or c.get('CLI_REGIMEN_FISCAL') or '').strip()
     uso = str(c.get('uso_cfdi') or c.get('CLI_USO_CFDI') or '').strip().upper()
-    if cp and not (len(cp) == 5 and cp.isdigit()):
+    mexico = True
+    if emp_id:
+        try:
+            from paises import es_mexico, pais_empresa
+            mexico = es_mexico(pais_empresa(emp_id))
+        except Exception:
+            mexico = True
+    if cp and mexico and not (len(cp) == 5 and cp.isdigit()):
         return None, 'El codigo postal tiene que ser de 5 digitos'
+    if cp and not mexico and not re.match(r'^[0-9A-Za-z][0-9A-Za-z \-]{1,11}$', cp):
+        return None, 'Codigo postal invalido para tu pais'
     if regimen and regimen not in REGIMENES_FISCALES:
         return None, 'El regimen fiscal no esta en el catalogo del SAT'
     if uso and uso not in USOS_CFDI:
@@ -5038,7 +5060,7 @@ def create_cliente():
     if not razon:
         return jsonify({'success': False, 'error': 'Razon social requerida'}), 400
     try:
-        fiscal, err = _datos_fiscales_cliente(c)
+        fiscal, err = _datos_fiscales_cliente(c, emp_id)
         if err:
             return jsonify({'success': False, 'error': err}), 400
         from idiomas import normalizar as _norm_idioma
@@ -5067,7 +5089,7 @@ def update_cliente(cli_id):
     if not c:
         return jsonify({'success': False, 'error': 'Datos requeridos'}), 400
     try:
-        fiscal, err = _datos_fiscales_cliente(c)
+        fiscal, err = _datos_fiscales_cliente(c, emp_id)
         if err:
             return jsonify({'success': False, 'error': err}), 400
         execute(
@@ -5149,7 +5171,7 @@ def get_entregas_chofer(cho_id):
     sql = '''SELECT E.*, P.PED_NUMERO, P.PED_CLIENTE_NOMBRE, P.PED_DESTINO_DIR, P.PED_DESTINO_COL,
            P.PED_FORMA_PAGO, P.PED_LATITUD, P.PED_LONGITUD, P.PED_DESTINO_LAT, P.PED_DESTINO_LON,
            P.PED_PRIORIDAD, P.PED_CLIENTE_TELEFONO, P.PED_BULTOS, P.PED_PESO_KG, P.PED_COSTO_TOTAL,
-           P.PED_ESTADO, P.PED_FECHA_PEDIDO,
+           P.PED_ESTADO, P.PED_FECHA_PEDIDO, P.PED_PAGO_ESTATUS, P.PED_MONEDA,
            CASE WHEN E.ENT_ESTADO = 'ENTREGADO' THEN E.ENT_FECHA_LLEGADA ELSE NULL END AS ENT_HORA_ENTREGA
            FROM ENTREGAS E JOIN PEDIDOS P ON E.PED_ID = P.PED_ID AND P.EMP_ID = E.EMP_ID
            WHERE E.CHO_ID = ? AND E.EMP_ID = ?'''
@@ -5182,8 +5204,8 @@ def update_entrega(ent_id):
 
     data = request.json or {}
     estado = data.get('estado')
-    if estado not in ('ENTREGADO', 'NO_ENTREGADO'):
-        return jsonify({'success': False, 'error': "estado debe ser 'ENTREGADO' o 'NO_ENTREGADO'"}), 400
+    if estado not in ('EN_RUTA', 'ENTREGADO', 'NO_ENTREGADO'):
+        return jsonify({'success': False, 'error': "estado debe ser 'EN_RUTA', 'ENTREGADO' o 'NO_ENTREGADO'"}), 400
 
     ped_id = entrega.get('PED_ID')
     _now_sql = 'NOW()' if USE_POSTGRES else "datetime('now')"
@@ -5191,9 +5213,57 @@ def update_entrega(ent_id):
     # Idempotente: la cola offline del chofer puede reenviar la misma entrega.
     if estado == 'ENTREGADO' and entrega.get('ENT_ESTADO') == 'ENTREGADO':
         return jsonify({'success': True, 'message': 'Entrega ya registrada', 'duplicada': True})
+    if estado == 'EN_RUTA' and entrega.get('ENT_ESTADO') == 'EN_RUTA':
+        return jsonify({'success': True, 'message': 'Entrega en ruta', 'duplicada': True})
+
+    pedido = query("SELECT * FROM PEDIDOS WHERE PED_ID=? AND EMP_ID=?", [ped_id, emp_id]) if ped_id else []
+    pedido = pedido[0] if pedido else {}
+
+    if estado == 'EN_RUTA':
+        # El chofer sale a entregar (la PWA no tenia como marcarlo: el destinatario
+        # no veia "en camino" y el pedido pasaba de asignado a entregado).
+        if g.rol == 'chofer':
+            err = pedido_eventos.validar_transicion_chofer(pedido.get('PED_ESTADO') or entrega.get('ENT_ESTADO'), 'EN_RUTA')
+            if err:
+                return jsonify({'success': False, 'error': err, 'code': 'TRANSICION_INVALIDA'}), 409
+        from paneles import marcar_fechas_estado
+        execute("UPDATE ENTREGAS SET ENT_ESTADO='EN_RUTA', ENT_LATITUD=COALESCE(?, ENT_LATITUD), "
+                "ENT_LONGITUD=COALESCE(?, ENT_LONGITUD) WHERE ENT_ID=?",
+                [data.get('latitud'), data.get('longitud'), ent_id])
+        if ped_id:
+            execute("UPDATE PEDIDOS SET PED_ESTADO='EN_RUTA' WHERE PED_ID=? AND EMP_ID=?", [ped_id, emp_id])
+            marcar_fechas_estado(ped_id, emp_id, 'EN_RUTA')
+            execute("INSERT INTO PEDIDO_HISTORIAL (PED_ID, HIS_ESTADO, HIS_USUARIO) VALUES (?, 'EN_RUTA', ?)",
+                    [ped_id, g.usuario or 'CHOFER'])
+            pedido_eventos.notificar_cambio_estado(emp_id, ped_id, 'EN_RUTA')
+        return jsonify({'success': True, 'message': 'Entrega en ruta'})
 
     if estado == 'ENTREGADO':
         from paneles import guardar_imagen_evidencia, marcar_fechas_estado
+        # Contra entrega: el efectivo se registra por la misma via validada que la
+        # app nativa (monto esperado del servidor, un cobro por pedido, incidencia
+        # si no cuadra). La PWA manda cod_amount; un chofer no puede cerrar un
+        # pedido en efectivo sin decir cuanto cobro.
+        cod_amount = data.get('cod_amount')
+        requiere_cobro = (bool(pedido)
+                          and pedido_eventos.es_forma_pago_efectivo(pedido.get('PED_FORMA_PAGO') or 'EFECTIVO')
+                          and str(pedido.get('PED_PAGO_ESTATUS') or 'PENDIENTE').upper()
+                          not in pedido_eventos.ESTATUS_PAGO_LIQUIDADO
+                          and not pedido_eventos.cobro_ya_registrado(emp_id, ped_id)
+                          and float(pedido.get('PED_COSTO_TOTAL') or 0) > 0)
+        if requiere_cobro and cod_amount in (None, '') and g.rol == 'chofer':
+            return jsonify({'success': False, 'code': 'COBRO_REQUERIDO',
+                            'error': 'Este pedido es contra entrega: registra el monto cobrado (cod_amount).',
+                            'monto_esperado': float(pedido.get('PED_COSTO_TOTAL') or 0)}), 400
+        cobro = None
+        if requiere_cobro and cod_amount not in (None, ''):
+            own_cho = entrega.get('CHO_ID') if g.rol == 'chofer' else None
+            try:
+                cobro = pedido_eventos.registrar_cobro_contraentrega(
+                    emp_id, ped_id, cod_amount, g.usuario or 'CHOFER', g.rol, cho_id_actor=own_cho,
+                    notas=str(data.get('cod_notes') or 'Cobro desde la PWA del chofer'))
+            except pedido_eventos.CobroError as e:
+                return jsonify({'success': False, 'error': e.mensaje, 'code': e.codigo}), e.status
         evidencia = data.get('evidencia', '')
         # Si la app mando la foto/firma en base64 (evidenciaBase64/firmaBase64),
         # se sube al storage PRIVADO (referencia sb://, se sirve con URL firmada);
@@ -5217,7 +5287,7 @@ def update_entrega(ent_id):
             execute("INSERT INTO PEDIDO_HISTORIAL (PED_ID, HIS_ESTADO, HIS_USUARIO) VALUES (?, 'ENTREGADO', ?)",
                     [ped_id, g.usuario or 'CHOFER'])
             pedido_eventos.notificar_cambio_estado(emp_id, ped_id, 'ENTREGADO')
-        return jsonify({'success': True, 'message': 'Entrega registrada'})
+        return jsonify({'success': True, 'message': 'Entrega registrada', 'cobro': cobro})
 
     # NO_ENTREGADO
     motivo = data.get('motivo', 'Sin especificar')
@@ -7033,7 +7103,7 @@ def create_cliente_final():
         ped_id = int(c.get('pedId'))
     except (TypeError, ValueError):
         return jsonify({'success': False, 'error': 'pedId requerido'}), 400
-    ped = query("SELECT PED_ID, PED_NUMERO, PED_CLIENTE_NOMBRE, PED_CLIENTE_TELEFONO, PED_CLIENTE_EMAIL "
+    ped = query("SELECT PED_ID, PED_NUMERO, CLI_ID, PED_CLIENTE_NOMBRE, PED_CLIENTE_TELEFONO, PED_CLIENTE_EMAIL "
                 "FROM PEDIDOS WHERE PED_ID=? AND EMP_ID=?", [ped_id, emp_id])
     if not ped:
         return jsonify({'success': False, 'error': 'Pedido no encontrado'}), 404
@@ -7049,7 +7119,11 @@ def create_cliente_final():
         token = ensure_tracking_token(emp_id, ped_id)  # reutiliza el vigente o lo crea
     log_audit('tracking_link_created', f'ped_id={ped_id}', 'CLIENTE_FINAL', ped_id)
     base_url = os.environ.get('BASE_URL', request.host_url.rstrip('/'))
-    url = f'{base_url}/tracking?token={token}'
+    # La pagina abre en el idioma del destinatario (el mismo de sus avisos), no
+    # en el del navegador de quien abre el enlace.
+    from notification_service import idioma_destinatario
+    lang = idioma_destinatario(ped, ped.get('CLI_ID'), emp_id)
+    url = f'{base_url}/tracking?token={token}&lang={lang}'
     return jsonify({'success': True, 'token': token, 'tracking_url': url, 'url': url, 'pedido': ped.get('PED_NUMERO'),
                     'message': 'Tracking link generado'})
 
@@ -7504,6 +7578,17 @@ def create_checkout():
     base_url = _billing_base_url()
     success_url = f'{base_url}/panel-admin.html?billing=success#billing'
     cancel_url = f'{base_url}/panel-admin.html?billing=cancel#billing'
+
+    from datos_prueba import es_prueba, checkout_real_permitido
+    if es_prueba(emp_id) and not checkout_real_permitido(provider):
+        # Empresa de prueba con llaves reales (produccion): el flujo se recorre
+        # completo pero termina en un checkout simulado. Nada llega a la pasarela.
+        log_audit('billing_checkout', f'emp_id={emp_id} plan={plan_name} {provider}/{metodo} modo=simulado')
+        from urllib.parse import urlencode
+        qs = urlencode({'billing': 'simulado', 'plan': plan['codigo'], 'metodo': metodo if provider == 'stripe' else provider})
+        return jsonify({'success': True, 'simulado': True, 'modo': 'simulado',
+                        'checkout_url': f'{base_url}/panel-admin.html?{qs}#billing',
+                        'message': 'Empresa de prueba: checkout simulado, no se cobró nada'})
 
     if provider == 'stripe':
         from saas_billing import metodo_stripe_valido

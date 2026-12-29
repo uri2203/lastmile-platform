@@ -8,6 +8,8 @@ una empresa de prueba por idioma/pais, lista para operar:
 - con su idioma, pais, moneda, zona horaria y unidades,
 - verificada (no depende del correo) y en plan de prueba activo,
 - con una zona y su tarifa en la moneda local,
+- en Mexico, con datos fiscales de emisor de prueba (RFC de pruebas del SAT) para
+  probar el CFDI completo (sale en modo PRUEBA, sin PAC),
 - con usuarios admin, operador, chofer (con vehiculo) y cliente.
 
 Las contrasenas se generan al azar, se guardan SOLO como hash y se devuelven
@@ -16,7 +18,8 @@ los datos es idempotente: no duplica empresas ni usuarios, y entrega
 contrasenas nuevas (las anteriores dejan de servir).
 
 Una empresa de prueba (EMPRESAS.EMP_ES_PRUEBA = 'S'):
-- no cobra (checkout, portal y cobros automaticos quedan cerrados),
+- no cobra: su checkout es simulado (o va al modo de prueba de la pasarela si
+  la plataforma tiene llaves de prueba) y portal y cobros automaticos quedan cerrados,
 - no cuenta en las metricas ni en los ingresos del panel SaaS,
 - no manda correos, SMS, WhatsApp ni push a nadie: cada aviso se registra en
   la bitacora como SIMULADO (ver `simular_aviso`),
@@ -150,6 +153,19 @@ def ids_prueba():
         return [r['EMP_ID'] for r in query("SELECT EMP_ID FROM EMPRESAS WHERE EMP_ES_PRUEBA='S' ORDER BY EMP_ID")]
     except Exception:
         return []
+
+
+def checkout_real_permitido(provider):
+    """Una empresa de prueba solo llega a la pasarela si esta esta en SU modo de
+    prueba (Stripe sk_test_, Mercado Pago TEST-): ahi no se cobra dinero real.
+    Con llaves de produccion su checkout es simulado."""
+    provider = (provider or 'stripe').lower()
+    if provider == 'stripe':
+        return os.environ.get('STRIPE_SECRET_KEY', '').strip().startswith('sk_test_')
+    if provider == 'mercadopago':
+        tok = (os.environ.get('MP_ACCESS_TOKEN') or os.environ.get('MERCADOPAGO_ACCESS_TOKEN') or '').strip()
+        return tok.startswith('TEST-')
+    return False
 
 
 def entrar_como_permitido(emp_id):
@@ -394,6 +410,25 @@ def _zona(emp_id, lang, moneda, lat, lng):
     return zon_id
 
 
+# Emisor de la empresa de prueba de Mexico: el RFC de pruebas que el SAT publica
+# para sus ambientes de prueba. Sus facturas salen en modo PRUEBA (sin PAC).
+RFC_EMISOR_MX = 'EKU9003173C9'
+REGIMEN_EMISOR_MX = '601'
+
+
+def _fiscal_mx(emp_id, nombre, cp, email):
+    """Datos fiscales del emisor para que el CFDI (simulado) se pueda probar
+    completo: sin CP fiscal ni el publico en general se puede facturar."""
+    if _uno("SELECT EMP_ID FROM CFDI_EMPRESA_FISCAL WHERE EMP_ID=?", [emp_id]):
+        execute("UPDATE CFDI_EMPRESA_FISCAL SET FISC_RFC=?, FISC_RAZON_SOCIAL=?, FISC_REGIMEN_FISCAL=?, "
+                "FISC_CODIGO_POSTAL=?, FISC_EMAIL=? WHERE EMP_ID=?",
+                [RFC_EMISOR_MX, nombre, REGIMEN_EMISOR_MX, cp, email, emp_id])
+    else:
+        execute("INSERT INTO CFDI_EMPRESA_FISCAL (EMP_ID, FISC_RFC, FISC_RAZON_SOCIAL, FISC_REGIMEN_FISCAL, "
+                "FISC_CODIGO_POSTAL, FISC_EMAIL) VALUES (?, ?, ?, ?, ?, ?)",
+                [emp_id, RFC_EMISOR_MX, nombre, REGIMEN_EMISOR_MX, cp, email])
+
+
 def crear():
     """Crea (o deja al dia) las 12 empresas de prueba. Devuelve la lista de
     empresas con sus usuarios y las contrasenas EN CLARO (solo para mostrarlas
@@ -419,6 +454,8 @@ def crear():
                 usu['cli_id'] = _cliente(emp_id, usu, tel, pais, lang, ciudad, cp, direccion)
             usuarios.append(usu)
         zon_id = _zona(emp_id, lang, paises.PAISES[pais]['moneda'], lat, lng)
+        if pais == 'MX':
+            _fiscal_mx(emp_id, _NOMBRES[lang][0], cp, _correo(lang, 'admin'))
         resultado.append({
             'emp_id': emp_id, 'nombre': _uno("SELECT EMP_NOMBRE FROM EMPRESAS WHERE EMP_ID=?", [emp_id])['EMP_NOMBRE'],
             'pais': pais, 'idioma': lang, 'moneda': paises.PAISES[pais]['moneda'],

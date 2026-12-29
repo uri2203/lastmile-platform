@@ -454,6 +454,9 @@ class NotificationService:
         return idioma_empresa(emp_id)
 
     def _idioma_cliente_final(self, pedido_data, cli_id, emp_id):
+        return idioma_destinatario(pedido_data, cli_id, emp_id)
+
+    def _idioma_cliente_final_impl(self, pedido_data, cli_id, emp_id):
         """Idioma del destinatario del pedido: el del cliente del catalogo, o el de
         su cuenta de cliente (mismo email), o el de la empresa."""
         import idiomas
@@ -660,6 +663,8 @@ class NotificationService:
             """Los datos no se traducen; las palabras que pone el sistema, si."""
             from idiomas import t
             v = dict(vars)
+            if '?token=' in str(v.get('tracking_url') or '') and lang_dest:
+                v['tracking_url'] = f"{v['tracking_url']}&lang={lang_dest}"
             forma = str(v.get('pago') or '').upper()
             if forma and forma != 'N/A':
                 trad = t('notif.forma.' + forma, lang_dest)
@@ -1029,3 +1034,8 @@ notification_service = NotificationService()
 # verificación y la recuperación de contraseña: antes no existía, el import
 # tronaba dentro de un try/except y esos correos nunca salían.
 email_service = notification_service.email
+
+
+def idioma_destinatario(pedido_data, cli_id, emp_id):
+    """Idioma del destinatario de un pedido (avisos y pagina de seguimiento)."""
+    return NotificationService._idioma_cliente_final_impl(None, pedido_data, cli_id, emp_id)

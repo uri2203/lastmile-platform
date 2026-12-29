@@ -859,6 +859,9 @@ API = {
     'Tu plan {plan} incluye hasta {maximo} {etiqueta} y ya usas {usado}. Sube a {siguiente} ({precio} {moneda}/mes, {tope}) para seguir.': 'Il tuo piano {plan} include fino a {maximo} {etiqueta} e ne usi già {usado}. Passa a {siguiente} ({precio} {moneda}/mese, {tope}) per continuare.',
     # datos de prueba y "Entrar como" (panel SaaS)
     'Empresa de prueba: aquí no se cobra nada': 'Azienda di prova: qui non si addebita nulla',
+    "estado debe ser 'EN_RUTA', 'ENTREGADO' o 'NO_ENTREGADO'": "lo stato deve essere 'EN_RUTA', 'ENTREGADO' o 'NO_ENTREGADO'",
+    'Entrega en ruta': 'Consegna in corso',
+    'Empresa de prueba: checkout simulado, no se cobró nada': 'Azienda di prova: checkout simulato, non è stato addebitato nulla',
     'Empresa de prueba: no se cobra': 'Azienda di prova: nessun addebito',
     'No disponible en una sesión de soporte: no se puede cambiar la contraseña ni el correo de esta persona ni cerrar su cuenta': 'Non disponibile in una sessione di assistenza: non si possono cambiare la password o l’email di questa persona né chiudere il suo account',
     'No hay datos de prueba que borrar': 'Non ci sono dati di prova da eliminare',

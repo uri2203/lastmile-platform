@@ -852,6 +852,9 @@ API = {
     'Tu plan {plan} incluye hasta {maximo} {etiqueta} y ya usas {usado}. Sube a {siguiente} ({precio} {moneda}/mes, {tope}) para seguir.': 'Your {plan} plan includes up to {maximo} {etiqueta} and you already use {usado}. Upgrade to {siguiente} ({precio} {moneda}/month, {tope}) to continue.',
     # datos de prueba y "Entrar como" (panel SaaS)
     'Empresa de prueba: aquí no se cobra nada': 'Test company: nothing is charged here',
+    "estado debe ser 'EN_RUTA', 'ENTREGADO' o 'NO_ENTREGADO'": "status must be 'EN_RUTA', 'ENTREGADO' or 'NO_ENTREGADO'",
+    'Entrega en ruta': 'Delivery on its way',
+    'Empresa de prueba: checkout simulado, no se cobró nada': 'Test company: simulated checkout, nothing was charged',
     'Empresa de prueba: no se cobra': 'Test company: no charge',
     'No disponible en una sesión de soporte: no se puede cambiar la contraseña ni el correo de esta persona ni cerrar su cuenta': "Not available in a support session: you can't change this person's password or email or close their account",
     'No hay datos de prueba que borrar': 'There is no test data to delete',

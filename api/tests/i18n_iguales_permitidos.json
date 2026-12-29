@@ -651,6 +651,7 @@
   "ajs.editar_zona",
   "ajs.estado_destino",
   "ajs.ilimitados",
+  "ajs.n_registros",
   "ajs.pagar_renovar",
   "ajs.pedidos_cancelados",
   "ajs.subtotal_iva",

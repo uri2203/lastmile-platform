@@ -843,6 +843,9 @@ API = {
     'Tu plan {plan} incluye hasta {maximo} {etiqueta} y ya usas {usado}. Sube a {siguiente} ({precio} {moneda}/mes, {tope}) para seguir.': 'تتضمن خطتك {plan} حتى {maximo} من {etiqueta} وأنت تستخدم {usado} بالفعل. انتقل إلى {siguiente} ({precio} {moneda} شهريًا، {tope}) للمتابعة.',
     # datos de prueba y "Entrar como" (panel SaaS)
     'Empresa de prueba: aquí no se cobra nada': 'شركة تجريبية: لا يُحصَّل أي مبلغ هنا',
+    "estado debe ser 'EN_RUTA', 'ENTREGADO' o 'NO_ENTREGADO'": "يجب أن تكون الحالة 'EN_RUTA' أو 'ENTREGADO' أو 'NO_ENTREGADO'",
+    'Entrega en ruta': 'التوصيل في الطريق',
+    'Empresa de prueba: checkout simulado, no se cobró nada': 'شركة تجريبية: دفع تجريبي، لم يُحصَّل أي مبلغ',
     'Empresa de prueba: no se cobra': 'شركة تجريبية: بلا رسوم',
     'No disponible en una sesión de soporte: no se puede cambiar la contraseña ni el correo de esta persona ni cerrar su cuenta': 'غير متاح في جلسة الدعم: لا يمكن تغيير كلمة مرور هذا الشخص أو بريده الإلكتروني ولا إغلاق حسابه',
     'No hay datos de prueba que borrar': 'لا توجد بيانات تجريبية لحذفها',

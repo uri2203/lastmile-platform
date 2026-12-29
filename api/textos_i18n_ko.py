@@ -840,6 +840,9 @@ API = {
     'Tu plan {plan} incluye hasta {maximo} {etiqueta} y ya usas {usado}. Sube a {siguiente} ({precio} {moneda}/mes, {tope}) para seguir.': '{plan} 요금제의 {etiqueta} 한도는 {maximo}이며 이미 {usado}을(를) 사용 중입니다. 계속하려면 {siguiente}({precio} {moneda}/월, {tope})(으)로 업그레이드하세요.',
     # datos de prueba y "Entrar como" (panel SaaS)
     'Empresa de prueba: aquí no se cobra nada': '테스트 회사: 여기서는 어떤 요금도 청구되지 않습니다',
+    "estado debe ser 'EN_RUTA', 'ENTREGADO' o 'NO_ENTREGADO'": "상태는 'EN_RUTA', 'ENTREGADO' 또는 'NO_ENTREGADO'여야 합니다",
+    'Entrega en ruta': '배송 중',
+    'Empresa de prueba: checkout simulado, no se cobró nada': '테스트 회사: 모의 결제이며 청구된 금액은 없습니다',
     'Empresa de prueba: no se cobra': '테스트 회사: 청구 없음',
     'No disponible en una sesión de soporte: no se puede cambiar la contraseña ni el correo de esta persona ni cerrar su cuenta': '지원 세션에서는 사용할 수 없습니다: 이 사용자의 비밀번호나 이메일을 바꾸거나 계정을 해지할 수 없습니다',
     'No hay datos de prueba que borrar': '삭제할 테스트 데이터가 없습니다',

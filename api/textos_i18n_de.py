@@ -854,6 +854,9 @@ API = {
     'Tu plan {plan} incluye hasta {maximo} {etiqueta} y ya usas {usado}. Sube a {siguiente} ({precio} {moneda}/mes, {tope}) para seguir.': 'Dein Tarif {plan} umfasst bis zu {maximo} {etiqueta} und du nutzt bereits {usado}. Wechsle zu {siguiente} ({precio} {moneda}/Monat, {tope}), um weiterzumachen.',
     # datos de prueba y "Entrar como" (panel SaaS)
     'Empresa de prueba: aquí no se cobra nada': 'Testunternehmen: Hier wird nichts berechnet',
+    "estado debe ser 'EN_RUTA', 'ENTREGADO' o 'NO_ENTREGADO'": "Der Status muss 'EN_RUTA', 'ENTREGADO' oder 'NO_ENTREGADO' sein",
+    'Entrega en ruta': 'Lieferung unterwegs',
+    'Empresa de prueba: checkout simulado, no se cobró nada': 'Testunternehmen: simulierter Checkout, es wurde nichts berechnet',
     'Empresa de prueba: no se cobra': 'Testunternehmen: keine Abrechnung',
     'No disponible en una sesión de soporte: no se puede cambiar la contraseña ni el correo de esta persona ni cerrar su cuenta': 'In einer Support-Sitzung nicht verfügbar: Passwort und E-Mail dieser Person können nicht geändert und ihr Konto nicht geschlossen werden',
     'No hay datos de prueba que borrar': 'Es gibt keine Testdaten zum Löschen',

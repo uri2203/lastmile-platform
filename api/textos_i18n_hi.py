@@ -843,6 +843,9 @@ API = {
     'Tu plan {plan} incluye hasta {maximo} {etiqueta} y ya usas {usado}. Sube a {siguiente} ({precio} {moneda}/mes, {tope}) para seguir.': 'आपके {plan} प्लान में अधिकतम {maximo} {etiqueta} शामिल हैं और आप पहले से {usado} उपयोग कर रहे हैं। जारी रखने के लिए {siguiente} ({precio} {moneda}/माह, {tope}) पर अपग्रेड करें।',
     # datos de prueba y "Entrar como" (panel SaaS)
     'Empresa de prueba: aquí no se cobra nada': 'परीक्षण कंपनी: यहाँ कोई शुल्क नहीं लिया जाता',
+    "estado debe ser 'EN_RUTA', 'ENTREGADO' o 'NO_ENTREGADO'": "स्थिति 'EN_RUTA', 'ENTREGADO' या 'NO_ENTREGADO' होनी चाहिए",
+    'Entrega en ruta': 'डिलीवरी रास्ते में',
+    'Empresa de prueba: checkout simulado, no se cobró nada': 'परीक्षण कंपनी: नकली चेकआउट, कोई शुल्क नहीं लिया गया',
     'Empresa de prueba: no se cobra': 'परीक्षण कंपनी: कोई शुल्क नहीं',
     'No disponible en una sesión de soporte: no se puede cambiar la contraseña ni el correo de esta persona ni cerrar su cuenta': 'सपोर्ट सत्र में उपलब्ध नहीं: इस व्यक्ति का पासवर्ड या ईमेल नहीं बदला जा सकता और न ही उसका खाता बंद किया जा सकता है',
     'No hay datos de prueba que borrar': 'हटाने के लिए कोई परीक्षण डेटा नहीं है',

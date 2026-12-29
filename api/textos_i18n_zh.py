@@ -825,6 +825,9 @@ API = {
     'Tu plan {plan} incluye hasta {maximo} {etiqueta} y ya usas {usado}. Sube a {siguiente} ({precio} {moneda}/mes, {tope}) para seguir.': '您的 {plan} 套餐最多包含 {maximo} 个{etiqueta}，您已使用 {usado} 个。升级到 {siguiente}（{precio} {moneda}/月，{tope}）即可继续。',
     # datos de prueba y "Entrar como" (panel SaaS)
     'Empresa de prueba: aquí no se cobra nada': '测试公司：这里不会产生任何费用',
+    "estado debe ser 'EN_RUTA', 'ENTREGADO' o 'NO_ENTREGADO'": "状态必须是 'EN_RUTA'、'ENTREGADO' 或 'NO_ENTREGADO'",
+    'Entrega en ruta': '配送途中',
+    'Empresa de prueba: checkout simulado, no se cobró nada': '测试公司：模拟结账，未收取任何费用',
     'Empresa de prueba: no se cobra': '测试公司：不收费',
     'No disponible en una sesión de soporte: no se puede cambiar la contraseña ni el correo de esta persona ni cerrar su cuenta': '支持会话中不可用：不能更改此人的密码或邮箱，也不能注销其账户',
     'No hay datos de prueba que borrar': '没有可删除的测试数据',

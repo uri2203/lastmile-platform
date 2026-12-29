@@ -840,6 +840,9 @@ API = {
     'Tu plan {plan} incluye hasta {maximo} {etiqueta} y ya usas {usado}. Sube a {siguiente} ({precio} {moneda}/mes, {tope}) para seguir.': '{plan} プランの{etiqueta}の上限は {maximo} で、すでに {usado} 使用しています。続けるには {siguiente}（{precio} {moneda}/月、{tope}）にアップグレードしてください。',
     # datos de prueba y "Entrar como" (panel SaaS)
     'Empresa de prueba: aquí no se cobra nada': 'テスト会社：ここでは料金は一切発生しません',
+    "estado debe ser 'EN_RUTA', 'ENTREGADO' o 'NO_ENTREGADO'": "ステータスは 'EN_RUTA'、'ENTREGADO'、'NO_ENTREGADO' のいずれかにしてください",
+    'Entrega en ruta': '配送中',
+    'Empresa de prueba: checkout simulado, no se cobró nada': 'テスト会社：模擬決済です。請求は発生していません',
     'Empresa de prueba: no se cobra': 'テスト会社：課金なし',
     'No disponible en una sesión de soporte: no se puede cambiar la contraseña ni el correo de esta persona ni cerrar su cuenta': 'サポートセッション中は利用できません：この人のパスワードやメールアドレスの変更、アカウントの解約はできません',
     'No hay datos de prueba que borrar': '削除するテストデータはありません',
