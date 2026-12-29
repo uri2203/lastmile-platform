@@ -45,6 +45,8 @@
       display: flex; align-items: center; gap: 6px;
       padding: 4px 10px; border-radius: var(--radius-full);
       font-size: var(--font-xs); font-weight: 500;
+      /* En zh/ja/ar el texto largo partia el globo en una letra por linea. */
+      white-space: nowrap; max-width: 38vw; overflow: hidden; text-overflow: ellipsis; flex-shrink: 1; min-width: 0;
     }
     .gps-badge.online { background: var(--success-bg); color: var(--success); border: 1px solid var(--success-border); }
     .gps-badge.offline { background: var(--danger-bg); color: var(--danger); border: 1px solid var(--danger-border); }
