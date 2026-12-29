@@ -525,7 +525,14 @@ function renderVehiculos(){
 let CP_CATALOGOS=null;
 let CP_PEDIDOS=[];
 
+/* CFDI, Carta Porte y sus catalogos del SAT solo existen para empresas de Mexico
+   (el servidor responde 409 SOLO_MEXICO): fuera ni se piden. */
+function soloMexico(fn){
+  const listo=(window.i18n&&window.i18n.ready)?window.i18n.ready():Promise.resolve();
+  return Promise.resolve(listo).then(()=>{if(window.i18n.esMexico())return fn();});
+}
 function cargarCatalogosCP(){
+  if(!window.i18n.esMexico())return Promise.resolve(null);
   if(CP_CATALOGOS)return Promise.resolve(CP_CATALOGOS);
   return apiGet('/api/cfdi/carta-porte/catalogos').then(res=>{
     CP_CATALOGOS=(res&&res.data)||null;
@@ -1999,7 +2006,7 @@ function refreshData(){
   showToast(_t('ajs.actualizando_datos'),'info');
   setTimeout(()=>{
     loadDashboard();renderPedidos();renderChoferes();renderVehiculos();
-    renderClientes();renderCFDI();renderCartaPorte();renderEmpresaFiscal();renderFolios();renderPagos();loadBilling();renderUsuarios();renderAudit();cargarSucursales();
+    renderClientes();soloMexico(()=>{renderCFDI();renderCartaPorte();renderEmpresaFiscal();renderFolios();});renderPagos();loadBilling();renderUsuarios();renderAudit();cargarSucursales();
     renderReferidos();loadNotifications();
     showToast(_t('ajs.datos_actualizados'),'success');
   },800);
@@ -2038,7 +2045,7 @@ function copyRefLink(){navigator.clipboard.writeText(document.getElementById('re
    ========================================== */
 window.addEventListener('load',()=>{
   loadDashboard();renderPedidos();renderChoferes();renderVehiculos();
-  renderClientes();renderCFDI();renderCartaPorte();renderEmpresaFiscal();renderFolios();renderPagos();loadBilling();renderUsuarios();renderAudit();cargarSucursales();
+  renderClientes();soloMexico(()=>{renderCFDI();renderCartaPorte();renderEmpresaFiscal();renderFolios();});renderPagos();loadBilling();renderUsuarios();renderAudit();cargarSucursales();
   renderReferidos();
   initCharts();initCancelChart();initActivityFeed();loadNotifications();
   setTimeout(()=>{initDashboardMap();initDashboardMapFromChofres();},500);
@@ -3017,9 +3024,13 @@ function cargarFacturasGen(){
   });
 }
 function fgAbrir(id, fmt){
+  // La pestana se abre en el clic: abierta despues del fetch, el bloqueador de
+  // ventanas emergentes del navegador la cerraba y "Imprimir" no hacia nada.
+  let w=null;try{w=window.open('','_blank');}catch(e){w=null;}
   fetch(API_BASE+'/api/facturas-genericas/'+id+'/'+fmt+'?lang='+encodeURIComponent(window.i18n.lang),{headers:HEADERS})
-    .then(r=>r.blob()).then(b=>{const u=URL.createObjectURL(b);window.open(u,'_blank');setTimeout(()=>URL.revokeObjectURL(u),60000);})
-    .catch(()=>showToast(_t('tracking.connection_error'),'error'));
+    .then(r=>{if(!r.ok)throw new Error(String(r.status));return r.blob();}).then(b=>{const u=URL.createObjectURL(b);
+      if(w&&!w.closed)w.location.href=u;else window.open(u,'_blank');setTimeout(()=>URL.revokeObjectURL(u),60000);})
+    .catch(()=>{if(w&&!w.closed)w.close();showToast(_t('tracking.connection_error'),'error');});
 }
 function fgEmitir(){
   const conceptos=[...document.querySelectorAll('#fg-lineas tr:not([data-ped])')].map(tr=>({
