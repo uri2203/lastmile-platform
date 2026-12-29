@@ -121,6 +121,7 @@ function loadDashboard(){
 }
 
 function initRevenueChart(data){
+  if(typeof Chart==='undefined')return;  // sin la libreria de graficas (CDN caido) el resto del panel sigue
   const ctx=document.getElementById('chartRevenue');
   if(!ctx||typeof Chart==='undefined')return;
   if(chartRevenue)chartRevenue.destroy();
@@ -132,6 +133,7 @@ function initRevenueChart(data){
 }
 
 function initPlanesChart(data){
+  if(typeof Chart==='undefined')return;  // sin la libreria de graficas (CDN caido) el resto del panel sigue
   const ctx=document.getElementById('chartPlanes');
   if(!ctx||typeof Chart==='undefined')return;
   if(chartPlanes)chartPlanes.destroy();

@@ -1419,6 +1419,7 @@ function pagarManual() {
 }
 
 function initBillingCharts() {
+  if(typeof Chart==='undefined')return;  // sin la libreria de graficas (CDN caido) el resto del panel sigue
   const isDark = getTheme() === 'dark';
   const textColor = isDark ? '#9ca3af' : '#6b7280';
   const gridColor = isDark ? 'rgba(75,85,99,0.3)' : 'rgba(209,213,219,0.5)';
@@ -1629,6 +1630,7 @@ function exportAudit(){
    CHARTS
    ========================================== */
 function initCharts(){
+  if(typeof Chart==='undefined')return;  // sin la libreria de graficas (CDN caido) el resto del panel sigue
   if(pedidosChart)pedidosChart.destroy();
   if(revenueChart)revenueChart.destroy();
   const t=getTheme();
@@ -1658,7 +1660,7 @@ function renderCancelaciones(d){
   const meses=(d.cancelaciones_mes||[]);
   const nombres=meses.map(m=>{const x=new Date(m.mes+'-15T12:00:00');return isNaN(x)?m.mes:x.toLocaleDateString(_loc(),{month:'short'});});
   const el=document.getElementById('chartCancelaciones');
-  if(el)cancelChart=new Chart(el,{type:'bar',data:{labels:nombres,datasets:[{label:_t('ajs.cancelaciones'),data:meses.map(m=>m.total),backgroundColor:'rgba(239,68,68,0.15)',borderColor:'rgba(239,68,68,0.4)',borderWidth:1,borderRadius:4}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{color:tickC,font:{size:10}}},y:{beginAtZero:true,grid:{color:gridC},ticks:{color:tickC,font:{size:10},precision:0}}}}});
+  if(el&&typeof Chart!=='undefined')cancelChart=new Chart(el,{type:'bar',data:{labels:nombres,datasets:[{label:_t('ajs.cancelaciones'),data:meses.map(m=>m.total),backgroundColor:'rgba(239,68,68,0.15)',borderColor:'rgba(239,68,68,0.4)',borderWidth:1,borderRadius:4}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{color:tickC,font:{size:10}}},y:{beginAtZero:true,grid:{color:gridC},ticks:{color:tickC,font:{size:10},precision:0}}}}});
   const r=d.cancelaciones_resumen||{};
   const c=document.getElementById('pol-cancelados-mes');if(c)c.textContent=r.mes||0;
   const p=document.getElementById('pol-penalizaciones');if(p)p.textContent=formatCurrency(r.penalizaciones||0);

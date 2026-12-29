@@ -1043,6 +1043,7 @@
     }
 
     function renderPedidosChart(entregas) {
+      if(typeof Chart==='undefined')return;  // sin la libreria de graficas (CDN caido) el resto del panel sigue
       const ctx = document.getElementById('chart-pedidos-dia');
       if (!ctx) return;
       if (ctx._chart) ctx._chart.destroy();
@@ -1086,6 +1087,7 @@
     }
 
     function renderChoferesChart(choferesRend) {
+      if(typeof Chart==='undefined')return;  // sin la libreria de graficas (CDN caido) el resto del panel sigue
       const ctx = document.getElementById('chart-choferes-top');
       if (!ctx) return;
       if (ctx._chart) ctx._chart.destroy();
