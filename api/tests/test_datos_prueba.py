@@ -30,7 +30,11 @@ def _h(tok, lang=None):
 
 
 def _sa():
-    return superadmin_headers()
+    # Dentro del contexto de la app: el token se firma con su SECRET_KEY aunque
+    # el entorno no traiga FLASK_SECRET_KEY (asi corre el paso de pytest del CI).
+    from server import app
+    with app.app_context():
+        return superadmin_headers()
 
 
 @pytest.fixture(scope='module')
