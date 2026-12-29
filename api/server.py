@@ -6554,11 +6554,16 @@ def create_saas_tenant():
     if not pwd_ok:
         return jsonify({'success': False, 'error': f'Contrasena del admin: {pwd_err}'}), 400
 
-    execute("INSERT INTO EMPRESAS (EMP_NOMBRE, EMP_RFC, EMP_EMAIL, EMP_TELEFONO, EMP_ESTATUS, EMP_PLAN) VALUES (?, ?, ?, ?, 'ACTIVA', ?)",
-            [nombre, data.get('rfc', ''), data.get('email', ''), data.get('telefono', ''), data.get('plan', 'STARTER')])
-
-    emp = query("SELECT EMP_ID FROM EMPRESAS WHERE EMP_NOMBRE = ? ORDER BY EMP_ID DESC LIMIT 1", [nombre])
-    emp_id = emp[0]['EMP_ID'] if emp else 0
+    # La da de alta el superadmin a mano: el correo queda verificado (si no, su
+    # admin no podia entrar: "Email no verificado" y nunca le llegaba el enlace).
+    from db import execute_returning
+    emp_id = execute_returning(
+        "INSERT INTO EMPRESAS (EMP_NOMBRE, EMP_RFC, EMP_EMAIL, EMP_TELEFONO, EMP_ESTATUS, EMP_PLAN, EMP_EMAIL_VERIFIED) "
+        "VALUES (?, ?, ?, ?, 'ACTIVA', ?, 'S') RETURNING EMP_ID",
+        [nombre, data.get('rfc', ''), data.get('email', ''), data.get('telefono', ''), data.get('plan', 'STARTER')])
+    if not emp_id:
+        emp = query("SELECT EMP_ID FROM EMPRESAS WHERE EMP_NOMBRE = ? ORDER BY EMP_ID DESC LIMIT 1", [nombre])
+        emp_id = emp[0]['EMP_ID'] if emp else 0
 
     if emp_id:
         pass_hash = hash_password(admin_pass)

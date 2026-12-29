@@ -2628,7 +2628,9 @@
     "SUPERADMIN": "مسؤول أعلى",
     "OPERACION": "العمليات",
     "CHOFER": "سائق",
-    "CLIENTE": "عميل"
+    "CLIENTE": "عميل",
+    "EMITIDA": "صادرة",
+    "ANULADA": "ملغاة"
   },
   "landing": {
     "img_mapa": "خريطة التوصيل في الوقت الفعلي",

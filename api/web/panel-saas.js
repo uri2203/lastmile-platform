@@ -202,12 +202,12 @@ function createTenant(){
     telefono:document.getElementById('nt-telefono').value.trim(),
     plan:document.getElementById('nt-plan').value,
     admin_user:document.getElementById('nt-user').value.trim()||'admin',
-    admin_pass:document.getElementById('nt-pass').value||'admin123'
+    admin_pass:document.getElementById('nt-pass').value
   };
   if(!data.nombre){showToast(window.i18n.t('saas.modal_empresa_nombre'),'error');return;}
   apiPost('/api/saas/tenants',data).then(res=>{
     if(res.success){
-      showToast('Tenant "'+data.nombre+'" '+window.i18n.t('saas.btn_crear_tenant'),'success');
+      showToast(_srv(res.message,'common.success'),'success');
       closeModal('modalNuevoTenant');
       loadTenants();
       document.getElementById('nt-nombre').value='';

@@ -2628,7 +2628,9 @@
     "SUPERADMIN": "Superadministrador",
     "OPERACION": "Operação",
     "CHOFER": "Motorista",
-    "CLIENTE": "Cliente"
+    "CLIENTE": "Cliente",
+    "EMITIDA": "Emitida",
+    "ANULADA": "Anulada"
   },
   "landing": {
     "img_mapa": "Mapa de entregas em tempo real",

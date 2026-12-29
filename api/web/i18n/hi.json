@@ -2628,7 +2628,9 @@
     "SUPERADMIN": "सुपर एडमिन",
     "OPERACION": "संचालन",
     "CHOFER": "ड्राइवर",
-    "CLIENTE": "ग्राहक"
+    "CLIENTE": "ग्राहक",
+    "EMITIDA": "जारी",
+    "ANULADA": "रद्द"
   },
   "landing": {
     "img_mapa": "रीयल-टाइम डिलीवरी मानचित्र",

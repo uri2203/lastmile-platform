@@ -57,16 +57,28 @@ class I18n {
     }
 
     // Distancias y velocidades: el sistema guarda km; una empresa en millas las ve en mi.
+    // Unidades con el formato del idioma (CLDR): "3,5 km", "٣٫٥ كم", "3.5 公里".
+    // Antes se pegaba " km" en latin y en arabe salia "km ٣" al reves.
     formatDistance(km, dec = 1) {
         const n = parseFloat(km) || 0;
         const mi = this.getUnidades() === 'mi';
-        return new Intl.NumberFormat(this._getLocale(), { maximumFractionDigits: dec }).format(mi ? n / 1.609344 : n) + (mi ? ' mi' : ' km');
+        const v = mi ? n / 1.609344 : n;
+        try {
+            return new Intl.NumberFormat(this._getLocale(), { style: 'unit', unit: mi ? 'mile' : 'kilometer', maximumFractionDigits: dec }).format(v);
+        } catch (e) {
+            return new Intl.NumberFormat(this._getLocale(), { maximumFractionDigits: dec }).format(v) + (mi ? ' mi' : ' km');
+        }
     }
 
     formatSpeed(kmh) {
         const n = parseFloat(kmh) || 0;
         const mi = this.getUnidades() === 'mi';
-        return new Intl.NumberFormat(this._getLocale(), { maximumFractionDigits: 0 }).format(mi ? n / 1.609344 : n) + (mi ? ' mph' : ' km/h');
+        const v = mi ? n / 1.609344 : n;
+        try {
+            return new Intl.NumberFormat(this._getLocale(), { style: 'unit', unit: mi ? 'mile-per-hour' : 'kilometer-per-hour', maximumFractionDigits: 0 }).format(v);
+        } catch (e) {
+            return new Intl.NumberFormat(this._getLocale(), { maximumFractionDigits: 0 }).format(v) + (mi ? ' mph' : ' km/h');
+        }
     }
 
     // Con sesion abierta se pregunta una vez la region de la empresa y se

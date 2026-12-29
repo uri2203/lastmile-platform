@@ -2628,7 +2628,9 @@
     "SUPERADMIN": "Superbeheerder",
     "OPERACION": "Operaties",
     "CHOFER": "Chauffeur",
-    "CLIENTE": "Klant"
+    "CLIENTE": "Klant",
+    "EMITIDA": "Uitgereikt",
+    "ANULADA": "Vervallen"
   },
   "landing": {
     "img_mapa": "Realtime bezorgkaart",

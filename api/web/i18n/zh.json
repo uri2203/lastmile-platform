@@ -2628,7 +2628,9 @@
     "SUPERADMIN": "超级管理员",
     "OPERACION": "运营",
     "CHOFER": "司机",
-    "CLIENTE": "客户"
+    "CLIENTE": "客户",
+    "EMITIDA": "已开具",
+    "ANULADA": "已作废"
   },
   "landing": {
     "img_mapa": "实时配送地图",

@@ -2628,7 +2628,9 @@
     "SUPERADMIN": "Super administrator",
     "OPERACION": "Operations",
     "CHOFER": "Driver",
-    "CLIENTE": "Customer"
+    "CLIENTE": "Customer",
+    "EMITIDA": "Issued",
+    "ANULADA": "Voided"
   },
   "landing": {
     "img_mapa": "Real-time delivery map",

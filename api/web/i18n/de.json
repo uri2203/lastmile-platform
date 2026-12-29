@@ -2628,7 +2628,9 @@
     "SUPERADMIN": "Superadministrator",
     "OPERACION": "Disposition",
     "CHOFER": "Fahrer",
-    "CLIENTE": "Kunde"
+    "CLIENTE": "Kunde",
+    "EMITIDA": "Ausgestellt",
+    "ANULADA": "Storniert"
   },
   "landing": {
     "img_mapa": "Lieferkarte in Echtzeit",
