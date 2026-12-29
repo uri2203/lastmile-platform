@@ -185,7 +185,9 @@ function parseFecha(v){
 }
 function fechaLocalISO(v){const d=parseFecha(v);if(!d)return '';const z=new Date(d.getTime()-d.getTimezoneOffset()*60000);return z.toISOString().slice(0,10);}
 function jsArg(v){return escHtml(JSON.stringify(String(v==null?'':v)));}
-function formatCurrency(v){return window.i18n.formatMoney(v)}
+/* Montos de pedidos y cotizaciones: sin decimales si son cerrados ($130) y con
+   sus centavos si los tienen (7,35 €). Antes se redondeaban y 7,35 salia 7. */
+function formatCurrency(v){const n=parseFloat(v)||0;return Math.round(n*100)%100===0?window.i18n.formatMoney(n):window.i18n.formatCurrency(n)}
 function getTheme(){try{return typeof ThemeManager!=='undefined'?ThemeManager.get():'dark';}catch(e){return 'dark';}}
 function openModal(id){const m=document.getElementById(id);if(m)m.classList.add('show')}
 function closeModal(id){const m=document.getElementById(id);if(m)m.classList.remove('show')}
@@ -303,7 +305,7 @@ function renderPedidos(){
     if(fecha)filtered=filtered.filter(p=>fechaLocalISO(p.PED_FECHA_PEDIDO)===fecha);
     if(q)filtered=filtered.filter(p=>[p.PED_NUMERO,p.PED_CLIENTE_NOMBRE,p.PED_DESTINO_DIR,p.PED_DESTINO_COL,p.CHOFER_ASIGNADO].some(v=>String(v||'').toLowerCase().includes(q)));
     const countEl=document.getElementById('pedidosCount');
-    if(countEl)countEl.textContent=filtered.length+' registros';
+    if(countEl)countEl.textContent=_t('ajs.n_registros',{n:filtered.length});
     const tbody=document.getElementById('pedidosTableBody');
     if(!tbody)return;
     if(!filtered.length){tbody.innerHTML='<tr><td colspan="8" style="text-align:center;padding:24px;color:var(--text-muted);font-size:12px;">'+_t('ajs.no_hay_pedidos_estos_filtros')+'</td></tr>';return;}
@@ -767,9 +769,12 @@ function saveCliente(){
   if(!razon){showToast(_t('ajs.razon_social_requerida'),'error');return;}
   const val=id=>{const el=document.getElementById(id);return el?el.value.trim():'';};
   const cp=val('cliCp');
-  if(cp&&!/^[0-9]{5}$/.test(cp)){showToast(_t('ajs.codigo_postal_son_5_digitos'),'error');return;}
+  // CP de 5 digitos, RFC con regimen y uso de CFDI: reglas del SAT, solo en Mexico.
+  // Fuera (NL "1012 JS", BR "01310-100", JP "100-0005"...) el CP y el numero fiscal son libres.
+  const mx=window.i18n.esMexico();
+  if(mx&&cp&&!/^[0-9]{5}$/.test(cp)){showToast(_t('ajs.codigo_postal_son_5_digitos'),'error');return;}
   // Con RFC pero sin regimen ni CP, el SAT rechaza su factura al timbrarla.
-  if(rfc&&!['XAXX010101000','XAXX010101010'].includes(rfc.toUpperCase())&&(!val('cliRegimen')||!cp)){
+  if(mx&&rfc&&!['XAXX010101000','XAXX010101010'].includes(rfc.toUpperCase())&&(!val('cliRegimen')||!cp)){
     showToast(_t('ajs.facturarle_necesitas_regimen_fiscal_codi'),'error');return;}
   const data={razon_social:razon,rfc:rfc,contacto:contacto,email:email,telefono:telefono,
     cp:cp,regimen_fiscal:val('cliRegimen'),uso_cfdi:val('cliUsoCfdi')};
@@ -1371,6 +1376,7 @@ function reanudarSuscripcion() {
     loadBilling();
     if (params.get('billing') === 'success') showToast(_t('ajs.pago_enviado_plan_se_activa'), 'success');
     if (params.get('billing') === 'cancel') showToast(_t('ajs.pago_cancelado'), 'info');
+    if (params.get('billing') === 'simulado') showToast(_t('ajs.checkout_simulado', {plan: params.get('plan') || ''}), 'info');
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ir); else setTimeout(ir, 0);
 })();

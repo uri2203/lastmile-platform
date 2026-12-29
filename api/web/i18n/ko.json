@@ -585,7 +585,13 @@
     "sin_conexion_modo_offline_tus": "오프라인 모드입니다. 배송과 위치가 저장되며 신호가 돌아오면 전송됩니다.",
     "n_pendientes": "(대기 {n}건)",
     "entrega_no_registrada": "배송 {id}을(를) 등록하지 못했습니다: {error}",
-    "last_mile_app_chofer": "Last Mile - 기사 앱"
+    "last_mile_app_chofer": "Last Mile - 기사 앱",
+    "a_cobrar": "수금 필요",
+    "btn_en_ruta": "배송 출발",
+    "en_ruta_ok": "완료: 수령인이 배송 중임을 확인할 수 있습니다",
+    "monto_cobrado": "착불 주문입니다. 현금으로 받은 금액을 입력하세요(예상: {monto}):",
+    "monto_invalido": "금액이 올바르지 않습니다. 숫자만 입력하세요",
+    "cobro_diferencia": "{cobrado}을(를) 받았고 예상 금액은 {esperado}입니다. 운영팀이 차액을 확인합니다"
   },
   "cliente": {
     "portal_title": "고객 포털",
@@ -699,7 +705,8 @@
     "donde_recogemos_paquete_calle_numero": "픽업 주소(도로명, 번지, 동네)",
     "last_mile_portal_cliente": "Last Mile - 고객 포털",
     "badge_prueba": "테스트",
-    "generando": "생성 중..."
+    "generando": "생성 중...",
+    "vs_mes_anterior": "전월 대비 {pct}"
   },
   "tenant": {
     "title_panel": "테넌트 패널 - 통합 시스템",
@@ -2528,7 +2535,9 @@
     "factura_creada": "청구서가 생성되었습니다",
     "te_lleva_paso_a_paso": "(단계별로 안내합니다).",
     "de_n_registrados": "등록된 {n}명 중",
-    "pct_fallo": "실패율 {pct}%"
+    "pct_fallo": "실패율 {pct}%",
+    "checkout_simulado": "테스트 회사: {plan} 요금제 모의 결제입니다. 청구된 금액은 없습니다.",
+    "n_registros": "{n}건"
   },
   "referrals": {
     "title": "추천 프로그램"

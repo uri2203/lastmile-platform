@@ -585,7 +585,13 @@
     "sin_conexion_modo_offline_tus": "وضع عدم الاتصال. تُحفظ توصيلاتك وموقعك وتُرسل عند عودة الإشارة.",
     "n_pendientes": "({n} قيد الانتظار)",
     "entrega_no_registrada": "تعذّر تسجيل التوصيل {id}: {error}",
-    "last_mile_app_chofer": "Last Mile - تطبيق السائق"
+    "last_mile_app_chofer": "Last Mile - تطبيق السائق",
+    "a_cobrar": "للتحصيل",
+    "btn_en_ruta": "في الطريق",
+    "en_ruta_ok": "تم: يرى المستلم الآن أن طلبه في الطريق",
+    "monto_cobrado": "الدفع عند الاستلام. أدخل المبلغ الذي استلمته نقدًا (المتوقع: {monto}):",
+    "monto_invalido": "المبلغ غير صالح: أدخل أرقامًا فقط",
+    "cobro_diferencia": "حصّلت {cobrado} والمتوقع {esperado}: سيراجع فريق العمليات الفرق"
   },
   "cliente": {
     "portal_title": "بوابة العميل",
@@ -699,7 +705,8 @@
     "donde_recogemos_paquete_calle_numero": "مكان استلام الطرد (الشارع، الرقم، الحي)",
     "last_mile_portal_cliente": "Last Mile - بوابة العميل",
     "badge_prueba": "اختبار",
-    "generando": "جارٍ الإنشاء..."
+    "generando": "جارٍ الإنشاء...",
+    "vs_mes_anterior": "{pct} مقارنة بالشهر السابق"
   },
   "tenant": {
     "title_panel": "لوحة المستأجر - النظام المتكامل",
@@ -2528,7 +2535,9 @@
     "factura_creada": "تم إنشاء الفاتورة",
     "te_lleva_paso_a_paso": "(يرشدك خطوة بخطوة).",
     "de_n_registrados": "من أصل {n} مسجلين",
-    "pct_fallo": "نسبة الفشل {pct}%"
+    "pct_fallo": "نسبة الفشل {pct}%",
+    "checkout_simulado": "شركة تجريبية: دفع تجريبي لخطة {plan}. لم يُحصَّل أي مبلغ.",
+    "n_registros": "{n} سجل"
   },
   "referrals": {
     "title": "برنامج الإحالة"

@@ -585,7 +585,13 @@
     "sin_conexion_modo_offline_tus": "Modalità offline. Le tue consegne e la tua posizione vengono salvate e inviate al ritorno del segnale.",
     "n_pendientes": "({n} in sospeso)",
     "entrega_no_registrada": "Impossibile registrare la consegna {id}: {error}",
-    "last_mile_app_chofer": "Last Mile - App autista"
+    "last_mile_app_chofer": "Last Mile - App autista",
+    "a_cobrar": "da incassare",
+    "btn_en_ruta": "In consegna",
+    "en_ruta_ok": "Fatto: il destinatario vede che l'ordine è in consegna",
+    "monto_cobrado": "Pagamento alla consegna. Inserisci l'importo ricevuto in contanti (previsto: {monto}):",
+    "monto_invalido": "Importo non valido: inserisci solo numeri",
+    "cobro_diferencia": "Hai incassato {cobrado} invece di {esperado}: l'operativo verificherà la differenza"
   },
   "cliente": {
     "portal_title": "Portale Cliente",
@@ -699,7 +705,8 @@
     "donde_recogemos_paquete_calle_numero": "Dove ritiriamo il pacco (via, numero, quartiere)",
     "last_mile_portal_cliente": "Last Mile - Portale clienti",
     "badge_prueba": "PROVA",
-    "generando": "Generazione..."
+    "generando": "Generazione...",
+    "vs_mes_anterior": "{pct} rispetto al mese scorso"
   },
   "tenant": {
     "title_panel": "Pannello Tenant - Sistema Integrato",
@@ -2528,7 +2535,9 @@
     "factura_creada": "Fattura creata",
     "te_lleva_paso_a_paso": "(ti guida passo dopo passo).",
     "de_n_registrados": "su {n} registrati",
-    "pct_fallo": "{pct}% non riusciti"
+    "pct_fallo": "{pct}% non riusciti",
+    "checkout_simulado": "Azienda di prova: checkout simulato del piano {plan}. Non è stato addebitato nulla.",
+    "n_registros": "{n} record"
   },
   "referrals": {
     "title": "Programma referral"

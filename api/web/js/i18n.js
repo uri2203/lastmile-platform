@@ -91,6 +91,11 @@ class I18n {
         const mx = this.esMexico();
         document.querySelectorAll('[data-solo-mx]').forEach(el => { el.style.display = mx ? '' : 'none'; });
         document.querySelectorAll('[data-fuera-mx]').forEach(el => { el.style.display = mx ? 'none' : ''; });
+        // Ejemplos mexicanos (RFC, CP) solo en Mexico.
+        document.querySelectorAll('[data-solo-mx-ph]').forEach(el => {
+            if (el.dataset.phMx === undefined) el.dataset.phMx = el.getAttribute('placeholder') || '';
+            el.setAttribute('placeholder', mx ? el.dataset.phMx : '');
+        });
         document.querySelectorAll('[data-distancia-km]').forEach(el => {
             el.textContent = this.formatDistance(el.getAttribute('data-distancia-km'));
         });

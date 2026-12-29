@@ -585,7 +585,13 @@
     "sin_conexion_modo_offline_tus": "离线模式。您的配送和位置会被保存，信号恢复后自动发送。",
     "n_pendientes": "（{n} 条待发送）",
     "entrega_no_registrada": "配送 {id} 登记失败：{error}",
-    "last_mile_app_chofer": "Last Mile - 司机端"
+    "last_mile_app_chofer": "Last Mile - 司机端",
+    "a_cobrar": "待收款",
+    "btn_en_ruta": "出发配送",
+    "en_ruta_ok": "完成：收件人现在可以看到包裹正在配送途中",
+    "monto_cobrado": "货到付款。请输入实际收到的现金金额（应收：{monto}）：",
+    "monto_invalido": "金额无效：请只输入数字",
+    "cobro_diferencia": "你收取了 {cobrado}，应收 {esperado}：调度人员会核对差额"
   },
   "cliente": {
     "portal_title": "客户门户",
@@ -699,7 +705,8 @@
     "donde_recogemos_paquete_calle_numero": "取件地址（街道、门牌号、街区）",
     "last_mile_portal_cliente": "Last Mile - 客户门户",
     "badge_prueba": "测试",
-    "generando": "正在生成..."
+    "generando": "正在生成...",
+    "vs_mes_anterior": "较上月 {pct}"
   },
   "tenant": {
     "title_panel": "租户面板 - 综合系统",
@@ -2528,7 +2535,9 @@
     "factura_creada": "发票已创建",
     "te_lleva_paso_a_paso": "（会一步步引导您）。",
     "de_n_registrados": "共 {n} 名已登记",
-    "pct_fallo": "失败率 {pct}%"
+    "pct_fallo": "失败率 {pct}%",
+    "checkout_simulado": "测试公司：{plan} 方案的模拟结账，未收取任何费用。",
+    "n_registros": "{n} 条记录"
   },
   "referrals": {
     "title": "推荐计划"

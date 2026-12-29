@@ -217,10 +217,10 @@
       <span class="gps-badge online" id="gps-status" data-i18n="chofer.gps_activo">
         <i class="fas fa-satellite-dish"></i> GPS Activo
       </span>
-      <button class="theme-toggle" title="Cambiar tema" data-i18n="chofer.cambiar_tema" data-i18n-title="chofer.cambiar_tema">
+      <button class="theme-toggle" title="Cambiar tema" data-i18n-title="chofer.cambiar_tema" data-i18n-aria-label="chofer.cambiar_tema">
         <i class="fas fa-sun"></i>
       </button>
-      <a href="index.html" onclick="localStorage.clear();sessionStorage.clear()" style="color:var(--text-muted);font-size:14px;" title="Cerrar sesion" data-i18n="chofer.cerrar_sesion" data-i18n-title="chofer.cerrar_sesion"><i class="fas fa-sign-out-alt"></i></a>
+      <a href="index.html" onclick="localStorage.clear();sessionStorage.clear()" style="color:var(--text-muted);font-size:14px;" title="Cerrar sesion" data-i18n-title="chofer.cerrar_sesion" data-i18n-aria-label="chofer.cerrar_sesion"><i class="fas fa-sign-out-alt"></i></a>
     </div>
   </header>
 
@@ -502,12 +502,13 @@
           <div class="delivery-client"><i class="fas fa-user" style="margin-right:4px;"></i>${escHtml(e.PED_CLIENTE_NOMBRE || '')} &middot; <a href="tel:${encodeURIComponent(e.PED_CLIENTE_TELEFONO || '')}" style="color:var(--accent);">${escHtml(e.PED_CLIENTE_TELEFONO || '')}</a></div>
           <div class="delivery-meta">
             <span><i class="fas fa-box"></i> ${Number(e.PED_BULTOS) || 0} ${window.i18n.t('chofer.bultos')}</span>
-            <span><i class="fas fa-dollar-sign"></i> ${Utils.$(e.PED_COSTO_TOTAL)}${e.PED_FORMA_PAGO === 'EFECTIVO' ? ' (cobrar)' : ''}</span>
+            <span><i class="fas fa-dollar-sign"></i> ${Utils.$(e.PED_COSTO_TOTAL)}${cobraEnEfectivo(e) ? ' (' + escHtml(_t('chofer.a_cobrar')) + ')' : ''}</span>
             ${(e.ENT_EVIDENCIA || ev.foto) ? `<span><i class="fas fa-camera"></i> ${window.i18n.t('chofer.evidencia_badge')}</span>` : ''}
             ${(e.ENT_FIRMA || ev.firma) ? `<span><i class="fas fa-signature"></i> ${window.i18n.t('chofer.firmado_badge')}</span>` : ''}
           </div>
           ${!esCompletada ? `
           <div class="delivery-actions">
+            ${!esEnRuta ? `<button class="btn btn-primary" data-accion="en-ruta" onclick="markEnRuta(${entId})"><i class="fas fa-truck"></i> ${escHtml(_t('chofer.btn_en_ruta'))}</button>` : ''}
             <button class="btn btn-success" onclick="markDelivered(${entId})"><i class="fas fa-check"></i> ${window.i18n.t('chofer.btn_entregar')}</button>
             <button class="btn btn-danger" onclick="markFailed(${entId})"><i class="fas fa-times"></i> ${window.i18n.t('chofer.btn_fallido')}</button>
             <button class="btn btn-primary" onclick="openEvidenceModal(${entId})"><i class="fas fa-camera"></i> ${window.i18n.t('chofer.btn_foto')}</button>
@@ -582,9 +583,11 @@
     async function enviarEntrega(entId, payload, msgOk, msgOffline, tipoOk) {
       const r = await apiCall(`/api/entregas/${entId}`, { method: 'PUT', body: JSON.stringify(payload) });
       if (r.ok && r.data.success) {
-        delete EVIDENCIA[entId];
+        if (payload.estado !== 'EN_RUTA') delete EVIDENCIA[entId];
         loadMisEntregas(); loadRendimiento(); loadHistorial();
         Utils.toast(msgOk, tipoOk || 'success');
+        const c = r.data.cobro;
+        if (c && c.incidencia) Utils.toast(_t('chofer.cobro_diferencia', { cobrado: Utils.$(c.monto), esperado: Utils.$(c.esperado) }), 'warning');
         return;
       }
       if (r.network || r.status >= 500 || r.status === 0) {
@@ -598,12 +601,54 @@
       Utils.toast(escHtml(r.data.error ? _srv(r.data.error, 'common.error') : (_t('common.error') + ' ' + r.status)), 'error');
     }
 
+    /* Contra entrega: efectivo pendiente de cobrar (el servidor lo vuelve a validar). */
+    function cobraEnEfectivo(e) {
+      const forma = String(e.PED_FORMA_PAGO || 'EFECTIVO').toUpperCase().replace(' ', '_');
+      const liquidado = ['COBRADO', 'PAGADO'].includes(String(e.PED_PAGO_ESTATUS || '').toUpperCase());
+      return ['EFECTIVO', 'COD', 'CONTRA_ENTREGA', 'CONTRAENTREGA', 'CASH'].includes(forma) && !liquidado && Number(e.PED_COSTO_TOTAL) > 0;
+    }
+
+    /* Monto escrito como lo escribe cada quien: "1.234,50", "1,234.50", "130", "١٣٠". */
+    function leerMonto(txt) {
+      let t = String(txt == null ? '' : txt).trim()
+        .replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 0x0660)).replace(/[۰-۹]/g, d => String(d.charCodeAt(0) - 0x06F0))
+        .replace(/[０-９]/g, d => String(d.charCodeAt(0) - 0xFF10)).replace(/[٫]/g, '.').replace(/[٬\s\u00a0\u202f']/g, '')
+        .replace(/[^0-9.,-]/g, '');
+      if (!t) return null;
+      const ultPunto = t.lastIndexOf('.'), ultComa = t.lastIndexOf(',');
+      const dec = Math.max(ultPunto, ultComa);
+      if (dec >= 0 && t.length - dec - 1 <= 2) {
+        t = t.slice(0, dec).replace(/[.,]/g, '') + '.' + t.slice(dec + 1);
+      } else {
+        t = t.replace(/[.,]/g, '');
+      }
+      const n = Math.round(parseFloat(t) * 100) / 100;
+      return isFinite(n) && n >= 0 ? n : null;
+    }
+
+    async function markEnRuta(entId) {
+      await enviarEntrega(entId, Object.assign({ estado: 'EN_RUTA', hora: new Date().toISOString() }, posicionActual()),
+        _t('chofer.en_ruta_ok'), _t('chofer.entrega_offline'), 'info');
+    }
+
     async function markDelivered(entId) {
       const ev = EVIDENCIA[entId] || {};
+      const ent = ENTREGAS.find(x => Number(x.ENT_ID) === Number(entId)) || {};
+      let cod = null;
+      if (cobraEnEfectivo(ent)) {
+        // El chofer escribe lo que de verdad recibio (puede no ser lo esperado:
+        // operacion revisa la diferencia).
+        const esperado = Number(ent.PED_COSTO_TOTAL) || 0;
+        const r = prompt(_t('chofer.monto_cobrado', { monto: Utils.$(esperado) }), String(esperado));
+        if (r === null) return;
+        cod = leerMonto(r);
+        if (cod === null) { Utils.toast(_t('chofer.monto_invalido'), 'error'); return; }
+      }
       if (!ev.foto && !ev.firma) {
         if (!confirm(_t('chofer.no_has_capturado_foto_ni'))) return;
       } else if (!confirm(window.i18n.t('chofer.confirmar_entrega'))) return;
       const payload = Object.assign({ estado: 'ENTREGADO', hora: new Date().toISOString() }, posicionActual());
+      if (cod !== null) payload.cod_amount = cod;
       if (ev.foto) { payload.evidenciaBase64 = ev.foto; payload.evidenciaTipo = 'image/jpeg'; }
       if (ev.firma) payload.firmaBase64 = ev.firma;
       await enviarEntrega(entId, payload, window.i18n.t('chofer.entrega_registrada'), window.i18n.t('chofer.entrega_offline'));

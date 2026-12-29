@@ -585,7 +585,13 @@
     "sin_conexion_modo_offline_tus": "Sin conexión: modo offline. Tus entregas y tu ubicación se guardan y se envían al volver la señal.",
     "n_pendientes": "({n} pendiente(s))",
     "entrega_no_registrada": "La entrega {id} no se pudo registrar: {error}",
-    "last_mile_app_chofer": "Last Mile - App del chofer"
+    "last_mile_app_chofer": "Last Mile - App del chofer",
+    "a_cobrar": "a cobrar",
+    "btn_en_ruta": "En ruta",
+    "en_ruta_ok": "Listo: el destinatario ya ve que su pedido va en camino",
+    "monto_cobrado": "Pedido contra entrega. Escribe el monto que recibiste en efectivo (esperado: {monto}):",
+    "monto_invalido": "El monto no es válido: escribe solo números",
+    "cobro_diferencia": "Cobraste {cobrado} y se esperaban {esperado}: operación revisará la diferencia"
   },
   "cliente": {
     "portal_title": "Portal Cliente",
@@ -699,7 +705,8 @@
     "donde_recogemos_paquete_calle_numero": "Dónde recogemos el paquete (calle, número, colonia)",
     "last_mile_portal_cliente": "Last Mile - Portal del cliente",
     "badge_prueba": "PRUEBA",
-    "generando": "Generando..."
+    "generando": "Generando...",
+    "vs_mes_anterior": "{pct} vs. mes anterior"
   },
   "tenant": {
     "title_panel": "Panel Tenant - Sistema Integral",
@@ -2528,7 +2535,9 @@
     "factura_creada": "Factura creada",
     "te_lleva_paso_a_paso": "(te lleva paso a paso).",
     "de_n_registrados": "de {n} registrados",
-    "pct_fallo": "{pct}% de fallo"
+    "pct_fallo": "{pct}% de fallo",
+    "checkout_simulado": "Empresa de prueba: checkout simulado del plan {plan}. No se cobró nada.",
+    "n_registros": "{n} registros"
   },
   "referrals": {
     "title": "Programa de referidos"

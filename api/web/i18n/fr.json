@@ -585,7 +585,13 @@
     "sin_conexion_modo_offline_tus": "Hors ligne : mode déconnecté. Vos livraisons et votre position sont enregistrées et envoyées au retour du réseau.",
     "n_pendientes": "({n} en attente)",
     "entrega_no_registrada": "La livraison {id} n'a pas pu être enregistrée : {error}",
-    "last_mile_app_chofer": "Last Mile - Application chauffeur"
+    "last_mile_app_chofer": "Last Mile - Application chauffeur",
+    "a_cobrar": "à encaisser",
+    "btn_en_ruta": "En route",
+    "en_ruta_ok": "C'est fait : le destinataire voit que sa commande est en route",
+    "monto_cobrado": "Paiement à la livraison. Saisissez le montant reçu en espèces (attendu : {monto}) :",
+    "monto_invalido": "Montant invalide : saisissez uniquement des chiffres",
+    "cobro_diferencia": "Vous avez encaissé {cobrado} au lieu de {esperado} : l'équipe d'exploitation vérifiera l'écart"
   },
   "cliente": {
     "portal_title": "Portail Client",
@@ -699,7 +705,8 @@
     "donde_recogemos_paquete_calle_numero": "Où nous récupérons le colis (rue, numéro, quartier)",
     "last_mile_portal_cliente": "Last Mile - Portail client",
     "badge_prueba": "TEST",
-    "generando": "Génération..."
+    "generando": "Génération...",
+    "vs_mes_anterior": "{pct} vs mois précédent"
   },
   "tenant": {
     "title_panel": "Panneau Tenant - Système Intégral",
@@ -2528,7 +2535,9 @@
     "factura_creada": "Facture créée",
     "te_lleva_paso_a_paso": "(vous guide pas à pas).",
     "de_n_registrados": "sur {n} enregistrés",
-    "pct_fallo": "{pct} % d'échec"
+    "pct_fallo": "{pct} % d'échec",
+    "checkout_simulado": "Entreprise de test : paiement simulé de l'offre {plan}. Rien n'a été facturé.",
+    "n_registros": "{n} enregistrements"
   },
   "referrals": {
     "title": "Programme de parrainage"

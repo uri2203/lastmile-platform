@@ -585,7 +585,13 @@
     "sin_conexion_modo_offline_tus": "オフラインモードです。配送と位置情報は保存され、電波が戻ると送信されます。",
     "n_pendientes": "（保留中 {n} 件）",
     "entrega_no_registrada": "配送 {id} を登録できませんでした：{error}",
-    "last_mile_app_chofer": "Last Mile - ドライバーアプリ"
+    "last_mile_app_chofer": "Last Mile - ドライバーアプリ",
+    "a_cobrar": "代金引換",
+    "btn_en_ruta": "配送に出発",
+    "en_ruta_ok": "完了：お届け先に配送中であることが表示されます",
+    "monto_cobrado": "代金引換です。受け取った現金の金額を入力してください（予定額：{monto}）：",
+    "monto_invalido": "金額が正しくありません。数字のみを入力してください",
+    "cobro_diferencia": "受取額 {cobrado}、予定額 {esperado}：差額は運行管理が確認します"
   },
   "cliente": {
     "portal_title": "顧客ポータル",
@@ -699,7 +705,8 @@
     "donde_recogemos_paquete_calle_numero": "荷物の集荷先（通り、番地、地区）",
     "last_mile_portal_cliente": "Last Mile - 顧客ポータル",
     "badge_prueba": "テスト",
-    "generando": "作成中..."
+    "generando": "作成中...",
+    "vs_mes_anterior": "前月比 {pct}"
   },
   "tenant": {
     "title_panel": "テナントパネル - 統合システム",
@@ -2528,7 +2535,9 @@
     "factura_creada": "請求書を作成しました",
     "te_lleva_paso_a_paso": "（手順どおりに案内します）。",
     "de_n_registrados": "登録 {n} 人中",
-    "pct_fallo": "失敗率 {pct}%"
+    "pct_fallo": "失敗率 {pct}%",
+    "checkout_simulado": "テスト会社：{plan} プランの模擬決済です。請求は発生していません。",
+    "n_registros": "{n} 件"
   },
   "referrals": {
     "title": "紹介プログラム"

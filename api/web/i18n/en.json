@@ -585,7 +585,13 @@
     "sin_conexion_modo_offline_tus": "Offline mode. Your deliveries and location are saved and sent when the signal returns.",
     "n_pendientes": "({n} pending)",
     "entrega_no_registrada": "Delivery {id} could not be recorded: {error}",
-    "last_mile_app_chofer": "Last Mile - Driver app"
+    "last_mile_app_chofer": "Last Mile - Driver app",
+    "a_cobrar": "to collect",
+    "btn_en_ruta": "On the way",
+    "en_ruta_ok": "Done: the recipient can now see the order is on its way",
+    "monto_cobrado": "Cash on delivery. Enter the amount you received in cash (expected: {monto}):",
+    "monto_invalido": "That amount isn't valid: enter numbers only",
+    "cobro_diferencia": "You collected {cobrado} but {esperado} was expected: operations will review the difference"
   },
   "cliente": {
     "portal_title": "Client Portal",
@@ -699,7 +705,8 @@
     "donde_recogemos_paquete_calle_numero": "Where we pick up the package (street, number, neighborhood)",
     "last_mile_portal_cliente": "Last Mile - Customer portal",
     "badge_prueba": "TEST",
-    "generando": "Generating..."
+    "generando": "Generating...",
+    "vs_mes_anterior": "{pct} vs. last month"
   },
   "tenant": {
     "title_panel": "Tenant Panel - Integrated System",
@@ -2528,7 +2535,9 @@
     "factura_creada": "Invoice created",
     "te_lleva_paso_a_paso": "(it guides you step by step).",
     "de_n_registrados": "of {n} registered",
-    "pct_fallo": "{pct}% failed"
+    "pct_fallo": "{pct}% failed",
+    "checkout_simulado": "Test company: simulated checkout for the {plan} plan. Nothing was charged.",
+    "n_registros": "{n} records"
   },
   "referrals": {
     "title": "Referral program"

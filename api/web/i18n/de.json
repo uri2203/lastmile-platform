@@ -585,7 +585,13 @@
     "sin_conexion_modo_offline_tus": "Offline-Modus. Ihre Lieferungen und Ihr Standort werden gespeichert und gesendet, sobald wieder Empfang besteht.",
     "n_pendientes": "({n} ausstehend)",
     "entrega_no_registrada": "Lieferung {id} konnte nicht erfasst werden: {error}",
-    "last_mile_app_chofer": "Last Mile - Fahrer-App"
+    "last_mile_app_chofer": "Last Mile - Fahrer-App",
+    "a_cobrar": "zu kassieren",
+    "btn_en_ruta": "Unterwegs",
+    "en_ruta_ok": "Erledigt: Der Empfänger sieht jetzt, dass die Sendung unterwegs ist",
+    "monto_cobrado": "Nachnahme. Gib den bar erhaltenen Betrag ein (erwartet: {monto}):",
+    "monto_invalido": "Ungültiger Betrag: Bitte nur Zahlen eingeben",
+    "cobro_diferencia": "Du hast {cobrado} kassiert, erwartet waren {esperado}: Die Disposition prüft die Differenz"
   },
   "cliente": {
     "portal_title": "Kundenportal",
@@ -699,7 +705,8 @@
     "donde_recogemos_paquete_calle_numero": "Wo wir das Paket abholen (Straße, Hausnummer, Viertel)",
     "last_mile_portal_cliente": "Last Mile - Kundenportal",
     "badge_prueba": "TEST",
-    "generando": "Wird erstellt..."
+    "generando": "Wird erstellt...",
+    "vs_mes_anterior": "{pct} ggü. Vormonat"
   },
   "tenant": {
     "title_panel": "Tenant-Panel - Integralsystem",
@@ -2528,7 +2535,9 @@
     "factura_creada": "Rechnung erstellt",
     "te_lleva_paso_a_paso": "(führt Sie Schritt für Schritt).",
     "de_n_registrados": "von {n} registriert",
-    "pct_fallo": "{pct} % fehlgeschlagen"
+    "pct_fallo": "{pct} % fehlgeschlagen",
+    "checkout_simulado": "Testunternehmen: simulierter Checkout für den Tarif {plan}. Es wurde nichts berechnet.",
+    "n_registros": "{n} Einträge"
   },
   "referrals": {
     "title": "Empfehlungsprogramm"

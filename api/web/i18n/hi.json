@@ -585,7 +585,13 @@
     "sin_conexion_modo_offline_tus": "ऑफ़लाइन मोड। आपकी डिलीवरी और लोकेशन सहेजी जाती हैं और सिग्नल लौटने पर भेजी जाती हैं।",
     "n_pendientes": "({n} लंबित)",
     "entrega_no_registrada": "डिलीवरी {id} दर्ज नहीं हो सकी: {error}",
-    "last_mile_app_chofer": "Last Mile - ड्राइवर ऐप"
+    "last_mile_app_chofer": "Last Mile - ड्राइवर ऐप",
+    "a_cobrar": "वसूलना है",
+    "btn_en_ruta": "रास्ते में",
+    "en_ruta_ok": "हो गया: प्राप्तकर्ता अब देख सकता है कि ऑर्डर रास्ते में है",
+    "monto_cobrado": "डिलीवरी पर नकद भुगतान। नकद में मिली राशि लिखें (अपेक्षित: {monto}):",
+    "monto_invalido": "राशि मान्य नहीं है: केवल अंक लिखें",
+    "cobro_diferencia": "आपने {cobrado} वसूले, अपेक्षित {esperado} थे: संचालन टीम अंतर की जाँच करेगी"
   },
   "cliente": {
     "portal_title": "ग्राहक पोर्टल",
@@ -699,7 +705,8 @@
     "donde_recogemos_paquete_calle_numero": "पैकेज कहाँ से उठाएँ (गली, नंबर, मोहल्ला)",
     "last_mile_portal_cliente": "Last Mile - ग्राहक पोर्टल",
     "badge_prueba": "परीक्षण",
-    "generando": "बन रहा है..."
+    "generando": "बन रहा है...",
+    "vs_mes_anterior": "पिछले महीने की तुलना में {pct}"
   },
   "tenant": {
     "title_panel": "टेनेंट पैनल - समग्र प्रणाली",
@@ -2528,7 +2535,9 @@
     "factura_creada": "चालान बनाया गया",
     "te_lleva_paso_a_paso": "(आपको कदम-दर-कदम ले जाता है)।",
     "de_n_registrados": "{n} पंजीकृत में से",
-    "pct_fallo": "{pct}% विफल"
+    "pct_fallo": "{pct}% विफल",
+    "checkout_simulado": "परीक्षण कंपनी: {plan} प्लान का नकली चेकआउट। कोई शुल्क नहीं लिया गया।",
+    "n_registros": "{n} रिकॉर्ड"
   },
   "referrals": {
     "title": "रेफ़रल प्रोग्राम"
