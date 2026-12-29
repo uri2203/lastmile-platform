@@ -706,7 +706,8 @@
     "last_mile_portal_cliente": "Last Mile - Customer portal",
     "badge_prueba": "TEST",
     "generando": "Generating...",
-    "vs_mes_anterior": "{pct} vs. last month"
+    "vs_mes_anterior": "{pct} vs. last month",
+    "pagar": "Pay"
   },
   "tenant": {
     "title_panel": "Tenant Panel - Integrated System",

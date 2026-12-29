@@ -706,7 +706,8 @@
     "last_mile_portal_cliente": "Last Mile - 고객 포털",
     "badge_prueba": "테스트",
     "generando": "생성 중...",
-    "vs_mes_anterior": "전월 대비 {pct}"
+    "vs_mes_anterior": "전월 대비 {pct}",
+    "pagar": "결제"
   },
   "tenant": {
     "title_panel": "테넌트 패널 - 통합 시스템",

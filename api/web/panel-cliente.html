@@ -795,7 +795,9 @@
     function botonPagarEnvio(p) {
       const st = String(p.PED_PAGO_ESTATUS || '').toUpperCase();
       if (st === 'PAGADO' || st === 'COBRADO' || String(p.PED_ESTADO || '').toUpperCase().startsWith('CANCEL')) return '';
-      return ' <button class="btn btn-ghost btn-sm" onclick="abrirPagoEnvio(' + parseInt(p.PED_ID, 10) + ')"><i class="fas fa-money-bill-wave"></i> Pagar</button>';
+      // OXXO y SPEI solo existen en Mexico (fuera el servidor responde SOLO_MEXICO).
+      if (!window.i18n.esMexico()) return '';
+      return ' <button class="btn btn-ghost btn-sm" onclick="abrirPagoEnvio(' + parseInt(p.PED_ID, 10) + ')"><i class="fas fa-money-bill-wave"></i> ' + escHtml(_t('cliente.pagar')) + '</button>';
     }
     function cerrarPagoEnvio() { const o = document.getElementById('pago-envio-overlay'); if (o) o.remove(); }
     async function abrirPagoEnvio(pedId) {
@@ -811,11 +813,11 @@
         const j = await r.json();
         if (!j.success) { body.textContent = _srv(j.error, 'ajs.no_disponible'); return; }
         const d = j.data;
-        let h = '<p style="margin-bottom:10px;">'+_t('common.total')+' <strong>' + Utils.$(d.monto) + ' MXN</strong></p>';
+        let h = '<p style="margin-bottom:10px;">'+_t('common.total')+' <strong>' + escHtml(window.i18n.formatPrecioConCodigo(d.monto, 'MXN', 2)) + '</strong></p>';
         d.metodos.filter(m => m.metodo === 'OXXO' || m.metodo === 'SPEI').forEach(m => {
           h += m.disponible
             ? '<button class="btn btn-primary btn-sm" style="margin:4px;" onclick="generarPagoEnvio(' + pedId + ',\'' + m.metodo.toLowerCase() + '\')">' + escHtml(m.nombre) + '</button>'
-            : '<div style="font-size:12px;color:var(--text-muted);margin:4px;">' + escHtml(m.nombre) + ': ' + escHtml(m.motivo || 'no disponible') + '</div>';
+            : '<div style="font-size:12px;color:var(--text-muted);margin:4px;">' + escHtml(m.nombre) + ': ' + escHtml(_srv(m.motivo, 'ajs.no_disponible')) + '</div>';
         });
         body.innerHTML = h + '<div id="pago-envio-ref" style="margin-top:12px;"></div>';
       } catch (e) { body.textContent = _t('ajs.error_red'); }

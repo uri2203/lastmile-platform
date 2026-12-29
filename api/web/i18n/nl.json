@@ -706,7 +706,8 @@
     "last_mile_portal_cliente": "Last Mile - Klantportaal",
     "badge_prueba": "TEST",
     "generando": "Bezig met maken...",
-    "vs_mes_anterior": "{pct} t.o.v. vorige maand"
+    "vs_mes_anterior": "{pct} t.o.v. vorige maand",
+    "pagar": "Betalen"
   },
   "tenant": {
     "title_panel": "Tenant Paneel - Integraal Systeem",

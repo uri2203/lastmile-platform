@@ -706,7 +706,8 @@
     "last_mile_portal_cliente": "Last Mile - بوابة العميل",
     "badge_prueba": "اختبار",
     "generando": "جارٍ الإنشاء...",
-    "vs_mes_anterior": "{pct} مقارنة بالشهر السابق"
+    "vs_mes_anterior": "{pct} مقارنة بالشهر السابق",
+    "pagar": "ادفع"
   },
   "tenant": {
     "title_panel": "لوحة المستأجر - النظام المتكامل",

@@ -706,7 +706,8 @@
     "last_mile_portal_cliente": "Last Mile - 客户门户",
     "badge_prueba": "测试",
     "generando": "正在生成...",
-    "vs_mes_anterior": "较上月 {pct}"
+    "vs_mes_anterior": "较上月 {pct}",
+    "pagar": "付款"
   },
   "tenant": {
     "title_panel": "租户面板 - 综合系统",

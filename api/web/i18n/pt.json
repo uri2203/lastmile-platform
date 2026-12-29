@@ -3,7 +3,7 @@
   "tagline": "Plataforma de Delivery Whitelabel",
   "login": {
     "title": "Entrar",
-    "subtitle": "Sistema de Gestao de Entregas",
+    "subtitle": "Sistema de Gestão de Entregas",
     "username": "Usuário",
     "usuario": "Usuário",
     "usuario_ph": "Seu usuário",
@@ -706,7 +706,8 @@
     "last_mile_portal_cliente": "Last Mile - Portal do cliente",
     "badge_prueba": "TESTE",
     "generando": "Gerando...",
-    "vs_mes_anterior": "{pct} vs. mês anterior"
+    "vs_mes_anterior": "{pct} vs. mês anterior",
+    "pagar": "Pagar"
   },
   "tenant": {
     "title_panel": "Painel Tenant - Sistema Integrado",

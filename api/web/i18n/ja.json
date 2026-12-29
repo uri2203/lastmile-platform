@@ -706,7 +706,8 @@
     "last_mile_portal_cliente": "Last Mile - 顧客ポータル",
     "badge_prueba": "テスト",
     "generando": "作成中...",
-    "vs_mes_anterior": "前月比 {pct}"
+    "vs_mes_anterior": "前月比 {pct}",
+    "pagar": "支払う"
   },
   "tenant": {
     "title_panel": "テナントパネル - 統合システム",

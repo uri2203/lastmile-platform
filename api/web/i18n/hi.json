@@ -706,7 +706,8 @@
     "last_mile_portal_cliente": "Last Mile - ग्राहक पोर्टल",
     "badge_prueba": "परीक्षण",
     "generando": "बन रहा है...",
-    "vs_mes_anterior": "पिछले महीने की तुलना में {pct}"
+    "vs_mes_anterior": "पिछले महीने की तुलना में {pct}",
+    "pagar": "भुगतान करें"
   },
   "tenant": {
     "title_panel": "टेनेंट पैनल - समग्र प्रणाली",
