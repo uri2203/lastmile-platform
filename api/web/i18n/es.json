@@ -585,7 +585,13 @@
     "sin_conexion_modo_offline_tus": "Sin conexión: modo offline. Tus entregas y tu ubicación se guardan y se envían al volver la señal.",
     "n_pendientes": "({n} pendiente(s))",
     "entrega_no_registrada": "La entrega {id} no se pudo registrar: {error}",
-    "last_mile_app_chofer": "Last Mile - App del chofer"
+    "last_mile_app_chofer": "Last Mile - App del chofer",
+    "a_cobrar": "a cobrar",
+    "btn_en_ruta": "En ruta",
+    "en_ruta_ok": "Listo: el destinatario ya ve que su pedido va en camino",
+    "monto_cobrado": "Pedido contra entrega. Escribe el monto que recibiste en efectivo (esperado: {monto}):",
+    "monto_invalido": "El monto no es válido: escribe solo números",
+    "cobro_diferencia": "Cobraste {cobrado} y se esperaban {esperado}: operación revisará la diferencia"
   },
   "cliente": {
     "portal_title": "Portal Cliente",
@@ -699,7 +705,9 @@
     "donde_recogemos_paquete_calle_numero": "Dónde recogemos el paquete (calle, número, colonia)",
     "last_mile_portal_cliente": "Last Mile - Portal del cliente",
     "badge_prueba": "PRUEBA",
-    "generando": "Generando..."
+    "generando": "Generando...",
+    "vs_mes_anterior": "{pct} vs. mes anterior",
+    "pagar": "Pagar"
   },
   "tenant": {
     "title_panel": "Panel Tenant - Sistema Integral",
@@ -1385,7 +1393,33 @@
     "sin_cobros_pagados": "Sin cobros pagados",
     "quedo_pendiente": "Quedó pendiente",
     "cfdi_timbrado": "CFDI timbrado",
-    "falta_clave_cfdi": "Falta {clave}: los CFDI de las mensualidades quedan pendientes hasta configurarla."
+    "falta_clave_cfdi": "Falta {clave}: los CFDI de las mensualidades quedan pendientes hasta configurarla.",
+    "prueba": {
+      "titulo": "Datos de prueba",
+      "desc": "12 empresas de prueba (una por idioma y país) listas para probar el ciclo completo. No cobran, no cuentan en las métricas y sus avisos solo se registran como simulados.",
+      "crear": "Crear datos de prueba",
+      "borrar": "Borrar datos de prueba",
+      "creando": "Creando datos de prueba…",
+      "confirmar_crear": "Se crearán (o se pondrán al día) las 12 empresas de prueba. Las contraseñas de sus usuarios se generan de nuevo y las anteriores dejan de servir. ¿Continuar?",
+      "confirmar_borrar": "Se borrarán por completo las empresas de prueba y todo lo que tengan (pedidos, usuarios, bitácora). ¿Continuar?",
+      "ninguna": "Todavía no hay datos de prueba.",
+      "credenciales_titulo": "Accesos de prueba",
+      "aviso_una_vez": "Copia o descarga estas contraseñas ahora: es la única vez que se muestran. En la base solo queda su huella cifrada.",
+      "descargar_csv": "Descargar CSV",
+      "copiar": "Copiar",
+      "copiado": "Copiado",
+      "badge": "Prueba",
+      "col_contrasena": "Contraseña",
+      "col_pais": "País",
+      "col_idioma": "Idioma",
+      "col_moneda": "Moneda",
+      "entrar_como": "Entrar como",
+      "entrar_como_rol": "Entrar como {rol}",
+      "abriendo": "Abriendo la sesión de soporte…",
+      "popup_bloqueado": "El navegador bloqueó la pestaña nueva: la sesión de soporte se abrirá en esta.",
+      "accesos": "Usuarios de prueba",
+      "solo_prueba": "Solo empresas de prueba"
+    }
   },
   "ai": {
     "title": "Inteligencia Artificial",
@@ -1759,7 +1793,7 @@
     "step3_desc": "Crea envíos, asigna choferes, factura automáticamente. Tus clientes rastrean en vivo.",
     "tag": "En 3 pasos",
     "title": "De cero a operando",
-    "intro": "Imagina tener el control completo de tus envíos desde un solo lugar. Sin WhatsApp, sin Excel, sin llamadas para rastrear paquetes. <strong style=\"color:var(--text);\">Last Mile te da un panel en tiempo real</strong> con GPS, facturación automática y optimización con inteligencia artificial."
+    "intro": "Imagina tener el control completo de tus envíos desde un solo lugar. Sin WhatsApp, sin Excel, sin llamadas para rastrear paquetes. <strong style=\"color:var(--text);\">Last Mile te da un panel en tiempo real</strong> con GPS, facturación automática y optimización de rutas con inteligencia artificial."
   },
   "ticker": {
     "monitor": "monitoreo activo",
@@ -2502,7 +2536,9 @@
     "factura_creada": "Factura creada",
     "te_lleva_paso_a_paso": "(te lleva paso a paso).",
     "de_n_registrados": "de {n} registrados",
-    "pct_fallo": "{pct}% de fallo"
+    "pct_fallo": "{pct}% de fallo",
+    "checkout_simulado": "Empresa de prueba: checkout simulado del plan {plan}. No se cobró nada.",
+    "n_registros": "{n} registros"
   },
   "referrals": {
     "title": "Programa de referidos"
@@ -2592,7 +2628,9 @@
     "SUPERADMIN": "Superadministrador",
     "OPERACION": "Operación",
     "CHOFER": "Chofer",
-    "CLIENTE": "Cliente"
+    "CLIENTE": "Cliente",
+    "EMITIDA": "Emitida",
+    "ANULADA": "Anulada"
   },
   "landing": {
     "img_mapa": "Mapa de delivery en tiempo real",
@@ -2729,5 +2767,17 @@
     "b4_t": "Precio fijo, sin comisión por envío",
     "b4_d": "Pagas la cuota mensual de tu plan, no un porcentaje de cada envío.",
     "cta": "Solicitar mi lugar en el piloto"
+  },
+  "soporte": {
+    "banner": "Sesión de soporte como {nombre} · {empresa}",
+    "salir": "Salir",
+    "restante": "quedan {min} min",
+    "abriendo": "Abriendo la sesión de soporte…",
+    "terminada": "La sesión de soporte terminó.",
+    "cerrar_pestana": "Ya puedes cerrar esta pestaña.",
+    "volver_panel": "Volver al panel SaaS",
+    "titulo": "Sesión de soporte",
+    "sin_datos": "No llegó ninguna sesión de soporte. Ábrela desde el panel SaaS con «Entrar como».",
+    "aviso_restringido": "En esta sesión no se puede cambiar la contraseña ni el correo de esta persona ni cerrar su cuenta."
   }
 }

@@ -585,7 +585,13 @@
     "sin_conexion_modo_offline_tus": "Hors ligne : mode déconnecté. Vos livraisons et votre position sont enregistrées et envoyées au retour du réseau.",
     "n_pendientes": "({n} en attente)",
     "entrega_no_registrada": "La livraison {id} n'a pas pu être enregistrée : {error}",
-    "last_mile_app_chofer": "Last Mile - Application chauffeur"
+    "last_mile_app_chofer": "Last Mile - Application chauffeur",
+    "a_cobrar": "à encaisser",
+    "btn_en_ruta": "En route",
+    "en_ruta_ok": "C'est fait : le destinataire voit que sa commande est en route",
+    "monto_cobrado": "Paiement à la livraison. Saisissez le montant reçu en espèces (attendu : {monto}) :",
+    "monto_invalido": "Montant invalide : saisissez uniquement des chiffres",
+    "cobro_diferencia": "Vous avez encaissé {cobrado} au lieu de {esperado} : l'équipe d'exploitation vérifiera l'écart"
   },
   "cliente": {
     "portal_title": "Portail Client",
@@ -699,7 +705,9 @@
     "donde_recogemos_paquete_calle_numero": "Où nous récupérons le colis (rue, numéro, quartier)",
     "last_mile_portal_cliente": "Last Mile - Portail client",
     "badge_prueba": "TEST",
-    "generando": "Génération..."
+    "generando": "Génération...",
+    "vs_mes_anterior": "{pct} vs mois précédent",
+    "pagar": "Payer"
   },
   "tenant": {
     "title_panel": "Panneau Tenant - Système Intégral",
@@ -1385,7 +1393,33 @@
     "sin_cobros_pagados": "Aucun paiement encaissé",
     "quedo_pendiente": "Resté en attente",
     "cfdi_timbrado": "CFDI scellé",
-    "falta_clave_cfdi": "{clave} manquant : les CFDI des mensualités restent en attente jusqu'à sa configuration."
+    "falta_clave_cfdi": "{clave} manquant : les CFDI des mensualités restent en attente jusqu'à sa configuration.",
+    "prueba": {
+      "titulo": "Données de test",
+      "desc": "12 entreprises de test (une par langue et par pays) prêtes pour tester le cycle complet. Elles ne sont jamais facturées, n’entrent pas dans les indicateurs et leurs notifications sont seulement journalisées comme simulées.",
+      "crear": "Créer les données de test",
+      "borrar": "Supprimer les données de test",
+      "creando": "Création des données de test…",
+      "confirmar_crear": "Les 12 entreprises de test vont être créées (ou mises à jour). Leurs utilisateurs reçoivent de nouveaux mots de passe et les anciens ne fonctionnent plus. Continuer ?",
+      "confirmar_borrar": "Les entreprises de test et tout leur contenu (commandes, utilisateurs, journal d’audit) seront supprimés définitivement. Continuer ?",
+      "ninguna": "Il n’y a pas encore de données de test.",
+      "credenciales_titulo": "Accès de test",
+      "aviso_una_vez": "Copiez ou téléchargez ces mots de passe maintenant : c’est la seule fois qu’ils s’affichent. Seule une empreinte chiffrée est conservée.",
+      "descargar_csv": "Télécharger le CSV",
+      "copiar": "Copier",
+      "copiado": "Copié",
+      "badge": "Test",
+      "col_contrasena": "Mot de passe",
+      "col_pais": "Pays",
+      "col_idioma": "Langue",
+      "col_moneda": "Devise",
+      "entrar_como": "Se connecter en tant que",
+      "entrar_como_rol": "Se connecter en tant que {rol}",
+      "abriendo": "Ouverture de la session d’assistance…",
+      "popup_bloqueado": "Le navigateur a bloqué le nouvel onglet : la session d’assistance s’ouvrira dans celui-ci.",
+      "accesos": "Utilisateurs de test",
+      "solo_prueba": "Entreprises de test uniquement"
+    }
   },
   "ai": {
     "title": "Intelligence Artificielle",
@@ -1759,7 +1793,7 @@
     "step3_desc": "Créez les expéditions, assignez les chauffeurs, facturez automatiquement. Vos clients suivent en direct.",
     "tag": "En 3 étapes",
     "title": "De zéro à opérationnel",
-    "intro": "Imaginez avoir un controle total de vos envois depuis un seul endroit. Sans WhatsApp, sans Excel, sans appels pour suivre les colis. <strong style=\"color:var(--text);\">Last Mile vous donne un tableau de bord en temps reel</strong> avec GPS, facturation automatique et optimisation par intelligence artificielle."
+    "intro": "Imaginez piloter toutes vos livraisons depuis un seul endroit. Sans WhatsApp, sans Excel, sans appels pour retrouver un colis. <strong style=\"color:var(--text);\">Last Mile vous offre un tableau de bord en temps réel</strong> avec suivi GPS, facturation automatique et optimisation des tournées par intelligence artificielle."
   },
   "ticker": {
     "monitor": "surveillance active",
@@ -2502,7 +2536,9 @@
     "factura_creada": "Facture créée",
     "te_lleva_paso_a_paso": "(vous guide pas à pas).",
     "de_n_registrados": "sur {n} enregistrés",
-    "pct_fallo": "{pct} % d'échec"
+    "pct_fallo": "{pct} % d'échec",
+    "checkout_simulado": "Entreprise de test : paiement simulé de l'offre {plan}. Rien n'a été facturé.",
+    "n_registros": "{n} enregistrements"
   },
   "referrals": {
     "title": "Programme de parrainage"
@@ -2592,7 +2628,9 @@
     "SUPERADMIN": "Super-administrateur",
     "OPERACION": "Opérations",
     "CHOFER": "Chauffeur",
-    "CLIENTE": "Client"
+    "CLIENTE": "Client",
+    "EMITIDA": "Émise",
+    "ANULADA": "Annulée"
   },
   "landing": {
     "img_mapa": "Carte des livraisons en temps réel",
@@ -2729,5 +2767,17 @@
     "b4_t": "Prix fixe, sans commission par livraison",
     "b4_d": "Vous payez l'abonnement mensuel de votre offre, pas un pourcentage de chaque livraison.",
     "cta": "Demander ma place dans le pilote"
+  },
+  "soporte": {
+    "banner": "Session d’assistance en tant que {nombre} · {empresa}",
+    "salir": "Quitter",
+    "restante": "{min} min restantes",
+    "abriendo": "Ouverture de la session d’assistance…",
+    "terminada": "La session d’assistance est terminée.",
+    "cerrar_pestana": "Vous pouvez fermer cet onglet.",
+    "volver_panel": "Retour au panneau SaaS",
+    "titulo": "Session d’assistance",
+    "sin_datos": "Aucune session d’assistance reçue. Ouvrez-en une depuis le panneau SaaS avec « Se connecter en tant que ».",
+    "aviso_restringido": "Dans cette session, impossible de modifier le mot de passe ou l’e-mail de cette personne, ni de fermer son compte."
   }
 }

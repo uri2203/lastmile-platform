@@ -585,7 +585,13 @@
     "sin_conexion_modo_offline_tus": "Offline mode. Your deliveries and location are saved and sent when the signal returns.",
     "n_pendientes": "({n} pending)",
     "entrega_no_registrada": "Delivery {id} could not be recorded: {error}",
-    "last_mile_app_chofer": "Last Mile - Driver app"
+    "last_mile_app_chofer": "Last Mile - Driver app",
+    "a_cobrar": "to collect",
+    "btn_en_ruta": "On the way",
+    "en_ruta_ok": "Done: the recipient can now see the order is on its way",
+    "monto_cobrado": "Cash on delivery. Enter the amount you received in cash (expected: {monto}):",
+    "monto_invalido": "That amount isn't valid: enter numbers only",
+    "cobro_diferencia": "You collected {cobrado} but {esperado} was expected: operations will review the difference"
   },
   "cliente": {
     "portal_title": "Client Portal",
@@ -699,7 +705,9 @@
     "donde_recogemos_paquete_calle_numero": "Where we pick up the package (street, number, neighborhood)",
     "last_mile_portal_cliente": "Last Mile - Customer portal",
     "badge_prueba": "TEST",
-    "generando": "Generating..."
+    "generando": "Generating...",
+    "vs_mes_anterior": "{pct} vs. last month",
+    "pagar": "Pay"
   },
   "tenant": {
     "title_panel": "Tenant Panel - Integrated System",
@@ -1385,7 +1393,33 @@
     "sin_cobros_pagados": "No paid charges",
     "quedo_pendiente": "Left pending",
     "cfdi_timbrado": "CFDI stamped",
-    "falta_clave_cfdi": "{clave} is missing: monthly subscription CFDIs stay pending until it is configured."
+    "falta_clave_cfdi": "{clave} is missing: monthly subscription CFDIs stay pending until it is configured.",
+    "prueba": {
+      "titulo": "Test data",
+      "desc": "12 test companies (one per language and country) ready to test the full cycle. They are never charged, don’t count in the metrics, and their notifications are only logged as simulated.",
+      "crear": "Create test data",
+      "borrar": "Delete test data",
+      "creando": "Creating test data…",
+      "confirmar_crear": "The 12 test companies will be created (or brought up to date). Their users get new passwords and the old ones stop working. Continue?",
+      "confirmar_borrar": "The test companies and everything in them (orders, users, audit log) will be deleted completely. Continue?",
+      "ninguna": "There is no test data yet.",
+      "credenciales_titulo": "Test logins",
+      "aviso_una_vez": "Copy or download these passwords now: this is the only time they are shown. Only an encrypted hash is stored.",
+      "descargar_csv": "Download CSV",
+      "copiar": "Copy",
+      "copiado": "Copied",
+      "badge": "Test",
+      "col_contrasena": "Password",
+      "col_pais": "Country",
+      "col_idioma": "Language",
+      "col_moneda": "Currency",
+      "entrar_como": "Sign in as",
+      "entrar_como_rol": "Sign in as {rol}",
+      "abriendo": "Opening the support session…",
+      "popup_bloqueado": "The browser blocked the new tab: the support session will open in this one.",
+      "accesos": "Test users",
+      "solo_prueba": "Test companies only"
+    }
   },
   "ai": {
     "title": "Artificial Intelligence",
@@ -1759,7 +1793,7 @@
     "step3_desc": "Create shipments, assign drivers, invoice automatically. Your customers track live.",
     "tag": "In 3 steps",
     "title": "From zero to operating",
-    "intro": "Imagine having complete control of your shipments from one place. No WhatsApp, no Excel, no calls to track packages. <strong style=\"color:var(--text);\">Last Mile gives you a real-time dashboard</strong> with GPS, automatic invoicing and AI optimization."
+    "intro": "Imagine running all your deliveries from one place. No WhatsApp threads, no spreadsheets, no phone calls to find a package. <strong style=\"color:var(--text);\">Last Mile gives you a real-time dashboard</strong> with GPS tracking, automatic invoicing and AI-powered route optimization."
   },
   "ticker": {
     "monitor": "active monitoring",
@@ -2502,7 +2536,9 @@
     "factura_creada": "Invoice created",
     "te_lleva_paso_a_paso": "(it guides you step by step).",
     "de_n_registrados": "of {n} registered",
-    "pct_fallo": "{pct}% failed"
+    "pct_fallo": "{pct}% failed",
+    "checkout_simulado": "Test company: simulated checkout for the {plan} plan. Nothing was charged.",
+    "n_registros": "{n} records"
   },
   "referrals": {
     "title": "Referral program"
@@ -2592,7 +2628,9 @@
     "SUPERADMIN": "Super administrator",
     "OPERACION": "Operations",
     "CHOFER": "Driver",
-    "CLIENTE": "Customer"
+    "CLIENTE": "Customer",
+    "EMITIDA": "Issued",
+    "ANULADA": "Voided"
   },
   "landing": {
     "img_mapa": "Real-time delivery map",
@@ -2729,5 +2767,17 @@
     "b4_t": "Fixed price, no per-delivery fees",
     "b4_d": "You pay your plan's monthly fee, not a percentage of each delivery.",
     "cta": "Apply for a pilot spot"
+  },
+  "soporte": {
+    "banner": "Support session as {nombre} · {empresa}",
+    "salir": "Exit",
+    "restante": "{min} min left",
+    "abriendo": "Opening the support session…",
+    "terminada": "The support session has ended.",
+    "cerrar_pestana": "You can close this tab now.",
+    "volver_panel": "Back to the SaaS panel",
+    "titulo": "Support session",
+    "sin_datos": "No support session was received. Open one from the SaaS panel with “Sign in as”.",
+    "aviso_restringido": "In this session you can’t change this person’s password or email, or close their account."
   }
 }

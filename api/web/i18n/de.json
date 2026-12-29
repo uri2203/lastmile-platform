@@ -585,7 +585,13 @@
     "sin_conexion_modo_offline_tus": "Offline-Modus. Ihre Lieferungen und Ihr Standort werden gespeichert und gesendet, sobald wieder Empfang besteht.",
     "n_pendientes": "({n} ausstehend)",
     "entrega_no_registrada": "Lieferung {id} konnte nicht erfasst werden: {error}",
-    "last_mile_app_chofer": "Last Mile - Fahrer-App"
+    "last_mile_app_chofer": "Last Mile - Fahrer-App",
+    "a_cobrar": "zu kassieren",
+    "btn_en_ruta": "Unterwegs",
+    "en_ruta_ok": "Erledigt: Der Empfänger sieht jetzt, dass die Sendung unterwegs ist",
+    "monto_cobrado": "Nachnahme. Gib den bar erhaltenen Betrag ein (erwartet: {monto}):",
+    "monto_invalido": "Ungültiger Betrag: Bitte nur Zahlen eingeben",
+    "cobro_diferencia": "Du hast {cobrado} kassiert, erwartet waren {esperado}: Die Disposition prüft die Differenz"
   },
   "cliente": {
     "portal_title": "Kundenportal",
@@ -699,7 +705,9 @@
     "donde_recogemos_paquete_calle_numero": "Wo wir das Paket abholen (Straße, Hausnummer, Viertel)",
     "last_mile_portal_cliente": "Last Mile - Kundenportal",
     "badge_prueba": "TEST",
-    "generando": "Wird erstellt..."
+    "generando": "Wird erstellt...",
+    "vs_mes_anterior": "{pct} ggü. Vormonat",
+    "pagar": "Bezahlen"
   },
   "tenant": {
     "title_panel": "Tenant-Panel - Integralsystem",
@@ -1385,7 +1393,33 @@
     "sin_cobros_pagados": "Keine bezahlten Zahlungen",
     "quedo_pendiente": "Ausstehend geblieben",
     "cfdi_timbrado": "CFDI gestempelt",
-    "falta_clave_cfdi": "{clave} fehlt: Die CFDI der Monatsbeiträge bleiben ausstehend, bis er eingerichtet ist."
+    "falta_clave_cfdi": "{clave} fehlt: Die CFDI der Monatsbeiträge bleiben ausstehend, bis er eingerichtet ist.",
+    "prueba": {
+      "titulo": "Testdaten",
+      "desc": "12 Testunternehmen (eines pro Sprache und Land), bereit, den kompletten Ablauf zu testen. Sie werden nie abgerechnet, zählen nicht in den Kennzahlen und ihre Benachrichtigungen werden nur als simuliert protokolliert.",
+      "crear": "Testdaten erstellen",
+      "borrar": "Testdaten löschen",
+      "creando": "Testdaten werden erstellt…",
+      "confirmar_crear": "Die 12 Testunternehmen werden erstellt (oder aktualisiert). Ihre Benutzer erhalten neue Passwörter, die alten funktionieren nicht mehr. Fortfahren?",
+      "confirmar_borrar": "Die Testunternehmen und alles darin (Aufträge, Benutzer, Audit-Protokoll) werden vollständig gelöscht. Fortfahren?",
+      "ninguna": "Es gibt noch keine Testdaten.",
+      "credenciales_titulo": "Testzugänge",
+      "aviso_una_vez": "Kopieren oder laden Sie diese Passwörter jetzt herunter: Sie werden nur dieses eine Mal angezeigt. Gespeichert wird nur ein verschlüsselter Hash.",
+      "descargar_csv": "CSV herunterladen",
+      "copiar": "Kopieren",
+      "copiado": "Kopiert",
+      "badge": "Test",
+      "col_contrasena": "Passwort",
+      "col_pais": "Land",
+      "col_idioma": "Sprache",
+      "col_moneda": "Währung",
+      "entrar_como": "Anmelden als",
+      "entrar_como_rol": "Anmelden als {rol}",
+      "abriendo": "Support-Sitzung wird geöffnet…",
+      "popup_bloqueado": "Der Browser hat den neuen Tab blockiert: Die Support-Sitzung öffnet sich in diesem.",
+      "accesos": "Testbenutzer",
+      "solo_prueba": "Nur Testunternehmen"
+    }
   },
   "ai": {
     "title": "Künstliche Intelligenz",
@@ -1759,7 +1793,7 @@
     "step3_desc": "Sendungen anlegen, Fahrer zuweisen, automatisch abrechnen. Ihre Kunden verfolgen alles live.",
     "tag": "In 3 Schritten",
     "title": "Von null auf Betrieb",
-    "intro": "Stellen Sie sich vor, die vollstandige Kontrolle über Ihre Sendungen an einem Ort zu haben. Ohne WhatsApp, ohne Excel, ohne Anrufe zur Sendungsverfolgung. <strong style=\"color:var(--text);\">Last Mile gibt Ihnen ein Echtzeit-Dashboard</strong> mit GPS, automatischer Fakturierung und KI-Optimierung."
+    "intro": "Stellen Sie sich vor, Sie steuern alle Ihre Sendungen von einem einzigen Ort aus. Ohne WhatsApp, ohne Excel, ohne Anrufe, um ein Paket zu finden. <strong style=\"color:var(--text);\">Last Mile bietet Ihnen ein Echtzeit-Dashboard</strong> mit GPS-Ortung, automatischer Rechnungsstellung und KI-gestützter Routenoptimierung."
   },
   "ticker": {
     "monitor": "aktive Überwachung",
@@ -2502,7 +2536,9 @@
     "factura_creada": "Rechnung erstellt",
     "te_lleva_paso_a_paso": "(führt Sie Schritt für Schritt).",
     "de_n_registrados": "von {n} registriert",
-    "pct_fallo": "{pct} % fehlgeschlagen"
+    "pct_fallo": "{pct} % fehlgeschlagen",
+    "checkout_simulado": "Testunternehmen: simulierter Checkout für den Tarif {plan}. Es wurde nichts berechnet.",
+    "n_registros": "{n} Einträge"
   },
   "referrals": {
     "title": "Empfehlungsprogramm"
@@ -2592,7 +2628,9 @@
     "SUPERADMIN": "Superadministrator",
     "OPERACION": "Disposition",
     "CHOFER": "Fahrer",
-    "CLIENTE": "Kunde"
+    "CLIENTE": "Kunde",
+    "EMITIDA": "Ausgestellt",
+    "ANULADA": "Storniert"
   },
   "landing": {
     "img_mapa": "Lieferkarte in Echtzeit",
@@ -2729,5 +2767,17 @@
     "b4_t": "Festpreis, keine Provision pro Lieferung",
     "b4_d": "Sie zahlen die Monatsgebühr Ihres Tarifs, keinen Prozentsatz pro Lieferung.",
     "cta": "Platz im Pilotprogramm anfragen"
+  },
+  "soporte": {
+    "banner": "Support-Sitzung als {nombre} · {empresa}",
+    "salir": "Beenden",
+    "restante": "noch {min} Min.",
+    "abriendo": "Support-Sitzung wird geöffnet…",
+    "terminada": "Die Support-Sitzung ist beendet.",
+    "cerrar_pestana": "Sie können diesen Tab jetzt schließen.",
+    "volver_panel": "Zurück zum SaaS-Panel",
+    "titulo": "Support-Sitzung",
+    "sin_datos": "Es ist keine Support-Sitzung angekommen. Öffnen Sie sie im SaaS-Panel mit „Anmelden als“.",
+    "aviso_restringido": "In dieser Sitzung können Passwort und E-Mail dieser Person nicht geändert und ihr Konto nicht geschlossen werden."
   }
 }

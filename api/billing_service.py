@@ -229,7 +229,8 @@ def _suscripciones_vigentes():
     return query(
         "SELECT s.*, e.EMP_NOMBRE, e.EMP_EMAIL FROM SAAS_SUSCRIPCIONES s "
         "JOIN EMPRESAS e ON e.EMP_ID = s.EMP_ID "
-        "WHERE e.EMP_ESTATUS='ACTIVA' AND s.SUS_ID = ("
+        # Las empresas de prueba (datos_prueba.py) no se cobran, no vencen ni reciben avisos.
+        "WHERE e.EMP_ESTATUS='ACTIVA' AND COALESCE(e.EMP_ES_PRUEBA, 'N') <> 'S' AND s.SUS_ID = ("
         "  SELECT MAX(s2.SUS_ID) FROM SAAS_SUSCRIPCIONES s2 WHERE s2.EMP_ID = s.EMP_ID)")
 
 
@@ -353,6 +354,7 @@ def monitor_licencias():
                 (SELECT s2.SUS_ID FROM SAAS_SUSCRIPCIONES s2 WHERE s2.EMP_ID = e.EMP_ID
                  ORDER BY s2.SUS_ID DESC LIMIT 1)
             LEFT JOIN SAAS_PLANES p ON p.PLAN_ID = s.PLAN_ID
+            WHERE COALESCE(e.EMP_ES_PRUEBA, 'N') <> 'S'
             ORDER BY e.EMP_ID
         ''')
     except Exception as e:
@@ -504,7 +506,7 @@ def get_due_subscriptions():
             "e.EMP_NOMBRE, e.EMP_EMAIL "
             "FROM SAAS_SUSCRIPCIONES s "
             "JOIN EMPRESAS e ON s.EMP_ID = e.EMP_ID "
-            "WHERE s.SUS_ESTADO = 'ACTIVA' "
+            "WHERE s.SUS_ESTADO = 'ACTIVA' AND COALESCE(e.EMP_ES_PRUEBA, 'N') <> 'S' "
             "AND s.SUS_FECHA_PROXIMO_COBRO IS NOT NULL AND s.SUS_FECHA_PROXIMO_COBRO <= ? "
             "AND s.SUS_ID = (SELECT MAX(s2.SUS_ID) FROM SAAS_SUSCRIPCIONES s2 WHERE s2.EMP_ID = s.EMP_ID)",
             [hoy])
@@ -524,6 +526,12 @@ def process_subscription_charge(subscription):
     - Sin cobro automatico: se deja un cobro PENDIENTE (uno por periodo).
     """
     emp_id = subscription['EMP_ID']
+    try:
+        from datos_prueba import es_prueba
+        if es_prueba(emp_id):
+            return {'status': 'empresa_de_prueba', 'monto': 0, 'message': 'Empresa de prueba: no se cobra'}
+    except Exception:
+        pass
     provider = (subscription.get('SUS_METODO_PAGO') or 'MANUAL').upper()
     hoy = fechas.hoy(emp_id)
     fin = _parse_fecha(subscription.get('SUS_FECHA_FIN'))
@@ -703,7 +711,7 @@ def run_auto_billing():
 
     # Check for limit warnings across all active tenants
     try:
-        empresas = query("SELECT EMP_ID FROM EMPRESAS WHERE EMP_ESTATUS='ACTIVA'")
+        empresas = query("SELECT EMP_ID FROM EMPRESAS WHERE EMP_ESTATUS='ACTIVA' AND COALESCE(EMP_ES_PRUEBA, 'N') <> 'S'")
         limit_warnings = []
         for emp in empresas:
             check = check_limits(emp['EMP_ID'])

@@ -3,7 +3,7 @@
   "tagline": "Plataforma de Delivery Whitelabel",
   "login": {
     "title": "Entrar",
-    "subtitle": "Sistema de Gestao de Entregas",
+    "subtitle": "Sistema de Gestão de Entregas",
     "username": "Usuário",
     "usuario": "Usuário",
     "usuario_ph": "Seu usuário",
@@ -585,7 +585,13 @@
     "sin_conexion_modo_offline_tus": "Sem conexão: modo offline. Suas entregas e sua localização são salvas e enviadas quando o sinal voltar.",
     "n_pendientes": "({n} pendente(s))",
     "entrega_no_registrada": "Não foi possível registrar a entrega {id}: {error}",
-    "last_mile_app_chofer": "Last Mile - App do motorista"
+    "last_mile_app_chofer": "Last Mile - App do motorista",
+    "a_cobrar": "a receber",
+    "btn_en_ruta": "A caminho",
+    "en_ruta_ok": "Pronto: o destinatário já vê que o pedido está a caminho",
+    "monto_cobrado": "Pagamento na entrega. Digite o valor recebido em dinheiro (esperado: {monto}):",
+    "monto_invalido": "Valor inválido: digite apenas números",
+    "cobro_diferencia": "Você recebeu {cobrado} e o esperado era {esperado}: a operação vai revisar a diferença"
   },
   "cliente": {
     "portal_title": "Portal do Cliente",
@@ -699,7 +705,9 @@
     "donde_recogemos_paquete_calle_numero": "Onde coletamos o pacote (rua, número, bairro)",
     "last_mile_portal_cliente": "Last Mile - Portal do cliente",
     "badge_prueba": "TESTE",
-    "generando": "Gerando..."
+    "generando": "Gerando...",
+    "vs_mes_anterior": "{pct} vs. mês anterior",
+    "pagar": "Pagar"
   },
   "tenant": {
     "title_panel": "Painel Tenant - Sistema Integrado",
@@ -1385,7 +1393,33 @@
     "sin_cobros_pagados": "Sem cobranças pagas",
     "quedo_pendiente": "Ficou pendente",
     "cfdi_timbrado": "CFDI emitido",
-    "falta_clave_cfdi": "Falta {clave}: os CFDI das mensalidades ficam pendentes até que seja configurada."
+    "falta_clave_cfdi": "Falta {clave}: os CFDI das mensalidades ficam pendentes até que seja configurada.",
+    "prueba": {
+      "titulo": "Dados de teste",
+      "desc": "12 empresas de teste (uma por idioma e país) prontas para testar o ciclo completo. Não são cobradas, não entram nas métricas e seus avisos são apenas registrados como simulados.",
+      "crear": "Criar dados de teste",
+      "borrar": "Excluir dados de teste",
+      "creando": "Criando dados de teste…",
+      "confirmar_crear": "As 12 empresas de teste serão criadas (ou atualizadas). Os usuários recebem senhas novas e as anteriores deixam de funcionar. Continuar?",
+      "confirmar_borrar": "As empresas de teste e tudo o que elas têm (pedidos, usuários, registro de auditoria) serão excluídos por completo. Continuar?",
+      "ninguna": "Ainda não há dados de teste.",
+      "credenciales_titulo": "Acessos de teste",
+      "aviso_una_vez": "Copie ou baixe estas senhas agora: é a única vez que aparecem. Na base fica só o hash criptografado.",
+      "descargar_csv": "Baixar CSV",
+      "copiar": "Copiar",
+      "copiado": "Copiado",
+      "badge": "Teste",
+      "col_contrasena": "Senha",
+      "col_pais": "País",
+      "col_idioma": "Idioma",
+      "col_moneda": "Moeda",
+      "entrar_como": "Entrar como",
+      "entrar_como_rol": "Entrar como {rol}",
+      "abriendo": "Abrindo a sessão de suporte…",
+      "popup_bloqueado": "O navegador bloqueou a nova aba: a sessão de suporte será aberta nesta.",
+      "accesos": "Usuários de teste",
+      "solo_prueba": "Somente empresas de teste"
+    }
   },
   "ai": {
     "title": "Inteligência Artificial",
@@ -1759,7 +1793,7 @@
     "step3_desc": "Crie envios, atribua motoristas, fature automaticamente. Seus clientes rastreiam ao vivo.",
     "tag": "Em 3 passos",
     "title": "Do zero à operação",
-    "intro": "Imagine ter controle completo de seus envios em um so lugar. Sem WhatsApp, sem Excel, sem ligacoes para rastrear pacotes. <strong style=\"color:var(--text);\">Last Mile da a voce um dashboard em tempo real</strong> com GPS, faturamento automatico e otimizacao com inteligencia artificial."
+    "intro": "Imagine ter o controle completo das suas entregas em um só lugar. Sem WhatsApp, sem Excel, sem ligações para rastrear pacotes. <strong style=\"color:var(--text);\">O Last Mile oferece um painel em tempo real</strong> com GPS, faturamento automático e otimização de rotas com inteligência artificial."
   },
   "ticker": {
     "monitor": "monitoramento ativo",
@@ -2502,7 +2536,9 @@
     "factura_creada": "Fatura criada",
     "te_lleva_paso_a_paso": "(guia você passo a passo).",
     "de_n_registrados": "de {n} cadastrados",
-    "pct_fallo": "{pct}% de falha"
+    "pct_fallo": "{pct}% de falha",
+    "checkout_simulado": "Empresa de teste: checkout simulado do plano {plan}. Nada foi cobrado.",
+    "n_registros": "{n} registros"
   },
   "referrals": {
     "title": "Programa de indicações"
@@ -2592,7 +2628,9 @@
     "SUPERADMIN": "Superadministrador",
     "OPERACION": "Operação",
     "CHOFER": "Motorista",
-    "CLIENTE": "Cliente"
+    "CLIENTE": "Cliente",
+    "EMITIDA": "Emitida",
+    "ANULADA": "Anulada"
   },
   "landing": {
     "img_mapa": "Mapa de entregas em tempo real",
@@ -2729,5 +2767,17 @@
     "b4_t": "Preço fixo, sem comissão por entrega",
     "b4_d": "Você paga a mensalidade do seu plano, não uma porcentagem de cada entrega.",
     "cta": "Solicitar minha vaga no piloto"
+  },
+  "soporte": {
+    "banner": "Sessão de suporte como {nombre} · {empresa}",
+    "salir": "Sair",
+    "restante": "faltam {min} min",
+    "abriendo": "Abrindo a sessão de suporte…",
+    "terminada": "A sessão de suporte terminou.",
+    "cerrar_pestana": "Você já pode fechar esta aba.",
+    "volver_panel": "Voltar ao painel SaaS",
+    "titulo": "Sessão de suporte",
+    "sin_datos": "Nenhuma sessão de suporte foi recebida. Abra uma no painel SaaS com “Entrar como”.",
+    "aviso_restringido": "Nesta sessão não é possível alterar a senha nem o e-mail desta pessoa nem encerrar a conta dela."
   }
 }

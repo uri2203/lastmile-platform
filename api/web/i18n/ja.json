@@ -585,7 +585,13 @@
     "sin_conexion_modo_offline_tus": "オフラインモードです。配送と位置情報は保存され、電波が戻ると送信されます。",
     "n_pendientes": "（保留中 {n} 件）",
     "entrega_no_registrada": "配送 {id} を登録できませんでした：{error}",
-    "last_mile_app_chofer": "Last Mile - ドライバーアプリ"
+    "last_mile_app_chofer": "Last Mile - ドライバーアプリ",
+    "a_cobrar": "代金引換",
+    "btn_en_ruta": "配送に出発",
+    "en_ruta_ok": "完了：お届け先に配送中であることが表示されます",
+    "monto_cobrado": "代金引換です。受け取った現金の金額を入力してください（予定額：{monto}）：",
+    "monto_invalido": "金額が正しくありません。数字のみを入力してください",
+    "cobro_diferencia": "受取額 {cobrado}、予定額 {esperado}：差額は運行管理が確認します"
   },
   "cliente": {
     "portal_title": "顧客ポータル",
@@ -699,7 +705,9 @@
     "donde_recogemos_paquete_calle_numero": "荷物の集荷先（通り、番地、地区）",
     "last_mile_portal_cliente": "Last Mile - 顧客ポータル",
     "badge_prueba": "テスト",
-    "generando": "作成中..."
+    "generando": "作成中...",
+    "vs_mes_anterior": "前月比 {pct}",
+    "pagar": "支払う"
   },
   "tenant": {
     "title_panel": "テナントパネル - 統合システム",
@@ -1385,7 +1393,33 @@
     "sin_cobros_pagados": "支払い済みの請求はありません",
     "quedo_pendiente": "保留のままです",
     "cfdi_timbrado": "CFDI を発行しました",
-    "falta_clave_cfdi": "{clave} が未設定です：設定するまで月額料金の CFDI は保留されます。"
+    "falta_clave_cfdi": "{clave} が未設定です：設定するまで月額料金の CFDI は保留されます。",
+    "prueba": {
+      "titulo": "テストデータ",
+      "desc": "言語と国ごとに 1 社、計 12 社のテスト会社で、すぐに一連の流れをテストできます。課金されず、指標にも含まれず、通知はシミュレーションとして記録されるだけです。",
+      "crear": "テストデータを作成",
+      "borrar": "テストデータを削除",
+      "creando": "テストデータを作成中…",
+      "confirmar_crear": "12 社のテスト会社を作成（または最新化）します。ユーザーには新しいパスワードが発行され、以前のものは使えなくなります。続けますか？",
+      "confirmar_borrar": "テスト会社とその中身（注文、ユーザー、監査ログ）をすべて削除します。続けますか？",
+      "ninguna": "テストデータはまだありません。",
+      "credenciales_titulo": "テスト用ログイン",
+      "aviso_una_vez": "これらのパスワードを今すぐコピーまたはダウンロードしてください。表示は今回限りです。データベースには暗号化ハッシュのみ保存されます。",
+      "descargar_csv": "CSV をダウンロード",
+      "copiar": "コピー",
+      "copiado": "コピーしました",
+      "badge": "テスト",
+      "col_contrasena": "パスワード",
+      "col_pais": "国",
+      "col_idioma": "言語",
+      "col_moneda": "通貨",
+      "entrar_como": "代理ログイン",
+      "entrar_como_rol": "{rol}として代理ログイン",
+      "abriendo": "サポートセッションを開いています…",
+      "popup_bloqueado": "ブラウザが新しいタブをブロックしました。サポートセッションはこのタブで開きます。",
+      "accesos": "テストユーザー",
+      "solo_prueba": "テスト会社のみ"
+    }
   },
   "ai": {
     "title": "人工知能",
@@ -1759,7 +1793,7 @@
     "step3_desc": "出荷を作成し、ドライバーを割り当て、自動で請求。顧客はリアルタイムで追跡できます。",
     "tag": "3 ステップ",
     "title": "ゼロから稼働まで",
-    "intro": "すべてを一箇所で完全控制することを想像してみてください。WhatsApp、Excel、電話なしに包までトラック。<strong style=\"color:var(--text);\">Last Mileはリアルタイムダッシュボード</strong>を提供。GPS、自動諁発、AI最適化を実現。"
+    "intro": "すべての配送を一か所で管理できる様子を想像してみてください。WhatsApp も Excel も、荷物の所在を確かめる電話も必要ありません。<strong style=\"color:var(--text);\">Last Mile のリアルタイムダッシュボード</strong>で、GPS 追跡、自動請求、AI によるルート最適化まで行えます。"
   },
   "ticker": {
     "monitor": "常時モニタリング",
@@ -2502,7 +2536,9 @@
     "factura_creada": "請求書を作成しました",
     "te_lleva_paso_a_paso": "（手順どおりに案内します）。",
     "de_n_registrados": "登録 {n} 人中",
-    "pct_fallo": "失敗率 {pct}%"
+    "pct_fallo": "失敗率 {pct}%",
+    "checkout_simulado": "テスト会社：{plan} プランの模擬決済です。請求は発生していません。",
+    "n_registros": "{n} 件"
   },
   "referrals": {
     "title": "紹介プログラム"
@@ -2592,7 +2628,9 @@
     "SUPERADMIN": "スーパー管理者",
     "OPERACION": "オペレーション",
     "CHOFER": "ドライバー",
-    "CLIENTE": "顧客"
+    "CLIENTE": "顧客",
+    "EMITIDA": "発行済み",
+    "ANULADA": "無効"
   },
   "landing": {
     "img_mapa": "リアルタイム配送マップ",
@@ -2729,5 +2767,17 @@
     "b4_t": "定額制、配送ごとの手数料なし",
     "b4_d": "お支払いはプランの月額料金のみ。配送ごとの歩合はかかりません。",
     "cta": "パイロットに申し込む"
+  },
+  "soporte": {
+    "banner": "サポートセッション：{nombre} として · {empresa}",
+    "salir": "終了",
+    "restante": "残り {min} 分",
+    "abriendo": "サポートセッションを開いています…",
+    "terminada": "サポートセッションは終了しました。",
+    "cerrar_pestana": "このタブは閉じてかまいません。",
+    "volver_panel": "SaaS パネルに戻る",
+    "titulo": "サポートセッション",
+    "sin_datos": "サポートセッションが届いていません。SaaS パネルの「代理ログイン」から開いてください。",
+    "aviso_restringido": "このセッションでは、この人のパスワードやメールアドレスの変更、アカウントの解約はできません。"
   }
 }

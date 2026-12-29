@@ -127,8 +127,14 @@ def test_entrega_guarda_foto_y_firma_reales_e_idempotente(client, H, chofer_ctx)
     ent_id = query("SELECT ENT_ID FROM ENTREGAS WHERE PED_ID=?", [pid])[0]['ENT_ID']
     body = {'estado': 'ENTREGADO', 'evidencia': 'EVID_123', 'evidenciaBase64': 'data:image/jpeg;base64,' + PNG_1PX,
             'firmaBase64': 'data:image/png;base64,' + PNG_1PX}
+    # Contra entrega: sin el monto cobrado el chofer no puede cerrarla.
+    r = client.put(f'/api/entregas/{ent_id}', headers=H['chofer'], json=body)
+    assert r.status_code == 400 and r.get_json()['code'] == 'COBRO_REQUERIDO'
+    assert r.get_json()['monto_esperado'] == 250.5
+    body['cod_amount'] = 250.5
     r = client.put(f'/api/entregas/{ent_id}', headers=H['chofer'], json=body)
     assert r.status_code == 200, r.get_json()
+    assert r.get_json()['cobro']['monto'] == 250.5 and not r.get_json()['cobro']['incidencia']
     e = query("SELECT ENT_EVIDENCIA, ENT_FIRMA, ENT_FECHA_LLEGADA FROM ENTREGAS WHERE ENT_ID=?", [ent_id])[0]
     assert e['ENT_EVIDENCIA'].startswith('data:image/jpeg;base64,')
     assert e['ENT_FIRMA'].startswith('data:image/png;base64,')
@@ -212,7 +218,8 @@ def test_cliente_final_link_y_respuesta_publica(client, H):
     assert client.post('/api/cliente-final', headers=H['admin2'], json={'pedId': pid}).status_code == 404
     r = client.post('/api/cliente-final', headers=H['oper'], json={'pedId': pid})
     body = r.get_json()
-    assert r.status_code == 200 and body['url'].endswith('/tracking?token=' + body['token'])
+    # El enlace abre la pagina en el idioma del destinatario (el de sus avisos).
+    assert r.status_code == 200 and body['url'].endswith('/tracking?token=' + body['token'] + '&lang=es')
     # Reusar el mismo link
     assert client.post('/api/cliente-final', headers=H['admin'], json={'pedId': pid}).get_json()['token'] == body['token']
     pub = client.get('/api/cliente-final/' + body['token']).get_json()['data']

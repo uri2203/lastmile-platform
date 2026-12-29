@@ -1,6 +1,7 @@
 // v6 (28-dic-2026): la portada cambio sus textos en i18n/*.json; sin subir la version,
 // quien ya tenia el SW veia claves crudas (los JSON se sirven cache-first).
-const CACHE_NAME = 'lastmile-v6';
+// v7 (28-dic-2026): sesion de soporte (js/soporte.js), textos nuevos y precios de la portada.
+const CACHE_NAME = 'lastmile-v8';
 const CACHE_API = 'lastmile-api-v1';
 const urlsToCache = [
   '/',
@@ -20,6 +21,7 @@ const urlsToCache = [
   '/js/i18n.js',
   '/js/pwa-install.js',
   '/js/cookie-consent.js',
+  '/js/soporte.js',
   '/i18n/es.json',
   '/i18n/en.json',
   '/i18n/pt.json',

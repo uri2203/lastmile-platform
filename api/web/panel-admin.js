@@ -167,7 +167,7 @@ function filterPedidos(status){
    HELPERS
    ========================================== */
 function statusBadge(s){
-  const c={pendiente:'badge-warning',transito:'badge-info',en_ruta:'badge-info',asignado:'badge-info',entregado:'badge-success',cancelado:'badge-danger',fallido:'badge-danger',activo:'badge-success',inactivo:'badge-gray',mantenimiento:'badge-warning',timbrada:'badge-success',completado:'badge-success',fallido_pago:'badge-danger',timbrando:'badge-info',borrador:'badge-gray'};
+  const c={pendiente:'badge-warning',transito:'badge-info',en_ruta:'badge-info',asignado:'badge-info',entregado:'badge-success',cancelado:'badge-danger',fallido:'badge-danger',activo:'badge-success',inactivo:'badge-gray',mantenimiento:'badge-warning',timbrada:'badge-success',completado:'badge-success',fallido_pago:'badge-danger',timbrando:'badge-info',borrador:'badge-gray',emitida:'badge-success',anulada:'badge-danger'};
   return '<span class="badge '+(c[s]||'badge-gray')+'">'+escHtml(_estado(s))+'</span>';
 }
 function planBadge(p){
@@ -185,7 +185,9 @@ function parseFecha(v){
 }
 function fechaLocalISO(v){const d=parseFecha(v);if(!d)return '';const z=new Date(d.getTime()-d.getTimezoneOffset()*60000);return z.toISOString().slice(0,10);}
 function jsArg(v){return escHtml(JSON.stringify(String(v==null?'':v)));}
-function formatCurrency(v){return window.i18n.formatMoney(v)}
+/* Montos de pedidos y cotizaciones: sin decimales si son cerrados ($130) y con
+   sus centavos si los tienen (7,35 €). Antes se redondeaban y 7,35 salia 7. */
+function formatCurrency(v){const n=parseFloat(v)||0;return Math.round(n*100)%100===0?window.i18n.formatMoney(n):window.i18n.formatCurrency(n)}
 function getTheme(){try{return typeof ThemeManager!=='undefined'?ThemeManager.get():'dark';}catch(e){return 'dark';}}
 function openModal(id){const m=document.getElementById(id);if(m)m.classList.add('show')}
 function closeModal(id){const m=document.getElementById(id);if(m)m.classList.remove('show')}
@@ -303,7 +305,7 @@ function renderPedidos(){
     if(fecha)filtered=filtered.filter(p=>fechaLocalISO(p.PED_FECHA_PEDIDO)===fecha);
     if(q)filtered=filtered.filter(p=>[p.PED_NUMERO,p.PED_CLIENTE_NOMBRE,p.PED_DESTINO_DIR,p.PED_DESTINO_COL,p.CHOFER_ASIGNADO].some(v=>String(v||'').toLowerCase().includes(q)));
     const countEl=document.getElementById('pedidosCount');
-    if(countEl)countEl.textContent=filtered.length+' registros';
+    if(countEl)countEl.textContent=_t('ajs.n_registros',{n:filtered.length});
     const tbody=document.getElementById('pedidosTableBody');
     if(!tbody)return;
     if(!filtered.length){tbody.innerHTML='<tr><td colspan="8" style="text-align:center;padding:24px;color:var(--text-muted);font-size:12px;">'+_t('ajs.no_hay_pedidos_estos_filtros')+'</td></tr>';return;}
@@ -523,7 +525,14 @@ function renderVehiculos(){
 let CP_CATALOGOS=null;
 let CP_PEDIDOS=[];
 
+/* CFDI, Carta Porte y sus catalogos del SAT solo existen para empresas de Mexico
+   (el servidor responde 409 SOLO_MEXICO): fuera ni se piden. */
+function soloMexico(fn){
+  const listo=(window.i18n&&window.i18n.ready)?window.i18n.ready():Promise.resolve();
+  return Promise.resolve(listo).then(()=>{if(window.i18n.esMexico())return fn();});
+}
 function cargarCatalogosCP(){
+  if(!window.i18n.esMexico())return Promise.resolve(null);
   if(CP_CATALOGOS)return Promise.resolve(CP_CATALOGOS);
   return apiGet('/api/cfdi/carta-porte/catalogos').then(res=>{
     CP_CATALOGOS=(res&&res.data)||null;
@@ -767,9 +776,12 @@ function saveCliente(){
   if(!razon){showToast(_t('ajs.razon_social_requerida'),'error');return;}
   const val=id=>{const el=document.getElementById(id);return el?el.value.trim():'';};
   const cp=val('cliCp');
-  if(cp&&!/^[0-9]{5}$/.test(cp)){showToast(_t('ajs.codigo_postal_son_5_digitos'),'error');return;}
+  // CP de 5 digitos, RFC con regimen y uso de CFDI: reglas del SAT, solo en Mexico.
+  // Fuera (NL "1012 JS", BR "01310-100", JP "100-0005"...) el CP y el numero fiscal son libres.
+  const mx=window.i18n.esMexico();
+  if(mx&&cp&&!/^[0-9]{5}$/.test(cp)){showToast(_t('ajs.codigo_postal_son_5_digitos'),'error');return;}
   // Con RFC pero sin regimen ni CP, el SAT rechaza su factura al timbrarla.
-  if(rfc&&!['XAXX010101000','XAXX010101010'].includes(rfc.toUpperCase())&&(!val('cliRegimen')||!cp)){
+  if(mx&&rfc&&!['XAXX010101000','XAXX010101010'].includes(rfc.toUpperCase())&&(!val('cliRegimen')||!cp)){
     showToast(_t('ajs.facturarle_necesitas_regimen_fiscal_codi'),'error');return;}
   const data={razon_social:razon,rfc:rfc,contacto:contacto,email:email,telefono:telefono,
     cp:cp,regimen_fiscal:val('cliRegimen'),uso_cfdi:val('cliUsoCfdi')};
@@ -1371,6 +1383,7 @@ function reanudarSuscripcion() {
     loadBilling();
     if (params.get('billing') === 'success') showToast(_t('ajs.pago_enviado_plan_se_activa'), 'success');
     if (params.get('billing') === 'cancel') showToast(_t('ajs.pago_cancelado'), 'info');
+    if (params.get('billing') === 'simulado') showToast(_t('ajs.checkout_simulado', {plan: params.get('plan') || ''}), 'info');
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ir); else setTimeout(ir, 0);
 })();
@@ -1406,6 +1419,7 @@ function pagarManual() {
 }
 
 function initBillingCharts() {
+  if(typeof Chart==='undefined')return;  // sin la libreria de graficas (CDN caido) el resto del panel sigue
   const isDark = getTheme() === 'dark';
   const textColor = isDark ? '#9ca3af' : '#6b7280';
   const gridColor = isDark ? 'rgba(75,85,99,0.3)' : 'rgba(209,213,219,0.5)';
@@ -1616,6 +1630,7 @@ function exportAudit(){
    CHARTS
    ========================================== */
 function initCharts(){
+  if(typeof Chart==='undefined')return;  // sin la libreria de graficas (CDN caido) el resto del panel sigue
   if(pedidosChart)pedidosChart.destroy();
   if(revenueChart)revenueChart.destroy();
   const t=getTheme();
@@ -1645,7 +1660,7 @@ function renderCancelaciones(d){
   const meses=(d.cancelaciones_mes||[]);
   const nombres=meses.map(m=>{const x=new Date(m.mes+'-15T12:00:00');return isNaN(x)?m.mes:x.toLocaleDateString(_loc(),{month:'short'});});
   const el=document.getElementById('chartCancelaciones');
-  if(el)cancelChart=new Chart(el,{type:'bar',data:{labels:nombres,datasets:[{label:_t('ajs.cancelaciones'),data:meses.map(m=>m.total),backgroundColor:'rgba(239,68,68,0.15)',borderColor:'rgba(239,68,68,0.4)',borderWidth:1,borderRadius:4}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{color:tickC,font:{size:10}}},y:{beginAtZero:true,grid:{color:gridC},ticks:{color:tickC,font:{size:10},precision:0}}}}});
+  if(el&&typeof Chart!=='undefined')cancelChart=new Chart(el,{type:'bar',data:{labels:nombres,datasets:[{label:_t('ajs.cancelaciones'),data:meses.map(m=>m.total),backgroundColor:'rgba(239,68,68,0.15)',borderColor:'rgba(239,68,68,0.4)',borderWidth:1,borderRadius:4}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{color:tickC,font:{size:10}}},y:{beginAtZero:true,grid:{color:gridC},ticks:{color:tickC,font:{size:10},precision:0}}}}});
   const r=d.cancelaciones_resumen||{};
   const c=document.getElementById('pol-cancelados-mes');if(c)c.textContent=r.mes||0;
   const p=document.getElementById('pol-penalizaciones');if(p)p.textContent=formatCurrency(r.penalizaciones||0);
@@ -1993,7 +2008,7 @@ function refreshData(){
   showToast(_t('ajs.actualizando_datos'),'info');
   setTimeout(()=>{
     loadDashboard();renderPedidos();renderChoferes();renderVehiculos();
-    renderClientes();renderCFDI();renderCartaPorte();renderEmpresaFiscal();renderFolios();renderPagos();loadBilling();renderUsuarios();renderAudit();cargarSucursales();
+    renderClientes();soloMexico(()=>{renderCFDI();renderCartaPorte();renderEmpresaFiscal();renderFolios();});renderPagos();loadBilling();renderUsuarios();renderAudit();cargarSucursales();
     renderReferidos();loadNotifications();
     showToast(_t('ajs.datos_actualizados'),'success');
   },800);
@@ -2032,7 +2047,7 @@ function copyRefLink(){navigator.clipboard.writeText(document.getElementById('re
    ========================================== */
 window.addEventListener('load',()=>{
   loadDashboard();renderPedidos();renderChoferes();renderVehiculos();
-  renderClientes();renderCFDI();renderCartaPorte();renderEmpresaFiscal();renderFolios();renderPagos();loadBilling();renderUsuarios();renderAudit();cargarSucursales();
+  renderClientes();soloMexico(()=>{renderCFDI();renderCartaPorte();renderEmpresaFiscal();renderFolios();});renderPagos();loadBilling();renderUsuarios();renderAudit();cargarSucursales();
   renderReferidos();
   initCharts();initCancelChart();initActivityFeed();loadNotifications();
   setTimeout(()=>{initDashboardMap();initDashboardMapFromChofres();},500);
@@ -3011,9 +3026,13 @@ function cargarFacturasGen(){
   });
 }
 function fgAbrir(id, fmt){
+  // La pestana se abre en el clic: abierta despues del fetch, el bloqueador de
+  // ventanas emergentes del navegador la cerraba y "Imprimir" no hacia nada.
+  let w=null;try{w=window.open('','_blank');}catch(e){w=null;}
   fetch(API_BASE+'/api/facturas-genericas/'+id+'/'+fmt+'?lang='+encodeURIComponent(window.i18n.lang),{headers:HEADERS})
-    .then(r=>r.blob()).then(b=>{const u=URL.createObjectURL(b);window.open(u,'_blank');setTimeout(()=>URL.revokeObjectURL(u),60000);})
-    .catch(()=>showToast(_t('tracking.connection_error'),'error'));
+    .then(r=>{if(!r.ok)throw new Error(String(r.status));return r.blob();}).then(b=>{const u=URL.createObjectURL(b);
+      if(w&&!w.closed)w.location.href=u;else window.open(u,'_blank');setTimeout(()=>URL.revokeObjectURL(u),60000);})
+    .catch(()=>{if(w&&!w.closed)w.close();showToast(_t('tracking.connection_error'),'error');});
 }
 function fgEmitir(){
   const conceptos=[...document.querySelectorAll('#fg-lineas tr:not([data-ped])')].map(tr=>({

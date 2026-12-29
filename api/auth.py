@@ -308,6 +308,51 @@ def generate_token(usu_id, emp_id, rol, usuario='', tv=None):
     return _encode(usu_id, emp_id, rol, usuario, TOKEN_TTL_SECONDS, 'access', tv)
 
 
+SOPORTE_TTL_SECONDS = 3600
+
+
+def generate_support_token(usu_id, emp_id, rol, usuario, superadmin_id, superadmin_usuario, superadmin_emp):
+    """Token de ACCESO de una sesion de soporte ("Entrar como"): abre la sesion
+    del usuario sin su contrasena, dura 1 hora, no tiene refresh y lleva quien
+    entro (imp*) para la bitacora y las restricciones de la sesion."""
+    now = int(time.time())
+    payload = {
+        'usu_id': usu_id,
+        'emp_id': emp_id,
+        'rol': rol,
+        'usuario': usuario,
+        'iat': now,
+        'exp': now + SOPORTE_TTL_SECONDS,
+        'type': 'access',
+        'tv': get_token_version(usu_id),
+        'jti': uuid.uuid4().hex,
+        'imp': superadmin_id,
+        'imp_usuario': superadmin_usuario,
+        'imp_emp': superadmin_emp,
+        'imp_tv': get_token_version(superadmin_id),
+    }
+    return jwt.encode(payload, _secret(), algorithm=ALGORITHM), payload
+
+
+def _soporte_vigente(payload):
+    """Una sesion de soporte sigue viva solo si quien entro sigue siendo un
+    superadmin activo con la misma version de token, y la empresa la permite
+    (de prueba, o SOPORTE_ENTRAR_COMO_TODAS=1)."""
+    sa = _load_user_state(payload.get('imp'))
+    if not sa or str(sa.get('USU_ACTIVO') or '').upper() != 'S' or sa.get('USU_ROL') != 'superadmin':
+        return False
+    try:
+        if int(payload.get('imp_tv') or 0) != int(sa.get('USU_TOKEN_VERSION') or 0):
+            return False
+    except (TypeError, ValueError):
+        return False
+    try:
+        from datos_prueba import entrar_como_permitido
+        return entrar_como_permitido(payload.get('emp_id'))
+    except Exception:
+        return False
+
+
 def generate_refresh_token(usu_id, emp_id, rol, usuario='', tv=None):
     """Emite un refresh token con vida larga (7 dias). Solo sirve en /api/auth/refresh."""
     return _encode(usu_id, emp_id, rol, usuario, REFRESH_TTL_SECONDS, 'refresh', tv)
@@ -333,6 +378,8 @@ def verify_access_token(token):
         return None
     cleanup_blacklist()
     if not _matches_db(payload, _load_user_state(payload.get('usu_id'))):
+        return None
+    if payload.get('imp') and not _soporte_vigente(payload):
         return None
     return payload
 
@@ -412,6 +459,7 @@ def _apply_identity(ident):
     g.rol = ident.get('rol')
     g.usu_id = ident.get('usu_id')
     g.usuario = ident.get('usuario', '')
+    g.soporte = ident.get('imp_usuario') if ident.get('imp') else None
 
 
 def requiere_auth(fn):

@@ -50,6 +50,7 @@ function showToast(msg,type){
 }
 function apiGet(path){return fetch(API_BASE+path,{headers:HEADERS}).then(r=>r.json()).catch(e=>({success:false,data:[],error:e.message}))}
 function apiPost(path,data){return fetch(API_BASE+path,{method:'POST',headers:HEADERS,body:JSON.stringify(data)}).then(r=>r.json()).catch(e=>({success:false,error:e.message}))}
+function apiDelete(path){return fetch(API_BASE+path,{method:'DELETE',headers:HEADERS}).then(r=>r.json()).catch(e=>({success:false,error:e.message}))}
 function apiPut(path,data){return fetch(API_BASE+path,{method:'PUT',headers:HEADERS,body:JSON.stringify(data)}).then(r=>r.json()).catch(e=>({success:false,error:e.message}))}
 
 function loadSection(sec){
@@ -120,6 +121,7 @@ function loadDashboard(){
 }
 
 function initRevenueChart(data){
+  if(typeof Chart==='undefined')return;  // sin la libreria de graficas (CDN caido) el resto del panel sigue
   const ctx=document.getElementById('chartRevenue');
   if(!ctx||typeof Chart==='undefined')return;
   if(chartRevenue)chartRevenue.destroy();
@@ -131,6 +133,7 @@ function initRevenueChart(data){
 }
 
 function initPlanesChart(data){
+  if(typeof Chart==='undefined')return;  // sin la libreria de graficas (CDN caido) el resto del panel sigue
   const ctx=document.getElementById('chartPlanes');
   if(!ctx||typeof Chart==='undefined')return;
   if(chartPlanes)chartPlanes.destroy();
@@ -152,6 +155,7 @@ function loadTenants(){
     document.getElementById('t-total').textContent=DB_TENANTS.length;
     renderTenants();
   });
+  loadDatosPrueba();
 
   apiGet('/api/saas/suscripciones').then(res=>{
     if(!res.data)return;
@@ -163,11 +167,12 @@ function loadTenants(){
 function renderTenants(){
   const search=(document.getElementById('tenantSearch').value||'').toLowerCase();
   const statusFilter=document.getElementById('tenantStatusFilter').value;
+  const soloPrueba=!!(document.getElementById('tenantSoloPrueba')||{}).checked;
   let filtered=DB_TENANTS.filter(t=>{
     const nombre=(t.EMP_NOMBRE||'').toLowerCase();
     const matchSearch=!search||nombre.includes(search);
     const matchStatus=!statusFilter||t.EMP_ESTATUS===statusFilter;
-    return matchSearch&&matchStatus;
+    return matchSearch&&matchStatus&&(!soloPrueba||t.EMP_ES_PRUEBA==='S');
   });
   const tbody=document.getElementById('tenantsTableBody');
   if(!tbody)return;
@@ -176,13 +181,14 @@ function renderTenants(){
     const estatus=t.EMP_ESTATUS||'ACTIVA';
     return '<tr class="tenant-row" onclick="viewTenant('+id+')">'+
       '<td>#'+id+'</td>'+
-      '<td><div style="display:flex;align-items:center;gap:8px;"><div class="avatar" style="background:var(--accent-bg);color:var(--accent);">'+escHtml((t.EMP_NOMBRE||'?').substring(0,2).toUpperCase())+'</div><div><div style="font-weight:500;">'+escHtml(t.EMP_NOMBRE||'-')+'</div><div style="font-size:10px;color:var(--text-muted);">'+escHtml(t.EMP_EMAIL||'')+'</div></div></div></td>'+
+      '<td><div style="display:flex;align-items:center;gap:8px;"><div class="avatar" style="background:var(--accent-bg);color:var(--accent);">'+escHtml((t.EMP_NOMBRE||'?').substring(0,2).toUpperCase())+'</div><div><div style="font-weight:500;">'+escHtml(t.EMP_NOMBRE||'-')+pruebaBadge(t)+'</div><div style="font-size:10px;color:var(--text-muted);">'+escHtml(t.EMP_EMAIL||'')+'</div></div></div></td>'+
       '<td>'+planBadge(t.EMP_PLAN||'STARTER')+'</td>'+
       '<td style="font-weight:500;">'+(Number(t.TOTAL_PEDIDOS||0)||0)+'</td>'+
       '<td>'+(Number(t.TOTAL_CHOFERES||0)||0)+'</td>'+
       '<td>'+(Number(t.TOTAL_CLIENTES||0)||0)+'</td>'+
       '<td>'+statusBadge(estatus)+'</td>'+
       '<td><div style="display:flex;gap:4px;" onclick="event.stopPropagation()">'+
+        '<button class="btn btn-ghost btn-sm" onclick="entrarComo({emp_id:'+id+'})" title="'+escHtml(_t('saas.prueba.entrar_como'))+'" aria-label="'+escHtml(_t('saas.prueba.entrar_como'))+'" data-entrar-como-emp="'+id+'"><i class="fas fa-user-secret" style="font-size:10px;"></i></button>'+
         '<button class="btn btn-ghost btn-sm" onclick="editTenant('+id+')" title="'+_t('common.edit')+'"><i class="fas fa-pen" style="font-size:10px;"></i></button>'+
         (estatus==='ACTIVA'?'<button class="btn btn-ghost btn-sm" onclick="suspendTenant('+id+')" title="Suspender" style="color:var(--warning);"><i class="fas fa-pause" style="font-size:10px;"></i></button>':
         '<button class="btn btn-ghost btn-sm" onclick="activateTenant('+id+')" title="Activar" style="color:var(--success);"><i class="fas fa-play" style="font-size:10px;"></i></button>')+
@@ -198,12 +204,12 @@ function createTenant(){
     telefono:document.getElementById('nt-telefono').value.trim(),
     plan:document.getElementById('nt-plan').value,
     admin_user:document.getElementById('nt-user').value.trim()||'admin',
-    admin_pass:document.getElementById('nt-pass').value||'admin123'
+    admin_pass:document.getElementById('nt-pass').value
   };
   if(!data.nombre){showToast(window.i18n.t('saas.modal_empresa_nombre'),'error');return;}
   apiPost('/api/saas/tenants',data).then(res=>{
     if(res.success){
-      showToast('Tenant "'+data.nombre+'" '+window.i18n.t('saas.btn_crear_tenant'),'success');
+      showToast(_srv(res.message,'common.success'),'success');
       closeModal('modalNuevoTenant');
       loadTenants();
       document.getElementById('nt-nombre').value='';
@@ -406,9 +412,10 @@ function renderUsuarios(){
       '<td><div style="display:flex;align-items:center;gap:8px;"><div class="avatar" style="background:var(--accent-bg);color:var(--accent);">'+escHtml((u.USU_NOMBRE||'?').substring(0,2).toUpperCase())+'</div><span style="font-weight:500;">'+escHtml(u.USU_NOMBRE||'-')+'</span></div></td>'+
       '<td>'+escHtml(u.USU_USUARIO||'-')+'</td>'+
       '<td><span class="badge badge-gray">'+escHtml(_estado(u.USU_ROL||''))+'</span></td>'+
-      '<td style="font-size:12px;">'+escHtml(u.EMP_NOMBRE||'-')+'</td>'+
+      '<td style="font-size:12px;">'+escHtml(u.EMP_NOMBRE||'-')+pruebaBadge(u)+'</td>'+
       '<td style="font-size:12px;">'+escHtml(u.USU_EMAIL||'-')+'</td>'+
-      '<td>'+(activo?statusBadge('activo'):statusBadge('inactivo'))+'</td></tr>';
+      '<td>'+(activo?statusBadge('activo'):statusBadge('inactivo'))+'</td>'+
+      '<td>'+(activo&&u.USU_ROL!=='superadmin'?'<button class="btn btn-ghost btn-sm" onclick="entrarComo({usu_id:'+Number(u.USU_ID)+'})" data-entrar-como-usu="'+Number(u.USU_ID)+'"><i class="fas fa-user-secret" style="font-size:10px;"></i> '+escHtml(_t('saas.prueba.entrar_como'))+'</button>':'')+'</td></tr>';
   }).join('');
 }
 
@@ -753,3 +760,135 @@ function descargarCfdiSaas(scfId,fmt){
 document.addEventListener('click',function(e){
   if(e.target&&e.target.closest&&e.target.closest('.nav-item[data-section="cobros"]'))loadCfdiSaas();
 });
+
+/* ==========================================
+   DATOS DE PRUEBA Y "ENTRAR COMO"
+   ========================================== */
+let DB_PRUEBA=[], CREDENCIALES_PRUEBA=null;
+const ROLES_PRUEBA=['admin','operacion','chofer','cliente'];
+function pruebaBadge(x){return x&&x.EMP_ES_PRUEBA==='S'?' <span class="badge badge-warning" data-prueba>'+escHtml(_t('saas.prueba.badge'))+'</span>':''}
+function _idiomaNombre(code){try{return new Intl.DisplayNames([_loc()],{type:'language'}).of(code)||code}catch(e){return code}}
+function _paisNombre(code){return window.i18n&&window.i18n.paisNombre?window.i18n.paisNombre(code):code}
+
+function loadDatosPrueba(){
+  apiGet('/api/saas/datos-prueba').then(res=>{
+    DB_PRUEBA=(res&&res.success&&res.data)||[];
+    renderDatosPrueba();
+  });
+}
+
+function renderDatosPrueba(){
+  const box=document.getElementById('pruebaLista');
+  if(!box)return;
+  const borrar=document.getElementById('btnBorrarDatosPrueba');
+  if(borrar)borrar.disabled=!DB_PRUEBA.length;
+  if(!DB_PRUEBA.length){box.innerHTML='<div style="font-size:12px;color:var(--text-muted);" data-prueba-vacio>'+escHtml(_t('saas.prueba.ninguna'))+'</div>';return;}
+  box.innerHTML='<table data-prueba-tabla><thead><tr><th>'+escHtml(_t('saas.col_empresa'))+'</th><th>'+escHtml(_t('saas.prueba.col_pais'))+'</th><th>'+escHtml(_t('saas.prueba.col_idioma'))+'</th><th>'+escHtml(_t('saas.prueba.col_moneda'))+'</th><th>'+escHtml(_t('saas.prueba.accesos'))+'</th></tr></thead><tbody>'+
+    DB_PRUEBA.map(e=>'<tr data-prueba-emp="'+Number(e.emp_id)+'" data-idioma="'+escHtml(e.idioma||'')+'">'+
+      '<td style="font-weight:500;">#'+Number(e.emp_id)+' '+escHtml(e.nombre||'')+'</td>'+
+      '<td>'+escHtml(_paisNombre(e.pais||''))+'</td>'+
+      '<td lang="'+escHtml(e.idioma||'')+'">'+escHtml(_idiomaNombre(e.idioma||''))+'</td>'+
+      '<td>'+escHtml(e.moneda||'')+'</td>'+
+      '<td><div style="display:flex;gap:4px;flex-wrap:wrap;">'+ROLES_PRUEBA.map(rol=>{
+        const u=(e.usuarios||[]).find(x=>x.rol===rol);
+        if(!u)return '';
+        const etiqueta=_t('saas.prueba.entrar_como_rol',{rol:_estado(rol)});
+        return '<button class="btn btn-ghost btn-sm" onclick="entrarComo({usu_id:'+Number(u.usu_id)+'})" title="'+escHtml(u.usuario)+'" data-entrar-como-usu="'+Number(u.usu_id)+'" data-rol="'+rol+'"><i class="fas fa-user-secret" style="font-size:10px;"></i> '+escHtml(etiqueta)+'</button>';
+      }).join('')+'</div></td></tr>').join('')+'</tbody></table>';
+}
+
+function crearDatosPrueba(){
+  if(!confirm(_t('saas.prueba.confirmar_crear')))return;
+  const btn=document.getElementById('btnCrearDatosPrueba');
+  const antes=btn?btn.innerHTML:'';
+  if(btn){btn.disabled=true;btn.innerHTML='<i class="fas fa-spinner fa-spin" style="font-size:10px;"></i> '+escHtml(_t('saas.prueba.creando'));}
+  apiPost('/api/saas/datos-prueba',{}).then(res=>{
+    if(btn){btn.disabled=false;btn.innerHTML=antes;}
+    if(!res||!res.success){showToast(_srv(res&&res.error,'common.error'),'error');return;}
+    showToast(_srv(res.message,'saas.prueba.titulo'),'success');
+    mostrarCredencialesPrueba(res.data||[]);
+    loadTenants();
+  });
+}
+
+function borrarDatosPrueba(){
+  if(!confirm(_t('saas.prueba.confirmar_borrar')))return;
+  apiDelete('/api/saas/datos-prueba').then(res=>{
+    if(!res||!res.success){showToast(_srv(res&&res.error,'common.error'),'error');return;}
+    showToast(_srv(res.message,'saas.prueba.titulo'),'success');
+    loadTenants();
+  });
+}
+
+function _filasCredenciales(){
+  const filas=[];
+  (CREDENCIALES_PRUEBA||[]).forEach(e=>(e.usuarios||[]).forEach(u=>filas.push({e:e,u:u})));
+  return filas;
+}
+
+function mostrarCredencialesPrueba(data){
+  CREDENCIALES_PRUEBA=data;
+  const tbody=document.getElementById('credencialesPruebaBody');
+  if(tbody){
+    tbody.innerHTML=_filasCredenciales().map(f=>'<tr data-cred-usu="'+Number(f.u.usu_id)+'">'+
+      '<td style="font-size:12px;">'+escHtml(f.e.nombre||'')+'</td>'+
+      '<td style="font-size:12px;">'+escHtml(_paisNombre(f.e.pais||''))+'</td>'+
+      '<td style="font-size:12px;">'+escHtml(f.e.idioma||'')+'</td>'+
+      '<td>'+escHtml(_estado(f.u.rol||''))+'</td>'+
+      '<td style="font-family:monospace;font-size:12px;">'+escHtml(f.u.usuario||'')+'</td>'+
+      '<td style="font-size:12px;">'+escHtml(f.u.email||'')+'</td>'+
+      '<td style="font-family:monospace;font-size:12px;user-select:all;" translate="no" data-contrasena>'+escHtml(f.u.contrasena||'')+'</td>'+
+      '<td><button class="btn btn-ghost btn-sm" onclick="entrarComo({usu_id:'+Number(f.u.usu_id)+'})"><i class="fas fa-user-secret" style="font-size:10px;"></i> '+escHtml(_t('saas.prueba.entrar_como'))+'</button></td></tr>').join('');
+  }
+  openModal('modalCredencialesPrueba');
+}
+
+function cerrarCredencialesPrueba(){
+  // Las contrasenas no se quedan en la pagina al cerrar.
+  CREDENCIALES_PRUEBA=null;
+  const tbody=document.getElementById('credencialesPruebaBody');
+  if(tbody)tbody.innerHTML='';
+  closeModal('modalCredencialesPrueba');
+}
+
+function _csvCampo(v){v=String(v==null?'':v);return /[",\n;]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
+function _csvCredenciales(){
+  const cab=[_t('saas.col_empresa'),_t('saas.prueba.col_pais'),_t('saas.prueba.col_idioma'),_t('saas.prueba.col_moneda'),_t('saas.col_rol'),_t('saas.col_usuario'),_t('saas.col_email'),_t('saas.prueba.col_contrasena')];
+  const filas=_filasCredenciales().map(f=>[f.e.nombre,f.e.pais,f.e.idioma,f.e.moneda,f.u.rol,f.u.usuario,f.u.email,f.u.contrasena]);
+  return [cab].concat(filas).map(r=>r.map(_csvCampo).join(',')).join('\r\n')+'\r\n';
+}
+
+function descargarCredencialesPrueba(){
+  if(!CREDENCIALES_PRUEBA)return;
+  const blob=new Blob(['\ufeff'+_csvCredenciales()],{type:'text/csv;charset=utf-8'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;a.download='lastmile-datos-de-prueba.csv';
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+function copiarCredencialesPrueba(){
+  if(!CREDENCIALES_PRUEBA)return;
+  const txt=_csvCredenciales();
+  const ok=()=>showToast(_t('saas.prueba.copiado'),'success');
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(ok).catch(()=>{});
+}
+
+// "Entrar como": abre la sesion de soporte en otra pestana (el panel SaaS sigue abierto en esta).
+function entrarComo(q){
+  let w=null;
+  try{w=window.open('/soporte.html','_blank');}catch(e){w=null;}
+  apiPost('/api/saas/entrar-como',q).then(res=>{
+    if(!res||!res.success||!res.token){
+      if(w&&!w.closed)w.close();
+      showToast(_srv(res&&res.error,'common.error'),'error');
+      return;
+    }
+    const datos={token:res.token,expires_in:res.expires_in,panel:res.panel,idioma:res.idioma,soporte:res.soporte,data:res.data};
+    const url='/soporte.html#s='+encodeURIComponent(JSON.stringify(datos));
+    if(w&&!w.closed){w.location.replace(url);return;}
+    showToast(_t('saas.prueba.popup_bloqueado'),'info');
+    window.location.href=url;
+  });
+}
