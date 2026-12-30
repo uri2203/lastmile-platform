@@ -12,7 +12,7 @@ psycopg2-binary==2.9.10
 stripe==17.2.0
 twilio>=9.0.0
 reportlab>=4.0.0
-sentry-sdk[flask]>=2.0.0
+sentry-sdk[flask]>=3.1.0
 PyYAML>=6.0.5
 cryptography>=42.0.0
 pywebpush>=2.0.0
