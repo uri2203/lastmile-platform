@@ -131,6 +131,6 @@ def test_pdf_con_logo_roto_sale_sin_logo_en_vez_de_500():
     from export_service import ExportService
     roto = 'data:image/png;base64,' + base64.b64encode(
         base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2') + b'\x00' * 40).decode()
-    r = ExportService().to_pdf([{'a': 1}], {'a': 'A'}, title='Prueba',
-                              marca={'nombre': 'X', 'logo_url': roto, 'color_primary': '#e11d48'})
+    marca = {'nombre': 'X', 'logo_url': roto, 'color_primary': '#e11d48'}
+    r = ExportService().to_pdf([{'a': 1}], {'a': 'A'}, title='Prueba', marca=marca)
     assert r['success'] and r['content'][:4] == b'%PDF'

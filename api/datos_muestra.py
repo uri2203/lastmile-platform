@@ -69,6 +69,7 @@ def _monto(moneda):
     v = random.uniform(150, 800) * _FACTOR_MONEDA.get(m, 1)
     return float(round(v)) if m in _SIN_DECIMALES else round(v, 2)
 
+
 COLUMNAS = (('CLIENTES_LM', 'CLI_MUESTRA'), ('CHOFERES', 'CHO_MUESTRA'), ('PEDIDOS', 'PED_MUESTRA'))
 # Tablas hijas de un pedido de muestra que se borran con el.
 _HIJAS_PEDIDO = ('PEDIDO_HISTORIAL', 'CLIENTE_FINAL', 'NOTIFICACIONES', 'EMAIL_ENVIADOS', 'SMS_ENVIADOS',
