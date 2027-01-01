@@ -2791,5 +2791,27 @@
     "titulo": "Sessione di assistenza",
     "sin_datos": "Non è arrivata nessuna sessione di assistenza. Aprila dal pannello SaaS con «Accedi come».",
     "aviso_restringido": "In questa sessione non si possono cambiare la password o l’email di questa persona né chiudere il suo account."
+  },
+  "recuperar": {
+    "titulo_pagina": "Recupera password - Last Mile Delivery",
+    "titulo": "Recupera la tua password",
+    "paso1": "Inserisci l'email del tuo account e ti invieremo un codice di 6 cifre.",
+    "email": "Email",
+    "enviar": "Invia codice",
+    "enviando": "Invio in corso...",
+    "email_invalido": "Inserisci un'email valida.",
+    "paso2": "Se {email} ha un account, ti è arrivato un codice. Inseriscilo qui; scade tra 15 minuti.",
+    "codigo": "Codice di 6 cifre",
+    "verificar": "Verifica codice",
+    "otro_codigo": "Invia un altro codice",
+    "paso3": "Crea la tua nuova password.",
+    "nueva": "Nuova password",
+    "confirmar": "Conferma la password",
+    "reglas": "Almeno 8 caratteri, con una maiuscola, una minuscola e un numero.",
+    "guardar": "Salva password",
+    "listo": "Fatto: la password è cambiata e le sessioni aperte sono state chiuse. Ora puoi accedere.",
+    "volver": "Torna all'accesso",
+    "no_coinciden": "Le password non coincidono.",
+    "error": "Non è stato possibile completare. Riprova."
   }
 }

@@ -14,7 +14,7 @@
     "btn_entrar": "Connexion",
     "error": "Identifiants incorrects",
     "recordarme": "Se souvenir de moi",
-    "olvidaste": "Mot de passe oublié?",
+    "olvidaste": "Mot de passe oublié ?",
     "verificando": "Vérification...",
     "error_vacios": "Entrez votre nom d'utilisateur et mot de passe",
     "error_creds": "Nom d'utilisateur ou mot de passe incorrect",
@@ -2791,5 +2791,27 @@
     "titulo": "Session d’assistance",
     "sin_datos": "Aucune session d’assistance reçue. Ouvrez-en une depuis le panneau SaaS avec « Se connecter en tant que ».",
     "aviso_restringido": "Dans cette session, impossible de modifier le mot de passe ou l’e-mail de cette personne, ni de fermer son compte."
+  },
+  "recuperar": {
+    "titulo_pagina": "Réinitialiser le mot de passe - Last Mile Delivery",
+    "titulo": "Réinitialisez votre mot de passe",
+    "paso1": "Saisissez l'e-mail de votre compte et nous vous enverrons un code à 6 chiffres.",
+    "email": "E-mail",
+    "enviar": "Envoyer le code",
+    "enviando": "Envoi...",
+    "email_invalido": "Saisissez un e-mail valide.",
+    "paso2": "Si {email} a un compte, un code vous a été envoyé. Saisissez-le ici ; il expire dans 15 minutes.",
+    "codigo": "Code à 6 chiffres",
+    "verificar": "Vérifier le code",
+    "otro_codigo": "Envoyer un autre code",
+    "paso3": "Créez votre nouveau mot de passe.",
+    "nueva": "Nouveau mot de passe",
+    "confirmar": "Confirmez le mot de passe",
+    "reglas": "Au moins 8 caractères, avec une majuscule, une minuscule et un chiffre.",
+    "guardar": "Enregistrer le mot de passe",
+    "listo": "C'est fait : votre mot de passe a été modifié et vos sessions ouvertes ont été fermées. Vous pouvez vous connecter.",
+    "volver": "Retour à la connexion",
+    "no_coinciden": "Les mots de passe ne correspondent pas.",
+    "error": "Impossible de terminer. Veuillez réessayer."
   }
 }

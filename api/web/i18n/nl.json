@@ -2791,5 +2791,27 @@
     "titulo": "Supportsessie",
     "sin_datos": "Er is geen supportsessie ontvangen. Open er een vanuit het SaaS-paneel met „Inloggen als”.",
     "aviso_restringido": "In deze sessie kun je het wachtwoord of e-mailadres van deze persoon niet wijzigen en het account niet opheffen."
+  },
+  "recuperar": {
+    "titulo_pagina": "Wachtwoord herstellen - Last Mile Delivery",
+    "titulo": "Herstel je wachtwoord",
+    "paso1": "Vul het e-mailadres van je account in, dan sturen we je een code van 6 cijfers.",
+    "email": "E-mailadres",
+    "enviar": "Code versturen",
+    "enviando": "Versturen...",
+    "email_invalido": "Vul een geldig e-mailadres in.",
+    "paso2": "Als {email} een account heeft, is er een code verstuurd. Vul die hier in; hij verloopt over 15 minuten.",
+    "codigo": "Code van 6 cijfers",
+    "verificar": "Code controleren",
+    "otro_codigo": "Nieuwe code versturen",
+    "paso3": "Maak je nieuwe wachtwoord aan.",
+    "nueva": "Nieuw wachtwoord",
+    "confirmar": "Bevestig het wachtwoord",
+    "reglas": "Minimaal 8 tekens, met een hoofdletter, een kleine letter en een cijfer.",
+    "guardar": "Wachtwoord opslaan",
+    "listo": "Klaar: je wachtwoord is gewijzigd en je open sessies zijn afgemeld. Je kunt nu inloggen.",
+    "volver": "Terug naar inloggen",
+    "no_coinciden": "De wachtwoorden komen niet overeen.",
+    "error": "Dat is niet gelukt. Probeer het opnieuw."
   }
 }

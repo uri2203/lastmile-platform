@@ -2791,5 +2791,27 @@
     "titulo": "Sessão de suporte",
     "sin_datos": "Nenhuma sessão de suporte foi recebida. Abra uma no painel SaaS com “Entrar como”.",
     "aviso_restringido": "Nesta sessão não é possível alterar a senha nem o e-mail desta pessoa nem encerrar a conta dela."
+  },
+  "recuperar": {
+    "titulo_pagina": "Recuperar senha - Last Mile Delivery",
+    "titulo": "Recupere sua senha",
+    "paso1": "Digite o e-mail da sua conta e enviaremos um código de 6 dígitos.",
+    "email": "E-mail",
+    "enviar": "Enviar o código",
+    "enviando": "Enviando o código...",
+    "email_invalido": "Digite um e-mail válido.",
+    "paso2": "Se {email} tiver uma conta, um código foi enviado. Digite-o aqui; ele expira em 15 minutos.",
+    "codigo": "Código com 6 dígitos",
+    "verificar": "Confirmar código",
+    "otro_codigo": "Enviar outro código",
+    "paso3": "Crie sua nova senha.",
+    "nueva": "Nova senha",
+    "confirmar": "Confirme a senha",
+    "reglas": "Mínimo de 8 caracteres, com uma letra maiúscula, uma minúscula e um número.",
+    "guardar": "Salvar senha",
+    "listo": "Pronto: sua senha foi alterada e as sessões abertas foram encerradas. Você já pode entrar.",
+    "volver": "Voltar ao login",
+    "no_coinciden": "As senhas não coincidem.",
+    "error": "Não foi possível concluir. Tente novamente."
   }
 }

@@ -14,7 +14,7 @@
     "btn_entrar": "Iniciar Sesión",
     "error": "Credenciales incorrectas",
     "recordarme": "Recordarme",
-    "olvidaste": "Olvidaste tu contraseña?",
+    "olvidaste": "¿Olvidaste tu contraseña?",
     "verificando": "Verificando...",
     "error_vacios": "Ingresa tu usuario y contraseña",
     "error_creds": "Usuario o contraseña incorrectos",
@@ -2791,5 +2791,27 @@
     "titulo": "Sesión de soporte",
     "sin_datos": "No llegó ninguna sesión de soporte. Ábrela desde el panel SaaS con «Entrar como».",
     "aviso_restringido": "En esta sesión no se puede cambiar la contraseña ni el correo de esta persona ni cerrar su cuenta."
+  },
+  "recuperar": {
+    "titulo_pagina": "Recuperar contraseña - Last Mile Delivery",
+    "titulo": "Recupera tu contraseña",
+    "paso1": "Escribe el correo de tu cuenta y te enviaremos un código de 6 dígitos.",
+    "email": "Correo electrónico",
+    "enviar": "Enviar código",
+    "enviando": "Enviando...",
+    "email_invalido": "Escribe un correo válido.",
+    "paso2": "Si {email} tiene una cuenta, te llegó un código. Escríbelo aquí; vence en 15 minutos.",
+    "codigo": "Código de 6 dígitos",
+    "verificar": "Verificar código",
+    "otro_codigo": "Enviar otro código",
+    "paso3": "Crea tu nueva contraseña.",
+    "nueva": "Nueva contraseña",
+    "confirmar": "Confirma la contraseña",
+    "reglas": "Mínimo 8 caracteres, con una mayúscula, una minúscula y un número.",
+    "guardar": "Guardar contraseña",
+    "listo": "Listo: tu contraseña cambió y se cerraron las sesiones que tenías abiertas. Ya puedes entrar.",
+    "volver": "Volver a iniciar sesión",
+    "no_coinciden": "Las contraseñas no coinciden.",
+    "error": "No se pudo completar. Intenta de nuevo."
   }
 }

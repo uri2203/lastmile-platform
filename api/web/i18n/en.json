@@ -2791,5 +2791,27 @@
     "titulo": "Support session",
     "sin_datos": "No support session was received. Open one from the SaaS panel with “Sign in as”.",
     "aviso_restringido": "In this session you can’t change this person’s password or email, or close their account."
+  },
+  "recuperar": {
+    "titulo_pagina": "Reset password - Last Mile Delivery",
+    "titulo": "Reset your password",
+    "paso1": "Enter your account email and we'll send you a 6-digit code.",
+    "email": "Email",
+    "enviar": "Send code",
+    "enviando": "Sending...",
+    "email_invalido": "Enter a valid email.",
+    "paso2": "If {email} has an account, a code is on its way. Enter it here; it expires in 15 minutes.",
+    "codigo": "6-digit code",
+    "verificar": "Verify code",
+    "otro_codigo": "Send another code",
+    "paso3": "Create your new password.",
+    "nueva": "New password",
+    "confirmar": "Confirm password",
+    "reglas": "At least 8 characters, with an uppercase letter, a lowercase letter and a number.",
+    "guardar": "Save password",
+    "listo": "Done: your password was changed and your open sessions were signed out. You can sign in now.",
+    "volver": "Back to sign in",
+    "no_coinciden": "The passwords don't match.",
+    "error": "It couldn't be completed. Please try again."
   }
 }

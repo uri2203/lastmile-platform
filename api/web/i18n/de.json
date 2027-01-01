@@ -2791,5 +2791,27 @@
     "titulo": "Support-Sitzung",
     "sin_datos": "Es ist keine Support-Sitzung angekommen. Öffnen Sie sie im SaaS-Panel mit „Anmelden als“.",
     "aviso_restringido": "In dieser Sitzung können Passwort und E-Mail dieser Person nicht geändert und ihr Konto nicht geschlossen werden."
+  },
+  "recuperar": {
+    "titulo_pagina": "Passwort zurücksetzen - Last Mile Delivery",
+    "titulo": "Passwort zurücksetzen",
+    "paso1": "Geben Sie die E-Mail Ihres Kontos ein, wir senden Ihnen einen 6-stelligen Code.",
+    "email": "E-Mail",
+    "enviar": "Code senden",
+    "enviando": "Wird gesendet...",
+    "email_invalido": "Geben Sie eine gültige E-Mail ein.",
+    "paso2": "Wenn {email} ein Konto hat, wurde ein Code gesendet. Geben Sie ihn hier ein; er läuft in 15 Minuten ab.",
+    "codigo": "6-stelliger Code",
+    "verificar": "Code prüfen",
+    "otro_codigo": "Neuen Code senden",
+    "paso3": "Erstellen Sie Ihr neues Passwort.",
+    "nueva": "Neues Passwort",
+    "confirmar": "Passwort bestätigen",
+    "reglas": "Mindestens 8 Zeichen, mit Groß- und Kleinbuchstaben und einer Ziffer.",
+    "guardar": "Passwort speichern",
+    "listo": "Erledigt: Ihr Passwort wurde geändert und offene Sitzungen wurden beendet. Sie können sich jetzt anmelden.",
+    "volver": "Zurück zur Anmeldung",
+    "no_coinciden": "Die Passwörter stimmen nicht überein.",
+    "error": "Das hat nicht geklappt. Bitte versuchen Sie es erneut."
   }
 }

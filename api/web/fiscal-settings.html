@@ -180,7 +180,7 @@
         async function testConnection() {
             const box = document.getElementById('statusBox');
             box.className = 'status-box info';
-            box.textContent = 'Probando conexion...';
+            box.textContent = _t('fiscal.probando');
             try {
                 const r = await fetch(`${API}/fiscal/test-connection`, {
                     method: 'POST',

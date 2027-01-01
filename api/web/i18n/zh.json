@@ -2791,5 +2791,27 @@
     "titulo": "支持会话",
     "sin_datos": "没有收到支持会话。请在 SaaS 面板中通过“以他人身份登录”打开。",
     "aviso_restringido": "此会话中不能更改此人的密码或邮箱，也不能注销其账户。"
+  },
+  "recuperar": {
+    "titulo_pagina": "找回密码 - Last Mile Delivery",
+    "titulo": "找回您的密码",
+    "paso1": "输入您账户的邮箱，我们会发送一个 6 位验证码。",
+    "email": "电子邮箱",
+    "enviar": "发送验证码",
+    "enviando": "正在发送...",
+    "email_invalido": "请输入有效的邮箱。",
+    "paso2": "如果 {email} 有账户，验证码已发出。请在此输入，15 分钟内有效。",
+    "codigo": "6 位验证码",
+    "verificar": "验证",
+    "otro_codigo": "重新发送验证码",
+    "paso3": "设置新密码。",
+    "nueva": "新密码",
+    "confirmar": "确认密码",
+    "reglas": "至少 8 个字符，包含大写字母、小写字母和数字。",
+    "guardar": "保存密码",
+    "listo": "完成：密码已更改，已打开的会话均已退出。现在可以登录了。",
+    "volver": "返回登录",
+    "no_coinciden": "两次输入的密码不一致。",
+    "error": "未能完成，请重试。"
   }
 }
