@@ -104,8 +104,8 @@ const Utils = {
       'CREADO': 'neutral', 'ASIGNADO': 'info', 'RECOGIDO': 'info',
       'EN_TRANSITO': 'warning', 'ENTREGADO': 'success', 'FALLIDO': 'danger', 'CANCELADO': 'danger',
       // General
-      'ACTIVO': 'success', 'INACTIVO': 'danger', 'PENDIENTE': 'warning',
-      'COMPLETADO': 'success', 'EN_PROCESO': 'info', 'COMPLETADO': 'success',
+      'ACTIVO': 'success', 'INACTIVO': 'danger', 'PENDIENTE': 'warning', 'PARCIAL': 'warning',
+      'COMPLETADO': 'success', 'EN_PROCESO': 'info',
       // Billing
       'STARTER': 'neutral', 'PRO': 'accent', 'ENTERPRISE': 'warning',
       'PAGADO': 'success', 'VENCIDO': 'danger',
@@ -118,7 +118,9 @@ const Utils = {
       'MANTENIMIENTO': 'warning',
     };
     const variant = map[status] || 'neutral';
-    return `<span class="badge badge-${variant}">${String(status == null ? '' : status).replace(/[&<>"']/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; })}</span>`;
+    // El codigo (PARCIAL, ABIERTO...) se muestra en el idioma activo, como en js/app.js.
+    const etiqueta = (window.i18n && window.i18n.estado) ? window.i18n.estado(status) : status;
+    return `<span class="badge badge-${variant}">${String(etiqueta == null ? '' : etiqueta).replace(/[&<>"']/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; })}</span>`;
   },
   
   // Plan badge
