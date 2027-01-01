@@ -105,3 +105,32 @@ def test_aviso_de_limite_ofrece_subir_de_plan():
     i_suc = js.index("if(sucSel&&!isEdit)data.sucId")
     i_post = js.index("apiPost('/api/choferes',data)")
     assert i_suc < i_post
+
+
+# ---------------------------------------------------------------- datos de muestra y reportes
+def test_datos_de_muestra_en_el_idioma_y_moneda_de_la_empresa():
+    from db import execute
+    import datos_muestra
+    t = crear_tenant('STARTER')
+    execute("UPDATE EMPRESAS SET EMP_PAIS='JP', EMP_IDIOMA='ja', EMP_MONEDA='JPY' WHERE EMP_ID=?", [t['emp_id']])
+    datos_muestra.sembrar(t['emp_id'])
+    peds = query("SELECT PED_CLIENTE_NOMBRE, PED_DESTINO_DIR, PED_COSTO_TOTAL FROM PEDIDOS WHERE EMP_ID=? "
+                 "AND PED_MUESTRA='S'", [t['emp_id']])
+    assert len(peds) == 5
+    assert all('Direccion' not in p['PED_DESTINO_DIR'] and 'サンプル' in p['PED_CLIENTE_NOMBRE'] for p in peds)
+    assert all(float(p['PED_COSTO_TOTAL']) >= 1000 and float(p['PED_COSTO_TOTAL']) == int(float(p['PED_COSTO_TOTAL']))
+               for p in peds)
+    clis = query("SELECT CLI_RAZON_SOCIAL FROM CLIENTES_LM WHERE EMP_ID=? AND CLI_MUESTRA='S'", [t['emp_id']])
+    assert {c['CLI_RAZON_SOCIAL'] for c in clis} == set(datos_muestra.DEMO['ja'][2])
+    datos_muestra.borrar(t['emp_id'])
+    assert datos_muestra.contar(t['emp_id'])['total'] == 0
+
+
+def test_pdf_con_logo_roto_sale_sin_logo_en_vez_de_500():
+    import base64
+    from export_service import ExportService
+    roto = 'data:image/png;base64,' + base64.b64encode(
+        base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2') + b'\x00' * 40).decode()
+    r = ExportService().to_pdf([{'a': 1}], {'a': 'A'}, title='Prueba',
+                              marca={'nombre': 'X', 'logo_url': roto, 'color_primary': '#e11d48'})
+    assert r['success'] and r['content'][:4] == b'%PDF'

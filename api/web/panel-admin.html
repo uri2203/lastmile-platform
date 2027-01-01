@@ -759,7 +759,7 @@ html[data-theme="dark"]{color-scheme:dark}
 <div id="concResultados" style="margin-top:16px;"></div>
 </div><div class="modal-footer"><button class="btn btn-ghost" onclick="closeModal('modalConciliacion')"><span data-i18n="common.close">Cerrar</span></button><button class="btn btn-primary" onclick="subirEstadoCuenta()"><i class="fas fa-upload" style="font-size:10px;"></i> <span data-i18n="admin.conciliar">Conciliar</span></button></div></div></div>
 <!-- ===== fin modales w5 ===== -->
-<script>if(window.LMAuth)LMAuth.requireAuth();</script>
+<script>if(window.LMAuth)LMAuth.requireRol(['admin','superadmin']);</script>
 <script>
   if(window.i18n) {
     window.i18n.init().then(() => {

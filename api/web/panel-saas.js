@@ -566,7 +566,7 @@ function renderPlanes(planes){
   el.innerHTML=planes.map(p=>{
     const price=p.price_mxn||p.PLAN_PRECIO_MENSUAL||0;
     // null = ilimitado (fuente unica: SAAS_PLANES)
-    const lim=(a,b)=>{const v=(a!==undefined?a:b);return (v===null||v===undefined)?'∞':v;};
+    const lim=(a,b)=>{const v=(a!==undefined?a:b);return (v===null||v===undefined)?'∞':window.i18n.formatNumber(Number(v));};
     const maxU=lim(p.max_usuarios,p.PLAN_MAX_USUARIOS);
     const maxC=lim(p.max_choferes,p.PLAN_MAX_CHOFERES);
     const maxP=lim(p.max_pedidos_mes,p.PLAN_MAX_ENVIOS_MES);

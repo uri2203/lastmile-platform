@@ -2570,7 +2570,9 @@
     "pct_fallo": "{pct}% विफल",
     "checkout_simulado": "परीक्षण कंपनी: {plan} प्लान का नकली चेकआउट। कोई शुल्क नहीं लिया गया।",
     "n_registros": "{n} रिकॉर्ड",
-    "limite_plan_ver_planes": "क्या आप योजनाएँ देखकर अभी अपग्रेड करना चाहते हैं?"
+    "limite_plan_ver_planes": "क्या आप योजनाएँ देखकर अभी अपग्रेड करना चाहते हैं?",
+    "ticket_creado": "टिकट {num} बनाया गया",
+    "sigue_pedido_aqui": "अपना ऑर्डर {pedido} यहाँ ट्रैक करें: {url}"
   },
   "referrals": {
     "title": "रेफ़रल प्रोग्राम"
@@ -2853,5 +2855,8 @@
     "col_depositado": "जमा किया",
     "col_falta": "बाकी",
     "sin_liquidaciones": "अभी कोई निपटान नहीं है।"
+  },
+  "conc": {
+    "conciliando": "मिलान हो रहा है..."
   }
 }

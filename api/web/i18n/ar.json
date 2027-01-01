@@ -2570,7 +2570,9 @@
     "pct_fallo": "نسبة الفشل {pct}%",
     "checkout_simulado": "شركة تجريبية: دفع تجريبي لخطة {plan}. لم يُحصَّل أي مبلغ.",
     "n_registros": "{n} سجل",
-    "limite_plan_ver_planes": "هل تريد عرض الخطط والترقية الآن؟"
+    "limite_plan_ver_planes": "هل تريد عرض الخطط والترقية الآن؟",
+    "ticket_creado": "تم إنشاء التذكرة {num}",
+    "sigue_pedido_aqui": "تتبّع طلبك {pedido} من هنا: {url}"
   },
   "referrals": {
     "title": "برنامج الإحالة"
@@ -2853,5 +2855,8 @@
     "col_depositado": "المودَع",
     "col_falta": "المتبقي",
     "sin_liquidaciones": "لا توجد تسويات بعد."
+  },
+  "conc": {
+    "conciliando": "جارٍ المطابقة..."
   }
 }

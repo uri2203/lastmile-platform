@@ -2372,11 +2372,11 @@ async function createTicket() {
     });
     const data = await r.json();
     if (data.success) {
-      if (typeof showToast === 'function') showToast(''+_t('ajs.ticket')+' ' + data.ticket_num + ' creado', 'success');
+      if (typeof showToast === 'function') showToast(_t('ajs.ticket_creado', { num: data.ticket_num }), 'success');
       loadTickets();
       if (typeof closeModal === 'function') closeModal('modalNuevoTicket');
-    }
-  } catch(e) { console.warn('Create ticket error:', e); }
+    } else showToast(_srv(data.error, 'ajs.error_guardar'), 'error');
+  } catch(e) { showToast(_t('ajs.error_red'), 'error'); }
 }
 
 document.addEventListener('DOMContentLoaded', () => { setTimeout(loadTickets, 500); });
@@ -2476,7 +2476,7 @@ function subirEstadoCuenta(){
   fd.append('columnas',JSON.stringify(cols));
   const ff=(document.getElementById('concFormatoFecha').value||'').trim();if(ff)fd.append('formato_fecha',ff);
   const out=document.getElementById('concResultados');
-  out.innerHTML='<div style="color:var(--text-muted);font-size:12px;">Conciliando...</div>';
+  out.innerHTML='<div style="color:var(--text-muted);font-size:12px;">'+escHtml(_t('conc.conciliando'))+'</div>';
   fetch(API_BASE+'/api/pagos/conciliacion/estado-cuenta',{method:'POST',body:fd}).then(r=>r.json()).then(res=>{
     if(!res.success){out.innerHTML='<div style="color:var(--danger);font-size:13px;">'+escHtml(_srv(res.error,'common.error'))+'</div>';return;}
     pintarConciliacion(res.data);
@@ -2724,7 +2724,7 @@ async function generarTrackingLink(pedId){
   document.getElementById('tl-abrir').href=r.url;
   const p=DB_PEDIDOS.find(x=>Number(x.PED_ID)===Number(pedId));
   const tel=p&&p.PED_CLIENTE_TELEFONO?String(p.PED_CLIENTE_TELEFONO).replace(/\D/g,''):'';
-  const texto=''+_t('ajs.sigue_pedido')+' '+(r.pedido||'')+' aqui: '+r.url;
+  const texto=_t('ajs.sigue_pedido_aqui',{pedido:r.pedido||'',url:r.url});
   document.getElementById('tl-whatsapp').href='https://wa.me/'+(tel?(tel.length===10&&window.i18n.esMexico()?'52'+tel:tel):'')+'?text='+encodeURIComponent(texto);
   openModal('modalTrackingLink');
 }

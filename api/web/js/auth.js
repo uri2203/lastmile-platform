@@ -51,6 +51,26 @@
     requireAuth: function () {
       if (!getToken()) { window.location.href = LOGIN_URL; return false; }
       return true;
+    },
+    // Rol de la sesion (del propio token; el servidor lo vuelve a validar).
+    rol: function () {
+      try {
+        var p = getToken().split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+        while (p.length % 4) p += '=';
+        return (JSON.parse(atob(p)).rol || '').toLowerCase();
+      } catch (e) { return ''; }
+    },
+    // Panel que no es de este rol: se le lleva al suyo (antes un operador o un
+    // chofer podia abrir panel-admin.html y veia Usuarios y Facturacion, aunque
+    // el servidor le negara los datos).
+    requireRol: function (permitidos) {
+      if (!this.requireAuth()) return false;
+      var r = this.rol();
+      if (!r || permitidos.indexOf(r) >= 0) return true;
+      var paneles = { superadmin: '/panel-saas.html', admin: '/panel-admin.html', operacion: '/panel-operacion.html',
+                      chofer: '/panel-chofer.html', cliente: '/panel-cliente.html' };
+      window.location.replace(paneles[r] || LOGIN_URL);
+      return false;
     }
   };
 

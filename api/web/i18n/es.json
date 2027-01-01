@@ -2570,7 +2570,9 @@
     "pct_fallo": "{pct}% de fallo",
     "checkout_simulado": "Empresa de prueba: checkout simulado del plan {plan}. No se cobró nada.",
     "n_registros": "{n} registros",
-    "limite_plan_ver_planes": "¿Quieres ver los planes para subir de plan ahora?"
+    "limite_plan_ver_planes": "¿Quieres ver los planes para subir de plan ahora?",
+    "ticket_creado": "Ticket {num} creado",
+    "sigue_pedido_aqui": "Sigue tu pedido {pedido} aquí: {url}"
   },
   "referrals": {
     "title": "Programa de referidos"
@@ -2853,5 +2855,8 @@
     "col_depositado": "Depositado",
     "col_falta": "Falta",
     "sin_liquidaciones": "Aún no hay liquidaciones."
+  },
+  "conc": {
+    "conciliando": "Conciliando..."
   }
 }

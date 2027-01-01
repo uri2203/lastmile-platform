@@ -1154,5 +1154,13 @@
     <a href="/legal/deslinde-responsabilidades.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_deslinde">Deslinde</a> |
     <a href="/legal/politica-ia.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_ia">Politica de IA</a>
   </div>
+<script>
+  // Quien llega con un enlace de referido (?ref=) lo conserva al crear su empresa.
+  (function () {
+    var ref = (new URLSearchParams(location.search).get('ref') || '').replace(/[^A-Za-z0-9]/g, '');
+    if (!ref) return;
+    document.querySelectorAll('a[href="onboarding.html"]').forEach(function (a) { a.href = 'onboarding.html?ref=' + encodeURIComponent(ref); });
+  })();
+</script>
 </body>
 </html>

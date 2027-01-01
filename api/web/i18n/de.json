@@ -2570,7 +2570,9 @@
     "pct_fallo": "{pct} % fehlgeschlagen",
     "checkout_simulado": "Testunternehmen: simulierter Checkout für den Tarif {plan}. Es wurde nichts berechnet.",
     "n_registros": "{n} Einträge",
-    "limite_plan_ver_planes": "Möchten Sie die Tarife ansehen und jetzt upgraden?"
+    "limite_plan_ver_planes": "Möchten Sie die Tarife ansehen und jetzt upgraden?",
+    "ticket_creado": "Ticket {num} erstellt",
+    "sigue_pedido_aqui": "Verfolgen Sie Ihre Bestellung {pedido} hier: {url}"
   },
   "referrals": {
     "title": "Empfehlungsprogramm"
@@ -2853,5 +2855,8 @@
     "col_depositado": "Eingezahlt",
     "col_falta": "Offen",
     "sin_liquidaciones": "Noch keine Abrechnungen."
+  },
+  "conc": {
+    "conciliando": "Abgleich läuft..."
   }
 }

@@ -2570,7 +2570,9 @@
     "pct_fallo": "{pct}% non riusciti",
     "checkout_simulado": "Azienda di prova: checkout simulato del piano {plan}. Non è stato addebitato nulla.",
     "n_registros": "{n} record",
-    "limite_plan_ver_planes": "Vuoi vedere i piani e passare a uno superiore adesso?"
+    "limite_plan_ver_planes": "Vuoi vedere i piani e passare a uno superiore adesso?",
+    "ticket_creado": "Ticket {num} creato",
+    "sigue_pedido_aqui": "Segui il tuo ordine {pedido} qui: {url}"
   },
   "referrals": {
     "title": "Programma referral"
@@ -2853,5 +2855,8 @@
     "col_depositado": "Versato",
     "col_falta": "Mancante",
     "sin_liquidaciones": "Ancora nessuna liquidazione."
+  },
+  "conc": {
+    "conciliando": "Riconciliazione in corso..."
   }
 }

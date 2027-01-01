@@ -2570,7 +2570,9 @@
     "pct_fallo": "{pct} % d'échec",
     "checkout_simulado": "Entreprise de test : paiement simulé de l'offre {plan}. Rien n'a été facturé.",
     "n_registros": "{n} enregistrements",
-    "limite_plan_ver_planes": "Voulez-vous voir les forfaits et passer à un forfait supérieur maintenant ?"
+    "limite_plan_ver_planes": "Voulez-vous voir les forfaits et passer à un forfait supérieur maintenant ?",
+    "ticket_creado": "Ticket {num} créé",
+    "sigue_pedido_aqui": "Suivez votre commande {pedido} ici : {url}"
   },
   "referrals": {
     "title": "Programme de parrainage"
@@ -2853,5 +2855,8 @@
     "col_depositado": "Déposé",
     "col_falta": "Reste",
     "sin_liquidaciones": "Aucun règlement pour l'instant."
+  },
+  "conc": {
+    "conciliando": "Rapprochement en cours..."
   }
 }

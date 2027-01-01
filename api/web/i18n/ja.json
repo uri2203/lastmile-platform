@@ -2570,7 +2570,9 @@
     "pct_fallo": "失敗率 {pct}%",
     "checkout_simulado": "テスト会社：{plan} プランの模擬決済です。請求は発生していません。",
     "n_registros": "{n} 件",
-    "limite_plan_ver_planes": "プランを表示して今すぐアップグレードしますか？"
+    "limite_plan_ver_planes": "プランを表示して今すぐアップグレードしますか？",
+    "ticket_creado": "チケット {num} を作成しました",
+    "sigue_pedido_aqui": "ご注文 {pedido} の配送状況はこちら：{url}"
   },
   "referrals": {
     "title": "紹介プログラム"
@@ -2853,5 +2855,8 @@
     "col_depositado": "入金済み",
     "col_falta": "残り",
     "sin_liquidaciones": "精算はまだありません。"
+  },
+  "conc": {
+    "conciliando": "照合しています..."
   }
 }

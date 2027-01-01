@@ -438,7 +438,7 @@
 
   <script src="js/app.js"></script>
   <script src="js/branding.js"></script>
-  <script>if(window.LMAuth)LMAuth.requireAuth();if(window.LMBrand)LMBrand.loadForTenant();</script>
+  <script>if(window.LMAuth)LMAuth.requireRol(['operacion','admin','superadmin']);if(window.LMBrand)LMBrand.loadForTenant();</script>
   <script>
     /* ---- i18n ---- */
     window.i18n.init().then(() => {
@@ -488,8 +488,11 @@
         ws.on('connect', () => {
           wsConnected = true;
           updateWsStatus(true);
-          const user = JSON.parse(localStorage.getItem('user') || '{}');
-          const empId = user.emp_id || localStorage.getItem('empId') || '1';
+          // 'user' guarda el nombre de usuario (texto), no un JSON: antes
+          // JSON.parse tiraba aqui y el mapa nunca se suscribia al tiempo real.
+          let user = {};
+          try { user = JSON.parse(localStorage.getItem('user') || '{}') || {}; } catch (e) { user = {}; }
+          const empId = (typeof user === 'object' && user.emp_id) || localStorage.getItem('empId') || '1';
           ws.emit('subscribe', { emp_id: parseInt(empId) });
           console.log('[WS-OPERACION] Conectado');
         });

@@ -2570,7 +2570,9 @@
     "pct_fallo": "실패율 {pct}%",
     "checkout_simulado": "테스트 회사: {plan} 요금제 모의 결제입니다. 청구된 금액은 없습니다.",
     "n_registros": "{n}건",
-    "limite_plan_ver_planes": "요금제를 보고 지금 업그레이드하시겠어요?"
+    "limite_plan_ver_planes": "요금제를 보고 지금 업그레이드하시겠어요?",
+    "ticket_creado": "티켓 {num}이(가) 생성되었습니다",
+    "sigue_pedido_aqui": "주문 {pedido} 배송 조회: {url}"
   },
   "referrals": {
     "title": "추천 프로그램"
@@ -2853,5 +2855,8 @@
     "col_depositado": "입금됨",
     "col_falta": "남은 금액",
     "sin_liquidaciones": "아직 정산이 없습니다."
+  },
+  "conc": {
+    "conciliando": "대사 중..."
   }
 }

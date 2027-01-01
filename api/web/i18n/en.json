@@ -2570,7 +2570,9 @@
     "pct_fallo": "{pct}% failed",
     "checkout_simulado": "Test company: simulated checkout for the {plan} plan. Nothing was charged.",
     "n_registros": "{n} records",
-    "limite_plan_ver_planes": "Do you want to see the plans and upgrade now?"
+    "limite_plan_ver_planes": "Do you want to see the plans and upgrade now?",
+    "ticket_creado": "Ticket {num} created",
+    "sigue_pedido_aqui": "Track your order {pedido} here: {url}"
   },
   "referrals": {
     "title": "Referral program"
@@ -2853,5 +2855,8 @@
     "col_depositado": "Deposited",
     "col_falta": "Outstanding",
     "sin_liquidaciones": "No settlements yet."
+  },
+  "conc": {
+    "conciliando": "Reconciling..."
   }
 }

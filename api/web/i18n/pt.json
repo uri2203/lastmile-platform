@@ -2570,7 +2570,9 @@
     "pct_fallo": "{pct}% de falha",
     "checkout_simulado": "Empresa de teste: checkout simulado do plano {plan}. Nada foi cobrado.",
     "n_registros": "{n} registros",
-    "limite_plan_ver_planes": "Quer ver os planos e fazer o upgrade agora?"
+    "limite_plan_ver_planes": "Quer ver os planos e fazer o upgrade agora?",
+    "ticket_creado": "Chamado {num} criado",
+    "sigue_pedido_aqui": "Acompanhe seu pedido {pedido} aqui: {url}"
   },
   "referrals": {
     "title": "Programa de indicações"
@@ -2853,5 +2855,8 @@
     "col_depositado": "Depositado",
     "col_falta": "Falta",
     "sin_liquidaciones": "Ainda não há acertos."
+  },
+  "conc": {
+    "conciliando": "Conciliando o extrato..."
   }
 }
