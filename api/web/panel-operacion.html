@@ -130,7 +130,7 @@
           <div class="page-header-actions">
             <span id="ws-status" style="display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:12px;font-size:11px;font-weight:500;background:var(--surface);border:1px solid var(--border);">
               <span id="ws-dot" style="width:8px;height:8px;border-radius:50%;background:#6b7280;"></span>
-              <span id="ws-label">WS: --</span>
+              <span id="ws-label" data-i18n="operacion.ws_conectando">Tiempo real: conectando…</span>
             </span>
             <button class="btn btn-ghost btn-sm" onclick="loadDashboard()">
               <i class="fas fa-sync-alt"></i> <span data-i18n="operacion.refresh">Actualizar</span>
@@ -510,7 +510,7 @@
       const dot = document.getElementById('ws-dot');
       const label = document.getElementById('ws-label');
       if (dot) dot.style.background = connected ? '#22c55e' : '#ef4444';
-      if (label) label.textContent = connected ? 'WS: Online' : 'WS: Offline';
+      if (label) { label.removeAttribute('data-i18n'); label.textContent = connected ? _t('operacion.ws_en_linea') : _t('operacion.ws_sin_conexion'); }
     }
 
     function updateDriverMarker(data) {
@@ -522,7 +522,7 @@
         window._wsMarkers[id].setPopupContent(
           `<div style="font-family:Inter,sans-serif;min-width:160px">
             <strong style="font-size:14px">${escHtml(data.nombre || '')} ${escHtml(data.apellido || '')}</strong><br>
-            <span class="badge badge-success" style="margin:6px 0">ACTIVO</span><br>
+            <span class="badge badge-success" style="margin:6px 0">${escHtml(window.i18n.estado('ACTIVO'))}</span><br>
             <small style="color:#6b7280">${window.i18n.t('operacion.velocidad')}: ${window.i18n.formatSpeed(Number(data.speed) || 0)}</small><br>
             <small style="color:#6b7280">${window.i18n.t('operacion.bateria')}: ${Number(data.battery) || 0}%</small><br>
             <small style="color:#6b7280">${Number(data.lat).toFixed(4)}, ${Number(data.lng).toFixed(4)}</small>
@@ -963,8 +963,8 @@
         const livePos = liveDriverPositions[choId];
         const isOnline = !!livePos;
         const onlineDot = isOnline
-          ? '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#22c55e;margin-right:6px;" title="Online"></span>'
-          : '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#6b7280;margin-right:6px;" title="Offline"></span>';
+          ? '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#22c55e;margin-inline-end:6px;" title="' + escHtml(_t('chat.en_linea')) + '"></span>'
+          : '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#6b7280;margin-inline-end:6px;" title="' + escHtml(_t('chofer.sin_gps')) + '"></span>';
         const lat = livePos ? livePos.lat : d.CHO_LAT_ACTUAL;
         const lng = livePos ? livePos.lng : d.CHO_LNG_ACTUAL;
         const ubic = (lat != null && lng != null) ? `${Number(lat).toFixed(4)}, ${Number(lng).toFixed(4)}` : _t('chofer.sin_gps');

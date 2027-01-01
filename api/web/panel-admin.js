@@ -27,6 +27,16 @@ document.querySelectorAll('.nav-item[data-section]').forEach(item=>{
 
 /* Abre una seccion por su nombre (tambien desde #seccion en la URL: el viejo
    panel-tenant manda aqui sus enlaces). */
+/* Alta que no cabe en el plan (402 LIMITE_PLAN): se explica y se ofrece ir
+   directo a los planes para subir, en vez de un error suelto. */
+function avisoLimitePlan(res){
+  if(!res||res.code!=='LIMITE_PLAN')return false;
+  const msg=_srv(res.error,'ajs.error_guardar');
+  showToast(msg,'warning');
+  if(confirm(msg+'\n\n'+_t('ajs.limite_plan_ver_planes')))irASeccion('billing');
+  return true;
+}
+
 function irASeccion(sec){
   const nav=document.querySelector('.nav-item[data-section="'+sec+'"]');
   if(nav){nav.click();if(sec==='billing')loadBilling();return true;}
@@ -457,15 +467,16 @@ function saveChofer(){
               rfc:rfcEl?rfcEl.value.trim().toUpperCase():'',veh_id:vehSel?(vehSel.value||null):null};
   const editingId=modal.getAttribute('data-editing');
   const isEdit=editingId&&editingId!=='';
-  const promise=isEdit?apiPut('/api/choferes/'+editingId,data):apiPost('/api/choferes',data);
+  // La sucursal va en el cuerpo del alta (antes se agregaba despues de enviar y se perdia).
   const sucSel=document.getElementById('cho-sucursal');
   if(sucSel&&!isEdit)data.sucId=sucSel.value?Number(sucSel.value):null;
+  const promise=isEdit?apiPut('/api/choferes/'+editingId,data):apiPost('/api/choferes',data);
   promise.then(res=>{
     if(res.success){
       // Al editar, la sucursal se asigna aparte (multi-sucursal).
       if(isEdit&&sucSel&&(DB_SUCURSALES||[]).length)apiPost('/api/sucursales/asignar',{cho_id:Number(editingId),suc_id:sucSel.value||null});
       showToast(isEdit?_t('ajs.chofer_actualizado'):_t('ajs.chofer_creado'),'success');closeModal('modalNuevoChofer');modal.removeAttribute('data-editing');renderChoferes();}
-    else showToast(_srv(res.error,'ajs.error_guardar'),'error');
+    else if(!avisoLimitePlan(res))showToast(_srv(res.error,'ajs.error_guardar'),'error');
   });
 }
 function llenarSelectVehiculos(sel){
@@ -1144,7 +1155,59 @@ function guardarFacturaCFDI(timbrar){
 /* ==========================================
    PAGOS
    ========================================== */
+/* ==========================================
+   LIQUIDACION DE EFECTIVO (cobros contra entrega de los choferes)
+   ========================================== */
+function _liqMonto(v,moneda){
+  try{return new Intl.NumberFormat(window.i18n._getLocale?window.i18n._getLocale():window.i18n.lang,{style:'currency',currency:moneda||window.i18n.getMoneda()}).format(Number(v)||0);}catch(e){return formatCurrency(v);}
+}
+function cargarLiquidaciones(){
+  apiGet('/api/cod/dashboard').then(res=>{
+    const d=(res&&res.success&&res.data)||{};
+    const mon=d.moneda||res.moneda;
+    const enMano=document.getElementById('liq-en-mano');
+    if(enMano)enMano.textContent=_liqMonto((d.holdings||{}).total,mon);
+    const box=document.getElementById('liq-choferes');if(!box)return;
+    const cs=d.choferes_con_cobros||[];
+    box.innerHTML=cs.length?cs.map(c=>'<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border-primary);font-size:12px;" data-liq-cho="'+Number(c.CHO_ID)+'">'+
+      '<div style="flex:1;"><strong>'+escHtml(((c.CHO_NOMBRE||'')+' '+(c.CHO_APELLIDO||'')).trim())+'</strong> · '+window.i18n.formatNumber(Number(c.pedidos||c.PEDIDOS||0))+' '+escHtml(_t('liq.col_cobros').toLowerCase())+' · <strong>'+escHtml(_liqMonto(c.total||c.TOTAL,mon))+'</strong></div>'+
+      '<button class="btn btn-primary btn-sm" onclick="generarLiquidacion('+Number(c.CHO_ID)+')"><i class="fas fa-file-invoice-dollar" style="font-size:10px;"></i> '+escHtml(_t('liq.generar'))+'</button></div>').join('')
+      :'<div style="font-size:12px;color:var(--text-muted);">'+escHtml(_t('liq.sin_efectivo'))+'</div>';
+  });
+  apiGet('/api/settlements').then(res=>{
+    const tb=document.getElementById('liq-body');if(!tb)return;
+    const filas=(res&&res.data)||[];
+    tb.innerHTML=filas.length?filas.map(s=>{
+      const mon=s.SETTLE_MONEDA;
+      const falta=Math.max(0,Number(s.SETTLE_TOTAL_A_DEPOSITAR||0)-Number(s.SETTLE_DEPOSITADO||0));
+      const est=String(s.SETTLE_ESTATUS||'PENDIENTE').toUpperCase();
+      return '<tr data-liq="'+Number(s.SETTLE_ID)+'" data-estatus="'+escHtml(est)+'"><td>'+escHtml(_fmtDate?_fmtDate(s.SETTLE_CREATED):String(s.SETTLE_CREATED||''))+'</td>'+
+        '<td>'+escHtml(((s.CHO_NOMBRE||'')+' '+(s.CHO_APELLIDO||'')).trim())+'</td>'+
+        '<td>'+window.i18n.formatNumber(Number(s.SETTLE_TOTAL_PEDIDOS||0))+'</td>'+
+        '<td>'+escHtml(_liqMonto(s.SETTLE_TOTAL_COD,mon))+'</td><td>'+escHtml(_liqMonto(s.SETTLE_TOTAL_COMISION,mon))+'</td>'+
+        '<td><strong>'+escHtml(_liqMonto(s.SETTLE_TOTAL_A_DEPOSITAR,mon))+'</strong></td><td>'+escHtml(_liqMonto(s.SETTLE_DEPOSITADO,mon))+'</td>'+
+        '<td>'+escHtml(_liqMonto(falta,mon))+'</td><td>'+Utils.badge(est)+'</td>'+
+        '<td>'+(est==='COMPLETADO'?'':'<button class="btn btn-ghost btn-sm" onclick="registrarDepositoLiquidacion('+Number(s.SETTLE_ID)+','+falta+','+jsArg(mon||'')+')"><i class="fas fa-piggy-bank" style="font-size:10px;"></i> '+escHtml(_t('liq.registrar_deposito'))+'</button>')+'</td></tr>';
+    }).join(''):'<tr><td colspan="10" style="text-align:center;color:var(--text-muted);padding:14px;">'+escHtml(_t('liq.sin_liquidaciones'))+'</td></tr>';
+  });
+}
+function generarLiquidacion(choId){
+  apiPost('/api/settlements/generate',{cho_id:choId}).then(res=>{
+    if(res&&res.success){showToast(_t('liq.generada',{pedidos:window.i18n.formatNumber(res.pedidos||0),monto:_liqMonto(res.a_depositar)}),'success');cargarLiquidaciones();}
+    else showToast(_srv(res&&res.error,'ajs.error_guardar'),'error');
+  });
+}
+function registrarDepositoLiquidacion(id,falta,moneda){
+  const v=prompt(_t('liq.prompt_monto',{falta:_liqMonto(falta,moneda)}),String(falta));if(v===null)return;
+  const ref=prompt(_t('liq.prompt_ref'),'');if(ref===null)return;
+  apiPost('/api/settlements/'+Number(id)+'/deposit',{monto:parseFloat(String(v).replace(',','.')),referencia:ref}).then(res=>{
+    if(res&&res.success){showToast(_srv(res.message,'ajs.guardado'),'success');cargarLiquidaciones();}
+    else showToast(_srv(res&&res.error,'ajs.error_guardar'),'error');
+  });
+}
+
 function renderPagos(){
+  cargarLiquidaciones();
   apiGet('/api/pagos/transacciones').then(res=>{
     if(!res.data)return;
     DB_PAGOS=res.data;
@@ -1555,7 +1618,7 @@ function saveUsuario(){
   const promise=isEdit?apiPut('/api/usuarios/'+editingId,data):apiPost('/api/usuarios',data);
   promise.then(res=>{
     if(res.success){showToast(isEdit?_t('ajs.usuario_actualizado'):_t('ajs.usuario_creado'),'success');closeModal('modalNuevoUsuario');modal.removeAttribute('data-editing');renderUsuarios();}
-    else showToast(_srv(res.error,'ajs.error_guardar'),'error');
+    else if(!avisoLimitePlan(res))showToast(_srv(res.error,'ajs.error_guardar'),'error');
   });
 }
 function eliminarUsuario(id,nombre){
@@ -2616,7 +2679,7 @@ async function crearPedidoAdmin(){
   };
   try{
     const r=await apiPost('/api/pedidos',body);
-    if(!r||!r.success){showToast(_srv(r&&r.error, 'ajs.no_se_pudo_crear_pedido'),'error');return;}
+    if(!r||!r.success){if(!avisoLimitePlan(r))showToast(_srv(r&&r.error, 'ajs.no_se_pudo_crear_pedido'),'error');return;}
     const cho=v('np-chofer');
     if(cho&&r.ped_id){
       const a=await apiPost('/api/pedidos/'+Number(r.ped_id)+'/asignar',{cho_id:Number(cho),usuario:localStorage.getItem('user')||'admin'});
@@ -2786,8 +2849,14 @@ async function confirmarBajaEmpresa() {
    ========================================== */
 let recMapa=null, recLinea=null, recMarca=null, recPuntos=[], recTimer=null, recChofer=null;
 function hoyNegocio(){
-  try{return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Mexico_City',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());}
+  try{return new Intl.DateTimeFormat('en-CA',{timeZone:zonaNegocio(),year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());}
   catch(e){return new Date().toISOString().slice(0,10);}
+}
+/* Zona horaria de la empresa (Pais y moneda); Mexico si aun no se conoce. */
+function zonaNegocio(){
+  const z=(window.i18n&&window.i18n.region&&window.i18n.region.zona_horaria)||'';
+  try{if(z){new Intl.DateTimeFormat('en',{timeZone:z});return z;}}catch(e){}
+  return 'America/Mexico_City';
 }
 function abrirRecorrido(choId,nombre){
   recChofer=choId;
@@ -2834,7 +2903,7 @@ function moverRecorrido(i){
   document.getElementById('rec-slider').value=i;
   // TRK_FECHA llega en UTC: se muestra en la hora del negocio y el idioma activo.
   let hora=p.fecha||'';
-  try{const d=new Date(String(p.fecha).replace(' ','T')+'Z');if(!isNaN(d))hora=d.toLocaleString(window.i18n.getLanguage(),{timeZone:'America/Mexico_City',hour:'2-digit',minute:'2-digit',second:'2-digit',day:'2-digit',month:'short'});}catch(e){}
+  try{const d=new Date(String(p.fecha).replace(' ','T')+'Z');if(!isNaN(d))hora=d.toLocaleString(window.i18n._getLocale?window.i18n._getLocale():window.i18n.getLanguage(),{timeZone:zonaNegocio(),hour:'2-digit',minute:'2-digit',second:'2-digit',day:'2-digit',month:'short'});}catch(e){}
   document.getElementById('rec-hora').textContent=_t('admin.recorrido_hora',{hora:hora})+
     (p.velocidad?' · '+window.i18n.formatSpeed(p.velocidad):'');
 }

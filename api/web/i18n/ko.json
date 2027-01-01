@@ -520,7 +520,10 @@
     "search_pedido_placeholder": "주문 검색...",
     "toast_exportando": "내보내는 중",
     "toast_pedido_no_encontrado": "주문을 찾을 수 없습니다",
-    "velocidad": "속도"
+    "velocidad": "속도",
+    "ws_en_linea": "실시간: 연결됨",
+    "ws_sin_conexion": "실시간: 연결 끊김",
+    "ws_conectando": "실시간: 연결 중…"
   },
   "chofer": {
     "subtitle": "기사",
@@ -1160,7 +1163,8 @@
     "correo_no_salio": "계정은 생성되었지만 인증 이메일을 보내지 못했습니다. 다시 보내 보세요. 계속 실패하면 고객지원에 문의하세요.",
     "reenviar": "이메일 다시 보내기",
     "reenviado": "다시 보냈습니다.",
-    "tu_usuario": "사용자 이름"
+    "tu_usuario": "사용자 이름",
+    "plan_desc": "기사 {choferes}명, 월 {envios}건"
   },
   "ayuda": {
     "page_title": "도움말 센터",
@@ -1431,7 +1435,22 @@
       "popup_bloqueado": "브라우저가 새 탭을 차단했습니다. 지원 세션이 이 탭에서 열립니다.",
       "accesos": "테스트 사용자",
       "solo_prueba": "테스트 회사만"
-    }
+    },
+    "suspender": "정지",
+    "activar": "활성화",
+    "confirmar_suspender_empresa": "회사 #{id}을(를) 정지할까요? 다시 활성화할 때까지 사용자가 로그인할 수 없습니다.",
+    "empresa_suspendida": "회사가 정지되었습니다",
+    "empresa_activada": "회사가 활성화되었습니다",
+    "vacio_ilimitado": "(비워 두면 무제한)",
+    "cobro_en_linea_activo": "온라인 결제 활성",
+    "cobro_en_linea_pendiente": "온라인 결제 미설정",
+    "precios_moneda_titulo": "통화별 가격",
+    "precios_moneda_ayuda": "각 통화로 매월 청구되는 금액입니다. MXN은 요금제에서 수정합니다. 미확인 가격은 제안된 초기 가격이니 확인 후 저장해 확정하세요.",
+    "precio_confirmado": "확인됨",
+    "precio_sin_confirmar": "미확인",
+    "guardar_precios": "가격 저장",
+    "precios_guardados": "가격이 저장되고 확정되었습니다",
+    "col_moneda": "통화"
   },
   "ai": {
     "title": "인공지능",
@@ -2550,7 +2569,8 @@
     "de_n_registrados": "등록된 {n}명 중",
     "pct_fallo": "실패율 {pct}%",
     "checkout_simulado": "테스트 회사: {plan} 요금제 모의 결제입니다. 청구된 금액은 없습니다.",
-    "n_registros": "{n}건"
+    "n_registros": "{n}건",
+    "limite_plan_ver_planes": "요금제를 보고 지금 업그레이드하시겠어요?"
   },
   "referrals": {
     "title": "추천 프로그램"
@@ -2642,7 +2662,8 @@
     "CHOFER": "기사",
     "CLIENTE": "고객",
     "EMITIDA": "발행됨",
-    "ANULADA": "무효"
+    "ANULADA": "무효",
+    "PARCIAL": "부분"
   },
   "landing": {
     "img_mapa": "실시간 배송 지도",
@@ -2813,5 +2834,24 @@
     "volver": "로그인으로 돌아가기",
     "no_coinciden": "비밀번호가 일치하지 않습니다.",
     "error": "완료하지 못했습니다. 다시 시도하세요."
+  },
+  "liq": {
+    "titulo": "기사 현금 정산",
+    "ayuda": "기사가 배송 시 받은 현금입니다. 기사별 정산을 생성하고 입금을 기록하세요. 나누어 입금할 수 있습니다.",
+    "en_mano": "기사 보유 현금",
+    "sin_efectivo": "정산할 현금이 있는 기사가 없습니다.",
+    "generar": "정산 생성",
+    "generada": "정산 생성: {pedidos}건, 입금할 금액 {monto}",
+    "registrar_deposito": "입금 기록",
+    "prompt_monto": "입금액 (남은 금액 {falta}):",
+    "prompt_ref": "입금 참조번호(은행 참조번호 또는 영수증):",
+    "col_chofer": "기사",
+    "col_cobros": "건수",
+    "col_cobrado": "수금액",
+    "col_comision": "수수료",
+    "col_a_depositar": "입금할 금액",
+    "col_depositado": "입금됨",
+    "col_falta": "남은 금액",
+    "sin_liquidaciones": "아직 정산이 없습니다."
   }
 }

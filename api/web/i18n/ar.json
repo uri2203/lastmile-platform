@@ -520,7 +520,10 @@
     "search_pedido_placeholder": "ابحث عن طلب...",
     "toast_exportando": "جارٍ التصدير",
     "toast_pedido_no_encontrado": "الطلب غير موجود",
-    "velocidad": "السرعة"
+    "velocidad": "السرعة",
+    "ws_en_linea": "مباشر: متصل",
+    "ws_sin_conexion": "مباشر: غير متصل",
+    "ws_conectando": "مباشر: جارٍ الاتصال…"
   },
   "chofer": {
     "subtitle": "السائق",
@@ -1160,7 +1163,8 @@
     "correo_no_salio": "تم إنشاء حسابك، لكننا لم نتمكن من إرسال بريد التأكيد. أعد المحاولة، وإذا استمر الخطأ فتواصل مع الدعم.",
     "reenviar": "إعادة إرسال البريد",
     "reenviado": "تم: أرسلناه مرة أخرى.",
-    "tu_usuario": "اسم المستخدم"
+    "tu_usuario": "اسم المستخدم",
+    "plan_desc": "{choferes} سائقين، {envios} شحنة/شهر"
   },
   "ayuda": {
     "page_title": "مركز المساعدة",
@@ -1431,7 +1435,22 @@
       "popup_bloqueado": "حظر المتصفح علامة التبويب الجديدة: ستُفتح جلسة الدعم في هذه العلامة.",
       "accesos": "المستخدمون التجريبيون",
       "solo_prueba": "الشركات التجريبية فقط"
-    }
+    },
+    "suspender": "تعليق",
+    "activar": "تفعيل",
+    "confirmar_suspender_empresa": "تعليق الشركة رقم {id}؟ لن يتمكن مستخدموها من تسجيل الدخول حتى تعيد تفعيلها.",
+    "empresa_suspendida": "تم تعليق الشركة",
+    "empresa_activada": "تم تفعيل الشركة",
+    "vacio_ilimitado": "(فارغ = غير محدود)",
+    "cobro_en_linea_activo": "الدفع الإلكتروني مفعّل",
+    "cobro_en_linea_pendiente": "الدفع الإلكتروني غير مُعدّ",
+    "precios_moneda_titulo": "الأسعار حسب العملة",
+    "precios_moneda_ayuda": "المبلغ الذي يُحصَّل شهريًا بكل عملة. يُعدَّل سعر MXN من الخطة. السعر غير المؤكَّد هو السعر المبدئي المقترح: راجعه واحفظه لتأكيده.",
+    "precio_confirmado": "مؤكَّد",
+    "precio_sin_confirmar": "غير مؤكَّد",
+    "guardar_precios": "حفظ الأسعار",
+    "precios_guardados": "تم حفظ الأسعار وتأكيدها",
+    "col_moneda": "العملة"
   },
   "ai": {
     "title": "الذكاء الاصطناعي",
@@ -2550,7 +2569,8 @@
     "de_n_registrados": "من أصل {n} مسجلين",
     "pct_fallo": "نسبة الفشل {pct}%",
     "checkout_simulado": "شركة تجريبية: دفع تجريبي لخطة {plan}. لم يُحصَّل أي مبلغ.",
-    "n_registros": "{n} سجل"
+    "n_registros": "{n} سجل",
+    "limite_plan_ver_planes": "هل تريد عرض الخطط والترقية الآن؟"
   },
   "referrals": {
     "title": "برنامج الإحالة"
@@ -2642,7 +2662,8 @@
     "CHOFER": "سائق",
     "CLIENTE": "عميل",
     "EMITIDA": "صادرة",
-    "ANULADA": "ملغاة"
+    "ANULADA": "ملغاة",
+    "PARCIAL": "جزئي"
   },
   "landing": {
     "img_mapa": "خريطة التوصيل في الوقت الفعلي",
@@ -2813,5 +2834,24 @@
     "volver": "العودة إلى تسجيل الدخول",
     "no_coinciden": "كلمتا المرور غير متطابقتين.",
     "error": "تعذّر الإكمال. حاول مرة أخرى."
+  },
+  "liq": {
+    "titulo": "تسوية النقد مع السائقين",
+    "ayuda": "النقد الذي يحصّله السائقون عند التسليم. أنشئ تسوية لكل سائق وسجّل ما يودعه، ويمكن أن يكون على دفعات.",
+    "en_mano": "النقد لدى السائقين",
+    "sin_efectivo": "لا يوجد سائق لديه نقد للتسوية.",
+    "generar": "إنشاء تسوية",
+    "generada": "تم إنشاء التسوية: {pedidos} تحصيلات، المطلوب إيداعه {monto}",
+    "registrar_deposito": "تسجيل إيداع",
+    "prompt_monto": "المبلغ المودَع (المتبقي {falta}):",
+    "prompt_ref": "مرجع الإيداع (رقم البنك أو الإيصال):",
+    "col_chofer": "السائق",
+    "col_cobros": "التحصيلات",
+    "col_cobrado": "المحصَّل",
+    "col_comision": "العمولة",
+    "col_a_depositar": "المطلوب إيداعه",
+    "col_depositado": "المودَع",
+    "col_falta": "المتبقي",
+    "sin_liquidaciones": "لا توجد تسويات بعد."
   }
 }

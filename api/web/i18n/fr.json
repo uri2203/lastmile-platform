@@ -520,7 +520,10 @@
     "search_pedido_placeholder": "Rechercher une commande...",
     "toast_exportando": "Export en cours",
     "toast_pedido_no_encontrado": "Commande introuvable",
-    "velocidad": "Vitesse"
+    "velocidad": "Vitesse",
+    "ws_en_linea": "Temps réel : connecté",
+    "ws_sin_conexion": "Temps réel : déconnecté",
+    "ws_conectando": "Temps réel : connexion…"
   },
   "chofer": {
     "subtitle": "Chauffeur",
@@ -1160,7 +1163,8 @@
     "correo_no_salio": "Votre compte a été créé, mais nous n'avons pas pu envoyer l'e-mail de vérification. Réessayez ; si cela échoue encore, contactez le support.",
     "reenviar": "Renvoyer l'e-mail",
     "reenviado": "C'est fait : nous l'avons renvoyé.",
-    "tu_usuario": "Identifiant"
+    "tu_usuario": "Identifiant",
+    "plan_desc": "{choferes} chauffeurs, {envios} envois/mois"
   },
   "ayuda": {
     "page_title": "Centre d'Aide",
@@ -1431,7 +1435,22 @@
       "popup_bloqueado": "Le navigateur a bloqué le nouvel onglet : la session d’assistance s’ouvrira dans celui-ci.",
       "accesos": "Utilisateurs de test",
       "solo_prueba": "Entreprises de test uniquement"
-    }
+    },
+    "suspender": "Suspendre",
+    "activar": "Activer",
+    "confirmar_suspender_empresa": "Suspendre l'entreprise #{id} ? Ses utilisateurs ne pourront plus se connecter tant que vous ne la réactiverez pas.",
+    "empresa_suspendida": "Entreprise suspendue",
+    "empresa_activada": "Entreprise activée",
+    "vacio_ilimitado": "(vide = illimité)",
+    "cobro_en_linea_activo": "Paiement en ligne actif",
+    "cobro_en_linea_pendiente": "Paiement en ligne non configuré",
+    "precios_moneda_titulo": "Prix par devise",
+    "precios_moneda_ayuda": "Ce qui est facturé chaque mois dans chaque devise. Le MXN se modifie dans le forfait. Un prix non confirmé est le prix initial suggéré : vérifiez-le et enregistrez-le pour le confirmer.",
+    "precio_confirmado": "Confirmé",
+    "precio_sin_confirmar": "Non confirmé",
+    "guardar_precios": "Enregistrer les prix",
+    "precios_guardados": "Prix enregistrés et confirmés",
+    "col_moneda": "Devise"
   },
   "ai": {
     "title": "Intelligence Artificielle",
@@ -2550,7 +2569,8 @@
     "de_n_registrados": "sur {n} enregistrés",
     "pct_fallo": "{pct} % d'échec",
     "checkout_simulado": "Entreprise de test : paiement simulé de l'offre {plan}. Rien n'a été facturé.",
-    "n_registros": "{n} enregistrements"
+    "n_registros": "{n} enregistrements",
+    "limite_plan_ver_planes": "Voulez-vous voir les forfaits et passer à un forfait supérieur maintenant ?"
   },
   "referrals": {
     "title": "Programme de parrainage"
@@ -2642,7 +2662,8 @@
     "CHOFER": "Chauffeur",
     "CLIENTE": "Client",
     "EMITIDA": "Émise",
-    "ANULADA": "Annulée"
+    "ANULADA": "Annulée",
+    "PARCIAL": "Partiel"
   },
   "landing": {
     "img_mapa": "Carte des livraisons en temps réel",
@@ -2813,5 +2834,24 @@
     "volver": "Retour à la connexion",
     "no_coinciden": "Les mots de passe ne correspondent pas.",
     "error": "Impossible de terminer. Veuillez réessayer."
+  },
+  "liq": {
+    "titulo": "Règlement des espèces des chauffeurs",
+    "ayuda": "Les espèces encaissées par les chauffeurs à la livraison. Générez le règlement de chaque chauffeur et enregistrez ce qu'il dépose : cela peut se faire en plusieurs fois.",
+    "en_mano": "Espèces détenues par les chauffeurs",
+    "sin_efectivo": "Aucun chauffeur n'a d'espèces à régler.",
+    "generar": "Générer le règlement",
+    "generada": "Règlement créé : {pedidos} encaissements, à déposer {monto}",
+    "registrar_deposito": "Enregistrer un dépôt",
+    "prompt_monto": "Montant déposé (reste {falta}) :",
+    "prompt_ref": "Référence du dépôt (référence bancaire ou reçu) :",
+    "col_chofer": "Chauffeur",
+    "col_cobros": "Encaissements",
+    "col_cobrado": "Encaissé",
+    "col_comision": "Commission",
+    "col_a_depositar": "À déposer",
+    "col_depositado": "Déposé",
+    "col_falta": "Reste",
+    "sin_liquidaciones": "Aucun règlement pour l'instant."
   }
 }

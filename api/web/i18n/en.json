@@ -520,7 +520,10 @@
     "search_pedido_placeholder": "Search order...",
     "toast_exportando": "Exporting",
     "toast_pedido_no_encontrado": "Order not found",
-    "velocidad": "Speed"
+    "velocidad": "Speed",
+    "ws_en_linea": "Live: connected",
+    "ws_sin_conexion": "Live: disconnected",
+    "ws_conectando": "Live: connecting…"
   },
   "chofer": {
     "subtitle": "Driver",
@@ -1160,7 +1163,8 @@
     "correo_no_salio": "Your account was created, but we couldn't send the verification email. Try sending it again; if it keeps failing, contact support.",
     "reenviar": "Resend the email",
     "reenviado": "Done: we sent it again.",
-    "tu_usuario": "Username"
+    "tu_usuario": "Username",
+    "plan_desc": "{choferes} drivers, {envios} shipments/month"
   },
   "ayuda": {
     "page_title": "Help Center",
@@ -1431,7 +1435,22 @@
       "popup_bloqueado": "The browser blocked the new tab: the support session will open in this one.",
       "accesos": "Test users",
       "solo_prueba": "Test companies only"
-    }
+    },
+    "suspender": "Suspend",
+    "activar": "Activate",
+    "confirmar_suspender_empresa": "Suspend company #{id}? Its users won't be able to sign in until you reactivate it.",
+    "empresa_suspendida": "Company suspended",
+    "empresa_activada": "Company activated",
+    "vacio_ilimitado": "(empty = unlimited)",
+    "cobro_en_linea_activo": "Online payments active",
+    "cobro_en_linea_pendiente": "Online payments not set up",
+    "precios_moneda_titulo": "Prices by currency",
+    "precios_moneda_ayuda": "What is charged per month in each currency. MXN is edited in the plan. An unconfirmed price is the suggested starting price: review it and save it to confirm.",
+    "precio_confirmado": "Confirmed",
+    "precio_sin_confirmar": "Not confirmed",
+    "guardar_precios": "Save prices",
+    "precios_guardados": "Prices saved and confirmed",
+    "col_moneda": "Currency"
   },
   "ai": {
     "title": "Artificial Intelligence",
@@ -2550,7 +2569,8 @@
     "de_n_registrados": "of {n} registered",
     "pct_fallo": "{pct}% failed",
     "checkout_simulado": "Test company: simulated checkout for the {plan} plan. Nothing was charged.",
-    "n_registros": "{n} records"
+    "n_registros": "{n} records",
+    "limite_plan_ver_planes": "Do you want to see the plans and upgrade now?"
   },
   "referrals": {
     "title": "Referral program"
@@ -2642,7 +2662,8 @@
     "CHOFER": "Driver",
     "CLIENTE": "Customer",
     "EMITIDA": "Issued",
-    "ANULADA": "Voided"
+    "ANULADA": "Voided",
+    "PARCIAL": "Partial"
   },
   "landing": {
     "img_mapa": "Real-time delivery map",
@@ -2813,5 +2834,24 @@
     "volver": "Back to sign in",
     "no_coinciden": "The passwords don't match.",
     "error": "It couldn't be completed. Please try again."
+  },
+  "liq": {
+    "titulo": "Driver cash settlement",
+    "ayuda": "Cash collected by drivers on delivery. Generate each driver's settlement and record what they deposit — it can be in several payments.",
+    "en_mano": "Cash held by drivers",
+    "sin_efectivo": "No driver has cash to settle.",
+    "generar": "Generate settlement",
+    "generada": "Settlement created: {pedidos} collections, to deposit {monto}",
+    "registrar_deposito": "Record deposit",
+    "prompt_monto": "Amount deposited ({falta} outstanding):",
+    "prompt_ref": "Deposit reference (bank reference or receipt):",
+    "col_chofer": "Driver",
+    "col_cobros": "Collections",
+    "col_cobrado": "Collected",
+    "col_comision": "Commission",
+    "col_a_depositar": "To deposit",
+    "col_depositado": "Deposited",
+    "col_falta": "Outstanding",
+    "sin_liquidaciones": "No settlements yet."
   }
 }

@@ -55,6 +55,28 @@
   };
 
   var _fetch = window.fetch.bind(window);
+  // Un solo refresh a la vez: al abrir un panel con la sesion vencida salen
+  // ~15 llamadas juntas; antes cada 401 pedia su propio refresh (y con la
+  // sesion revocada se topaba el limite de 30/min con 429). Si el refresh
+  // falla, la sesion se da por terminada y nadie mas lo reintenta.
+  var refrescando = null;
+  var sesionTerminada = false;
+  function refrescarUnaVez(refreshToken) {
+    if (sesionTerminada) return Promise.resolve(null);
+    if (!refrescando) {
+      refrescando = _fetch('/api/auth/refresh', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refresh_token: refreshToken })
+      }).then(function (r) { return r.json(); }).then(function (data) {
+        if (data && data.success && data.token) { window.LMAuth.setToken(data.token); return data.token; }
+        sesionTerminada = true;
+        return null;
+      }).catch(function () { sesionTerminada = true; return null; })
+        .then(function (tok) { setTimeout(function () { refrescando = null; }, 0); return tok; });
+    }
+    return refrescando;
+  }
   window.fetch = function (input, init) {
     init = init || {};
     var url = (typeof input === 'string') ? input : (input && input.url) || '';
@@ -77,23 +99,15 @@
     return _fetch(input, init).then(function (resp) {
       if (resp.status === 401 && isApi && !isLogin && !isRefresh) {
         var refreshToken = getRefreshToken();
-        if (refreshToken) {
-          return _fetch('/api/auth/refresh', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ refresh_token: refreshToken })
-          }).then(function (r) { return r.json(); }).then(function (data) {
-            if (data.success && data.token) {
-              window.LMAuth.setToken(data.token);
+        if (refreshToken && !sesionTerminada) {
+          return refrescarUnaVez(refreshToken).then(function (nuevo) {
+            if (nuevo) {
               init.headers = init.headers || new Headers();
               if (init.headers instanceof Headers) {
-                init.headers.set('Authorization', 'Bearer ' + data.token);
+                init.headers.set('Authorization', 'Bearer ' + nuevo);
               }
               return _fetch(input, init);
             }
-            window.LMAuth.logout();
-            return resp;
-          }).catch(function () {
             window.LMAuth.logout();
             return resp;
           });

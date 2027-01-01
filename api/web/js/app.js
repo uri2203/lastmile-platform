@@ -77,7 +77,7 @@ const Utils = {
     const map = {
       'CREADO': 'neutral', 'ASIGNADO': 'info', 'RECOGIDO': 'info',
       'EN_TRANSITO': 'warning', 'EN_RUTA': 'warning', 'NO_ENTREGADO': 'danger', 'URGENTE': 'danger', 'NORMAL': 'neutral', 'ENTREGADO': 'success', 'FALLIDO': 'danger', 'CANCELADO': 'danger',
-      'ACTIVO': 'success', 'INACTIVO': 'danger', 'PENDIENTE': 'warning',
+      'ACTIVO': 'success', 'INACTIVO': 'danger', 'PENDIENTE': 'warning', 'PARCIAL': 'warning',
       'COMPLETADO': 'success', 'EN_PROCESO': 'info',
       'STARTER': 'neutral', 'PRO': 'accent', 'ENTERPRISE': 'warning',
       'PAGADO': 'success', 'VENCIDO': 'danger',

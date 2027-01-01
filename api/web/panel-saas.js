@@ -3,6 +3,7 @@ const HEADERS={'X-Emp-Id': localStorage.getItem('lm-emp-id') || localStorage.get
 
 let DB_TENANTS=[],DB_USUARIOS=[],DB_PEDIDOS=[],DB_SUSCRIPCIONES=[],DB_COBROS=[];
 let chartRevenue=null,chartPlanes=null;
+let COBRO_EN_LINEA=false;
 
 /* ==========================================
    NAVIGATION
@@ -94,7 +95,8 @@ function loadDashboard(){
 
   apiGet('/api/saas/tenants').then(res=>{
     if(!res.data)return;
-    const sorted=[...res.data].sort((a,b)=>(b.TOTAL_PEDIDOS||0)-(a.TOTAL_PEDIDOS||0)).slice(0,5);
+    // Metricas sin empresas de prueba (como el resto del dashboard).
+    const sorted=[...res.data].filter(t=>t.EMP_ES_PRUEBA!=='S').sort((a,b)=>(b.TOTAL_PEDIDOS||0)-(a.TOTAL_PEDIDOS||0)).slice(0,5);
     const el=document.getElementById('topTenants');
     if(!el)return;
     el.innerHTML=sorted.map((t,i)=>{
@@ -190,8 +192,8 @@ function renderTenants(){
       '<td><div style="display:flex;gap:4px;" onclick="event.stopPropagation()">'+
         '<button class="btn btn-ghost btn-sm" onclick="entrarComo({emp_id:'+id+'})" title="'+escHtml(_t('saas.prueba.entrar_como'))+'" aria-label="'+escHtml(_t('saas.prueba.entrar_como'))+'" data-entrar-como-emp="'+id+'"><i class="fas fa-user-secret" style="font-size:10px;"></i></button>'+
         '<button class="btn btn-ghost btn-sm" onclick="editTenant('+id+')" title="'+_t('common.edit')+'"><i class="fas fa-pen" style="font-size:10px;"></i></button>'+
-        (estatus==='ACTIVA'?'<button class="btn btn-ghost btn-sm" onclick="suspendTenant('+id+')" title="Suspender" style="color:var(--warning);"><i class="fas fa-pause" style="font-size:10px;"></i></button>':
-        '<button class="btn btn-ghost btn-sm" onclick="activateTenant('+id+')" title="Activar" style="color:var(--success);"><i class="fas fa-play" style="font-size:10px;"></i></button>')+
+        (estatus==='ACTIVA'?'<button class="btn btn-ghost btn-sm" onclick="suspendTenant('+id+')" title="'+escHtml(_t('saas.suspender'))+'" aria-label="'+escHtml(_t('saas.suspender'))+'" data-suspender="'+id+'" style="color:var(--warning);"><i class="fas fa-pause" style="font-size:10px;"></i></button>':
+        '<button class="btn btn-ghost btn-sm" onclick="activateTenant('+id+')" title="'+escHtml(_t('saas.activar'))+'" aria-label="'+escHtml(_t('saas.activar'))+'" data-activar="'+id+'" style="color:var(--success);"><i class="fas fa-play" style="font-size:10px;"></i></button>')+
       '</div></td></tr>';
   }).join('');
 }
@@ -256,16 +258,16 @@ function updateTenant(){
 }
 
 function suspendTenant(id){
-  if(!confirm(window.i18n.t('saas.kpi_suspendidos')+'? '+window.i18n.t('saas.modal_detalle_tenant')))return;
+  if(!confirm(_t('saas.confirmar_suspender_empresa',{id:id})))return;
   apiPost('/api/saas/tenants/'+id+'/suspend',{}).then(res=>{
-    if(res.success){showToast(window.i18n.t('saas.kpi_suspendidos'),'success');loadTenants();}
+    if(res.success){showToast(_t('saas.empresa_suspendida'),'success');loadTenants();}
     else showToast(_srv(res.error,'common.error'),'error');
   });
 }
 
 function activateTenant(id){
   apiPost('/api/saas/tenants/'+id+'/activate',{}).then(res=>{
-    if(res.success){showToast(window.i18n.t('saas.kpi_activos'),'success');loadTenants();}
+    if(res.success){showToast(_t('saas.empresa_activada'),'success');loadTenants();}
     else showToast(_srv(res.error,'common.error'),'error');
   });
 }
@@ -534,6 +536,13 @@ function renderCobros(){
    PLANES
    ========================================== */
 function loadPlanes(){
+  // Si Stripe o Mercado Pago estan configurados, las tarjetas lo dicen.
+  apiGet('/api/billing/planes').then(r=>{
+    const x=(r&&r.data&&r.data[0])||{};
+    const antes=COBRO_EN_LINEA;
+    COBRO_EN_LINEA=!!(x.stripe_available||x.mp_available);
+    if(antes!==COBRO_EN_LINEA&&window.__ultimosPlanes)renderPlanes(window.__ultimosPlanes);
+  });
   apiGet('/api/saas/planes').then(res=>{
     if(!res.data||!res.data.length){
       apiGet('/api/billing/planes').then(res2=>{
@@ -542,6 +551,7 @@ function loadPlanes(){
       return;
     }
     renderPlanes(res.data);
+    loadPreciosMoneda();
   }).catch(()=>{
     apiGet('/api/billing/planes').then(res=>{
       if(res.data)renderPlanes(res.data);
@@ -550,6 +560,7 @@ function loadPlanes(){
 }
 
 function renderPlanes(planes){
+  window.__ultimosPlanes=planes;
   const el=document.getElementById('planesContainer');
   if(!el)return;
   el.innerHTML=planes.map(p=>{
@@ -571,8 +582,10 @@ function renderPlanes(planes){
         (Array.isArray(features)?features.slice(0,3).map(f=>'<div><i class="fas fa-check" style="color:var(--success);margin-right:8px;font-size:10px;"></i> '+f.replace(/_/g,' ')+'</div>').join(''):'')+
       '</div>'+
       (p.PLAN_ID?'<button class="btn btn-ghost btn-sm" style="margin-top:12px;" onclick="editarPlan('+parseInt(p.PLAN_ID)+')"><i class="fas fa-pen" style="font-size:10px;"></i> '+_t('saas.editar_precio_limites')+'</button>':'')+
+      // (Antes, sin parentesis, el ternario se tragaba la tarjeta entera y solo
+      // quedaba el icono con "Cobrado".)
       '<div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border-primary);font-size:11px;color:var(--text-muted);">'+
-        p.stripe_available||p.mp_available?'<i class="fas fa-credit-card" style="color:var(--success);margin-right:4px;"></i> '+window.i18n.t('saas.kpi_cobrado'):'<i class="fas fa-info-circle" style="color:var(--text-muted);margin-right:4px;"></i> '+window.i18n.t('saas.btn_guardar_config')+
+        ((COBRO_EN_LINEA||p.stripe_available||p.mp_available)?'<i class="fas fa-credit-card" style="color:var(--success);margin-inline-end:4px;"></i> '+escHtml(_t('saas.cobro_en_linea_activo')):'<i class="fas fa-info-circle" style="color:var(--text-muted);margin-inline-end:4px;"></i> '+escHtml(_t('saas.cobro_en_linea_pendiente')))+
       '</div></div>';
   }).join('');
 }
@@ -581,7 +594,7 @@ function renderPlanes(planes){
 function editarPlan(planId){
   apiGet('/api/saas/planes/'+planId).then(res=>{
     const p=res.data;if(!p)return;
-    const pedir=(txt,v)=>{const r=prompt(txt+' (vacio = ilimitado)',v===null||v===undefined?'':v);return r===null?undefined:r.trim();};
+    const pedir=(txt,v)=>{const r=prompt(txt+' '+_t('saas.vacio_ilimitado'),v===null||v===undefined?'':v);return r===null?undefined:r.trim();};
     const precio=prompt(_t('saas.precio_mensual_mxn', { plan: p.PLAN_NOMBRE }),p.PLAN_PRECIO_MENSUAL);if(precio===null)return;
     const cho=pedir(_t('saas.maximo_choferes'),p.PLAN_MAX_CHOFERES);if(cho===undefined)return;
     const ped=pedir(_t('saas.maximo_pedidos_mes'),p.PLAN_MAX_ENVIOS_MES);if(ped===undefined)return;
@@ -890,5 +903,39 @@ function entrarComo(q){
     if(w&&!w.closed){w.location.replace(url);return;}
     showToast(_t('saas.prueba.popup_bloqueado'),'info');
     window.location.href=url;
+  });
+}
+
+
+/* ==========================================
+   PRECIOS POR MONEDA (lo que se cobra fuera de Mexico)
+   ========================================== */
+let PRECIOS_MONEDA=[];
+function loadPreciosMoneda(){
+  apiGet('/api/saas/precios-moneda').then(res=>{
+    PRECIOS_MONEDA=(res&&res.success&&res.data)||[];
+    renderPreciosMoneda();
+  });
+}
+function _fmtMonedaPlan(v,moneda){
+  try{return new Intl.NumberFormat(_loc(),{style:'currency',currency:moneda}).format(v);}catch(e){return moneda+' '+v;}
+}
+function renderPreciosMoneda(){
+  const box=document.getElementById('preciosMonedaTabla');
+  if(!box)return;
+  const planes=['STARTER','PRO','ENTERPRISE'];
+  box.innerHTML='<table data-precios-moneda><thead><tr><th>'+escHtml(_t('saas.col_moneda'))+'</th>'+planes.map(p=>'<th>'+escHtml(p.charAt(0)+p.slice(1).toLowerCase())+'</th>').join('')+'</tr></thead><tbody>'+
+    PRECIOS_MONEDA.map(f=>'<tr data-moneda="'+escHtml(f.moneda)+'"><td style="font-weight:600;">'+escHtml(f.moneda)+'</td>'+planes.map(pl=>{
+      const c=(f.planes||{})[pl]||{};
+      if(f.moneda==='MXN')return '<td>'+escHtml(_fmtMonedaPlan(c.precio,'MXN'))+'</td>';
+      const est=c.confirmado?'<span class="badge badge-success" data-confirmado>'+escHtml(_t('saas.precio_confirmado'))+'</span>':'<span class="badge badge-warning" data-sin-confirmar>'+escHtml(_t('saas.precio_sin_confirmar'))+'</span>';
+      return '<td><input type="number" class="input" min="0.01" step="0.01" style="width:110px;" data-pm-moneda="'+escHtml(f.moneda)+'" data-pm-plan="'+pl+'" value="'+(c.precio==null?'':Number(c.precio))+'"> '+est+'</td>';
+    }).join('')+'</tr>').join('')+'</tbody></table>';
+}
+function guardarPreciosMoneda(){
+  const filas=[...document.querySelectorAll('[data-pm-moneda]')].map(i=>({moneda:i.dataset.pmMoneda,plan:i.dataset.pmPlan,precio:i.value,confirmado:true})).filter(f=>f.precio!=='');
+  apiPut('/api/saas/precios-moneda',{precios:filas}).then(res=>{
+    if(res&&res.success){PRECIOS_MONEDA=res.data||[];renderPreciosMoneda();showToast(_t('saas.precios_guardados'),'success');}
+    else showToast(_srv(res&&res.error,'common.error'),'error');
   });
 }

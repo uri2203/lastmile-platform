@@ -520,7 +520,10 @@
     "search_pedido_placeholder": "Buscar pedido...",
     "toast_exportando": "Exportando",
     "toast_pedido_no_encontrado": "Pedido no encontrado",
-    "velocidad": "Velocidad"
+    "velocidad": "Velocidad",
+    "ws_en_linea": "Tiempo real: conectado",
+    "ws_sin_conexion": "Tiempo real: sin conexión",
+    "ws_conectando": "Tiempo real: conectando…"
   },
   "chofer": {
     "subtitle": "Chofer",
@@ -1160,7 +1163,8 @@
     "correo_no_salio": "Tu cuenta quedó creada, pero no pudimos enviarte el correo de verificación. Reintenta el envío; si sigue fallando, escríbenos a soporte.",
     "reenviar": "Reenviar el correo",
     "reenviado": "Listo: te lo enviamos de nuevo.",
-    "tu_usuario": "Usuario"
+    "tu_usuario": "Usuario",
+    "plan_desc": "{choferes} choferes, {envios} envíos/mes"
   },
   "ayuda": {
     "page_title": "Centro de Ayuda",
@@ -1431,7 +1435,22 @@
       "popup_bloqueado": "El navegador bloqueó la pestaña nueva: la sesión de soporte se abrirá en esta.",
       "accesos": "Usuarios de prueba",
       "solo_prueba": "Solo empresas de prueba"
-    }
+    },
+    "suspender": "Suspender",
+    "activar": "Activar",
+    "confirmar_suspender_empresa": "¿Suspender la empresa #{id}? Sus usuarios ya no podrán entrar hasta que la actives.",
+    "empresa_suspendida": "Empresa suspendida",
+    "empresa_activada": "Empresa activada",
+    "vacio_ilimitado": "(vacío = ilimitado)",
+    "cobro_en_linea_activo": "Cobro en línea activo",
+    "cobro_en_linea_pendiente": "Cobro en línea sin configurar",
+    "precios_moneda_titulo": "Precios por moneda",
+    "precios_moneda_ayuda": "Lo que se cobra al mes en cada moneda. MXN se edita en el plan. Un precio sin confirmar es el inicial sugerido: revísalo y guárdalo para confirmarlo.",
+    "precio_confirmado": "Confirmado",
+    "precio_sin_confirmar": "Sin confirmar",
+    "guardar_precios": "Guardar precios",
+    "precios_guardados": "Precios guardados y confirmados",
+    "col_moneda": "Moneda"
   },
   "ai": {
     "title": "Inteligencia Artificial",
@@ -2550,7 +2569,8 @@
     "de_n_registrados": "de {n} registrados",
     "pct_fallo": "{pct}% de fallo",
     "checkout_simulado": "Empresa de prueba: checkout simulado del plan {plan}. No se cobró nada.",
-    "n_registros": "{n} registros"
+    "n_registros": "{n} registros",
+    "limite_plan_ver_planes": "¿Quieres ver los planes para subir de plan ahora?"
   },
   "referrals": {
     "title": "Programa de referidos"
@@ -2642,7 +2662,8 @@
     "CHOFER": "Chofer",
     "CLIENTE": "Cliente",
     "EMITIDA": "Emitida",
-    "ANULADA": "Anulada"
+    "ANULADA": "Anulada",
+    "PARCIAL": "Parcial"
   },
   "landing": {
     "img_mapa": "Mapa de delivery en tiempo real",
@@ -2813,5 +2834,24 @@
     "volver": "Volver a iniciar sesión",
     "no_coinciden": "Las contraseñas no coinciden.",
     "error": "No se pudo completar. Intenta de nuevo."
+  },
+  "liq": {
+    "titulo": "Liquidación de efectivo de choferes",
+    "ayuda": "El efectivo que cobran los choferes en las entregas. Genera la liquidación de cada chofer y registra lo que deposita: puede ser en partes.",
+    "en_mano": "Efectivo en manos de choferes",
+    "sin_efectivo": "Ningún chofer tiene efectivo por liquidar.",
+    "generar": "Generar liquidación",
+    "generada": "Liquidación generada: {pedidos} cobros, a depositar {monto}",
+    "registrar_deposito": "Registrar depósito",
+    "prompt_monto": "Monto depositado (faltan {falta}):",
+    "prompt_ref": "Referencia del depósito (folio bancario o recibo):",
+    "col_chofer": "Chofer",
+    "col_cobros": "Cobros",
+    "col_cobrado": "Cobrado",
+    "col_comision": "Comisión",
+    "col_a_depositar": "A depositar",
+    "col_depositado": "Depositado",
+    "col_falta": "Falta",
+    "sin_liquidaciones": "Aún no hay liquidaciones."
   }
 }

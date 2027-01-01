@@ -520,7 +520,10 @@
     "search_pedido_placeholder": "搜索订单...",
     "toast_exportando": "正在导出",
     "toast_pedido_no_encontrado": "未找到订单",
-    "velocidad": "速度"
+    "velocidad": "速度",
+    "ws_en_linea": "实时：已连接",
+    "ws_sin_conexion": "实时：未连接",
+    "ws_conectando": "实时：正在连接…"
   },
   "chofer": {
     "subtitle": "司机",
@@ -1160,7 +1163,8 @@
     "correo_no_salio": "您的账户已创建，但我们未能发送验证邮件。请重新发送；如仍失败，请联系客服。",
     "reenviar": "重新发送邮件",
     "reenviado": "已重新发送。",
-    "tu_usuario": "用户名"
+    "tu_usuario": "用户名",
+    "plan_desc": "{choferes} 名司机，每月 {envios} 单"
   },
   "ayuda": {
     "page_title": "帮助中心",
@@ -1431,7 +1435,22 @@
       "popup_bloqueado": "浏览器拦截了新标签页：支持会话将在当前页打开。",
       "accesos": "测试用户",
       "solo_prueba": "仅限测试公司"
-    }
+    },
+    "suspender": "暂停",
+    "activar": "激活",
+    "confirmar_suspender_empresa": "暂停公司 #{id}？在您重新激活之前，其用户将无法登录。",
+    "empresa_suspendida": "公司已暂停",
+    "empresa_activada": "公司已激活",
+    "vacio_ilimitado": "（留空 = 不限）",
+    "cobro_en_linea_activo": "在线收款已启用",
+    "cobro_en_linea_pendiente": "尚未配置在线收款",
+    "precios_moneda_titulo": "按货币定价",
+    "precios_moneda_ayuda": "每种货币每月收取的金额。MXN 在套餐中编辑。未确认的价格为建议初始价：请核对并保存以确认。",
+    "precio_confirmado": "已确认",
+    "precio_sin_confirmar": "未确认",
+    "guardar_precios": "保存价格",
+    "precios_guardados": "价格已保存并确认",
+    "col_moneda": "货币"
   },
   "ai": {
     "title": "人工智能",
@@ -2550,7 +2569,8 @@
     "de_n_registrados": "共 {n} 名已登记",
     "pct_fallo": "失败率 {pct}%",
     "checkout_simulado": "测试公司：{plan} 方案的模拟结账，未收取任何费用。",
-    "n_registros": "{n} 条记录"
+    "n_registros": "{n} 条记录",
+    "limite_plan_ver_planes": "要查看套餐并立即升级吗？"
   },
   "referrals": {
     "title": "推荐计划"
@@ -2642,7 +2662,8 @@
     "CHOFER": "司机",
     "CLIENTE": "客户",
     "EMITIDA": "已开具",
-    "ANULADA": "已作废"
+    "ANULADA": "已作废",
+    "PARCIAL": "部分"
   },
   "landing": {
     "img_mapa": "实时配送地图",
@@ -2813,5 +2834,24 @@
     "volver": "返回登录",
     "no_coinciden": "两次输入的密码不一致。",
     "error": "未能完成，请重试。"
+  },
+  "liq": {
+    "titulo": "司机现金结算",
+    "ayuda": "司机在配送时收取的现金。为每位司机生成结算单并登记其存款，可分多次存入。",
+    "en_mano": "司机持有现金",
+    "sin_efectivo": "没有待结算现金的司机。",
+    "generar": "生成结算单",
+    "generada": "已生成结算单：{pedidos} 笔收款，应存入 {monto}",
+    "registrar_deposito": "登记存款",
+    "prompt_monto": "存入金额（尚欠 {falta}）：",
+    "prompt_ref": "存款参考号（银行流水号或收据）：",
+    "col_chofer": "司机",
+    "col_cobros": "收款笔数",
+    "col_cobrado": "已收",
+    "col_comision": "佣金",
+    "col_a_depositar": "应存入",
+    "col_depositado": "已存入",
+    "col_falta": "尚欠",
+    "sin_liquidaciones": "暂无结算单。"
   }
 }

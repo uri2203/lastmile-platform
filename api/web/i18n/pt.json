@@ -520,7 +520,10 @@
     "search_pedido_placeholder": "Buscar pedido...",
     "toast_exportando": "Exportando",
     "toast_pedido_no_encontrado": "Pedido não encontrado",
-    "velocidad": "Velocidade"
+    "velocidad": "Velocidade",
+    "ws_en_linea": "Tempo real: conectado",
+    "ws_sin_conexion": "Tempo real: sem conexão",
+    "ws_conectando": "Tempo real: conectando…"
   },
   "chofer": {
     "subtitle": "Motorista",
@@ -1160,7 +1163,8 @@
     "correo_no_salio": "Sua conta foi criada, mas não conseguimos enviar o e-mail de verificação. Tente enviar novamente; se continuar falhando, fale com o suporte.",
     "reenviar": "Reenviar o e-mail",
     "reenviado": "Pronto: enviamos novamente.",
-    "tu_usuario": "Usuário"
+    "tu_usuario": "Usuário",
+    "plan_desc": "{choferes} motoristas, {envios} envios/mês"
   },
   "ayuda": {
     "page_title": "Central de Ajuda",
@@ -1431,7 +1435,22 @@
       "popup_bloqueado": "O navegador bloqueou a nova aba: a sessão de suporte será aberta nesta.",
       "accesos": "Usuários de teste",
       "solo_prueba": "Somente empresas de teste"
-    }
+    },
+    "suspender": "Suspender empresa",
+    "activar": "Ativar",
+    "confirmar_suspender_empresa": "Suspender a empresa #{id}? Os usuários não poderão entrar até você reativá-la.",
+    "empresa_suspendida": "Empresa suspensa",
+    "empresa_activada": "Empresa ativada",
+    "vacio_ilimitado": "(vazio = ilimitado)",
+    "cobro_en_linea_activo": "Cobrança on-line ativa",
+    "cobro_en_linea_pendiente": "Cobrança on-line não configurada",
+    "precios_moneda_titulo": "Preços por moeda",
+    "precios_moneda_ayuda": "O valor cobrado por mês em cada moeda. MXN é editado no plano. Um preço não confirmado é o inicial sugerido: revise e salve para confirmá-lo.",
+    "precio_confirmado": "Confirmado pelo admin",
+    "precio_sin_confirmar": "Não confirmado",
+    "guardar_precios": "Salvar preços",
+    "precios_guardados": "Preços salvos e confirmados",
+    "col_moneda": "Moeda"
   },
   "ai": {
     "title": "Inteligência Artificial",
@@ -2550,7 +2569,8 @@
     "de_n_registrados": "de {n} cadastrados",
     "pct_fallo": "{pct}% de falha",
     "checkout_simulado": "Empresa de teste: checkout simulado do plano {plan}. Nada foi cobrado.",
-    "n_registros": "{n} registros"
+    "n_registros": "{n} registros",
+    "limite_plan_ver_planes": "Quer ver os planos e fazer o upgrade agora?"
   },
   "referrals": {
     "title": "Programa de indicações"
@@ -2642,7 +2662,8 @@
     "CHOFER": "Motorista",
     "CLIENTE": "Cliente",
     "EMITIDA": "Emitida",
-    "ANULADA": "Anulada"
+    "ANULADA": "Anulada",
+    "PARCIAL": "Parcial (em aberto)"
   },
   "landing": {
     "img_mapa": "Mapa de entregas em tempo real",
@@ -2813,5 +2834,24 @@
     "volver": "Voltar ao login",
     "no_coinciden": "As senhas não coincidem.",
     "error": "Não foi possível concluir. Tente novamente."
+  },
+  "liq": {
+    "titulo": "Acerto de dinheiro dos motoristas",
+    "ayuda": "O dinheiro que os motoristas recebem nas entregas. Gere o acerto de cada motorista e registre o que ele deposita: pode ser em partes.",
+    "en_mano": "Dinheiro com os motoristas",
+    "sin_efectivo": "Nenhum motorista tem dinheiro a acertar.",
+    "generar": "Gerar acerto",
+    "generada": "Acerto gerado: {pedidos} cobranças, a depositar {monto}",
+    "registrar_deposito": "Registrar depósito",
+    "prompt_monto": "Valor depositado (faltam {falta}):",
+    "prompt_ref": "Referência do depósito (comprovante bancário ou recibo):",
+    "col_chofer": "Motorista",
+    "col_cobros": "Cobranças",
+    "col_cobrado": "Recebido",
+    "col_comision": "Comissão",
+    "col_a_depositar": "A depositar",
+    "col_depositado": "Depositado",
+    "col_falta": "Falta",
+    "sin_liquidaciones": "Ainda não há acertos."
   }
 }

@@ -520,7 +520,10 @@
     "search_pedido_placeholder": "Bestellung suchen...",
     "toast_exportando": "Exportiere",
     "toast_pedido_no_encontrado": "Bestellung nicht gefunden",
-    "velocidad": "Geschwindigkeit"
+    "velocidad": "Geschwindigkeit",
+    "ws_en_linea": "Live: verbunden",
+    "ws_sin_conexion": "Live: getrennt",
+    "ws_conectando": "Live: verbindet…"
   },
   "chofer": {
     "subtitle": "Fahrer",
@@ -1160,7 +1163,8 @@
     "correo_no_salio": "Ihr Konto wurde erstellt, aber wir konnten die Bestätigungs-E-Mail nicht senden. Versuchen Sie es erneut; wenn es weiter fehlschlägt, wenden Sie sich an den Support.",
     "reenviar": "E-Mail erneut senden",
     "reenviado": "Erledigt: Wir haben sie erneut gesendet.",
-    "tu_usuario": "Benutzername"
+    "tu_usuario": "Benutzername",
+    "plan_desc": "{choferes} Fahrer, {envios} Sendungen/Monat"
   },
   "ayuda": {
     "page_title": "Hilfezentrum",
@@ -1431,7 +1435,22 @@
       "popup_bloqueado": "Der Browser hat den neuen Tab blockiert: Die Support-Sitzung öffnet sich in diesem.",
       "accesos": "Testbenutzer",
       "solo_prueba": "Nur Testunternehmen"
-    }
+    },
+    "suspender": "Sperren",
+    "activar": "Aktivieren",
+    "confirmar_suspender_empresa": "Unternehmen #{id} sperren? Die Benutzer können sich erst wieder anmelden, wenn Sie es reaktivieren.",
+    "empresa_suspendida": "Unternehmen gesperrt",
+    "empresa_activada": "Unternehmen aktiviert",
+    "vacio_ilimitado": "(leer = unbegrenzt)",
+    "cobro_en_linea_activo": "Online-Zahlung aktiv",
+    "cobro_en_linea_pendiente": "Online-Zahlung nicht eingerichtet",
+    "precios_moneda_titulo": "Preise nach Währung",
+    "precios_moneda_ayuda": "Was pro Monat in jeder Währung berechnet wird. MXN wird im Tarif bearbeitet. Ein unbestätigter Preis ist der vorgeschlagene Startpreis: prüfen und speichern, um ihn zu bestätigen.",
+    "precio_confirmado": "Bestätigt",
+    "precio_sin_confirmar": "Nicht bestätigt",
+    "guardar_precios": "Preise speichern",
+    "precios_guardados": "Preise gespeichert und bestätigt",
+    "col_moneda": "Währung"
   },
   "ai": {
     "title": "Künstliche Intelligenz",
@@ -2550,7 +2569,8 @@
     "de_n_registrados": "von {n} registriert",
     "pct_fallo": "{pct} % fehlgeschlagen",
     "checkout_simulado": "Testunternehmen: simulierter Checkout für den Tarif {plan}. Es wurde nichts berechnet.",
-    "n_registros": "{n} Einträge"
+    "n_registros": "{n} Einträge",
+    "limite_plan_ver_planes": "Möchten Sie die Tarife ansehen und jetzt upgraden?"
   },
   "referrals": {
     "title": "Empfehlungsprogramm"
@@ -2642,7 +2662,8 @@
     "CHOFER": "Fahrer",
     "CLIENTE": "Kunde",
     "EMITIDA": "Ausgestellt",
-    "ANULADA": "Storniert"
+    "ANULADA": "Storniert",
+    "PARCIAL": "Teilweise"
   },
   "landing": {
     "img_mapa": "Lieferkarte in Echtzeit",
@@ -2813,5 +2834,24 @@
     "volver": "Zurück zur Anmeldung",
     "no_coinciden": "Die Passwörter stimmen nicht überein.",
     "error": "Das hat nicht geklappt. Bitte versuchen Sie es erneut."
+  },
+  "liq": {
+    "titulo": "Bargeldabrechnung der Fahrer",
+    "ayuda": "Bargeld, das Fahrer bei der Zustellung kassieren. Erstellen Sie die Abrechnung jedes Fahrers und erfassen Sie die Einzahlungen – auch in Teilbeträgen.",
+    "en_mano": "Bargeld bei Fahrern",
+    "sin_efectivo": "Kein Fahrer hat Bargeld abzurechnen.",
+    "generar": "Abrechnung erstellen",
+    "generada": "Abrechnung erstellt: {pedidos} Inkassos, einzuzahlen {monto}",
+    "registrar_deposito": "Einzahlung erfassen",
+    "prompt_monto": "Eingezahlter Betrag (offen: {falta}):",
+    "prompt_ref": "Einzahlungsreferenz (Bankreferenz oder Beleg):",
+    "col_chofer": "Fahrer",
+    "col_cobros": "Inkassos",
+    "col_cobrado": "Kassiert",
+    "col_comision": "Provision",
+    "col_a_depositar": "Einzuzahlen",
+    "col_depositado": "Eingezahlt",
+    "col_falta": "Offen",
+    "sin_liquidaciones": "Noch keine Abrechnungen."
   }
 }

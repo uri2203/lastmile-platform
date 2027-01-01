@@ -520,7 +520,10 @@
     "search_pedido_placeholder": "Bestelling zoeken...",
     "toast_exportando": "Exporteren",
     "toast_pedido_no_encontrado": "Bestelling niet gevonden",
-    "velocidad": "Snelheid"
+    "velocidad": "Snelheid",
+    "ws_en_linea": "Live: verbonden",
+    "ws_sin_conexion": "Live: niet verbonden",
+    "ws_conectando": "Live: verbinden…"
   },
   "chofer": {
     "subtitle": "Rijder",
@@ -1160,7 +1163,8 @@
     "correo_no_salio": "Je account is aangemaakt, maar we konden de verificatie-e-mail niet versturen. Probeer het opnieuw; lukt het nog steeds niet, neem dan contact op met support.",
     "reenviar": "E-mail opnieuw versturen",
     "reenviado": "Klaar: we hebben hem opnieuw verstuurd.",
-    "tu_usuario": "Gebruikersnaam"
+    "tu_usuario": "Gebruikersnaam",
+    "plan_desc": "{choferes} chauffeurs, {envios} zendingen/maand"
   },
   "ayuda": {
     "page_title": "Hulpcentrum",
@@ -1431,7 +1435,22 @@
       "popup_bloqueado": "De browser heeft het nieuwe tabblad geblokkeerd: de supportsessie opent in dit tabblad.",
       "accesos": "Testgebruikers",
       "solo_prueba": "Alleen testbedrijven"
-    }
+    },
+    "suspender": "Opschorten",
+    "activar": "Activeren",
+    "confirmar_suspender_empresa": "Bedrijf #{id} opschorten? De gebruikers kunnen pas weer inloggen als je het opnieuw activeert.",
+    "empresa_suspendida": "Bedrijf opgeschort",
+    "empresa_activada": "Bedrijf geactiveerd",
+    "vacio_ilimitado": "(leeg = onbeperkt)",
+    "cobro_en_linea_activo": "Online betalen actief",
+    "cobro_en_linea_pendiente": "Online betalen niet ingesteld",
+    "precios_moneda_titulo": "Prijzen per valuta",
+    "precios_moneda_ayuda": "Wat er per maand in elke valuta wordt gerekend. MXN bewerk je in het abonnement. Een onbevestigde prijs is de voorgestelde startprijs: controleer en sla hem op om te bevestigen.",
+    "precio_confirmado": "Bevestigd",
+    "precio_sin_confirmar": "Niet bevestigd",
+    "guardar_precios": "Prijzen opslaan",
+    "precios_guardados": "Prijzen opgeslagen en bevestigd",
+    "col_moneda": "Valuta"
   },
   "ai": {
     "title": "Kunstmatige Intelligentie",
@@ -2550,7 +2569,8 @@
     "de_n_registrados": "van {n} geregistreerd",
     "pct_fallo": "{pct}% mislukt",
     "checkout_simulado": "Testbedrijf: gesimuleerde checkout voor het {plan}-abonnement. Er is niets afgeschreven.",
-    "n_registros": "{n} records"
+    "n_registros": "{n} records",
+    "limite_plan_ver_planes": "Wil je de abonnementen bekijken en nu upgraden?"
   },
   "referrals": {
     "title": "Doorverwijsprogramma"
@@ -2642,7 +2662,8 @@
     "CHOFER": "Chauffeur",
     "CLIENTE": "Klant",
     "EMITIDA": "Uitgereikt",
-    "ANULADA": "Vervallen"
+    "ANULADA": "Vervallen",
+    "PARCIAL": "Gedeeltelijk"
   },
   "landing": {
     "img_mapa": "Realtime bezorgkaart",
@@ -2813,5 +2834,24 @@
     "volver": "Terug naar inloggen",
     "no_coinciden": "De wachtwoorden komen niet overeen.",
     "error": "Dat is niet gelukt. Probeer het opnieuw."
+  },
+  "liq": {
+    "titulo": "Contante afrekening van chauffeurs",
+    "ayuda": "Contant geld dat chauffeurs bij levering ontvangen. Maak per chauffeur een afrekening en registreer wat hij stort — dat mag in delen.",
+    "en_mano": "Contant geld bij chauffeurs",
+    "sin_efectivo": "Geen enkele chauffeur heeft contant geld af te rekenen.",
+    "generar": "Afrekening maken",
+    "generada": "Afrekening gemaakt: {pedidos} inningen, te storten {monto}",
+    "registrar_deposito": "Storting registreren",
+    "prompt_monto": "Gestort bedrag (nog {falta} open):",
+    "prompt_ref": "Referentie van de storting (bankreferentie of bon):",
+    "col_chofer": "Chauffeur",
+    "col_cobros": "Inningen",
+    "col_cobrado": "Geïnd",
+    "col_comision": "Commissie",
+    "col_a_depositar": "Te storten",
+    "col_depositado": "Gestort",
+    "col_falta": "Open",
+    "sin_liquidaciones": "Nog geen afrekeningen."
   }
 }

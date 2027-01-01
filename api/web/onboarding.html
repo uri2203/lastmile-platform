@@ -517,12 +517,12 @@
           <div class="plan-option" onclick="selectPlan(this, 'starter')">
             <div class="plan-name">Starter</div>
             <div class="plan-price"><span data-mxn="999" data-plan-precio="STARTER">$999</span><small><span data-i18n="ui.por_mes">/mes</span></small></div>
-            <div class="plan-desc"><span data-i18n="onboarding.5_choferes_1k_envios">5 choferes, 1K envíos</span></div>
+            <div class="plan-desc" data-plan-desc="STARTER"><span data-i18n="onboarding.5_choferes_1k_envios">5 choferes, 1K envíos</span></div>
           </div>
           <div class="plan-option selected" onclick="selectPlan(this, 'pro')">
             <div class="plan-name">Pro ⭐</div>
             <div class="plan-price"><span data-mxn="2499" data-plan-precio="PRO">$2,499</span><small><span data-i18n="ui.por_mes">/mes</span></small></div>
-            <div class="plan-desc"><span data-i18n="onboarding.25_choferes_10k_envios">25 choferes, 10K envíos</span></div>
+            <div class="plan-desc" data-plan-desc="PRO"><span data-i18n="onboarding.25_choferes_10k_envios">25 choferes, 10K envíos</span></div>
           </div>
           <div class="plan-option" onclick="selectPlan(this, 'enterprise')">
             <div class="plan-name">Enterprise</div>
@@ -683,6 +683,15 @@
     window.i18n.init().then(() => {
       const sel = document.getElementById('lang-select');
       if (sel) sel.value = window.i18n.lang;
+      // Limites reales de cada plan (SAAS_PLANES), no un texto fijo.
+      fetch('/api/billing/planes').then(r => r.json()).then(j => {
+        (j.data || []).forEach(p => {
+          const box = document.querySelector('[data-plan-desc="' + p.id + '"]');
+          if (!box || p.max_choferes == null || p.max_pedidos_mes == null) return;
+          const nf = new Intl.NumberFormat(window.i18n._getLocale ? window.i18n._getLocale() : window.i18n.lang);
+          box.textContent = window.i18n.t('onboarding.plan_desc', { choferes: nf.format(p.max_choferes), envios: nf.format(p.max_pedidos_mes) });
+        });
+      }).catch(() => {});
     });
 
     function goStep(step) {

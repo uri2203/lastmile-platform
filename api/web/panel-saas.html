@@ -269,6 +269,14 @@ html[data-theme="light"] .toast-info{background:rgba(37,99,235,0.9)}
       <h2 style="font-size:18px;font-weight:600;" data-i18n="saas.planes_titulo">Planes SaaS</h2>
     </div>
     <div id="planesContainer" style="display:grid;grid-template-columns:repeat(3,1fr);gap:20px;"></div>
+    <div class="card" style="margin-top:20px;" id="preciosMonedaCard">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:12px;flex-wrap:wrap;">
+        <h3 style="font-size:14px;font-weight:600;" data-i18n="saas.precios_moneda_titulo">Precios por moneda</h3>
+        <button class="btn btn-primary btn-sm" id="btnGuardarPreciosMoneda" onclick="guardarPreciosMoneda()"><i class="fas fa-save" style="font-size:10px;"></i> <span data-i18n="saas.guardar_precios">Guardar precios</span></button>
+      </div>
+      <p style="font-size:12px;color:var(--text-muted);margin-bottom:12px;" data-i18n="saas.precios_moneda_ayuda">Lo que se cobra al mes en cada moneda.</p>
+      <div id="preciosMonedaTabla" style="overflow-x:auto;"></div>
+    </div>
   </div>
 
   <!-- ============ SOPORTE ============ -->

@@ -520,7 +520,10 @@
     "search_pedido_placeholder": "Cerca ordine...",
     "toast_exportando": "Esportazione",
     "toast_pedido_no_encontrado": "Ordine non trovato",
-    "velocidad": "Velocità"
+    "velocidad": "Velocità",
+    "ws_en_linea": "Tempo reale: connesso",
+    "ws_sin_conexion": "Tempo reale: disconnesso",
+    "ws_conectando": "Tempo reale: connessione…"
   },
   "chofer": {
     "subtitle": "Autista",
@@ -1160,7 +1163,8 @@
     "correo_no_salio": "Il tuo account è stato creato, ma non siamo riusciti a inviare l'email di verifica. Riprova l'invio; se continua a non funzionare, contatta l'assistenza.",
     "reenviar": "Invia di nuovo l'email",
     "reenviado": "Fatto: te l'abbiamo inviata di nuovo.",
-    "tu_usuario": "Nome utente"
+    "tu_usuario": "Nome utente",
+    "plan_desc": "{choferes} autisti, {envios} spedizioni/mese"
   },
   "ayuda": {
     "page_title": "Centro Assistenza",
@@ -1431,7 +1435,22 @@
       "popup_bloqueado": "Il browser ha bloccato la nuova scheda: la sessione di assistenza si aprirà in questa.",
       "accesos": "Utenti di prova",
       "solo_prueba": "Solo aziende di prova"
-    }
+    },
+    "suspender": "Sospendi",
+    "activar": "Attiva",
+    "confirmar_suspender_empresa": "Sospendere l'azienda #{id}? I suoi utenti non potranno accedere finché non la riattivi.",
+    "empresa_suspendida": "Azienda sospesa",
+    "empresa_activada": "Azienda attivata",
+    "vacio_ilimitado": "(vuoto = illimitato)",
+    "cobro_en_linea_activo": "Pagamento online attivo",
+    "cobro_en_linea_pendiente": "Pagamento online non configurato",
+    "precios_moneda_titulo": "Prezzi per valuta",
+    "precios_moneda_ayuda": "Quanto si addebita al mese in ogni valuta. L'MXN si modifica nel piano. Un prezzo non confermato è quello iniziale suggerito: controllalo e salvalo per confermarlo.",
+    "precio_confirmado": "Confermato",
+    "precio_sin_confirmar": "Non confermato",
+    "guardar_precios": "Salva prezzi",
+    "precios_guardados": "Prezzi salvati e confermati",
+    "col_moneda": "Valuta"
   },
   "ai": {
     "title": "Intelligenza Artificiale",
@@ -2550,7 +2569,8 @@
     "de_n_registrados": "su {n} registrati",
     "pct_fallo": "{pct}% non riusciti",
     "checkout_simulado": "Azienda di prova: checkout simulato del piano {plan}. Non è stato addebitato nulla.",
-    "n_registros": "{n} record"
+    "n_registros": "{n} record",
+    "limite_plan_ver_planes": "Vuoi vedere i piani e passare a uno superiore adesso?"
   },
   "referrals": {
     "title": "Programma referral"
@@ -2642,7 +2662,8 @@
     "CHOFER": "Autista",
     "CLIENTE": "Cliente",
     "EMITIDA": "Emessa",
-    "ANULADA": "Annullata"
+    "ANULADA": "Annullata",
+    "PARCIAL": "Parziale"
   },
   "landing": {
     "img_mapa": "Mappa delle consegne in tempo reale",
@@ -2813,5 +2834,24 @@
     "volver": "Torna all'accesso",
     "no_coinciden": "Le password non coincidono.",
     "error": "Non è stato possibile completare. Riprova."
+  },
+  "liq": {
+    "titulo": "Liquidazione contanti degli autisti",
+    "ayuda": "I contanti incassati dagli autisti alla consegna. Genera la liquidazione di ogni autista e registra ciò che versa: anche a rate.",
+    "en_mano": "Contanti in mano agli autisti",
+    "sin_efectivo": "Nessun autista ha contanti da liquidare.",
+    "generar": "Genera liquidazione",
+    "generada": "Liquidazione generata: {pedidos} incassi, da versare {monto}",
+    "registrar_deposito": "Registra versamento",
+    "prompt_monto": "Importo versato (mancano {falta}):",
+    "prompt_ref": "Riferimento del versamento (riferimento bancario o ricevuta):",
+    "col_chofer": "Autista",
+    "col_cobros": "Incassi",
+    "col_cobrado": "Incassato",
+    "col_comision": "Commissione",
+    "col_a_depositar": "Da versare",
+    "col_depositado": "Versato",
+    "col_falta": "Mancante",
+    "sin_liquidaciones": "Ancora nessuna liquidazione."
   }
 }

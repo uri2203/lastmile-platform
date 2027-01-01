@@ -6578,19 +6578,47 @@ def create_saas_tenant():
 @requiere_superadmin
 def update_saas_tenant(emp_id):
     data = request.json or {}
+    actual = query("SELECT EMP_NOMBRE, EMP_RFC, EMP_EMAIL, EMP_TELEFONO, EMP_ESTATUS, EMP_PLAN FROM EMPRESAS "
+                   "WHERE EMP_ID=?", [emp_id])
+    if not actual:
+        return jsonify({'success': False, 'error': 'Empresa no encontrada'}), 404
+    actual = actual[0]
+    # Lo que no se manda se conserva (antes un PUT parcial borraba nombre, RFC,
+    # correo y telefono, y dejaba la empresa en STARTER).
+    campos = {'nombre': 'EMP_NOMBRE', 'rfc': 'EMP_RFC', 'email': 'EMP_EMAIL', 'telefono': 'EMP_TELEFONO',
+              'estatus': 'EMP_ESTATUS', 'plan': 'EMP_PLAN'}
+    nuevo = {col: (data[k] if k in data and data[k] is not None else actual.get(col)) for k, col in campos.items()}
+    from saas_billing import get_plan as _get_plan, sync_limites_empresa
+    plan_nuevo = _get_plan(str(nuevo['EMP_PLAN'] or 'STARTER').upper())
+    if 'plan' in data and not plan_nuevo:
+        return jsonify({'success': False, 'error': 'Plan desconocido: %s' % data.get('plan')}), 400
+    if plan_nuevo:
+        nuevo['EMP_PLAN'] = plan_nuevo['codigo']
     execute("UPDATE EMPRESAS SET EMP_NOMBRE=?, EMP_RFC=?, EMP_EMAIL=?, EMP_TELEFONO=?, EMP_ESTATUS=?, EMP_PLAN=? WHERE EMP_ID=?",
-            [data.get('nombre', ''), data.get('rfc', ''), data.get('email', ''), data.get('telefono', ''),
-             data.get('estatus', 'ACTIVA'), data.get('plan', 'STARTER'), emp_id])
+            [nuevo['EMP_NOMBRE'] or '', nuevo['EMP_RFC'] or '', nuevo['EMP_EMAIL'] or '', nuevo['EMP_TELEFONO'] or '',
+             nuevo['EMP_ESTATUS'] or 'ACTIVA', nuevo['EMP_PLAN'] or 'STARTER', emp_id])
+    if plan_nuevo and str(actual.get('EMP_PLAN') or '').upper() != plan_nuevo['codigo']:
+        # El plan que manda es el de la suscripcion vigente: si solo cambiaba
+        # EMP_PLAN, la empresa seguia con los limites del plan anterior.
+        try:
+            from saas_billing import sus_actual
+            sus = sus_actual(emp_id)
+            if sus and plan_nuevo.get('plan_id'):
+                execute("UPDATE SAAS_SUSCRIPCIONES SET PLAN_ID=? WHERE SUS_ID=?", [plan_nuevo['plan_id'], sus['SUS_ID']])
+        except Exception as e:
+            print(f'[SAAS] cambio de plan en la suscripcion de {emp_id}: {e}')
+        sync_limites_empresa(emp_id, plan_nuevo)
     try:
         from billing_service import invalidar_cache_licencia
         invalidar_cache_licencia(emp_id)
     except Exception:
         pass
-    if (data.get('estatus') or 'ACTIVA') != 'ACTIVA':
+    if (nuevo['EMP_ESTATUS'] or 'ACTIVA') != 'ACTIVA':
         # Tenant suspendido/baja: todas sus sesiones dejan de valer.
         from auth import bump_tenant_token_version
         bump_tenant_token_version(emp_id)
-    log_audit('tenant_updated', f'emp_id={emp_id} estatus={data.get("estatus", "ACTIVA")}', 'EMPRESAS', emp_id)
+    log_audit('tenant_updated', f'emp_id={emp_id} estatus={nuevo["EMP_ESTATUS"]} plan={nuevo["EMP_PLAN"]}',
+              'EMPRESAS', emp_id)
     return jsonify({'success': True, 'message': 'Tenant actualizado'})
 
 
