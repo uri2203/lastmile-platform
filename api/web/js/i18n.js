@@ -57,16 +57,28 @@ class I18n {
     }
 
     // Distancias y velocidades: el sistema guarda km; una empresa en millas las ve en mi.
+    // Unidades con el formato del idioma (CLDR): "3,5 km", "٣٫٥ كم", "3.5 公里".
+    // Antes se pegaba " km" en latin y en arabe salia "km ٣" al reves.
     formatDistance(km, dec = 1) {
         const n = parseFloat(km) || 0;
         const mi = this.getUnidades() === 'mi';
-        return new Intl.NumberFormat(this._getLocale(), { maximumFractionDigits: dec }).format(mi ? n / 1.609344 : n) + (mi ? ' mi' : ' km');
+        const v = mi ? n / 1.609344 : n;
+        try {
+            return new Intl.NumberFormat(this._getLocale(), { style: 'unit', unit: mi ? 'mile' : 'kilometer', maximumFractionDigits: dec }).format(v);
+        } catch (e) {
+            return new Intl.NumberFormat(this._getLocale(), { maximumFractionDigits: dec }).format(v) + (mi ? ' mi' : ' km');
+        }
     }
 
     formatSpeed(kmh) {
         const n = parseFloat(kmh) || 0;
         const mi = this.getUnidades() === 'mi';
-        return new Intl.NumberFormat(this._getLocale(), { maximumFractionDigits: 0 }).format(mi ? n / 1.609344 : n) + (mi ? ' mph' : ' km/h');
+        const v = mi ? n / 1.609344 : n;
+        try {
+            return new Intl.NumberFormat(this._getLocale(), { style: 'unit', unit: mi ? 'mile-per-hour' : 'kilometer-per-hour', maximumFractionDigits: 0 }).format(v);
+        } catch (e) {
+            return new Intl.NumberFormat(this._getLocale(), { maximumFractionDigits: 0 }).format(v) + (mi ? ' mph' : ' km/h');
+        }
     }
 
     // Con sesion abierta se pregunta una vez la region de la empresa y se
@@ -91,6 +103,11 @@ class I18n {
         const mx = this.esMexico();
         document.querySelectorAll('[data-solo-mx]').forEach(el => { el.style.display = mx ? '' : 'none'; });
         document.querySelectorAll('[data-fuera-mx]').forEach(el => { el.style.display = mx ? 'none' : ''; });
+        // Ejemplos mexicanos (RFC, CP) solo en Mexico.
+        document.querySelectorAll('[data-solo-mx-ph]').forEach(el => {
+            if (el.dataset.phMx === undefined) el.dataset.phMx = el.getAttribute('placeholder') || '';
+            el.setAttribute('placeholder', mx ? el.dataset.phMx : '');
+        });
         document.querySelectorAll('[data-distancia-km]').forEach(el => {
             el.textContent = this.formatDistance(el.getAttribute('data-distancia-km'));
         });
@@ -383,19 +400,26 @@ class I18n {
         return this.formatCurrency(amount, currency, { minimumFractionDigits: 0, maximumFractionDigits: 0 });
     }
 
-    // "$999 MXN", "49 € EUR", "$49 USD": simbolo corto + codigo ISO, sin ambiguedad.
+    // Precio con la moneda UNA sola vez y sin ambiguedad, con el formato del idioma:
+    // "$999 MXN" y "$49 USD" (el "$" solo no dice cual), pero "49 €", "R$ 199",
+    // "‏٥٥ US$" o "₹4,999" tal cual (antes salia "‏٥٥ US$ USD" en arabe).
     formatPrecioConCodigo(amount, currency, dec = 0) {
         const curr = String(currency || this.getMoneda()).toUpperCase();
         const n = parseFloat(amount);
         const v = isNaN(n) ? 0 : n;
-        let txt;
+        let partes;
         try {
-            txt = new Intl.NumberFormat(this._localeMonto(), { style: 'currency', currency: curr, currencyDisplay: 'narrowSymbol',
-                minimumFractionDigits: dec, maximumFractionDigits: dec }).format(v);
+            partes = new Intl.NumberFormat(this._localeMonto(), { style: 'currency', currency: curr, currencyDisplay: 'narrowSymbol',
+                minimumFractionDigits: dec, maximumFractionDigits: dec }).formatToParts(v);
         } catch (e) {
-            txt = this.formatCurrency(v, curr, { minimumFractionDigits: dec, maximumFractionDigits: dec });
+            return this.formatCurrency(v, curr, { minimumFractionDigits: dec, maximumFractionDigits: dec });
         }
-        return txt.indexOf(curr) >= 0 ? txt : txt + ' ' + curr;
+        const txt = partes.map(p => p.value).join('');
+        const simbolo = ((partes.find(p => p.type === 'currency') || {}).value || '').trim();
+        // Simbolos que comparten varias monedas: ahi si va el codigo ISO.
+        const ambiguos = ['$', '¥', '￥', 'kr', 'kr.', 'Kr', 'Rs', '₨', 'R', 'C$', '元'];
+        if (!simbolo || simbolo.toUpperCase().indexOf(curr) >= 0 || ambiguos.indexOf(simbolo) < 0) return txt;
+        return txt + ' ' + curr;
     }
 
     formatNumber(num) {

@@ -11,6 +11,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="js/i18n.js"></script>
+  <script src="js/soporte.js"></script>
   <style>
     /* Client panel overrides */
     .mobile-menu-btn {
@@ -145,7 +146,7 @@
           <a href="index.html" onclick="localStorage.clear();sessionStorage.clear()" style="color:var(--text-muted);font-size:var(--font-xs);text-decoration:none;display:flex;align-items:center;gap:6px;">
             <i class="fas fa-sign-out-alt"></i> <span data-i18n="cliente.nav_logout">Cerrar sesion</span>
           </a>
-          <button class="theme-toggle" title="Cambiar tema" data-i18n="cliente.cambiar_tema_title" data-i18n-title="cliente.cambiar_tema"><i class="fas fa-sun"></i></button>
+          <button class="theme-toggle" title="Cambiar tema" data-i18n-title="cliente.cambiar_tema" data-i18n-aria-label="cliente.cambiar_tema"><i class="fas fa-sun"></i></button>
         </div>
         <select id="lang-select" onchange="window.i18n.setLanguage(this.value);location.reload()" style="background-color:#1a1a24;color:#e8e8ed;border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:4px 8px;font-size:12px;cursor:pointer;width:100%;">
           <option value="es">🇲🇽 ES</option>
@@ -173,7 +174,7 @@
           <span class="topbar-title" id="topbar-title">Dashboard</span>
         </div>
         <div class="topbar-right">
-          <button class="theme-toggle" title="Cambiar tema" data-i18n="cliente.cambiar_tema_title" data-i18n-title="cliente.cambiar_tema"><i class="fas fa-sun"></i></button>
+          <button class="theme-toggle" title="Cambiar tema" data-i18n-title="cliente.cambiar_tema" data-i18n-aria-label="cliente.cambiar_tema"><i class="fas fa-sun"></i></button>
           <div class="avatar lg">MC</div>
         </div>
       </div>
@@ -193,7 +194,7 @@
               <div class="kpi-icon accent"><i class="fas fa-box"></i></div>
               <div class="kpi-value" id="kpi-envios-mes">0</div>
               <div class="kpi-label" data-i18n="cliente.kpi_envios_mes">Envios este Mes</div>
-              <div class="kpi-change up"><i class="fas fa-arrow-up"></i> +12%</div>
+              <div class="kpi-change" id="kpi-envios-cambio" style="display:none;"></div>
             </div>
             <div class="kpi-card">
               <div class="kpi-icon warning"><i class="fas fa-clock"></i></div>
@@ -428,7 +429,7 @@
 
   <script src="js/app.js"></script>
   <script src="js/branding.js"></script>
-  <script>if(window.LMAuth)LMAuth.requireAuth();if(window.LMBrand)LMBrand.loadForTenant();</script>
+  <script>if(window.LMAuth)LMAuth.requireRol(['cliente']);if(window.LMBrand)LMBrand.loadForTenant();</script>
   <script>
     let trackingMap = null;
     let allEnvios = [];
@@ -450,22 +451,52 @@
     }
 
     /* ---- Dashboard ---- */
+    /* Fecha del pedido como Date (acepta "2026-12-29 10:00:00" e ISO). */
+    function fechaPedido(p) {
+      const v = p.PED_FECHA_PEDIDO || p.created_at;
+      if (!v) return null;
+      const d = new Date(String(v).replace(' ', 'T'));
+      return isNaN(d.getTime()) ? null : d;
+    }
+
     async function loadDashboard() {
-      const result = await Utils.api('/api/pedidos?limite=50');
+      const result = await Utils.api('/api/pedidos?limite=500');
       if (result.success) {
-        let pendientes = 0, enTransito = 0, entregados = 0, facturacion = 0;
+        // KPIs del MES en curso (antes eran los ultimos 50 pedidos y un "+12%" fijo).
+        const hoy = new Date();
+        const ini = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
+        const iniAnt = new Date(hoy.getFullYear(), hoy.getMonth() - 1, 1);
+        let pendientes = 0, entregados = 0, facturacion = 0, mes = 0, mesAnt = 0;
         result.data.forEach(p => {
+          const d = fechaPedido(p);
           if (p.PED_ESTADO === 'PENDIENTE' || p.PED_ESTADO === 'ASIGNADO') pendientes++;
-          if (p.PED_ESTADO === 'EN_RUTA') enTransito++;
-          if (p.PED_ESTADO === 'ENTREGADO') entregados++;
-          facturacion += parseFloat(p.PED_COSTO_TOTAL || 0);
+          if (!d) return;
+          if (d >= ini) {
+            mes++;
+            if (p.PED_ESTADO === 'ENTREGADO') entregados++;
+            if (!['CANCELADO', 'ELIMINADO'].includes(p.PED_ESTADO)) facturacion += parseFloat(p.PED_COSTO_TOTAL || 0);
+          } else if (d >= iniAnt) mesAnt++;
         });
-        document.getElementById('kpi-envios-mes').textContent = result.data.length;
-        document.getElementById('kpi-pendientes').textContent = pendientes;
-        document.getElementById('kpi-entregados').textContent = entregados;
+        document.getElementById('kpi-envios-mes').textContent = Utils.num(mes);
+        document.getElementById('kpi-pendientes').textContent = Utils.num(pendientes);
+        document.getElementById('kpi-entregados').textContent = Utils.num(entregados);
         document.getElementById('kpi-facturacion').textContent = Utils.$(facturacion);
+        const cambio = document.getElementById('kpi-envios-cambio');
+        if (mesAnt > 0) {
+          const pct = Math.round((mes - mesAnt) * 100 / mesAnt);
+          cambio.className = 'kpi-change ' + (pct >= 0 ? 'up' : 'down');
+          cambio.innerHTML = '<i class="fas fa-arrow-' + (pct >= 0 ? 'up' : 'down') + '"></i> ' +
+            escHtml(window.i18n.t('cliente.vs_mes_anterior', { pct: (pct > 0 ? '+' : '') + new Intl.NumberFormat(window.i18n._getLocale()).format(pct) + '%' }));
+          cambio.style.display = '';
+        } else cambio.style.display = 'none';
         renderCharts(result.data);
       }
+    }
+    const CHARTS = {};
+    function pintarChart(id, cfg) {
+      if (typeof Chart === 'undefined') return;  // sin la libreria de graficas, el resto del panel sigue
+      if (CHARTS[id]) CHARTS[id].destroy();
+      CHARTS[id] = new Chart(document.getElementById(id), cfg);
     }
 
     function renderCharts(data) {
@@ -475,15 +506,18 @@
 
       // Envios por semana
       const labels = [window.i18n.t('cliente.dia_lun'),window.i18n.t('cliente.dia_mar'),window.i18n.t('cliente.dia_mie'),window.i18n.t('cliente.dia_jue'),window.i18n.t('cliente.dia_vie'),window.i18n.t('cliente.dia_sab'),window.i18n.t('cliente.dia_dom')];
+      // Envios de ESTA semana (lunes a domingo), no de todos los tiempos.
       const counts = [0, 0, 0, 0, 0, 0, 0];
+      const hoy = new Date();
+      const lunes = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() - ((hoy.getDay() + 6) % 7));
       (data || []).forEach(p => {
-        const d = new Date(p.PED_FECHA_PEDIDO || p.created_at);
-        if (isNaN(d.getTime())) return;
+        const d = fechaPedido(p);
+        if (!d || d < lunes) return;
         const idx = (d.getDay() + 6) % 7;
         counts[idx]++;
       });
       const values = counts;
-      new Chart(document.getElementById('chart-envios'), {
+      pintarChart('chart-envios', {
         type: 'bar',
         data: {
           labels,
@@ -511,7 +545,7 @@
         if (p.PED_ESTADO === 'EN_RUTA') trans++;
         if (p.PED_ESTADO === 'ENTREGADO') ent++;
       });
-      new Chart(document.getElementById('chart-estados'), {
+      pintarChart('chart-estados', {
         type: 'doughnut',
         data: {
           labels: [window.i18n.t('cliente.pendiente_label'),window.i18n.t('cliente.en_ruta_label'),window.i18n.t('cliente.entregado_label')],
@@ -761,7 +795,9 @@
     function botonPagarEnvio(p) {
       const st = String(p.PED_PAGO_ESTATUS || '').toUpperCase();
       if (st === 'PAGADO' || st === 'COBRADO' || String(p.PED_ESTADO || '').toUpperCase().startsWith('CANCEL')) return '';
-      return ' <button class="btn btn-ghost btn-sm" onclick="abrirPagoEnvio(' + parseInt(p.PED_ID, 10) + ')"><i class="fas fa-money-bill-wave"></i> Pagar</button>';
+      // OXXO y SPEI solo existen en Mexico (fuera el servidor responde SOLO_MEXICO).
+      if (!window.i18n.esMexico()) return '';
+      return ' <button class="btn btn-ghost btn-sm" onclick="abrirPagoEnvio(' + parseInt(p.PED_ID, 10) + ')"><i class="fas fa-money-bill-wave"></i> ' + escHtml(_t('cliente.pagar')) + '</button>';
     }
     function cerrarPagoEnvio() { const o = document.getElementById('pago-envio-overlay'); if (o) o.remove(); }
     async function abrirPagoEnvio(pedId) {
@@ -777,11 +813,11 @@
         const j = await r.json();
         if (!j.success) { body.textContent = _srv(j.error, 'ajs.no_disponible'); return; }
         const d = j.data;
-        let h = '<p style="margin-bottom:10px;">'+_t('common.total')+' <strong>' + Utils.$(d.monto) + ' MXN</strong></p>';
+        let h = '<p style="margin-bottom:10px;">'+_t('common.total')+' <strong>' + escHtml(window.i18n.formatPrecioConCodigo(d.monto, 'MXN', 2)) + '</strong></p>';
         d.metodos.filter(m => m.metodo === 'OXXO' || m.metodo === 'SPEI').forEach(m => {
           h += m.disponible
             ? '<button class="btn btn-primary btn-sm" style="margin:4px;" onclick="generarPagoEnvio(' + pedId + ',\'' + m.metodo.toLowerCase() + '\')">' + escHtml(m.nombre) + '</button>'
-            : '<div style="font-size:12px;color:var(--text-muted);margin:4px;">' + escHtml(m.nombre) + ': ' + escHtml(m.motivo || 'no disponible') + '</div>';
+            : '<div style="font-size:12px;color:var(--text-muted);margin:4px;">' + escHtml(m.nombre) + ': ' + escHtml(_srv(m.motivo, 'ajs.no_disponible')) + '</div>';
         });
         body.innerHTML = h + '<div id="pago-envio-ref" style="margin-top:12px;"></div>';
       } catch (e) { body.textContent = _t('ajs.error_red'); }

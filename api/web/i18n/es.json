@@ -14,7 +14,7 @@
     "btn_entrar": "Iniciar Sesión",
     "error": "Credenciales incorrectas",
     "recordarme": "Recordarme",
-    "olvidaste": "Olvidaste tu contraseña?",
+    "olvidaste": "¿Olvidaste tu contraseña?",
     "verificando": "Verificando...",
     "error_vacios": "Ingresa tu usuario y contraseña",
     "error_creds": "Usuario o contraseña incorrectos",
@@ -52,7 +52,9 @@
     "product": "Plataforma",
     "register": "Crear empresa",
     "fiscal_key": "Llave fiscal (PAC)",
-    "piloto": "Piloto"
+    "piloto": "Piloto",
+    "seccion_admin": "Administración",
+    "seccion_ia": "IA"
   },
   "dashboard": {
     "title": "Panel de Control",
@@ -294,7 +296,12 @@
     "ingrese_clave_secreta": "Ingrese su clave secreta",
     "url_base_api_proveedor": "URL base de la API del proveedor",
     "configuracion_fiscal_multi_pais_last": "Configuración fiscal multipaís | Last Mile Delivery",
-    "metodos_pago_disponibles": "Métodos de pago disponibles"
+    "metodos_pago_disponibles": "Métodos de pago disponibles",
+    "moneda_lbl": "Moneda:",
+    "proveedor_lbl": "Proveedor:",
+    "detalle_pais": "Moneda: {moneda} | Proveedor fiscal: {proveedor}",
+    "probando": "Probando conexión...",
+    "guardando": "Guardando configuración..."
   },
   "settings": {
     "title": "Configuración",
@@ -513,7 +520,10 @@
     "search_pedido_placeholder": "Buscar pedido...",
     "toast_exportando": "Exportando",
     "toast_pedido_no_encontrado": "Pedido no encontrado",
-    "velocidad": "Velocidad"
+    "velocidad": "Velocidad",
+    "ws_en_linea": "Tiempo real: conectado",
+    "ws_sin_conexion": "Tiempo real: sin conexión",
+    "ws_conectando": "Tiempo real: conectando…"
   },
   "chofer": {
     "subtitle": "Chofer",
@@ -585,7 +595,13 @@
     "sin_conexion_modo_offline_tus": "Sin conexión: modo offline. Tus entregas y tu ubicación se guardan y se envían al volver la señal.",
     "n_pendientes": "({n} pendiente(s))",
     "entrega_no_registrada": "La entrega {id} no se pudo registrar: {error}",
-    "last_mile_app_chofer": "Last Mile - App del chofer"
+    "last_mile_app_chofer": "Last Mile - App del chofer",
+    "a_cobrar": "a cobrar",
+    "btn_en_ruta": "En ruta",
+    "en_ruta_ok": "Listo: el destinatario ya ve que su pedido va en camino",
+    "monto_cobrado": "Pedido contra entrega. Escribe el monto que recibiste en efectivo (esperado: {monto}):",
+    "monto_invalido": "El monto no es válido: escribe solo números",
+    "cobro_diferencia": "Cobraste {cobrado} y se esperaban {esperado}: operación revisará la diferencia"
   },
   "cliente": {
     "portal_title": "Portal Cliente",
@@ -699,7 +715,9 @@
     "donde_recogemos_paquete_calle_numero": "Dónde recogemos el paquete (calle, número, colonia)",
     "last_mile_portal_cliente": "Last Mile - Portal del cliente",
     "badge_prueba": "PRUEBA",
-    "generando": "Generando..."
+    "generando": "Generando...",
+    "vs_mes_anterior": "{pct} vs. mes anterior",
+    "pagar": "Pagar"
   },
   "tenant": {
     "title_panel": "Panel Tenant - Sistema Integral",
@@ -1097,8 +1115,8 @@
     "confirmar_contrasena": "Confirmar contraseña *",
     "confirmar_ph": "Repite tu contraseña",
     "crear_mi_empresa": "Crear Mi Empresa",
-    "step5_title": "Tu plataforma esta lista!",
-    "step5_desc": "Te enviamos un email con tus datos de acceso",
+    "step5_title": "¡Tu cuenta está creada!",
+    "step5_desc": "Te enviamos un correo para verificar tu cuenta. Ábrelo y después inicia sesión.",
     "tu_empresa": "Tu empresa",
     "plan": "Plan",
     "abrir_panel": "Abrir panel",
@@ -1140,7 +1158,13 @@
     "5_choferes_1k_envios": "5 choferes, 1K envíos",
     "25_choferes_10k_envios": "25 choferes, 10K envíos",
     "ilimitado": "Ilimitado",
-    "usuario_entrar": "(tu usuario para entrar)"
+    "usuario_entrar": "(tu usuario para entrar)",
+    "ir_login": "Ir a iniciar sesión",
+    "correo_no_salio": "Tu cuenta quedó creada, pero no pudimos enviarte el correo de verificación. Reintenta el envío; si sigue fallando, escríbenos a soporte.",
+    "reenviar": "Reenviar el correo",
+    "reenviado": "Listo: te lo enviamos de nuevo.",
+    "tu_usuario": "Usuario",
+    "plan_desc": "{choferes} choferes, {envios} envíos/mes"
   },
   "ayuda": {
     "page_title": "Centro de Ayuda",
@@ -1179,8 +1203,8 @@
     "chat_titulo": "Chat en vivo",
     "chat_online": "En línea",
     "chat_placeholder": "Escribe tu mensaje...",
-    "chat_saludo": "Hola! Como puedo ayudarte hoy?",
-    "chat_respuesta": "Gracias por tu mensaje. Un agente te atendera en breve.",
+    "chat_saludo": "¡Hola! ¿Cómo puedo ayudarte hoy?",
+    "chat_respuesta": "Gracias por tu mensaje. Un agente te atenderá en breve.",
     "ayuda_mi_envio": "Ayuda - Mi Envío",
     "mi_envio": "Mi Envío",
     "como_creo_pedido": "¿Cómo creo un pedido?",
@@ -1385,7 +1409,48 @@
     "sin_cobros_pagados": "Sin cobros pagados",
     "quedo_pendiente": "Quedó pendiente",
     "cfdi_timbrado": "CFDI timbrado",
-    "falta_clave_cfdi": "Falta {clave}: los CFDI de las mensualidades quedan pendientes hasta configurarla."
+    "falta_clave_cfdi": "Falta {clave}: los CFDI de las mensualidades quedan pendientes hasta configurarla.",
+    "prueba": {
+      "titulo": "Datos de prueba",
+      "desc": "12 empresas de prueba (una por idioma y país) listas para probar el ciclo completo. No cobran, no cuentan en las métricas y sus avisos solo se registran como simulados.",
+      "crear": "Crear datos de prueba",
+      "borrar": "Borrar datos de prueba",
+      "creando": "Creando datos de prueba…",
+      "confirmar_crear": "Se crearán (o se pondrán al día) las 12 empresas de prueba. Las contraseñas de sus usuarios se generan de nuevo y las anteriores dejan de servir. ¿Continuar?",
+      "confirmar_borrar": "Se borrarán por completo las empresas de prueba y todo lo que tengan (pedidos, usuarios, bitácora). ¿Continuar?",
+      "ninguna": "Todavía no hay datos de prueba.",
+      "credenciales_titulo": "Accesos de prueba",
+      "aviso_una_vez": "Copia o descarga estas contraseñas ahora: es la única vez que se muestran. En la base solo queda su huella cifrada.",
+      "descargar_csv": "Descargar CSV",
+      "copiar": "Copiar",
+      "copiado": "Copiado",
+      "badge": "Prueba",
+      "col_contrasena": "Contraseña",
+      "col_pais": "País",
+      "col_idioma": "Idioma",
+      "col_moneda": "Moneda",
+      "entrar_como": "Entrar como",
+      "entrar_como_rol": "Entrar como {rol}",
+      "abriendo": "Abriendo la sesión de soporte…",
+      "popup_bloqueado": "El navegador bloqueó la pestaña nueva: la sesión de soporte se abrirá en esta.",
+      "accesos": "Usuarios de prueba",
+      "solo_prueba": "Solo empresas de prueba"
+    },
+    "suspender": "Suspender",
+    "activar": "Activar",
+    "confirmar_suspender_empresa": "¿Suspender la empresa #{id}? Sus usuarios ya no podrán entrar hasta que la actives.",
+    "empresa_suspendida": "Empresa suspendida",
+    "empresa_activada": "Empresa activada",
+    "vacio_ilimitado": "(vacío = ilimitado)",
+    "cobro_en_linea_activo": "Cobro en línea activo",
+    "cobro_en_linea_pendiente": "Cobro en línea sin configurar",
+    "precios_moneda_titulo": "Precios por moneda",
+    "precios_moneda_ayuda": "Lo que se cobra al mes en cada moneda. MXN se edita en el plan. Un precio sin confirmar es el inicial sugerido: revísalo y guárdalo para confirmarlo.",
+    "precio_confirmado": "Confirmado",
+    "precio_sin_confirmar": "Sin confirmar",
+    "guardar_precios": "Guardar precios",
+    "precios_guardados": "Precios guardados y confirmados",
+    "col_moneda": "Moneda"
   },
   "ai": {
     "title": "Inteligencia Artificial",
@@ -1759,7 +1824,7 @@
     "step3_desc": "Crea envíos, asigna choferes, factura automáticamente. Tus clientes rastrean en vivo.",
     "tag": "En 3 pasos",
     "title": "De cero a operando",
-    "intro": "Imagina tener el control completo de tus envíos desde un solo lugar. Sin WhatsApp, sin Excel, sin llamadas para rastrear paquetes. <strong style=\"color:var(--text);\">Last Mile te da un panel en tiempo real</strong> con GPS, facturación automática y optimización con inteligencia artificial."
+    "intro": "Imagina tener el control completo de tus envíos desde un solo lugar. Sin WhatsApp, sin Excel, sin llamadas para rastrear paquetes. <strong style=\"color:var(--text);\">Last Mile te da un panel en tiempo real</strong> con GPS, facturación automática y optimización de rutas con inteligencia artificial."
   },
   "ticker": {
     "monitor": "monitoreo activo",
@@ -2502,7 +2567,12 @@
     "factura_creada": "Factura creada",
     "te_lleva_paso_a_paso": "(te lleva paso a paso).",
     "de_n_registrados": "de {n} registrados",
-    "pct_fallo": "{pct}% de fallo"
+    "pct_fallo": "{pct}% de fallo",
+    "checkout_simulado": "Empresa de prueba: checkout simulado del plan {plan}. No se cobró nada.",
+    "n_registros": "{n} registros",
+    "limite_plan_ver_planes": "¿Quieres ver los planes para subir de plan ahora?",
+    "ticket_creado": "Ticket {num} creado",
+    "sigue_pedido_aqui": "Sigue tu pedido {pedido} aquí: {url}"
   },
   "referrals": {
     "title": "Programa de referidos"
@@ -2592,7 +2662,16 @@
     "SUPERADMIN": "Superadministrador",
     "OPERACION": "Operación",
     "CHOFER": "Chofer",
-    "CLIENTE": "Cliente"
+    "CLIENTE": "Cliente",
+    "EMITIDA": "Emitida",
+    "ANULADA": "Anulada",
+    "PARCIAL": "Parcial",
+    "CLIENTE_FINAL": "Cliente final",
+    "GENERAL": "General",
+    "FACTURACION": "Facturación",
+    "TECNICO": "Técnico",
+    "PEDIDO": "Pedido",
+    "APP": "Aplicación"
   },
   "landing": {
     "img_mapa": "Mapa de delivery en tiempo real",
@@ -2729,5 +2808,62 @@
     "b4_t": "Precio fijo, sin comisión por envío",
     "b4_d": "Pagas la cuota mensual de tu plan, no un porcentaje de cada envío.",
     "cta": "Solicitar mi lugar en el piloto"
+  },
+  "soporte": {
+    "banner": "Sesión de soporte como {nombre} · {empresa}",
+    "salir": "Salir",
+    "restante": "quedan {min} min",
+    "abriendo": "Abriendo la sesión de soporte…",
+    "terminada": "La sesión de soporte terminó.",
+    "cerrar_pestana": "Ya puedes cerrar esta pestaña.",
+    "volver_panel": "Volver al panel SaaS",
+    "titulo": "Sesión de soporte",
+    "sin_datos": "No llegó ninguna sesión de soporte. Ábrela desde el panel SaaS con «Entrar como».",
+    "aviso_restringido": "En esta sesión no se puede cambiar la contraseña ni el correo de esta persona ni cerrar su cuenta."
+  },
+  "recuperar": {
+    "titulo_pagina": "Recuperar contraseña - Last Mile Delivery",
+    "titulo": "Recupera tu contraseña",
+    "paso1": "Escribe el correo de tu cuenta y te enviaremos un código de 6 dígitos.",
+    "email": "Correo electrónico",
+    "enviar": "Enviar código",
+    "enviando": "Enviando...",
+    "email_invalido": "Escribe un correo válido.",
+    "paso2": "Si {email} tiene una cuenta, te llegó un código. Escríbelo aquí; vence en 15 minutos.",
+    "codigo": "Código de 6 dígitos",
+    "verificar": "Verificar código",
+    "otro_codigo": "Enviar otro código",
+    "paso3": "Crea tu nueva contraseña.",
+    "nueva": "Nueva contraseña",
+    "confirmar": "Confirma la contraseña",
+    "reglas": "Mínimo 8 caracteres, con una mayúscula, una minúscula y un número.",
+    "guardar": "Guardar contraseña",
+    "listo": "Listo: tu contraseña cambió y se cerraron las sesiones que tenías abiertas. Ya puedes entrar.",
+    "volver": "Volver a iniciar sesión",
+    "no_coinciden": "Las contraseñas no coinciden.",
+    "error": "No se pudo completar. Intenta de nuevo."
+  },
+  "liq": {
+    "titulo": "Liquidación de efectivo de choferes",
+    "ayuda": "El efectivo que cobran los choferes en las entregas. Genera la liquidación de cada chofer y registra lo que deposita: puede ser en partes.",
+    "en_mano": "Efectivo en manos de choferes",
+    "sin_efectivo": "Ningún chofer tiene efectivo por liquidar.",
+    "generar": "Generar liquidación",
+    "generada": "Liquidación generada: {pedidos} cobros, a depositar {monto}",
+    "registrar_deposito": "Registrar depósito",
+    "prompt_monto": "Monto depositado (faltan {falta}):",
+    "prompt_ref": "Referencia del depósito (folio bancario o recibo):",
+    "col_chofer": "Chofer",
+    "col_cobros": "Cobros",
+    "col_cobrado": "Cobrado",
+    "col_comision": "Comisión",
+    "col_a_depositar": "A depositar",
+    "col_depositado": "Depositado",
+    "col_falta": "Falta",
+    "sin_liquidaciones": "Aún no hay liquidaciones."
+  },
+  "conc": {
+    "conciliando": "Conciliando...",
+    "formato_fecha_ph": "%d/%m/%Y (opcional)"
   }
 }

@@ -425,8 +425,8 @@
             <label class="form-label" data-i18n="onboarding.regimen_fiscal">Régimen Fiscal</label>
             <select id="emp-regimen">
               <option value="601">601 - General de Ley</option>
-              <option value="612">612 - Personas Morales</option>
-              <option value="621">621 - Actividades Empresariales</option>
+              <option value="612">612 - Personas Físicas con Actividades Empresariales</option>
+              <option value="621">621 - Incorporación Fiscal</option>
             </select>
           </div>
           <div class="form-group">
@@ -438,6 +438,11 @@
         <div class="form-group">
           <label class="form-label" data-i18n="onboarding.email_facturacion">Email de facturación</label>
           <input type="email" id="emp-email" data-i18n-placeholder="onboarding.email_ph" placeholder="facturacion@midelivery.com">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" data-i18n="register.referralCode">Código de referido (opcional)</label>
+          <input type="text" id="emp-referral" maxlength="12" style="text-transform:uppercase;" autocomplete="off">
         </div>
 
         <div class="step-nav">
@@ -517,12 +522,12 @@
           <div class="plan-option" onclick="selectPlan(this, 'starter')">
             <div class="plan-name">Starter</div>
             <div class="plan-price"><span data-mxn="999" data-plan-precio="STARTER">$999</span><small><span data-i18n="ui.por_mes">/mes</span></small></div>
-            <div class="plan-desc"><span data-i18n="onboarding.5_choferes_1k_envios">5 choferes, 1K envíos</span></div>
+            <div class="plan-desc" data-plan-desc="STARTER"><span data-i18n="onboarding.5_choferes_1k_envios">5 choferes, 1K envíos</span></div>
           </div>
           <div class="plan-option selected" onclick="selectPlan(this, 'pro')">
             <div class="plan-name">Pro ⭐</div>
             <div class="plan-price"><span data-mxn="2499" data-plan-precio="PRO">$2,499</span><small><span data-i18n="ui.por_mes">/mes</span></small></div>
-            <div class="plan-desc"><span data-i18n="onboarding.25_choferes_10k_envios">25 choferes, 10K envíos</span></div>
+            <div class="plan-desc" data-plan-desc="PRO"><span data-i18n="onboarding.25_choferes_10k_envios">25 choferes, 10K envíos</span></div>
           </div>
           <div class="plan-option" onclick="selectPlan(this, 'enterprise')">
             <div class="plan-name">Enterprise</div>
@@ -641,13 +646,18 @@
           <div class="summary-card">
             <p><span data-i18n="onboarding.tu_empresa">Tu empresa</span> <strong id="res-empresa">-</strong></p>
             <p><span data-i18n="onboarding.plan">Plan</span> <strong id="res-plan">-</strong></p>
-            <p><span>Email</span> <strong id="res-email">-</strong></p>
-            <p><span>Dashboard</span> <strong><a href="panel-admin.html" id="res-url"><span data-i18n="onboarding.abrir_panel">Abrir panel →</span></a></strong></p>
+            <p><span data-i18n="onboarding.tu_usuario">Usuario</span> <strong id="res-email">-</strong></p>
           </div>
 
-          <a href="panel-admin.html" class="btn btn-primary" style="min-width:160px;justify-content:center;">
-            <i class="fas fa-arrow-right-to-bracket"></i> <span data-i18n="onboarding.ir_dashboard">Ir al Dashboard</span>
-          </a>
+          <div id="res-correo-fallo" style="display:none;margin:0 0 16px;padding:12px;border:1px solid rgba(239,68,68,.4);border-radius:10px;background:rgba(239,68,68,.08);font-size:13px;">
+            <span data-i18n="onboarding.correo_no_salio">Tu cuenta quedó creada, pero no pudimos enviarte el correo de verificación.</span>
+          </div>
+          <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+            <button type="button" class="btn btn-ghost" id="btn-reenviar-verif" onclick="reenviarVerificacion()"><i class="fas fa-paper-plane"></i> <span data-i18n="onboarding.reenviar">Reenviar el correo</span></button>
+            <a href="index.html" id="res-url" class="btn btn-primary" style="min-width:160px;justify-content:center;">
+              <i class="fas fa-arrow-right-to-bracket"></i> <span data-i18n="onboarding.ir_login">Ir a iniciar sesión</span>
+            </a>
+          </div>
         </div>
       </div>
     </div>
@@ -674,10 +684,23 @@
   <script>
     let currentStep = 1;
     let selectedPlan = 'pro';
+    (function codigoReferido() {
+      const ref = (new URLSearchParams(location.search).get('ref') || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (ref) document.addEventListener('DOMContentLoaded', () => { document.getElementById('emp-referral').value = ref; });
+    })();
 
     window.i18n.init().then(() => {
       const sel = document.getElementById('lang-select');
       if (sel) sel.value = window.i18n.lang;
+      // Limites reales de cada plan (SAAS_PLANES), no un texto fijo.
+      fetch('/api/billing/planes').then(r => r.json()).then(j => {
+        (j.data || []).forEach(p => {
+          const box = document.querySelector('[data-plan-desc="' + p.id + '"]');
+          if (!box || p.max_choferes == null || p.max_pedidos_mes == null) return;
+          const nf = new Intl.NumberFormat(window.i18n._getLocale ? window.i18n._getLocale() : window.i18n.lang);
+          box.textContent = window.i18n.t('onboarding.plan_desc', { choferes: nf.format(p.max_choferes), envios: nf.format(p.max_pedidos_mes) });
+        });
+      }).catch(() => {});
     });
 
     function goStep(step) {
@@ -779,10 +802,13 @@
               regimen_fiscal: pais === 'MX' ? regimen : '',
               codigo_postal: cp,
               telefono: telefono,
-              plan: selectedPlan.toUpperCase()
+              plan: selectedPlan.toUpperCase(),
+              // Referidos: el codigo del enlace (?ref=) o el que escribio. Antes
+              // el alta desde la landing lo perdia y nadie ganaba sus semanas.
+              referral_code: (document.getElementById('emp-referral').value || '').trim().toUpperCase()
             },
             usuario: {
-              nombre: nombre,
+              nombre: (document.getElementById('usr-nombre')?.value || '').trim() || nombre,
               email: email,
               usuario: email,
               password: pass,
@@ -806,6 +832,11 @@
           document.getElementById('res-empresa').textContent = nombre;
           document.getElementById('res-plan').textContent = selectedPlan.toUpperCase();
           document.getElementById('res-email').textContent = (data.login || email) + ' '+_t('onboarding.usuario_entrar')+'';
+          window.__emailAlta = data.email || email;
+          // La cuenta nace pendiente de verificar: se lleva al login (que avisa
+          // y deja reenviar), no a un panel que la rechazaria.
+          document.getElementById('res-url').href = 'index.html?lang=' + encodeURIComponent(window.i18n.getLanguage());
+          if (data.correo_enviado === false) document.getElementById('res-correo-fallo').style.display = 'block';
           goStep(5);
           if(window.Utils&&Utils.toast)Utils.toast(window.i18n.t('onboarding.empresa_creada'), 'success');
         } else {
@@ -820,6 +851,21 @@
         btn.disabled = false;
         btn.innerHTML = '<i class="fas fa-rocket"></i> ' + window.i18n.t('onboarding.crear_mi_empresa');
       }
+    }
+
+    function reenviarVerificacion() {
+      const btn = document.getElementById('btn-reenviar-verif');
+      if (!window.__emailAlta) return;
+      btn.disabled = true;
+      fetch('/api/auth/resend-verification', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: window.__emailAlta }) })
+        .then(r => r.json().then(d => ({ ok: r.ok, d: d })))
+        .then(res => {
+          btn.querySelector('span').textContent = res.ok ? _t('onboarding.reenviado') : _srv(res.d && res.d.error, 'onboarding.error_crear');
+          if (res.ok) document.getElementById('res-correo-fallo').style.display = 'none';
+          btn.disabled = res.ok;
+        })
+        .catch(() => { btn.disabled = false; });
     }
 
     document.addEventListener('DOMContentLoaded', () => { if(window.ThemeManager)ThemeManager.init(); });

@@ -52,7 +52,9 @@
     "product": "平台",
     "register": "创建企业",
     "fiscal_key": "税务密钥 (PAC)",
-    "piloto": "试点计划"
+    "piloto": "试点计划",
+    "seccion_admin": "管理",
+    "seccion_ia": "AI"
   },
   "dashboard": {
     "title": "控制面板",
@@ -294,7 +296,12 @@
     "ingrese_clave_secreta": "输入您的密钥",
     "url_base_api_proveedor": "服务商 API 基础 URL",
     "configuracion_fiscal_multi_pais_last": "多国税务设置 | Last Mile Delivery",
-    "metodos_pago_disponibles": "可用的支付方式"
+    "metodos_pago_disponibles": "可用的支付方式",
+    "moneda_lbl": "货币：",
+    "proveedor_lbl": "服务商：",
+    "detalle_pais": "货币：{moneda} | 税务服务商：{proveedor}",
+    "probando": "正在测试连接...",
+    "guardando": "正在保存设置..."
   },
   "settings": {
     "title": "设置",
@@ -513,7 +520,10 @@
     "search_pedido_placeholder": "搜索订单...",
     "toast_exportando": "正在导出",
     "toast_pedido_no_encontrado": "未找到订单",
-    "velocidad": "速度"
+    "velocidad": "速度",
+    "ws_en_linea": "实时：已连接",
+    "ws_sin_conexion": "实时：未连接",
+    "ws_conectando": "实时：正在连接…"
   },
   "chofer": {
     "subtitle": "司机",
@@ -585,7 +595,13 @@
     "sin_conexion_modo_offline_tus": "离线模式。您的配送和位置会被保存，信号恢复后自动发送。",
     "n_pendientes": "（{n} 条待发送）",
     "entrega_no_registrada": "配送 {id} 登记失败：{error}",
-    "last_mile_app_chofer": "Last Mile - 司机端"
+    "last_mile_app_chofer": "Last Mile - 司机端",
+    "a_cobrar": "待收款",
+    "btn_en_ruta": "出发配送",
+    "en_ruta_ok": "完成：收件人现在可以看到包裹正在配送途中",
+    "monto_cobrado": "货到付款。请输入实际收到的现金金额（应收：{monto}）：",
+    "monto_invalido": "金额无效：请只输入数字",
+    "cobro_diferencia": "你收取了 {cobrado}，应收 {esperado}：调度人员会核对差额"
   },
   "cliente": {
     "portal_title": "客户门户",
@@ -699,7 +715,9 @@
     "donde_recogemos_paquete_calle_numero": "取件地址（街道、门牌号、街区）",
     "last_mile_portal_cliente": "Last Mile - 客户门户",
     "badge_prueba": "测试",
-    "generando": "正在生成..."
+    "generando": "正在生成...",
+    "vs_mes_anterior": "较上月 {pct}",
+    "pagar": "付款"
   },
   "tenant": {
     "title_panel": "租户面板 - 综合系统",
@@ -1097,8 +1115,8 @@
     "confirmar_contrasena": "确认密码 *",
     "confirmar_ph": "再次输入密码",
     "crear_mi_empresa": "创建我的公司",
-    "step5_title": "您的平台已准备就绪！",
-    "step5_desc": "我们已将访问信息发送到您的邮箱",
+    "step5_title": "您的账户已创建！",
+    "step5_desc": "我们已向您发送验证账户的邮件。请打开邮件，然后登录。",
     "tu_empresa": "您的公司",
     "plan": "套餐",
     "abrir_panel": "打开面板",
@@ -1140,7 +1158,13 @@
     "5_choferes_1k_envios": "5 名司机，1,000 单",
     "25_choferes_10k_envios": "25 名司机，10,000 单",
     "ilimitado": "无限制",
-    "usuario_entrar": "（您的登录用户名）"
+    "usuario_entrar": "（您的登录用户名）",
+    "ir_login": "前往登录",
+    "correo_no_salio": "您的账户已创建，但我们未能发送验证邮件。请重新发送；如仍失败，请联系客服。",
+    "reenviar": "重新发送邮件",
+    "reenviado": "已重新发送。",
+    "tu_usuario": "用户名",
+    "plan_desc": "{choferes} 名司机，每月 {envios} 单"
   },
   "ayuda": {
     "page_title": "帮助中心",
@@ -1385,7 +1409,48 @@
     "sin_cobros_pagados": "没有已付款的收款",
     "quedo_pendiente": "仍待处理",
     "cfdi_timbrado": "CFDI 已盖章",
-    "falta_clave_cfdi": "缺少 {clave}：在配置之前，月费 CFDI 将保持待开状态。"
+    "falta_clave_cfdi": "缺少 {clave}：在配置之前，月费 CFDI 将保持待开状态。",
+    "prueba": {
+      "titulo": "测试数据",
+      "desc": "12 家测试公司（每种语言和国家各一家），可直接测试完整流程。它们不会被收费，不计入统计，其通知只会以“模拟”记录。",
+      "crear": "创建测试数据",
+      "borrar": "删除测试数据",
+      "creando": "正在创建测试数据…",
+      "confirmar_crear": "将创建（或更新）12 家测试公司。其用户会获得新密码，旧密码随即失效。是否继续？",
+      "confirmar_borrar": "将彻底删除测试公司及其全部内容（订单、用户、审计日志）。是否继续？",
+      "ninguna": "还没有测试数据。",
+      "credenciales_titulo": "测试账号",
+      "aviso_una_vez": "请立即复制或下载这些密码：只显示这一次。数据库只保存加密哈希。",
+      "descargar_csv": "下载 CSV",
+      "copiar": "复制",
+      "copiado": "已复制",
+      "badge": "测试",
+      "col_contrasena": "密码",
+      "col_pais": "国家/地区",
+      "col_idioma": "语言",
+      "col_moneda": "货币",
+      "entrar_como": "以他人身份登录",
+      "entrar_como_rol": "以{rol}身份登录",
+      "abriendo": "正在打开支持会话…",
+      "popup_bloqueado": "浏览器拦截了新标签页：支持会话将在当前页打开。",
+      "accesos": "测试用户",
+      "solo_prueba": "仅限测试公司"
+    },
+    "suspender": "暂停",
+    "activar": "激活",
+    "confirmar_suspender_empresa": "暂停公司 #{id}？在您重新激活之前，其用户将无法登录。",
+    "empresa_suspendida": "公司已暂停",
+    "empresa_activada": "公司已激活",
+    "vacio_ilimitado": "（留空 = 不限）",
+    "cobro_en_linea_activo": "在线收款已启用",
+    "cobro_en_linea_pendiente": "尚未配置在线收款",
+    "precios_moneda_titulo": "按货币定价",
+    "precios_moneda_ayuda": "每种货币每月收取的金额。MXN 在套餐中编辑。未确认的价格为建议初始价：请核对并保存以确认。",
+    "precio_confirmado": "已确认",
+    "precio_sin_confirmar": "未确认",
+    "guardar_precios": "保存价格",
+    "precios_guardados": "价格已保存并确认",
+    "col_moneda": "货币"
   },
   "ai": {
     "title": "人工智能",
@@ -1759,7 +1824,7 @@
     "step3_desc": "创建运单、指派司机、自动开票，你的客户可实时查件。",
     "tag": "三步搞定",
     "title": "从零到上线",
-    "intro": "想象一下，在一个地方完全控制您的发货。无需WhatsApp、Excel或电话跟踪包裹。<strong style=\"color:var(--text);\">Last Mile为您提供实时仪表板</strong>，含GPS、自动发票和AI优化。"
+    "intro": "想象一下，在同一个地方掌控你所有的配送。不用 WhatsApp，不用 Excel，也不用打电话追问包裹在哪里。<strong style=\"color:var(--text);\">Last Mile 为你提供实时控制台</strong>，集成 GPS 定位、自动开票和 AI 路线优化。"
   },
   "ticker": {
     "monitor": "持续监控",
@@ -2502,7 +2567,12 @@
     "factura_creada": "发票已创建",
     "te_lleva_paso_a_paso": "（会一步步引导您）。",
     "de_n_registrados": "共 {n} 名已登记",
-    "pct_fallo": "失败率 {pct}%"
+    "pct_fallo": "失败率 {pct}%",
+    "checkout_simulado": "测试公司：{plan} 方案的模拟结账，未收取任何费用。",
+    "n_registros": "{n} 条记录",
+    "limite_plan_ver_planes": "要查看套餐并立即升级吗？",
+    "ticket_creado": "工单 {num} 已创建",
+    "sigue_pedido_aqui": "在此跟踪您的订单 {pedido}：{url}"
   },
   "referrals": {
     "title": "推荐计划"
@@ -2592,7 +2662,16 @@
     "SUPERADMIN": "超级管理员",
     "OPERACION": "运营",
     "CHOFER": "司机",
-    "CLIENTE": "客户"
+    "CLIENTE": "客户",
+    "EMITIDA": "已开具",
+    "ANULADA": "已作废",
+    "PARCIAL": "部分",
+    "CLIENTE_FINAL": "终端客户",
+    "GENERAL": "一般",
+    "FACTURACION": "开票",
+    "TECNICO": "技术",
+    "PEDIDO": "订单",
+    "APP": "应用"
   },
   "landing": {
     "img_mapa": "实时配送地图",
@@ -2729,5 +2808,62 @@
     "b4_t": "固定价格，不按单抽佣",
     "b4_d": "您支付套餐的月费，而不是每单抽成。",
     "cta": "申请试点名额"
+  },
+  "soporte": {
+    "banner": "支持会话：以 {nombre} 身份 · {empresa}",
+    "salir": "退出",
+    "restante": "剩余 {min} 分钟",
+    "abriendo": "正在打开支持会话…",
+    "terminada": "支持会话已结束。",
+    "cerrar_pestana": "现在可以关闭此标签页。",
+    "volver_panel": "返回 SaaS 面板",
+    "titulo": "支持会话",
+    "sin_datos": "没有收到支持会话。请在 SaaS 面板中通过“以他人身份登录”打开。",
+    "aviso_restringido": "此会话中不能更改此人的密码或邮箱，也不能注销其账户。"
+  },
+  "recuperar": {
+    "titulo_pagina": "找回密码 - Last Mile Delivery",
+    "titulo": "找回您的密码",
+    "paso1": "输入您账户的邮箱，我们会发送一个 6 位验证码。",
+    "email": "电子邮箱",
+    "enviar": "发送验证码",
+    "enviando": "正在发送...",
+    "email_invalido": "请输入有效的邮箱。",
+    "paso2": "如果 {email} 有账户，验证码已发出。请在此输入，15 分钟内有效。",
+    "codigo": "6 位验证码",
+    "verificar": "验证",
+    "otro_codigo": "重新发送验证码",
+    "paso3": "设置新密码。",
+    "nueva": "新密码",
+    "confirmar": "确认密码",
+    "reglas": "至少 8 个字符，包含大写字母、小写字母和数字。",
+    "guardar": "保存密码",
+    "listo": "完成：密码已更改，已打开的会话均已退出。现在可以登录了。",
+    "volver": "返回登录",
+    "no_coinciden": "两次输入的密码不一致。",
+    "error": "未能完成，请重试。"
+  },
+  "liq": {
+    "titulo": "司机现金结算",
+    "ayuda": "司机在配送时收取的现金。为每位司机生成结算单并登记其存款，可分多次存入。",
+    "en_mano": "司机持有现金",
+    "sin_efectivo": "没有待结算现金的司机。",
+    "generar": "生成结算单",
+    "generada": "已生成结算单：{pedidos} 笔收款，应存入 {monto}",
+    "registrar_deposito": "登记存款",
+    "prompt_monto": "存入金额（尚欠 {falta}）：",
+    "prompt_ref": "存款参考号（银行流水号或收据）：",
+    "col_chofer": "司机",
+    "col_cobros": "收款笔数",
+    "col_cobrado": "已收",
+    "col_comision": "佣金",
+    "col_a_depositar": "应存入",
+    "col_depositado": "已存入",
+    "col_falta": "尚欠",
+    "sin_liquidaciones": "暂无结算单。"
+  },
+  "conc": {
+    "conciliando": "正在对账...",
+    "formato_fecha_ph": "%d/%m/%Y（可选）"
   }
 }

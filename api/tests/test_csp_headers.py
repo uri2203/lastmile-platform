@@ -46,3 +46,12 @@ def test_sigue_sin_permitir_cualquier_origen(client):
     d = _csp(client)
     assert '*' not in d['script-src'] and '*' not in d['style-src']
     assert "frame-ancestors 'none'" in '; '.join(d.values())
+
+
+def test_la_foto_de_evidencia_del_chofer_se_puede_previsualizar(client):
+    """La PWA del chofer comprime la foto desde un blob (URL.createObjectURL).
+    Sin blob: en img-src la foto de evidencia no se podia tomar (lo encontro el
+    ciclo en navegador real). nginx.conf lleva la misma CSP."""
+    assert 'blob:' in _csp(client, '/panel-chofer.html')['img-src']
+    conf = open(os.path.join(os.path.dirname(__file__), '..', '..', 'nginx.conf'), encoding='utf-8').read()
+    assert "img-src 'self' data: blob: https:" in conf

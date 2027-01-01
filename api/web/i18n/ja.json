@@ -52,7 +52,9 @@
     "product": "プラットフォーム",
     "register": "会社を登録",
     "fiscal_key": "税務キー (PAC)",
-    "piloto": "パイロット"
+    "piloto": "パイロット",
+    "seccion_admin": "管理",
+    "seccion_ia": "AI"
   },
   "dashboard": {
     "title": "ダッシュボード",
@@ -294,7 +296,12 @@
     "ingrese_clave_secreta": "シークレットキーを入力",
     "url_base_api_proveedor": "プロバイダー API のベース URL",
     "configuracion_fiscal_multi_pais_last": "多国対応の税務設定 | Last Mile Delivery",
-    "metodos_pago_disponibles": "利用可能な支払い方法"
+    "metodos_pago_disponibles": "利用可能な支払い方法",
+    "moneda_lbl": "通貨：",
+    "proveedor_lbl": "プロバイダー：",
+    "detalle_pais": "通貨：{moneda} | 税務プロバイダー：{proveedor}",
+    "probando": "接続をテストしています...",
+    "guardando": "設定を保存しています..."
   },
   "settings": {
     "title": "設定",
@@ -513,7 +520,10 @@
     "search_pedido_placeholder": "注文を検索...",
     "toast_exportando": "エクスポート中",
     "toast_pedido_no_encontrado": "注文が見つかりません",
-    "velocidad": "速度"
+    "velocidad": "速度",
+    "ws_en_linea": "リアルタイム：接続中",
+    "ws_sin_conexion": "リアルタイム：未接続",
+    "ws_conectando": "リアルタイム：接続中…"
   },
   "chofer": {
     "subtitle": "ドライバー",
@@ -585,7 +595,13 @@
     "sin_conexion_modo_offline_tus": "オフラインモードです。配送と位置情報は保存され、電波が戻ると送信されます。",
     "n_pendientes": "（保留中 {n} 件）",
     "entrega_no_registrada": "配送 {id} を登録できませんでした：{error}",
-    "last_mile_app_chofer": "Last Mile - ドライバーアプリ"
+    "last_mile_app_chofer": "Last Mile - ドライバーアプリ",
+    "a_cobrar": "代金引換",
+    "btn_en_ruta": "配送に出発",
+    "en_ruta_ok": "完了：お届け先に配送中であることが表示されます",
+    "monto_cobrado": "代金引換です。受け取った現金の金額を入力してください（予定額：{monto}）：",
+    "monto_invalido": "金額が正しくありません。数字のみを入力してください",
+    "cobro_diferencia": "受取額 {cobrado}、予定額 {esperado}：差額は運行管理が確認します"
   },
   "cliente": {
     "portal_title": "顧客ポータル",
@@ -699,7 +715,9 @@
     "donde_recogemos_paquete_calle_numero": "荷物の集荷先（通り、番地、地区）",
     "last_mile_portal_cliente": "Last Mile - 顧客ポータル",
     "badge_prueba": "テスト",
-    "generando": "作成中..."
+    "generando": "作成中...",
+    "vs_mes_anterior": "前月比 {pct}",
+    "pagar": "支払う"
   },
   "tenant": {
     "title_panel": "テナントパネル - 統合システム",
@@ -1097,8 +1115,8 @@
     "confirmar_contrasena": "パスワード確認 *",
     "confirmar_ph": "パスワードを再入力",
     "crear_mi_empresa": "会社を作成",
-    "step5_title": "プラットフォームの準備が完了しました！",
-    "step5_desc": "アクセス情報をメールでお送りしました",
+    "step5_title": "アカウントを作成しました！",
+    "step5_desc": "アカウント確認用のメールを送信しました。メールを開いてからログインしてください。",
     "tu_empresa": "あなたの会社",
     "plan": "プラン",
     "abrir_panel": "パネルを開く",
@@ -1140,7 +1158,13 @@
     "5_choferes_1k_envios": "ドライバー 5 名、1,000 件",
     "25_choferes_10k_envios": "ドライバー 25 名、10,000 件",
     "ilimitado": "無制限",
-    "usuario_entrar": "（ログイン用ユーザー名）"
+    "usuario_entrar": "（ログイン用ユーザー名）",
+    "ir_login": "ログインへ",
+    "correo_no_salio": "アカウントは作成されましたが、確認メールを送信できませんでした。もう一度送信してください。失敗が続く場合はサポートにご連絡ください。",
+    "reenviar": "メールを再送信",
+    "reenviado": "再送信しました。",
+    "tu_usuario": "ユーザー名",
+    "plan_desc": "ドライバー {choferes} 名、月 {envios} 件"
   },
   "ayuda": {
     "page_title": "ヘルプセンター",
@@ -1385,7 +1409,48 @@
     "sin_cobros_pagados": "支払い済みの請求はありません",
     "quedo_pendiente": "保留のままです",
     "cfdi_timbrado": "CFDI を発行しました",
-    "falta_clave_cfdi": "{clave} が未設定です：設定するまで月額料金の CFDI は保留されます。"
+    "falta_clave_cfdi": "{clave} が未設定です：設定するまで月額料金の CFDI は保留されます。",
+    "prueba": {
+      "titulo": "テストデータ",
+      "desc": "言語と国ごとに 1 社、計 12 社のテスト会社で、すぐに一連の流れをテストできます。課金されず、指標にも含まれず、通知はシミュレーションとして記録されるだけです。",
+      "crear": "テストデータを作成",
+      "borrar": "テストデータを削除",
+      "creando": "テストデータを作成中…",
+      "confirmar_crear": "12 社のテスト会社を作成（または最新化）します。ユーザーには新しいパスワードが発行され、以前のものは使えなくなります。続けますか？",
+      "confirmar_borrar": "テスト会社とその中身（注文、ユーザー、監査ログ）をすべて削除します。続けますか？",
+      "ninguna": "テストデータはまだありません。",
+      "credenciales_titulo": "テスト用ログイン",
+      "aviso_una_vez": "これらのパスワードを今すぐコピーまたはダウンロードしてください。表示は今回限りです。データベースには暗号化ハッシュのみ保存されます。",
+      "descargar_csv": "CSV をダウンロード",
+      "copiar": "コピー",
+      "copiado": "コピーしました",
+      "badge": "テスト",
+      "col_contrasena": "パスワード",
+      "col_pais": "国",
+      "col_idioma": "言語",
+      "col_moneda": "通貨",
+      "entrar_como": "代理ログイン",
+      "entrar_como_rol": "{rol}として代理ログイン",
+      "abriendo": "サポートセッションを開いています…",
+      "popup_bloqueado": "ブラウザが新しいタブをブロックしました。サポートセッションはこのタブで開きます。",
+      "accesos": "テストユーザー",
+      "solo_prueba": "テスト会社のみ"
+    },
+    "suspender": "停止",
+    "activar": "有効化",
+    "confirmar_suspender_empresa": "企業 #{id} を停止しますか？再度有効にするまで、ユーザーはログインできません。",
+    "empresa_suspendida": "企業を停止しました",
+    "empresa_activada": "企業を有効にしました",
+    "vacio_ilimitado": "（空欄 = 無制限）",
+    "cobro_en_linea_activo": "オンライン決済が有効",
+    "cobro_en_linea_pendiente": "オンライン決済は未設定",
+    "precios_moneda_titulo": "通貨別の価格",
+    "precios_moneda_ayuda": "各通貨で毎月請求される金額です。MXN はプランで編集します。未確認の価格は推奨の初期価格です。確認して保存すると確定します。",
+    "precio_confirmado": "確認済み",
+    "precio_sin_confirmar": "未確認",
+    "guardar_precios": "価格を保存",
+    "precios_guardados": "価格を保存して確定しました",
+    "col_moneda": "通貨"
   },
   "ai": {
     "title": "人工知能",
@@ -1759,7 +1824,7 @@
     "step3_desc": "出荷を作成し、ドライバーを割り当て、自動で請求。顧客はリアルタイムで追跡できます。",
     "tag": "3 ステップ",
     "title": "ゼロから稼働まで",
-    "intro": "すべてを一箇所で完全控制することを想像してみてください。WhatsApp、Excel、電話なしに包までトラック。<strong style=\"color:var(--text);\">Last Mileはリアルタイムダッシュボード</strong>を提供。GPS、自動諁発、AI最適化を実現。"
+    "intro": "すべての配送を一か所で管理できる様子を想像してみてください。WhatsApp も Excel も、荷物の所在を確かめる電話も必要ありません。<strong style=\"color:var(--text);\">Last Mile のリアルタイムダッシュボード</strong>で、GPS 追跡、自動請求、AI によるルート最適化まで行えます。"
   },
   "ticker": {
     "monitor": "常時モニタリング",
@@ -2502,7 +2567,12 @@
     "factura_creada": "請求書を作成しました",
     "te_lleva_paso_a_paso": "（手順どおりに案内します）。",
     "de_n_registrados": "登録 {n} 人中",
-    "pct_fallo": "失敗率 {pct}%"
+    "pct_fallo": "失敗率 {pct}%",
+    "checkout_simulado": "テスト会社：{plan} プランの模擬決済です。請求は発生していません。",
+    "n_registros": "{n} 件",
+    "limite_plan_ver_planes": "プランを表示して今すぐアップグレードしますか？",
+    "ticket_creado": "チケット {num} を作成しました",
+    "sigue_pedido_aqui": "ご注文 {pedido} の配送状況はこちら：{url}"
   },
   "referrals": {
     "title": "紹介プログラム"
@@ -2592,7 +2662,16 @@
     "SUPERADMIN": "スーパー管理者",
     "OPERACION": "オペレーション",
     "CHOFER": "ドライバー",
-    "CLIENTE": "顧客"
+    "CLIENTE": "顧客",
+    "EMITIDA": "発行済み",
+    "ANULADA": "無効",
+    "PARCIAL": "一部",
+    "CLIENTE_FINAL": "エンドユーザー",
+    "GENERAL": "一般",
+    "FACTURACION": "請求",
+    "TECNICO": "技術",
+    "PEDIDO": "注文",
+    "APP": "アプリ"
   },
   "landing": {
     "img_mapa": "リアルタイム配送マップ",
@@ -2729,5 +2808,62 @@
     "b4_t": "定額制、配送ごとの手数料なし",
     "b4_d": "お支払いはプランの月額料金のみ。配送ごとの歩合はかかりません。",
     "cta": "パイロットに申し込む"
+  },
+  "soporte": {
+    "banner": "サポートセッション：{nombre} として · {empresa}",
+    "salir": "終了",
+    "restante": "残り {min} 分",
+    "abriendo": "サポートセッションを開いています…",
+    "terminada": "サポートセッションは終了しました。",
+    "cerrar_pestana": "このタブは閉じてかまいません。",
+    "volver_panel": "SaaS パネルに戻る",
+    "titulo": "サポートセッション",
+    "sin_datos": "サポートセッションが届いていません。SaaS パネルの「代理ログイン」から開いてください。",
+    "aviso_restringido": "このセッションでは、この人のパスワードやメールアドレスの変更、アカウントの解約はできません。"
+  },
+  "recuperar": {
+    "titulo_pagina": "パスワードの再設定 - Last Mile Delivery",
+    "titulo": "パスワードを再設定",
+    "paso1": "アカウントのメールアドレスを入力すると、6 桁のコードをお送りします。",
+    "email": "メールアドレス",
+    "enviar": "コードを送信",
+    "enviando": "送信中...",
+    "email_invalido": "有効なメールアドレスを入力してください。",
+    "paso2": "{email} のアカウントがあれば、コードが届きます。15 分以内にここに入力してください。",
+    "codigo": "6 桁のコード",
+    "verificar": "コードを確認",
+    "otro_codigo": "別のコードを送信",
+    "paso3": "新しいパスワードを作成してください。",
+    "nueva": "新しいパスワード",
+    "confirmar": "パスワードの確認",
+    "reglas": "8 文字以上で、大文字・小文字・数字をそれぞれ 1 つ以上含めてください。",
+    "guardar": "パスワードを保存",
+    "listo": "完了：パスワードを変更し、開いていたセッションはすべてログアウトしました。ログインできます。",
+    "volver": "ログインに戻る",
+    "no_coinciden": "パスワードが一致しません。",
+    "error": "完了できませんでした。もう一度お試しください。"
+  },
+  "liq": {
+    "titulo": "ドライバーの現金精算",
+    "ayuda": "ドライバーが配達時に受け取った現金です。ドライバーごとに精算を作成し、入金を記録します（分割も可能）。",
+    "en_mano": "ドライバーが保有する現金",
+    "sin_efectivo": "精算待ちの現金を持つドライバーはいません。",
+    "generar": "精算を作成",
+    "generada": "精算を作成しました：{pedidos} 件、入金予定 {monto}",
+    "registrar_deposito": "入金を記録",
+    "prompt_monto": "入金額（残り {falta}）：",
+    "prompt_ref": "入金の参照番号（銀行の照会番号または領収書）：",
+    "col_chofer": "ドライバー",
+    "col_cobros": "件数",
+    "col_cobrado": "受取額",
+    "col_comision": "手数料",
+    "col_a_depositar": "入金予定",
+    "col_depositado": "入金済み",
+    "col_falta": "残り",
+    "sin_liquidaciones": "精算はまだありません。"
+  },
+  "conc": {
+    "conciliando": "照合しています...",
+    "formato_fecha_ph": "%d/%m/%Y（任意）"
   }
 }

@@ -193,6 +193,14 @@ def tenant_api_key(emp_id):
 
 
 def get_client(emp_id):
+    # Empresa de prueba (datos_prueba.py): nunca timbra ante el SAT; sus
+    # facturas salen en modo PRUEBA, sin validez fiscal y sin gastar folios.
+    try:
+        from datos_prueba import es_prueba
+        if es_prueba(emp_id):
+            return None
+    except Exception:
+        pass
     key = tenant_api_key(emp_id)
     return FacturapiClient(key) if key else None
 

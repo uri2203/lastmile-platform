@@ -14,7 +14,7 @@
     "btn_entrar": "Connexion",
     "error": "Identifiants incorrects",
     "recordarme": "Se souvenir de moi",
-    "olvidaste": "Mot de passe oublié?",
+    "olvidaste": "Mot de passe oublié ?",
     "verificando": "Vérification...",
     "error_vacios": "Entrez votre nom d'utilisateur et mot de passe",
     "error_creds": "Nom d'utilisateur ou mot de passe incorrect",
@@ -52,7 +52,9 @@
     "product": "Plateforme",
     "register": "Créer une entreprise",
     "fiscal_key": "Clé fiscale (PAC)",
-    "piloto": "Pilote"
+    "piloto": "Pilote",
+    "seccion_admin": "Administration",
+    "seccion_ia": "IA"
   },
   "dashboard": {
     "title": "Tableau de Bord",
@@ -294,7 +296,12 @@
     "ingrese_clave_secreta": "Saisissez votre clé secrète",
     "url_base_api_proveedor": "URL de base de l'API du prestataire",
     "configuracion_fiscal_multi_pais_last": "Configuration fiscale multipays | Last Mile Delivery",
-    "metodos_pago_disponibles": "Moyens de paiement disponibles"
+    "metodos_pago_disponibles": "Moyens de paiement disponibles",
+    "moneda_lbl": "Devise :",
+    "proveedor_lbl": "Fournisseur :",
+    "detalle_pais": "Devise : {moneda} | Fournisseur fiscal : {proveedor}",
+    "probando": "Test de la connexion...",
+    "guardando": "Enregistrement de la configuration..."
   },
   "settings": {
     "title": "Paramètres",
@@ -513,7 +520,10 @@
     "search_pedido_placeholder": "Rechercher une commande...",
     "toast_exportando": "Export en cours",
     "toast_pedido_no_encontrado": "Commande introuvable",
-    "velocidad": "Vitesse"
+    "velocidad": "Vitesse",
+    "ws_en_linea": "Temps réel : connecté",
+    "ws_sin_conexion": "Temps réel : déconnecté",
+    "ws_conectando": "Temps réel : connexion…"
   },
   "chofer": {
     "subtitle": "Chauffeur",
@@ -585,7 +595,13 @@
     "sin_conexion_modo_offline_tus": "Hors ligne : mode déconnecté. Vos livraisons et votre position sont enregistrées et envoyées au retour du réseau.",
     "n_pendientes": "({n} en attente)",
     "entrega_no_registrada": "La livraison {id} n'a pas pu être enregistrée : {error}",
-    "last_mile_app_chofer": "Last Mile - Application chauffeur"
+    "last_mile_app_chofer": "Last Mile - Application chauffeur",
+    "a_cobrar": "à encaisser",
+    "btn_en_ruta": "En route",
+    "en_ruta_ok": "C'est fait : le destinataire voit que sa commande est en route",
+    "monto_cobrado": "Paiement à la livraison. Saisissez le montant reçu en espèces (attendu : {monto}) :",
+    "monto_invalido": "Montant invalide : saisissez uniquement des chiffres",
+    "cobro_diferencia": "Vous avez encaissé {cobrado} au lieu de {esperado} : l'équipe d'exploitation vérifiera l'écart"
   },
   "cliente": {
     "portal_title": "Portail Client",
@@ -699,7 +715,9 @@
     "donde_recogemos_paquete_calle_numero": "Où nous récupérons le colis (rue, numéro, quartier)",
     "last_mile_portal_cliente": "Last Mile - Portail client",
     "badge_prueba": "TEST",
-    "generando": "Génération..."
+    "generando": "Génération...",
+    "vs_mes_anterior": "{pct} vs mois précédent",
+    "pagar": "Payer"
   },
   "tenant": {
     "title_panel": "Panneau Tenant - Système Intégral",
@@ -1097,8 +1115,8 @@
     "confirmar_contrasena": "Confirmer le mot de passe *",
     "confirmar_ph": "Répétez votre mot de passe",
     "crear_mi_empresa": "Créer Mon Entreprise",
-    "step5_title": "Votre plateforme est prête!",
-    "step5_desc": "Nous vous avons envoyé un email avec vos données d'accès",
+    "step5_title": "Votre compte est créé !",
+    "step5_desc": "Nous vous avons envoyé un e-mail pour vérifier votre compte. Ouvrez-le, puis connectez-vous.",
     "tu_empresa": "Votre entreprise",
     "plan": "Forfait",
     "abrir_panel": "Ouvrir le panneau",
@@ -1140,7 +1158,13 @@
     "5_choferes_1k_envios": "5 chauffeurs, 1 000 envois",
     "25_choferes_10k_envios": "25 chauffeurs, 10 000 envois",
     "ilimitado": "Illimité",
-    "usuario_entrar": "(votre identifiant de connexion)"
+    "usuario_entrar": "(votre identifiant de connexion)",
+    "ir_login": "Aller à la connexion",
+    "correo_no_salio": "Votre compte a été créé, mais nous n'avons pas pu envoyer l'e-mail de vérification. Réessayez ; si cela échoue encore, contactez le support.",
+    "reenviar": "Renvoyer l'e-mail",
+    "reenviado": "C'est fait : nous l'avons renvoyé.",
+    "tu_usuario": "Identifiant",
+    "plan_desc": "{choferes} chauffeurs, {envios} envois/mois"
   },
   "ayuda": {
     "page_title": "Centre d'Aide",
@@ -1385,7 +1409,48 @@
     "sin_cobros_pagados": "Aucun paiement encaissé",
     "quedo_pendiente": "Resté en attente",
     "cfdi_timbrado": "CFDI scellé",
-    "falta_clave_cfdi": "{clave} manquant : les CFDI des mensualités restent en attente jusqu'à sa configuration."
+    "falta_clave_cfdi": "{clave} manquant : les CFDI des mensualités restent en attente jusqu'à sa configuration.",
+    "prueba": {
+      "titulo": "Données de test",
+      "desc": "12 entreprises de test (une par langue et par pays) prêtes pour tester le cycle complet. Elles ne sont jamais facturées, n’entrent pas dans les indicateurs et leurs notifications sont seulement journalisées comme simulées.",
+      "crear": "Créer les données de test",
+      "borrar": "Supprimer les données de test",
+      "creando": "Création des données de test…",
+      "confirmar_crear": "Les 12 entreprises de test vont être créées (ou mises à jour). Leurs utilisateurs reçoivent de nouveaux mots de passe et les anciens ne fonctionnent plus. Continuer ?",
+      "confirmar_borrar": "Les entreprises de test et tout leur contenu (commandes, utilisateurs, journal d’audit) seront supprimés définitivement. Continuer ?",
+      "ninguna": "Il n’y a pas encore de données de test.",
+      "credenciales_titulo": "Accès de test",
+      "aviso_una_vez": "Copiez ou téléchargez ces mots de passe maintenant : c’est la seule fois qu’ils s’affichent. Seule une empreinte chiffrée est conservée.",
+      "descargar_csv": "Télécharger le CSV",
+      "copiar": "Copier",
+      "copiado": "Copié",
+      "badge": "Test",
+      "col_contrasena": "Mot de passe",
+      "col_pais": "Pays",
+      "col_idioma": "Langue",
+      "col_moneda": "Devise",
+      "entrar_como": "Se connecter en tant que",
+      "entrar_como_rol": "Se connecter en tant que {rol}",
+      "abriendo": "Ouverture de la session d’assistance…",
+      "popup_bloqueado": "Le navigateur a bloqué le nouvel onglet : la session d’assistance s’ouvrira dans celui-ci.",
+      "accesos": "Utilisateurs de test",
+      "solo_prueba": "Entreprises de test uniquement"
+    },
+    "suspender": "Suspendre",
+    "activar": "Activer",
+    "confirmar_suspender_empresa": "Suspendre l'entreprise #{id} ? Ses utilisateurs ne pourront plus se connecter tant que vous ne la réactiverez pas.",
+    "empresa_suspendida": "Entreprise suspendue",
+    "empresa_activada": "Entreprise activée",
+    "vacio_ilimitado": "(vide = illimité)",
+    "cobro_en_linea_activo": "Paiement en ligne actif",
+    "cobro_en_linea_pendiente": "Paiement en ligne non configuré",
+    "precios_moneda_titulo": "Prix par devise",
+    "precios_moneda_ayuda": "Ce qui est facturé chaque mois dans chaque devise. Le MXN se modifie dans le forfait. Un prix non confirmé est le prix initial suggéré : vérifiez-le et enregistrez-le pour le confirmer.",
+    "precio_confirmado": "Confirmé",
+    "precio_sin_confirmar": "Non confirmé",
+    "guardar_precios": "Enregistrer les prix",
+    "precios_guardados": "Prix enregistrés et confirmés",
+    "col_moneda": "Devise"
   },
   "ai": {
     "title": "Intelligence Artificielle",
@@ -1759,7 +1824,7 @@
     "step3_desc": "Créez les expéditions, assignez les chauffeurs, facturez automatiquement. Vos clients suivent en direct.",
     "tag": "En 3 étapes",
     "title": "De zéro à opérationnel",
-    "intro": "Imaginez avoir un controle total de vos envois depuis un seul endroit. Sans WhatsApp, sans Excel, sans appels pour suivre les colis. <strong style=\"color:var(--text);\">Last Mile vous donne un tableau de bord en temps reel</strong> avec GPS, facturation automatique et optimisation par intelligence artificielle."
+    "intro": "Imaginez piloter toutes vos livraisons depuis un seul endroit. Sans WhatsApp, sans Excel, sans appels pour retrouver un colis. <strong style=\"color:var(--text);\">Last Mile vous offre un tableau de bord en temps réel</strong> avec suivi GPS, facturation automatique et optimisation des tournées par intelligence artificielle."
   },
   "ticker": {
     "monitor": "surveillance active",
@@ -2502,7 +2567,12 @@
     "factura_creada": "Facture créée",
     "te_lleva_paso_a_paso": "(vous guide pas à pas).",
     "de_n_registrados": "sur {n} enregistrés",
-    "pct_fallo": "{pct} % d'échec"
+    "pct_fallo": "{pct} % d'échec",
+    "checkout_simulado": "Entreprise de test : paiement simulé de l'offre {plan}. Rien n'a été facturé.",
+    "n_registros": "{n} enregistrements",
+    "limite_plan_ver_planes": "Voulez-vous voir les forfaits et passer à un forfait supérieur maintenant ?",
+    "ticket_creado": "Ticket {num} créé",
+    "sigue_pedido_aqui": "Suivez votre commande {pedido} ici : {url}"
   },
   "referrals": {
     "title": "Programme de parrainage"
@@ -2592,7 +2662,16 @@
     "SUPERADMIN": "Super-administrateur",
     "OPERACION": "Opérations",
     "CHOFER": "Chauffeur",
-    "CLIENTE": "Client"
+    "CLIENTE": "Client",
+    "EMITIDA": "Émise",
+    "ANULADA": "Annulée",
+    "PARCIAL": "Partiel",
+    "CLIENTE_FINAL": "Client final",
+    "GENERAL": "Général",
+    "FACTURACION": "Facturation",
+    "TECNICO": "Technique",
+    "PEDIDO": "Commande",
+    "APP": "Application"
   },
   "landing": {
     "img_mapa": "Carte des livraisons en temps réel",
@@ -2729,5 +2808,62 @@
     "b4_t": "Prix fixe, sans commission par livraison",
     "b4_d": "Vous payez l'abonnement mensuel de votre offre, pas un pourcentage de chaque livraison.",
     "cta": "Demander ma place dans le pilote"
+  },
+  "soporte": {
+    "banner": "Session d’assistance en tant que {nombre} · {empresa}",
+    "salir": "Quitter",
+    "restante": "{min} min restantes",
+    "abriendo": "Ouverture de la session d’assistance…",
+    "terminada": "La session d’assistance est terminée.",
+    "cerrar_pestana": "Vous pouvez fermer cet onglet.",
+    "volver_panel": "Retour au panneau SaaS",
+    "titulo": "Session d’assistance",
+    "sin_datos": "Aucune session d’assistance reçue. Ouvrez-en une depuis le panneau SaaS avec « Se connecter en tant que ».",
+    "aviso_restringido": "Dans cette session, impossible de modifier le mot de passe ou l’e-mail de cette personne, ni de fermer son compte."
+  },
+  "recuperar": {
+    "titulo_pagina": "Réinitialiser le mot de passe - Last Mile Delivery",
+    "titulo": "Réinitialisez votre mot de passe",
+    "paso1": "Saisissez l'e-mail de votre compte et nous vous enverrons un code à 6 chiffres.",
+    "email": "E-mail",
+    "enviar": "Envoyer le code",
+    "enviando": "Envoi...",
+    "email_invalido": "Saisissez un e-mail valide.",
+    "paso2": "Si {email} a un compte, un code vous a été envoyé. Saisissez-le ici ; il expire dans 15 minutes.",
+    "codigo": "Code à 6 chiffres",
+    "verificar": "Vérifier le code",
+    "otro_codigo": "Envoyer un autre code",
+    "paso3": "Créez votre nouveau mot de passe.",
+    "nueva": "Nouveau mot de passe",
+    "confirmar": "Confirmez le mot de passe",
+    "reglas": "Au moins 8 caractères, avec une majuscule, une minuscule et un chiffre.",
+    "guardar": "Enregistrer le mot de passe",
+    "listo": "C'est fait : votre mot de passe a été modifié et vos sessions ouvertes ont été fermées. Vous pouvez vous connecter.",
+    "volver": "Retour à la connexion",
+    "no_coinciden": "Les mots de passe ne correspondent pas.",
+    "error": "Impossible de terminer. Veuillez réessayer."
+  },
+  "liq": {
+    "titulo": "Règlement des espèces des chauffeurs",
+    "ayuda": "Les espèces encaissées par les chauffeurs à la livraison. Générez le règlement de chaque chauffeur et enregistrez ce qu'il dépose : cela peut se faire en plusieurs fois.",
+    "en_mano": "Espèces détenues par les chauffeurs",
+    "sin_efectivo": "Aucun chauffeur n'a d'espèces à régler.",
+    "generar": "Générer le règlement",
+    "generada": "Règlement créé : {pedidos} encaissements, à déposer {monto}",
+    "registrar_deposito": "Enregistrer un dépôt",
+    "prompt_monto": "Montant déposé (reste {falta}) :",
+    "prompt_ref": "Référence du dépôt (référence bancaire ou reçu) :",
+    "col_chofer": "Chauffeur",
+    "col_cobros": "Encaissements",
+    "col_cobrado": "Encaissé",
+    "col_comision": "Commission",
+    "col_a_depositar": "À déposer",
+    "col_depositado": "Déposé",
+    "col_falta": "Reste",
+    "sin_liquidaciones": "Aucun règlement pour l'instant."
+  },
+  "conc": {
+    "conciliando": "Rapprochement en cours...",
+    "formato_fecha_ph": "%d/%m/%Y (facultatif)"
   }
 }

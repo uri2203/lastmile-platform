@@ -14,6 +14,7 @@ ESTADO_ENVIADO = 'ENVIADO'
 ESTADO_FALLIDO = 'FALLIDO'
 ESTADO_NO_CONFIGURADO = 'NO_CONFIGURADO'
 ESTADO_SIN_DESTINATARIO = 'SIN_DESTINATARIO'
+ESTADO_SIMULADO = 'SIMULADO'  # empresa de prueba: el aviso no sale (datos_prueba.py)
 
 # Lada internacional por pais del tenant (para pasar telefonos a E.164).
 LADA_PAIS = {
@@ -78,6 +79,42 @@ def normalizar_telefono(tel, pais='MX'):
 # ========================================
 
 
+def _simular(canal, destino, detalle='', emp_id=None):
+    """Empresa de prueba (o correo .invalid): el aviso NO sale; queda en la
+    bitacora como SIMULADO (datos_prueba.simular_aviso). None = se envia."""
+    try:
+        from datos_prueba import simular_aviso
+        return simular_aviso(canal, destino, detalle, emp_id)
+    except Exception:
+        return None
+
+
+def _empresa_en_curso(emp_id):
+    try:
+        from datos_prueba import empresa_en_curso
+        return empresa_en_curso(emp_id)
+    except Exception:
+        import contextlib
+        return contextlib.nullcontext()
+
+
+def _con_empresa(fn):
+    """Lo que envie fn (push) queda a nombre de su emp_id: si es de prueba, se simula."""
+    import functools
+    import inspect
+    firma = inspect.signature(fn)
+
+    @functools.wraps(fn)
+    def envoltura(*args, **kwargs):
+        try:
+            emp = firma.bind_partial(*args, **kwargs).arguments.get('emp_id')
+        except TypeError:
+            emp = None
+        with _empresa_en_curso(emp):
+            return fn(*args, **kwargs)
+    return envoltura
+
+
 class EmailService:
     def __init__(self):
         self.api_key = os.environ.get('RESEND_API_KEY', '')
@@ -90,6 +127,9 @@ class EmailService:
             logger.info('[EMAIL] No RESEND_API_KEY - email disabled')
 
     def send(self, to, subject, html_body, text_body=None):
+        simulado = _simular('email', to, subject)
+        if simulado:
+            return simulado
         if not self.enabled:
             # Sin llave NO se envio nada: se reporta tal cual (antes respondia
             # success=True y la bitacora quedaba ENVIADO sin que saliera nada).
@@ -167,6 +207,9 @@ class SMSService:
             logger.info('[SMS] No Twilio credentials - SMS disabled')
 
     def send(self, to, message, pais='MX'):
+        simulado = _simular('sms', to, message)
+        if simulado:
+            return simulado
         if not self.enabled:
             logger.info(f'[SMS] No configurado, no se envio a {to}: {message[:50]}...')
             return {'success': False, 'status': ESTADO_NO_CONFIGURADO, 'provider': 'twilio',
@@ -359,6 +402,11 @@ def estado_agregado(results):
         vistos[st] = vistos.get(st, 0) + 1
     if not vistos:
         return ESTADO_SIN_DESTINATARIO
+    if set(vistos) == {ESTADO_SIMULADO}:
+        return ESTADO_SIMULADO  # empresa de prueba: nada salio, todo quedo en la bitacora
+    vistos.pop(ESTADO_SIMULADO, None)
+    if not vistos:
+        return ESTADO_SIMULADO
     enviados = vistos.get(ESTADO_ENVIADO, 0)
     fallidos = sum(n for st, n in vistos.items() if st not in (ESTADO_ENVIADO, ESTADO_NO_CONFIGURADO))
     if enviados and not fallidos and len(vistos) == 1:
@@ -406,6 +454,9 @@ class NotificationService:
         return idioma_empresa(emp_id)
 
     def _idioma_cliente_final(self, pedido_data, cli_id, emp_id):
+        return idioma_destinatario(pedido_data, cli_id, emp_id)
+
+    def _idioma_cliente_final_impl(self, pedido_data, cli_id, emp_id):
         """Idioma del destinatario del pedido: el del cliente del catalogo, o el de
         su cuenta de cliente (mismo email), o el de la empresa."""
         import idiomas
@@ -538,6 +589,12 @@ class NotificationService:
         return out
 
     def send(self, template_key, pedido_id, emp_id=None, chofer_id=None, cli_id=None, extra=None, lang=None):
+        """Envia el aviso de la empresa emp_id (si es de prueba, todo queda SIMULADO)."""
+        with _empresa_en_curso(emp_id):
+            return self._send(template_key, pedido_id, emp_id=emp_id, chofer_id=chofer_id, cli_id=cli_id,
+                              extra=extra, lang=lang)
+
+    def _send(self, template_key, pedido_id, emp_id=None, chofer_id=None, cli_id=None, extra=None, lang=None):
         """Send notification using template. Returns dict with the real result per channel
         and recipient, plus 'estado' (ENVIADO/PARCIAL/FALLIDO/NO_CONFIGURADO/SIN_DESTINATARIO)."""
         # Idioma: si quien llama lo fija, ese para todos; si no, cada destinatario
@@ -606,6 +663,8 @@ class NotificationService:
             """Los datos no se traducen; las palabras que pone el sistema, si."""
             from idiomas import t
             v = dict(vars)
+            if '?token=' in str(v.get('tracking_url') or '') and lang_dest:
+                v['tracking_url'] = f"{v['tracking_url']}&lang={lang_dest}"
             forma = str(v.get('pago') or '').upper()
             if forma and forma != 'N/A':
                 trad = t('notif.forma.' + forma, lang_dest)
@@ -723,6 +782,8 @@ def _col(row, name):
 
 def _send_expo_messages(tokens, title, body, data=None):
     """Envia mensajes a Expo Push API (best-effort, tokens ya validados)."""
+    if _simular('push', list(tokens or []), title):
+        return
     import requests
     messages = [{'to': t, 'title': title, 'body': body, 'data': data or {}, 'sound': 'default'} for t in tokens]
     requests.post(
@@ -738,6 +799,10 @@ def send_web_push_to_users(emp_id, usu_ids, title, body, url='/', data=None):
     Usa VAPID_PRIVATE_KEY / VAPID_SUBJECT del entorno. Sin llaves no se finge
     nada: devuelve NO_CONFIGURADO. Borra suscripciones vencidas (404/410)."""
     usu_ids = [u for u in (usu_ids or []) if u]
+    if emp_id and usu_ids:
+        simulado = _simular('web_push', ['usu:%s' % u for u in usu_ids], title, emp_id=emp_id)
+        if simulado:
+            return dict(simulado, enviados=0)
     priv = os.environ.get('VAPID_PRIVATE_KEY', '').strip()
     subject = os.environ.get('VAPID_SUBJECT', 'mailto:admin@lastmile.app')
     if not priv:
@@ -824,6 +889,7 @@ def _por_idioma(emp_id, usu_ids):
     return grupos
 
 
+@_con_empresa
 def send_push_to_chofer(cho_id, emp_id, title, body, data=None, clave=None, vars=None):
     """Envia una notificacion push (Expo Push API) a todos los dispositivos
     Expo registrados de un chofer, y Web Push a su PWA. Lee de:
@@ -861,6 +927,7 @@ def send_push_to_chofer(cho_id, emp_id, title, body, data=None, clave=None, vars
         logger.warning(f'[EXPO PUSH] Error enviando a chofer {cho_id}: {str(e)}')
 
 
+@_con_empresa
 def send_push_to_admins(emp_id, title, body, data=None, clave=None, vars=None):
     """Envia una notificacion push a todos los usuarios admin/operacion del
     tenant que tengan un dispositivo Expo registrado, en CUALQUIERA de las dos
@@ -929,6 +996,7 @@ def usuarios_cliente_del_pedido(emp_id, ped_id):
     return [r['USU_ID'] for r in rows if r.get('USU_ID')]
 
 
+@_con_empresa
 def send_push_to_clientes(emp_id, title, body, ped_id=None, clave=None, vars=None):
     """Push (Expo + Web Push) SOLO al cliente dueno del pedido (email del
     pedido o su CLI_ID). Antes llegaba a todos los clientes del tenant y a
@@ -966,3 +1034,8 @@ notification_service = NotificationService()
 # verificación y la recuperación de contraseña: antes no existía, el import
 # tronaba dentro de un try/except y esos correos nunca salían.
 email_service = notification_service.email
+
+
+def idioma_destinatario(pedido_data, cli_id, emp_id):
+    """Idioma del destinatario de un pedido (avisos y pagina de seguimiento)."""
+    return NotificationService._idioma_cliente_final_impl(None, pedido_data, cli_id, emp_id)

@@ -52,7 +52,9 @@
     "product": "Platform",
     "register": "Bedrijf aanmaken",
     "fiscal_key": "Fiscale sleutel (PAC)",
-    "piloto": "Pilot"
+    "piloto": "Pilot",
+    "seccion_admin": "Beheer",
+    "seccion_ia": "AI"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -294,7 +296,12 @@
     "ingrese_clave_secreta": "Voer je geheime sleutel in",
     "url_base_api_proveedor": "Basis-URL van de provider-API",
     "configuracion_fiscal_multi_pais_last": "Belastinginstellingen voor meerdere landen | Last Mile Delivery",
-    "metodos_pago_disponibles": "Beschikbare betaalmethoden"
+    "metodos_pago_disponibles": "Beschikbare betaalmethoden",
+    "moneda_lbl": "Valuta:",
+    "proveedor_lbl": "Aanbieder:",
+    "detalle_pais": "Valuta: {moneda} | Belastingaanbieder: {proveedor}",
+    "probando": "Verbinding testen...",
+    "guardando": "Instellingen opslaan..."
   },
   "settings": {
     "title": "Instellingen",
@@ -513,7 +520,10 @@
     "search_pedido_placeholder": "Bestelling zoeken...",
     "toast_exportando": "Exporteren",
     "toast_pedido_no_encontrado": "Bestelling niet gevonden",
-    "velocidad": "Snelheid"
+    "velocidad": "Snelheid",
+    "ws_en_linea": "Live: verbonden",
+    "ws_sin_conexion": "Live: niet verbonden",
+    "ws_conectando": "Live: verbinden…"
   },
   "chofer": {
     "subtitle": "Rijder",
@@ -585,7 +595,13 @@
     "sin_conexion_modo_offline_tus": "Offlinemodus. Je leveringen en locatie worden opgeslagen en verzonden zodra er weer bereik is.",
     "n_pendientes": "({n} in afwachting)",
     "entrega_no_registrada": "Levering {id} kon niet worden geregistreerd: {error}",
-    "last_mile_app_chofer": "Last Mile - Chauffeursapp"
+    "last_mile_app_chofer": "Last Mile - Chauffeursapp",
+    "a_cobrar": "te innen",
+    "btn_en_ruta": "Onderweg",
+    "en_ruta_ok": "Klaar: de ontvanger ziet nu dat de bestelling onderweg is",
+    "monto_cobrado": "Rembours. Vul het bedrag in dat je contant hebt ontvangen (verwacht: {monto}):",
+    "monto_invalido": "Ongeldig bedrag: vul alleen cijfers in",
+    "cobro_diferencia": "Je hebt {cobrado} geïnd, verwacht was {esperado}: de planning controleert het verschil"
   },
   "cliente": {
     "portal_title": "Klantenportaal",
@@ -699,7 +715,9 @@
     "donde_recogemos_paquete_calle_numero": "Waar we het pakket ophalen (straat, nummer, wijk)",
     "last_mile_portal_cliente": "Last Mile - Klantportaal",
     "badge_prueba": "TEST",
-    "generando": "Bezig met maken..."
+    "generando": "Bezig met maken...",
+    "vs_mes_anterior": "{pct} t.o.v. vorige maand",
+    "pagar": "Betalen"
   },
   "tenant": {
     "title_panel": "Tenant Paneel - Integraal Systeem",
@@ -1097,8 +1115,8 @@
     "confirmar_contrasena": "Wachtwoord bevestigen *",
     "confirmar_ph": "Herhaal je wachtwoord",
     "crear_mi_empresa": "Maak Mijn Bedrijf Aan",
-    "step5_title": "Je platform is klaar!",
-    "step5_desc": "We hebben je een e-mail gestuurd met je inloggegevens",
+    "step5_title": "Je account is aangemaakt!",
+    "step5_desc": "We hebben je een e-mail gestuurd om je account te verifiëren. Open die en log daarna in.",
     "tu_empresa": "Je bedrijf",
     "plan": "Abonnement",
     "abrir_panel": "Paneel openen",
@@ -1140,7 +1158,13 @@
     "5_choferes_1k_envios": "5 chauffeurs, 1.000 zendingen",
     "25_choferes_10k_envios": "25 chauffeurs, 10.000 zendingen",
     "ilimitado": "Onbeperkt",
-    "usuario_entrar": "(je gebruikersnaam om in te loggen)"
+    "usuario_entrar": "(je gebruikersnaam om in te loggen)",
+    "ir_login": "Naar inloggen",
+    "correo_no_salio": "Je account is aangemaakt, maar we konden de verificatie-e-mail niet versturen. Probeer het opnieuw; lukt het nog steeds niet, neem dan contact op met support.",
+    "reenviar": "E-mail opnieuw versturen",
+    "reenviado": "Klaar: we hebben hem opnieuw verstuurd.",
+    "tu_usuario": "Gebruikersnaam",
+    "plan_desc": "{choferes} chauffeurs, {envios} zendingen/maand"
   },
   "ayuda": {
     "page_title": "Hulpcentrum",
@@ -1385,7 +1409,48 @@
     "sin_cobros_pagados": "Geen betaalde betalingen",
     "quedo_pendiente": "In afwachting gebleven",
     "cfdi_timbrado": "CFDI gestempeld",
-    "falta_clave_cfdi": "{clave} ontbreekt: CFDI's van maandabonnementen blijven openstaan tot deze is ingesteld."
+    "falta_clave_cfdi": "{clave} ontbreekt: CFDI's van maandabonnementen blijven openstaan tot deze is ingesteld.",
+    "prueba": {
+      "titulo": "Testgegevens",
+      "desc": "12 testbedrijven (één per taal en land), klaar om de volledige cyclus te testen. Ze worden nooit gefactureerd, tellen niet mee in de statistieken en hun meldingen worden alleen als gesimuleerd vastgelegd.",
+      "crear": "Testgegevens aanmaken",
+      "borrar": "Testgegevens verwijderen",
+      "creando": "Testgegevens worden aangemaakt…",
+      "confirmar_crear": "De 12 testbedrijven worden aangemaakt (of bijgewerkt). Hun gebruikers krijgen nieuwe wachtwoorden en de oude werken niet meer. Doorgaan?",
+      "confirmar_borrar": "De testbedrijven en alles daarin (orders, gebruikers, auditlog) worden volledig verwijderd. Doorgaan?",
+      "ninguna": "Er zijn nog geen testgegevens.",
+      "credenciales_titulo": "Testaanmeldingen",
+      "aviso_una_vez": "Kopieer of download deze wachtwoorden nu: ze worden maar één keer getoond. In de database staat alleen een versleutelde hash.",
+      "descargar_csv": "CSV downloaden",
+      "copiar": "Kopiëren",
+      "copiado": "Gekopieerd",
+      "badge": "Test",
+      "col_contrasena": "Wachtwoord",
+      "col_pais": "Land",
+      "col_idioma": "Taal",
+      "col_moneda": "Valuta",
+      "entrar_como": "Inloggen als",
+      "entrar_como_rol": "Inloggen als {rol}",
+      "abriendo": "Supportsessie wordt geopend…",
+      "popup_bloqueado": "De browser heeft het nieuwe tabblad geblokkeerd: de supportsessie opent in dit tabblad.",
+      "accesos": "Testgebruikers",
+      "solo_prueba": "Alleen testbedrijven"
+    },
+    "suspender": "Opschorten",
+    "activar": "Activeren",
+    "confirmar_suspender_empresa": "Bedrijf #{id} opschorten? De gebruikers kunnen pas weer inloggen als je het opnieuw activeert.",
+    "empresa_suspendida": "Bedrijf opgeschort",
+    "empresa_activada": "Bedrijf geactiveerd",
+    "vacio_ilimitado": "(leeg = onbeperkt)",
+    "cobro_en_linea_activo": "Online betalen actief",
+    "cobro_en_linea_pendiente": "Online betalen niet ingesteld",
+    "precios_moneda_titulo": "Prijzen per valuta",
+    "precios_moneda_ayuda": "Wat er per maand in elke valuta wordt gerekend. MXN bewerk je in het abonnement. Een onbevestigde prijs is de voorgestelde startprijs: controleer en sla hem op om te bevestigen.",
+    "precio_confirmado": "Bevestigd",
+    "precio_sin_confirmar": "Niet bevestigd",
+    "guardar_precios": "Prijzen opslaan",
+    "precios_guardados": "Prijzen opgeslagen en bevestigd",
+    "col_moneda": "Valuta"
   },
   "ai": {
     "title": "Kunstmatige Intelligentie",
@@ -1759,7 +1824,7 @@
     "step3_desc": "Maak zendingen aan, wijs chauffeurs toe, factureer automatisch. Je klanten volgen alles live.",
     "tag": "In 3 stappen",
     "title": "Van nul naar operationeel",
-    "intro": "Stel je voor dat je volledige controle hebt over je zendingen op één plek. Zonder WhatsApp, zonder Excel, zonder telefoontjes om pakketten te volgen. <strong style=\"color:var(--text);\">Last Mile geeft je een realtime dashboard</strong> met GPS, automatische facturatie en AI-optimalisatie."
+    "intro": "Stel je voor dat je al je bezorgingen vanaf één plek regelt. Zonder WhatsApp, zonder Excel, zonder telefoontjes om een pakket te vinden. <strong style=\"color:var(--text);\">Last Mile geeft je een realtime dashboard</strong> met gps-tracking, automatische facturatie en routeoptimalisatie met AI."
   },
   "ticker": {
     "monitor": "actieve bewaking",
@@ -2502,7 +2567,12 @@
     "factura_creada": "Factuur aangemaakt",
     "te_lleva_paso_a_paso": "(leidt je stap voor stap).",
     "de_n_registrados": "van {n} geregistreerd",
-    "pct_fallo": "{pct}% mislukt"
+    "pct_fallo": "{pct}% mislukt",
+    "checkout_simulado": "Testbedrijf: gesimuleerde checkout voor het {plan}-abonnement. Er is niets afgeschreven.",
+    "n_registros": "{n} records",
+    "limite_plan_ver_planes": "Wil je de abonnementen bekijken en nu upgraden?",
+    "ticket_creado": "Ticket {num} aangemaakt",
+    "sigue_pedido_aqui": "Volg je bestelling {pedido} hier: {url}"
   },
   "referrals": {
     "title": "Doorverwijsprogramma"
@@ -2592,7 +2662,16 @@
     "SUPERADMIN": "Superbeheerder",
     "OPERACION": "Operaties",
     "CHOFER": "Chauffeur",
-    "CLIENTE": "Klant"
+    "CLIENTE": "Klant",
+    "EMITIDA": "Uitgereikt",
+    "ANULADA": "Vervallen",
+    "PARCIAL": "Gedeeltelijk",
+    "CLIENTE_FINAL": "Eindklant",
+    "GENERAL": "Algemeen",
+    "FACTURACION": "Facturering",
+    "TECNICO": "Technisch",
+    "PEDIDO": "Bestelling",
+    "APP": "App"
   },
   "landing": {
     "img_mapa": "Realtime bezorgkaart",
@@ -2729,5 +2808,62 @@
     "b4_t": "Vaste prijs, geen commissie per levering",
     "b4_d": "Je betaalt het maandbedrag van je abonnement, geen percentage per levering.",
     "cta": "Vraag je plek in de pilot aan"
+  },
+  "soporte": {
+    "banner": "Supportsessie als {nombre} · {empresa}",
+    "salir": "Afsluiten",
+    "restante": "nog {min} min",
+    "abriendo": "Supportsessie wordt geopend…",
+    "terminada": "De supportsessie is beëindigd.",
+    "cerrar_pestana": "Je kunt dit tabblad nu sluiten.",
+    "volver_panel": "Terug naar het SaaS-paneel",
+    "titulo": "Supportsessie",
+    "sin_datos": "Er is geen supportsessie ontvangen. Open er een vanuit het SaaS-paneel met „Inloggen als”.",
+    "aviso_restringido": "In deze sessie kun je het wachtwoord of e-mailadres van deze persoon niet wijzigen en het account niet opheffen."
+  },
+  "recuperar": {
+    "titulo_pagina": "Wachtwoord herstellen - Last Mile Delivery",
+    "titulo": "Herstel je wachtwoord",
+    "paso1": "Vul het e-mailadres van je account in, dan sturen we je een code van 6 cijfers.",
+    "email": "E-mailadres",
+    "enviar": "Code versturen",
+    "enviando": "Versturen...",
+    "email_invalido": "Vul een geldig e-mailadres in.",
+    "paso2": "Als {email} een account heeft, is er een code verstuurd. Vul die hier in; hij verloopt over 15 minuten.",
+    "codigo": "Code van 6 cijfers",
+    "verificar": "Code controleren",
+    "otro_codigo": "Nieuwe code versturen",
+    "paso3": "Maak je nieuwe wachtwoord aan.",
+    "nueva": "Nieuw wachtwoord",
+    "confirmar": "Bevestig het wachtwoord",
+    "reglas": "Minimaal 8 tekens, met een hoofdletter, een kleine letter en een cijfer.",
+    "guardar": "Wachtwoord opslaan",
+    "listo": "Klaar: je wachtwoord is gewijzigd en je open sessies zijn afgemeld. Je kunt nu inloggen.",
+    "volver": "Terug naar inloggen",
+    "no_coinciden": "De wachtwoorden komen niet overeen.",
+    "error": "Dat is niet gelukt. Probeer het opnieuw."
+  },
+  "liq": {
+    "titulo": "Contante afrekening van chauffeurs",
+    "ayuda": "Contant geld dat chauffeurs bij levering ontvangen. Maak per chauffeur een afrekening en registreer wat hij stort — dat mag in delen.",
+    "en_mano": "Contant geld bij chauffeurs",
+    "sin_efectivo": "Geen enkele chauffeur heeft contant geld af te rekenen.",
+    "generar": "Afrekening maken",
+    "generada": "Afrekening gemaakt: {pedidos} inningen, te storten {monto}",
+    "registrar_deposito": "Storting registreren",
+    "prompt_monto": "Gestort bedrag (nog {falta} open):",
+    "prompt_ref": "Referentie van de storting (bankreferentie of bon):",
+    "col_chofer": "Chauffeur",
+    "col_cobros": "Inningen",
+    "col_cobrado": "Geïnd",
+    "col_comision": "Commissie",
+    "col_a_depositar": "Te storten",
+    "col_depositado": "Gestort",
+    "col_falta": "Open",
+    "sin_liquidaciones": "Nog geen afrekeningen."
+  },
+  "conc": {
+    "conciliando": "Bezig met afstemmen...",
+    "formato_fecha_ph": "%d/%m/%Y (optioneel)"
   }
 }

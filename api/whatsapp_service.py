@@ -95,6 +95,15 @@ def dentro_de_ventana(telefono, pais='MX'):
     return datetime.utcnow() - ultimo <= timedelta(hours=VENTANA_HORAS)
 
 
+def _simular(destino, texto):
+    """Empresa de prueba: el WhatsApp no sale; queda SIMULADO en la bitacora."""
+    try:
+        from datos_prueba import simular_aviso
+        return simular_aviso('whatsapp', destino, texto)
+    except Exception:
+        return None
+
+
 class WhatsAppService:
     """Send WhatsApp messages via Twilio WhatsApp Business API."""
 
@@ -133,6 +142,9 @@ class WhatsAppService:
         Returns:
             dict with 'success', 'status' and 'sid' or 'error'
         """
+        simulado = _simular(to, message)
+        if simulado:
+            return simulado
         if not self.enabled:
             logger.info(f'[WHATSAPP] No configurado, no se envio a {to}')
             return self._no_configurado()
@@ -167,6 +179,9 @@ class WhatsAppService:
         se reporta FUERA_DE_VENTANA (no se finge el envio). `idioma`: el del
         destinatario; elige la plantilla aprobada en ese idioma y el texto libre
         ya llega traducido."""
+        simulado = _simular(to, texto)
+        if simulado:
+            return dict(simulado, modo='simulado', idioma=idioma)
         if not self.enabled:
             return self._no_configurado()
         sid = template_sid_para(evento, idioma)

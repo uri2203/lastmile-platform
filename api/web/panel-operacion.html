@@ -12,6 +12,7 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
   <script src="js/i18n.js"></script>
+  <script src="js/soporte.js"></script>
   <style>
     /* Theme toggle button */
     .theme-toggle-btn {
@@ -129,7 +130,7 @@
           <div class="page-header-actions">
             <span id="ws-status" style="display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:12px;font-size:11px;font-weight:500;background:var(--surface);border:1px solid var(--border);">
               <span id="ws-dot" style="width:8px;height:8px;border-radius:50%;background:#6b7280;"></span>
-              <span id="ws-label">WS: --</span>
+              <span id="ws-label" data-i18n="operacion.ws_conectando">Tiempo real: conectando…</span>
             </span>
             <button class="btn btn-ghost btn-sm" onclick="loadDashboard()">
               <i class="fas fa-sync-alt"></i> <span data-i18n="operacion.refresh">Actualizar</span>
@@ -437,7 +438,7 @@
 
   <script src="js/app.js"></script>
   <script src="js/branding.js"></script>
-  <script>if(window.LMAuth)LMAuth.requireAuth();if(window.LMBrand)LMBrand.loadForTenant();</script>
+  <script>if(window.LMAuth)LMAuth.requireRol(['operacion','admin','superadmin']);if(window.LMBrand)LMBrand.loadForTenant();</script>
   <script>
     /* ---- i18n ---- */
     window.i18n.init().then(() => {
@@ -487,8 +488,11 @@
         ws.on('connect', () => {
           wsConnected = true;
           updateWsStatus(true);
-          const user = JSON.parse(localStorage.getItem('user') || '{}');
-          const empId = user.emp_id || localStorage.getItem('empId') || '1';
+          // 'user' guarda el nombre de usuario (texto), no un JSON: antes
+          // JSON.parse tiraba aqui y el mapa nunca se suscribia al tiempo real.
+          let user = {};
+          try { user = JSON.parse(localStorage.getItem('user') || '{}') || {}; } catch (e) { user = {}; }
+          const empId = (typeof user === 'object' && user.emp_id) || localStorage.getItem('empId') || '1';
           ws.emit('subscribe', { emp_id: parseInt(empId) });
           console.log('[WS-OPERACION] Conectado');
         });
@@ -509,7 +513,7 @@
       const dot = document.getElementById('ws-dot');
       const label = document.getElementById('ws-label');
       if (dot) dot.style.background = connected ? '#22c55e' : '#ef4444';
-      if (label) label.textContent = connected ? 'WS: Online' : 'WS: Offline';
+      if (label) { label.removeAttribute('data-i18n'); label.textContent = connected ? _t('operacion.ws_en_linea') : _t('operacion.ws_sin_conexion'); }
     }
 
     function updateDriverMarker(data) {
@@ -521,7 +525,7 @@
         window._wsMarkers[id].setPopupContent(
           `<div style="font-family:Inter,sans-serif;min-width:160px">
             <strong style="font-size:14px">${escHtml(data.nombre || '')} ${escHtml(data.apellido || '')}</strong><br>
-            <span class="badge badge-success" style="margin:6px 0">ACTIVO</span><br>
+            <span class="badge badge-success" style="margin:6px 0">${escHtml(window.i18n.estado('ACTIVO'))}</span><br>
             <small style="color:#6b7280">${window.i18n.t('operacion.velocidad')}: ${window.i18n.formatSpeed(Number(data.speed) || 0)}</small><br>
             <small style="color:#6b7280">${window.i18n.t('operacion.bateria')}: ${Number(data.battery) || 0}%</small><br>
             <small style="color:#6b7280">${Number(data.lat).toFixed(4)}, ${Number(data.lng).toFixed(4)}</small>
@@ -962,8 +966,8 @@
         const livePos = liveDriverPositions[choId];
         const isOnline = !!livePos;
         const onlineDot = isOnline
-          ? '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#22c55e;margin-right:6px;" title="Online"></span>'
-          : '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#6b7280;margin-right:6px;" title="Offline"></span>';
+          ? '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#22c55e;margin-inline-end:6px;" title="' + escHtml(_t('chat.en_linea')) + '"></span>'
+          : '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#6b7280;margin-inline-end:6px;" title="' + escHtml(_t('chofer.sin_gps')) + '"></span>';
         const lat = livePos ? livePos.lat : d.CHO_LAT_ACTUAL;
         const lng = livePos ? livePos.lng : d.CHO_LNG_ACTUAL;
         const ubic = (lat != null && lng != null) ? `${Number(lat).toFixed(4)}, ${Number(lng).toFixed(4)}` : _t('chofer.sin_gps');
@@ -1042,6 +1046,7 @@
     }
 
     function renderPedidosChart(entregas) {
+      if(typeof Chart==='undefined')return;  // sin la libreria de graficas (CDN caido) el resto del panel sigue
       const ctx = document.getElementById('chart-pedidos-dia');
       if (!ctx) return;
       if (ctx._chart) ctx._chart.destroy();
@@ -1085,6 +1090,7 @@
     }
 
     function renderChoferesChart(choferesRend) {
+      if(typeof Chart==='undefined')return;  // sin la libreria de graficas (CDN caido) el resto del panel sigue
       const ctx = document.getElementById('chart-choferes-top');
       if (!ctx) return;
       if (ctx._chart) ctx._chart.destroy();

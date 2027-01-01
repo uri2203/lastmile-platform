@@ -3,6 +3,7 @@ const HEADERS={'X-Emp-Id': localStorage.getItem('lm-emp-id') || localStorage.get
 
 let DB_TENANTS=[],DB_USUARIOS=[],DB_PEDIDOS=[],DB_SUSCRIPCIONES=[],DB_COBROS=[];
 let chartRevenue=null,chartPlanes=null;
+let COBRO_EN_LINEA=false;
 
 /* ==========================================
    NAVIGATION
@@ -50,6 +51,7 @@ function showToast(msg,type){
 }
 function apiGet(path){return fetch(API_BASE+path,{headers:HEADERS}).then(r=>r.json()).catch(e=>({success:false,data:[],error:e.message}))}
 function apiPost(path,data){return fetch(API_BASE+path,{method:'POST',headers:HEADERS,body:JSON.stringify(data)}).then(r=>r.json()).catch(e=>({success:false,error:e.message}))}
+function apiDelete(path){return fetch(API_BASE+path,{method:'DELETE',headers:HEADERS}).then(r=>r.json()).catch(e=>({success:false,error:e.message}))}
 function apiPut(path,data){return fetch(API_BASE+path,{method:'PUT',headers:HEADERS,body:JSON.stringify(data)}).then(r=>r.json()).catch(e=>({success:false,error:e.message}))}
 
 function loadSection(sec){
@@ -93,7 +95,8 @@ function loadDashboard(){
 
   apiGet('/api/saas/tenants').then(res=>{
     if(!res.data)return;
-    const sorted=[...res.data].sort((a,b)=>(b.TOTAL_PEDIDOS||0)-(a.TOTAL_PEDIDOS||0)).slice(0,5);
+    // Metricas sin empresas de prueba (como el resto del dashboard).
+    const sorted=[...res.data].filter(t=>t.EMP_ES_PRUEBA!=='S').sort((a,b)=>(b.TOTAL_PEDIDOS||0)-(a.TOTAL_PEDIDOS||0)).slice(0,5);
     const el=document.getElementById('topTenants');
     if(!el)return;
     el.innerHTML=sorted.map((t,i)=>{
@@ -120,6 +123,7 @@ function loadDashboard(){
 }
 
 function initRevenueChart(data){
+  if(typeof Chart==='undefined')return;  // sin la libreria de graficas (CDN caido) el resto del panel sigue
   const ctx=document.getElementById('chartRevenue');
   if(!ctx||typeof Chart==='undefined')return;
   if(chartRevenue)chartRevenue.destroy();
@@ -131,6 +135,7 @@ function initRevenueChart(data){
 }
 
 function initPlanesChart(data){
+  if(typeof Chart==='undefined')return;  // sin la libreria de graficas (CDN caido) el resto del panel sigue
   const ctx=document.getElementById('chartPlanes');
   if(!ctx||typeof Chart==='undefined')return;
   if(chartPlanes)chartPlanes.destroy();
@@ -152,6 +157,7 @@ function loadTenants(){
     document.getElementById('t-total').textContent=DB_TENANTS.length;
     renderTenants();
   });
+  loadDatosPrueba();
 
   apiGet('/api/saas/suscripciones').then(res=>{
     if(!res.data)return;
@@ -163,11 +169,12 @@ function loadTenants(){
 function renderTenants(){
   const search=(document.getElementById('tenantSearch').value||'').toLowerCase();
   const statusFilter=document.getElementById('tenantStatusFilter').value;
+  const soloPrueba=!!(document.getElementById('tenantSoloPrueba')||{}).checked;
   let filtered=DB_TENANTS.filter(t=>{
     const nombre=(t.EMP_NOMBRE||'').toLowerCase();
     const matchSearch=!search||nombre.includes(search);
     const matchStatus=!statusFilter||t.EMP_ESTATUS===statusFilter;
-    return matchSearch&&matchStatus;
+    return matchSearch&&matchStatus&&(!soloPrueba||t.EMP_ES_PRUEBA==='S');
   });
   const tbody=document.getElementById('tenantsTableBody');
   if(!tbody)return;
@@ -176,16 +183,17 @@ function renderTenants(){
     const estatus=t.EMP_ESTATUS||'ACTIVA';
     return '<tr class="tenant-row" onclick="viewTenant('+id+')">'+
       '<td>#'+id+'</td>'+
-      '<td><div style="display:flex;align-items:center;gap:8px;"><div class="avatar" style="background:var(--accent-bg);color:var(--accent);">'+escHtml((t.EMP_NOMBRE||'?').substring(0,2).toUpperCase())+'</div><div><div style="font-weight:500;">'+escHtml(t.EMP_NOMBRE||'-')+'</div><div style="font-size:10px;color:var(--text-muted);">'+escHtml(t.EMP_EMAIL||'')+'</div></div></div></td>'+
+      '<td><div style="display:flex;align-items:center;gap:8px;"><div class="avatar" style="background:var(--accent-bg);color:var(--accent);">'+escHtml((t.EMP_NOMBRE||'?').substring(0,2).toUpperCase())+'</div><div><div style="font-weight:500;">'+escHtml(t.EMP_NOMBRE||'-')+pruebaBadge(t)+'</div><div style="font-size:10px;color:var(--text-muted);">'+escHtml(t.EMP_EMAIL||'')+'</div></div></div></td>'+
       '<td>'+planBadge(t.EMP_PLAN||'STARTER')+'</td>'+
       '<td style="font-weight:500;">'+(Number(t.TOTAL_PEDIDOS||0)||0)+'</td>'+
       '<td>'+(Number(t.TOTAL_CHOFERES||0)||0)+'</td>'+
       '<td>'+(Number(t.TOTAL_CLIENTES||0)||0)+'</td>'+
       '<td>'+statusBadge(estatus)+'</td>'+
       '<td><div style="display:flex;gap:4px;" onclick="event.stopPropagation()">'+
+        '<button class="btn btn-ghost btn-sm" onclick="entrarComo({emp_id:'+id+'})" title="'+escHtml(_t('saas.prueba.entrar_como'))+'" aria-label="'+escHtml(_t('saas.prueba.entrar_como'))+'" data-entrar-como-emp="'+id+'"><i class="fas fa-user-secret" style="font-size:10px;"></i></button>'+
         '<button class="btn btn-ghost btn-sm" onclick="editTenant('+id+')" title="'+_t('common.edit')+'"><i class="fas fa-pen" style="font-size:10px;"></i></button>'+
-        (estatus==='ACTIVA'?'<button class="btn btn-ghost btn-sm" onclick="suspendTenant('+id+')" title="Suspender" style="color:var(--warning);"><i class="fas fa-pause" style="font-size:10px;"></i></button>':
-        '<button class="btn btn-ghost btn-sm" onclick="activateTenant('+id+')" title="Activar" style="color:var(--success);"><i class="fas fa-play" style="font-size:10px;"></i></button>')+
+        (estatus==='ACTIVA'?'<button class="btn btn-ghost btn-sm" onclick="suspendTenant('+id+')" title="'+escHtml(_t('saas.suspender'))+'" aria-label="'+escHtml(_t('saas.suspender'))+'" data-suspender="'+id+'" style="color:var(--warning);"><i class="fas fa-pause" style="font-size:10px;"></i></button>':
+        '<button class="btn btn-ghost btn-sm" onclick="activateTenant('+id+')" title="'+escHtml(_t('saas.activar'))+'" aria-label="'+escHtml(_t('saas.activar'))+'" data-activar="'+id+'" style="color:var(--success);"><i class="fas fa-play" style="font-size:10px;"></i></button>')+
       '</div></td></tr>';
   }).join('');
 }
@@ -198,12 +206,12 @@ function createTenant(){
     telefono:document.getElementById('nt-telefono').value.trim(),
     plan:document.getElementById('nt-plan').value,
     admin_user:document.getElementById('nt-user').value.trim()||'admin',
-    admin_pass:document.getElementById('nt-pass').value||'admin123'
+    admin_pass:document.getElementById('nt-pass').value
   };
   if(!data.nombre){showToast(window.i18n.t('saas.modal_empresa_nombre'),'error');return;}
   apiPost('/api/saas/tenants',data).then(res=>{
     if(res.success){
-      showToast('Tenant "'+data.nombre+'" '+window.i18n.t('saas.btn_crear_tenant'),'success');
+      showToast(_srv(res.message,'common.success'),'success');
       closeModal('modalNuevoTenant');
       loadTenants();
       document.getElementById('nt-nombre').value='';
@@ -250,16 +258,16 @@ function updateTenant(){
 }
 
 function suspendTenant(id){
-  if(!confirm(window.i18n.t('saas.kpi_suspendidos')+'? '+window.i18n.t('saas.modal_detalle_tenant')))return;
+  if(!confirm(_t('saas.confirmar_suspender_empresa',{id:id})))return;
   apiPost('/api/saas/tenants/'+id+'/suspend',{}).then(res=>{
-    if(res.success){showToast(window.i18n.t('saas.kpi_suspendidos'),'success');loadTenants();}
+    if(res.success){showToast(_t('saas.empresa_suspendida'),'success');loadTenants();}
     else showToast(_srv(res.error,'common.error'),'error');
   });
 }
 
 function activateTenant(id){
   apiPost('/api/saas/tenants/'+id+'/activate',{}).then(res=>{
-    if(res.success){showToast(window.i18n.t('saas.kpi_activos'),'success');loadTenants();}
+    if(res.success){showToast(_t('saas.empresa_activada'),'success');loadTenants();}
     else showToast(_srv(res.error,'common.error'),'error');
   });
 }
@@ -406,9 +414,10 @@ function renderUsuarios(){
       '<td><div style="display:flex;align-items:center;gap:8px;"><div class="avatar" style="background:var(--accent-bg);color:var(--accent);">'+escHtml((u.USU_NOMBRE||'?').substring(0,2).toUpperCase())+'</div><span style="font-weight:500;">'+escHtml(u.USU_NOMBRE||'-')+'</span></div></td>'+
       '<td>'+escHtml(u.USU_USUARIO||'-')+'</td>'+
       '<td><span class="badge badge-gray">'+escHtml(_estado(u.USU_ROL||''))+'</span></td>'+
-      '<td style="font-size:12px;">'+escHtml(u.EMP_NOMBRE||'-')+'</td>'+
+      '<td style="font-size:12px;">'+escHtml(u.EMP_NOMBRE||'-')+pruebaBadge(u)+'</td>'+
       '<td style="font-size:12px;">'+escHtml(u.USU_EMAIL||'-')+'</td>'+
-      '<td>'+(activo?statusBadge('activo'):statusBadge('inactivo'))+'</td></tr>';
+      '<td>'+(activo?statusBadge('activo'):statusBadge('inactivo'))+'</td>'+
+      '<td>'+(activo&&u.USU_ROL!=='superadmin'?'<button class="btn btn-ghost btn-sm" onclick="entrarComo({usu_id:'+Number(u.USU_ID)+'})" data-entrar-como-usu="'+Number(u.USU_ID)+'"><i class="fas fa-user-secret" style="font-size:10px;"></i> '+escHtml(_t('saas.prueba.entrar_como'))+'</button>':'')+'</td></tr>';
   }).join('');
 }
 
@@ -527,6 +536,13 @@ function renderCobros(){
    PLANES
    ========================================== */
 function loadPlanes(){
+  // Si Stripe o Mercado Pago estan configurados, las tarjetas lo dicen.
+  apiGet('/api/billing/planes').then(r=>{
+    const x=(r&&r.data&&r.data[0])||{};
+    const antes=COBRO_EN_LINEA;
+    COBRO_EN_LINEA=!!(x.stripe_available||x.mp_available);
+    if(antes!==COBRO_EN_LINEA&&window.__ultimosPlanes)renderPlanes(window.__ultimosPlanes);
+  });
   apiGet('/api/saas/planes').then(res=>{
     if(!res.data||!res.data.length){
       apiGet('/api/billing/planes').then(res2=>{
@@ -535,6 +551,7 @@ function loadPlanes(){
       return;
     }
     renderPlanes(res.data);
+    loadPreciosMoneda();
   }).catch(()=>{
     apiGet('/api/billing/planes').then(res=>{
       if(res.data)renderPlanes(res.data);
@@ -543,12 +560,13 @@ function loadPlanes(){
 }
 
 function renderPlanes(planes){
+  window.__ultimosPlanes=planes;
   const el=document.getElementById('planesContainer');
   if(!el)return;
   el.innerHTML=planes.map(p=>{
     const price=p.price_mxn||p.PLAN_PRECIO_MENSUAL||0;
     // null = ilimitado (fuente unica: SAAS_PLANES)
-    const lim=(a,b)=>{const v=(a!==undefined?a:b);return (v===null||v===undefined)?'∞':v;};
+    const lim=(a,b)=>{const v=(a!==undefined?a:b);return (v===null||v===undefined)?'∞':window.i18n.formatNumber(Number(v));};
     const maxU=lim(p.max_usuarios,p.PLAN_MAX_USUARIOS);
     const maxC=lim(p.max_choferes,p.PLAN_MAX_CHOFERES);
     const maxP=lim(p.max_pedidos_mes,p.PLAN_MAX_ENVIOS_MES);
@@ -564,8 +582,10 @@ function renderPlanes(planes){
         (Array.isArray(features)?features.slice(0,3).map(f=>'<div><i class="fas fa-check" style="color:var(--success);margin-right:8px;font-size:10px;"></i> '+f.replace(/_/g,' ')+'</div>').join(''):'')+
       '</div>'+
       (p.PLAN_ID?'<button class="btn btn-ghost btn-sm" style="margin-top:12px;" onclick="editarPlan('+parseInt(p.PLAN_ID)+')"><i class="fas fa-pen" style="font-size:10px;"></i> '+_t('saas.editar_precio_limites')+'</button>':'')+
+      // (Antes, sin parentesis, el ternario se tragaba la tarjeta entera y solo
+      // quedaba el icono con "Cobrado".)
       '<div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border-primary);font-size:11px;color:var(--text-muted);">'+
-        p.stripe_available||p.mp_available?'<i class="fas fa-credit-card" style="color:var(--success);margin-right:4px;"></i> '+window.i18n.t('saas.kpi_cobrado'):'<i class="fas fa-info-circle" style="color:var(--text-muted);margin-right:4px;"></i> '+window.i18n.t('saas.btn_guardar_config')+
+        ((COBRO_EN_LINEA||p.stripe_available||p.mp_available)?'<i class="fas fa-credit-card" style="color:var(--success);margin-inline-end:4px;"></i> '+escHtml(_t('saas.cobro_en_linea_activo')):'<i class="fas fa-info-circle" style="color:var(--text-muted);margin-inline-end:4px;"></i> '+escHtml(_t('saas.cobro_en_linea_pendiente')))+
       '</div></div>';
   }).join('');
 }
@@ -574,7 +594,7 @@ function renderPlanes(planes){
 function editarPlan(planId){
   apiGet('/api/saas/planes/'+planId).then(res=>{
     const p=res.data;if(!p)return;
-    const pedir=(txt,v)=>{const r=prompt(txt+' (vacio = ilimitado)',v===null||v===undefined?'':v);return r===null?undefined:r.trim();};
+    const pedir=(txt,v)=>{const r=prompt(txt+' '+_t('saas.vacio_ilimitado'),v===null||v===undefined?'':v);return r===null?undefined:r.trim();};
     const precio=prompt(_t('saas.precio_mensual_mxn', { plan: p.PLAN_NOMBRE }),p.PLAN_PRECIO_MENSUAL);if(precio===null)return;
     const cho=pedir(_t('saas.maximo_choferes'),p.PLAN_MAX_CHOFERES);if(cho===undefined)return;
     const ped=pedir(_t('saas.maximo_pedidos_mes'),p.PLAN_MAX_ENVIOS_MES);if(ped===undefined)return;
@@ -663,10 +683,10 @@ async function loadSaasTickets() {
     tbody.innerHTML = tickets.slice(0, 50).map(t => `
       <tr>
         <td style="font-size:11px;font-weight:600;">${escHtml(t.TICKET_NUM || t.TICKET_ID)}</td>
-        <td style="font-size:11px;">${escHtml(t.TICKET_ASUNTO || '')}</td>
-        <td><span style="font-size:10px;padding:2px 8px;border-radius:10px;background:${prioridadColors[t.TICKET_PRIORIDAD] || 'var(--text-muted)'}22;color:${prioridadColors[t.TICKET_PRIORIDAD] || 'var(--text-muted)'};">${escHtml(t.TICKET_PRIORIDAD || '')}</span></td>
-        <td><span style="font-size:10px;padding:2px 8px;border-radius:10px;background:${estadoColors[t.TICKET_ESTADO] || 'var(--text-muted)'}22;color:${estadoColors[t.TICKET_ESTADO] || 'var(--text-muted)'};">${escHtml(t.TICKET_ESTADO || '')}</span></td>
-        <td style="font-size:11px;">${escHtml(t.TICKET_CATEGORIA || '')}</td>
+        <td style="font-size:11px;">${escHtml(t.TICKET_ASUNTO || '')}<div style="font-size:10px;color:var(--text-muted);">${escHtml(t.EMP_NOMBRE || '')}</div></td>
+        <td><span style="font-size:10px;padding:2px 8px;border-radius:10px;background:${prioridadColors[t.TICKET_PRIORIDAD] || 'var(--text-muted)'}22;color:${prioridadColors[t.TICKET_PRIORIDAD] || 'var(--text-muted)'};">${escHtml(window.i18n.estado(t.TICKET_PRIORIDAD || ''))}</span></td>
+        <td><span style="font-size:10px;padding:2px 8px;border-radius:10px;background:${estadoColors[t.TICKET_ESTADO] || 'var(--text-muted)'}22;color:${estadoColors[t.TICKET_ESTADO] || 'var(--text-muted)'};">${escHtml(window.i18n.estado(t.TICKET_ESTADO || ''))}</span></td>
+        <td style="font-size:11px;">${escHtml(window.i18n.estado(t.TICKET_CATEGORIA || ''))}</td>
         <td style="font-size:10px;color:var(--text-muted);">${t.TICKET_FECHA_CREACION ? _fmtDate(t.TICKET_FECHA_CREACION) : ''}</td>
       </tr>
     `).join('');
@@ -753,3 +773,169 @@ function descargarCfdiSaas(scfId,fmt){
 document.addEventListener('click',function(e){
   if(e.target&&e.target.closest&&e.target.closest('.nav-item[data-section="cobros"]'))loadCfdiSaas();
 });
+
+/* ==========================================
+   DATOS DE PRUEBA Y "ENTRAR COMO"
+   ========================================== */
+let DB_PRUEBA=[], CREDENCIALES_PRUEBA=null;
+const ROLES_PRUEBA=['admin','operacion','chofer','cliente'];
+function pruebaBadge(x){return x&&x.EMP_ES_PRUEBA==='S'?' <span class="badge badge-warning" data-prueba>'+escHtml(_t('saas.prueba.badge'))+'</span>':''}
+function _idiomaNombre(code){try{return new Intl.DisplayNames([_loc()],{type:'language'}).of(code)||code}catch(e){return code}}
+function _paisNombre(code){return window.i18n&&window.i18n.paisNombre?window.i18n.paisNombre(code):code}
+
+function loadDatosPrueba(){
+  apiGet('/api/saas/datos-prueba').then(res=>{
+    DB_PRUEBA=(res&&res.success&&res.data)||[];
+    renderDatosPrueba();
+  });
+}
+
+function renderDatosPrueba(){
+  const box=document.getElementById('pruebaLista');
+  if(!box)return;
+  const borrar=document.getElementById('btnBorrarDatosPrueba');
+  if(borrar)borrar.disabled=!DB_PRUEBA.length;
+  if(!DB_PRUEBA.length){box.innerHTML='<div style="font-size:12px;color:var(--text-muted);" data-prueba-vacio>'+escHtml(_t('saas.prueba.ninguna'))+'</div>';return;}
+  box.innerHTML='<table data-prueba-tabla><thead><tr><th>'+escHtml(_t('saas.col_empresa'))+'</th><th>'+escHtml(_t('saas.prueba.col_pais'))+'</th><th>'+escHtml(_t('saas.prueba.col_idioma'))+'</th><th>'+escHtml(_t('saas.prueba.col_moneda'))+'</th><th>'+escHtml(_t('saas.prueba.accesos'))+'</th></tr></thead><tbody>'+
+    DB_PRUEBA.map(e=>'<tr data-prueba-emp="'+Number(e.emp_id)+'" data-idioma="'+escHtml(e.idioma||'')+'">'+
+      '<td style="font-weight:500;">#'+Number(e.emp_id)+' '+escHtml(e.nombre||'')+'</td>'+
+      '<td>'+escHtml(_paisNombre(e.pais||''))+'</td>'+
+      '<td lang="'+escHtml(e.idioma||'')+'">'+escHtml(_idiomaNombre(e.idioma||''))+'</td>'+
+      '<td>'+escHtml(e.moneda||'')+'</td>'+
+      '<td><div style="display:flex;gap:4px;flex-wrap:wrap;">'+ROLES_PRUEBA.map(rol=>{
+        const u=(e.usuarios||[]).find(x=>x.rol===rol);
+        if(!u)return '';
+        const etiqueta=_t('saas.prueba.entrar_como_rol',{rol:_estado(rol)});
+        return '<button class="btn btn-ghost btn-sm" onclick="entrarComo({usu_id:'+Number(u.usu_id)+'})" title="'+escHtml(u.usuario)+'" data-entrar-como-usu="'+Number(u.usu_id)+'" data-rol="'+rol+'"><i class="fas fa-user-secret" style="font-size:10px;"></i> '+escHtml(etiqueta)+'</button>';
+      }).join('')+'</div></td></tr>').join('')+'</tbody></table>';
+}
+
+function crearDatosPrueba(){
+  if(!confirm(_t('saas.prueba.confirmar_crear')))return;
+  const btn=document.getElementById('btnCrearDatosPrueba');
+  const antes=btn?btn.innerHTML:'';
+  if(btn){btn.disabled=true;btn.innerHTML='<i class="fas fa-spinner fa-spin" style="font-size:10px;"></i> '+escHtml(_t('saas.prueba.creando'));}
+  apiPost('/api/saas/datos-prueba',{}).then(res=>{
+    if(btn){btn.disabled=false;btn.innerHTML=antes;}
+    if(!res||!res.success){showToast(_srv(res&&res.error,'common.error'),'error');return;}
+    showToast(_srv(res.message,'saas.prueba.titulo'),'success');
+    mostrarCredencialesPrueba(res.data||[]);
+    loadTenants();
+  });
+}
+
+function borrarDatosPrueba(){
+  if(!confirm(_t('saas.prueba.confirmar_borrar')))return;
+  apiDelete('/api/saas/datos-prueba').then(res=>{
+    if(!res||!res.success){showToast(_srv(res&&res.error,'common.error'),'error');return;}
+    showToast(_srv(res.message,'saas.prueba.titulo'),'success');
+    loadTenants();
+  });
+}
+
+function _filasCredenciales(){
+  const filas=[];
+  (CREDENCIALES_PRUEBA||[]).forEach(e=>(e.usuarios||[]).forEach(u=>filas.push({e:e,u:u})));
+  return filas;
+}
+
+function mostrarCredencialesPrueba(data){
+  CREDENCIALES_PRUEBA=data;
+  const tbody=document.getElementById('credencialesPruebaBody');
+  if(tbody){
+    tbody.innerHTML=_filasCredenciales().map(f=>'<tr data-cred-usu="'+Number(f.u.usu_id)+'">'+
+      '<td style="font-size:12px;">'+escHtml(f.e.nombre||'')+'</td>'+
+      '<td style="font-size:12px;">'+escHtml(_paisNombre(f.e.pais||''))+'</td>'+
+      '<td style="font-size:12px;">'+escHtml(f.e.idioma||'')+'</td>'+
+      '<td>'+escHtml(_estado(f.u.rol||''))+'</td>'+
+      '<td style="font-family:monospace;font-size:12px;">'+escHtml(f.u.usuario||'')+'</td>'+
+      '<td style="font-size:12px;">'+escHtml(f.u.email||'')+'</td>'+
+      '<td style="font-family:monospace;font-size:12px;user-select:all;" translate="no" data-contrasena>'+escHtml(f.u.contrasena||'')+'</td>'+
+      '<td><button class="btn btn-ghost btn-sm" onclick="entrarComo({usu_id:'+Number(f.u.usu_id)+'})"><i class="fas fa-user-secret" style="font-size:10px;"></i> '+escHtml(_t('saas.prueba.entrar_como'))+'</button></td></tr>').join('');
+  }
+  openModal('modalCredencialesPrueba');
+}
+
+function cerrarCredencialesPrueba(){
+  // Las contrasenas no se quedan en la pagina al cerrar.
+  CREDENCIALES_PRUEBA=null;
+  const tbody=document.getElementById('credencialesPruebaBody');
+  if(tbody)tbody.innerHTML='';
+  closeModal('modalCredencialesPrueba');
+}
+
+function _csvCampo(v){v=String(v==null?'':v);return /[",\n;]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
+function _csvCredenciales(){
+  const cab=[_t('saas.col_empresa'),_t('saas.prueba.col_pais'),_t('saas.prueba.col_idioma'),_t('saas.prueba.col_moneda'),_t('saas.col_rol'),_t('saas.col_usuario'),_t('saas.col_email'),_t('saas.prueba.col_contrasena')];
+  const filas=_filasCredenciales().map(f=>[f.e.nombre,f.e.pais,f.e.idioma,f.e.moneda,f.u.rol,f.u.usuario,f.u.email,f.u.contrasena]);
+  return [cab].concat(filas).map(r=>r.map(_csvCampo).join(',')).join('\r\n')+'\r\n';
+}
+
+function descargarCredencialesPrueba(){
+  if(!CREDENCIALES_PRUEBA)return;
+  const blob=new Blob(['\ufeff'+_csvCredenciales()],{type:'text/csv;charset=utf-8'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;a.download='lastmile-datos-de-prueba.csv';
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+function copiarCredencialesPrueba(){
+  if(!CREDENCIALES_PRUEBA)return;
+  const txt=_csvCredenciales();
+  const ok=()=>showToast(_t('saas.prueba.copiado'),'success');
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(ok).catch(()=>{});
+}
+
+// "Entrar como": abre la sesion de soporte en otra pestana (el panel SaaS sigue abierto en esta).
+function entrarComo(q){
+  let w=null;
+  try{w=window.open('/soporte.html','_blank');}catch(e){w=null;}
+  apiPost('/api/saas/entrar-como',q).then(res=>{
+    if(!res||!res.success||!res.token){
+      if(w&&!w.closed)w.close();
+      showToast(_srv(res&&res.error,'common.error'),'error');
+      return;
+    }
+    const datos={token:res.token,expires_in:res.expires_in,panel:res.panel,idioma:res.idioma,soporte:res.soporte,data:res.data};
+    const url='/soporte.html#s='+encodeURIComponent(JSON.stringify(datos));
+    if(w&&!w.closed){w.location.replace(url);return;}
+    showToast(_t('saas.prueba.popup_bloqueado'),'info');
+    window.location.href=url;
+  });
+}
+
+
+/* ==========================================
+   PRECIOS POR MONEDA (lo que se cobra fuera de Mexico)
+   ========================================== */
+let PRECIOS_MONEDA=[];
+function loadPreciosMoneda(){
+  apiGet('/api/saas/precios-moneda').then(res=>{
+    PRECIOS_MONEDA=(res&&res.success&&res.data)||[];
+    renderPreciosMoneda();
+  });
+}
+function _fmtMonedaPlan(v,moneda){
+  try{return new Intl.NumberFormat(_loc(),{style:'currency',currency:moneda}).format(v);}catch(e){return moneda+' '+v;}
+}
+function renderPreciosMoneda(){
+  const box=document.getElementById('preciosMonedaTabla');
+  if(!box)return;
+  const planes=['STARTER','PRO','ENTERPRISE'];
+  box.innerHTML='<table data-precios-moneda><thead><tr><th>'+escHtml(_t('saas.col_moneda'))+'</th>'+planes.map(p=>'<th>'+escHtml(p.charAt(0)+p.slice(1).toLowerCase())+'</th>').join('')+'</tr></thead><tbody>'+
+    PRECIOS_MONEDA.map(f=>'<tr data-moneda="'+escHtml(f.moneda)+'"><td style="font-weight:600;">'+escHtml(f.moneda)+'</td>'+planes.map(pl=>{
+      const c=(f.planes||{})[pl]||{};
+      if(f.moneda==='MXN')return '<td>'+escHtml(_fmtMonedaPlan(c.precio,'MXN'))+'</td>';
+      const est=c.confirmado?'<span class="badge badge-success" data-confirmado>'+escHtml(_t('saas.precio_confirmado'))+'</span>':'<span class="badge badge-warning" data-sin-confirmar>'+escHtml(_t('saas.precio_sin_confirmar'))+'</span>';
+      return '<td><input type="number" class="input" min="0.01" step="0.01" style="width:110px;" data-pm-moneda="'+escHtml(f.moneda)+'" data-pm-plan="'+pl+'" value="'+(c.precio==null?'':Number(c.precio))+'"> '+est+'</td>';
+    }).join('')+'</tr>').join('')+'</tbody></table>';
+}
+function guardarPreciosMoneda(){
+  const filas=[...document.querySelectorAll('[data-pm-moneda]')].map(i=>({moneda:i.dataset.pmMoneda,plan:i.dataset.pmPlan,precio:i.value,confirmado:true})).filter(f=>f.precio!=='');
+  apiPut('/api/saas/precios-moneda',{precios:filas}).then(res=>{
+    if(res&&res.success){PRECIOS_MONEDA=res.data||[];renderPreciosMoneda();showToast(_t('saas.precios_guardados'),'success');}
+    else showToast(_srv(res&&res.error,'common.error'),'error');
+  });
+}

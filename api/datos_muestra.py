@@ -34,6 +34,42 @@ CHOFERES = [
 ]
 N_PEDIDOS = 5
 
+# Textos de los datos de muestra en el idioma de la empresa (antes una empresa
+# de Japon o de Emiratos veia "Cliente Demo 1 / Direccion 1, Col. Centro").
+# Mexico (es) conserva los de siempre.
+DEMO = {
+    'es': ('Cliente Demo {n}', 'Direccion {n}, Col. Centro',
+           ('Distribuidora Norte', 'Tienda Express', 'Comercializadora Sur')),
+    'en': ('Demo customer {n}', '{n} Sample Street', ('North Distributors', 'Express Store', 'South Trading Co.')),
+    'pt': ('Cliente de exemplo {n}', 'Rua Exemplo, {n}', ('Distribuidora Norte Ltda.', 'Loja Expressa', 'Comercial Sul')),
+    'fr': ('Client démo {n}', '{n} rue de l\'Exemple', ('Distribution Nord', 'Boutique Express', 'Négoce Sud')),
+    'de': ('Demokunde {n}', 'Beispielstraße {n}', ('Vertrieb Nord', 'Express-Laden', 'Handel Süd')),
+    'zh': ('示例客户 {n}', '示例路 {n} 号', ('北方经销', '快捷商店', '南方贸易')),
+    'ja': ('サンプル顧客 {n}', 'サンプル町 {n}-1', ('北部流通', 'エクスプレス商店', '南部商事')),
+    'ko': ('샘플 고객 {n}', '샘플로 {n}', ('북부 유통', '익스프레스 상점', '남부 상사')),
+    'ar': ('عميل تجريبي {n}', 'شارع المثال {n}', ('توزيع الشمال', 'متجر إكسبرس', 'تجارة الجنوب')),
+    'hi': ('डेमो ग्राहक {n}', 'नमूना मार्ग {n}', ('नॉर्थ डिस्ट्रीब्यूटर्स', 'एक्सप्रेस स्टोर', 'साउथ ट्रेडिंग')),
+    'it': ('Cliente demo {n}', 'Via Esempio {n}', ('Distribuzione Nord', 'Negozio Express', 'Commerciale Sud')),
+    'nl': ('Demoklant {n}', 'Voorbeeldstraat {n}', ('Distributie Noord', 'Express Winkel', 'Handel Zuid')),
+}
+# Importes de ejemplo en la moneda de la empresa (el rango base es en pesos).
+_FACTOR_MONEDA = {'MXN': 1, 'USD': 0.055, 'CAD': 0.075, 'EUR': 0.05, 'GBP': 0.043, 'CHF': 0.049, 'BRL': 0.3,
+                  'ARS': 55, 'CLP': 52, 'COP': 220, 'PEN': 0.2, 'UYU': 2.2, 'JPY': 8.5, 'KRW': 75, 'TWD': 1.8,
+                  'HKD': 0.43, 'SGD': 0.074, 'INR': 4.6, 'AED': 0.2, 'SAR': 0.21, 'QAR': 0.2, 'KWD': 0.017,
+                  'EGP': 2.7, 'AUD': 0.085, 'NZD': 0.092}
+_SIN_DECIMALES = {'JPY', 'KRW', 'CLP', 'COP', 'TWD', 'ARS'}
+
+
+def _textos(idioma):
+    return DEMO.get(str(idioma or 'es')[:2].lower(), DEMO['es'])
+
+
+def _monto(moneda):
+    m = str(moneda or 'MXN').upper()
+    v = random.uniform(150, 800) * _FACTOR_MONEDA.get(m, 1)
+    return float(round(v)) if m in _SIN_DECIMALES else round(v, 2)
+
+
 COLUMNAS = (('CLIENTES_LM', 'CLI_MUESTRA'), ('CHOFERES', 'CHO_MUESTRA'), ('PEDIDOS', 'PED_MUESTRA'))
 # Tablas hijas de un pedido de muestra que se borran con el.
 _HIJAS_PEDIDO = ('PEDIDO_HISTORIAL', 'CLIENTE_FINAL', 'NOTIFICACIONES', 'EMAIL_ENVIADOS', 'SMS_ENVIADOS',
@@ -81,10 +117,21 @@ def _region(emp_id):
     return pais == 'MX', ciudad
 
 
+def _idioma_moneda(emp_id):
+    try:
+        r = query("SELECT EMP_IDIOMA, EMP_MONEDA FROM EMPRESAS WHERE EMP_ID=?", [emp_id])
+    except Exception:
+        r = []
+    return ((r[0].get('EMP_IDIOMA') if r else None) or 'es'), ((r[0].get('EMP_MONEDA') if r else None) or 'MXN')
+
+
 def sembrar(emp_id):
     """Crea los datos de muestra de una empresa nueva, ya marcados."""
     mx, ciudad_emp = _region(emp_id)
-    for nombre, rfc, contacto, email, tel, ciudad in CLIENTES:
+    idioma, moneda = _idioma_moneda(emp_id)
+    txt_cliente, txt_dir, nombres = _textos(idioma)
+    for (nombre, rfc, contacto, email, tel, ciudad), nombre_local in zip(CLIENTES, nombres):
+        nombre = nombre_local
         if not mx:
             rfc, tel, ciudad = '', '', ciudad_emp
         try:
@@ -111,9 +158,9 @@ def sembrar(emp_id):
             execute("INSERT INTO PEDIDOS (EMP_ID, PED_CLIENTE_NOMBRE, PED_DESTINO_DIR, PED_DESTINO_CIUDAD, PED_BULTOS, "
                     "PED_COSTO_TOTAL, PED_FORMA_PAGO, PED_ESTADO, PED_FECHA_PEDIDO, PED_MUESTRA) "
                     "VALUES (?, ?, ?, ?, ?, ?, 'EFECTIVO', 'PENDIENTE', ?, 'S')",
-                    [emp_id, f'Cliente Demo {i + 1}', f'Direccion {i + 1}, Col. Centro',
+                    [emp_id, txt_cliente.format(n=i + 1), txt_dir.format(n=i + 1),
                      'CDMX' if mx else ciudad_emp,
-                     random.randint(1, 3), round(random.uniform(150, 800), 2), fecha])
+                     random.randint(1, 3), _monto(moneda), fecha])
         except Exception as e:
             logger.warning(f'[MUESTRA] pedido omitido: {e}')
 

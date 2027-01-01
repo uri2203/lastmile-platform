@@ -52,7 +52,9 @@
     "product": "Platform",
     "register": "Create company",
     "fiscal_key": "Tax key (PAC)",
-    "piloto": "Pilot"
+    "piloto": "Pilot",
+    "seccion_admin": "Administration",
+    "seccion_ia": "AI"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -294,7 +296,12 @@
     "ingrese_clave_secreta": "Enter your secret key",
     "url_base_api_proveedor": "Provider API base URL",
     "configuracion_fiscal_multi_pais_last": "Multi-country tax settings | Last Mile Delivery",
-    "metodos_pago_disponibles": "Available payment methods"
+    "metodos_pago_disponibles": "Available payment methods",
+    "moneda_lbl": "Currency:",
+    "proveedor_lbl": "Provider:",
+    "detalle_pais": "Currency: {moneda} | Tax provider: {proveedor}",
+    "probando": "Testing connection...",
+    "guardando": "Saving settings..."
   },
   "settings": {
     "title": "Settings",
@@ -513,7 +520,10 @@
     "search_pedido_placeholder": "Search order...",
     "toast_exportando": "Exporting",
     "toast_pedido_no_encontrado": "Order not found",
-    "velocidad": "Speed"
+    "velocidad": "Speed",
+    "ws_en_linea": "Live: connected",
+    "ws_sin_conexion": "Live: disconnected",
+    "ws_conectando": "Live: connecting…"
   },
   "chofer": {
     "subtitle": "Driver",
@@ -585,7 +595,13 @@
     "sin_conexion_modo_offline_tus": "Offline mode. Your deliveries and location are saved and sent when the signal returns.",
     "n_pendientes": "({n} pending)",
     "entrega_no_registrada": "Delivery {id} could not be recorded: {error}",
-    "last_mile_app_chofer": "Last Mile - Driver app"
+    "last_mile_app_chofer": "Last Mile - Driver app",
+    "a_cobrar": "to collect",
+    "btn_en_ruta": "On the way",
+    "en_ruta_ok": "Done: the recipient can now see the order is on its way",
+    "monto_cobrado": "Cash on delivery. Enter the amount you received in cash (expected: {monto}):",
+    "monto_invalido": "That amount isn't valid: enter numbers only",
+    "cobro_diferencia": "You collected {cobrado} but {esperado} was expected: operations will review the difference"
   },
   "cliente": {
     "portal_title": "Client Portal",
@@ -699,7 +715,9 @@
     "donde_recogemos_paquete_calle_numero": "Where we pick up the package (street, number, neighborhood)",
     "last_mile_portal_cliente": "Last Mile - Customer portal",
     "badge_prueba": "TEST",
-    "generando": "Generating..."
+    "generando": "Generating...",
+    "vs_mes_anterior": "{pct} vs. last month",
+    "pagar": "Pay"
   },
   "tenant": {
     "title_panel": "Tenant Panel - Integrated System",
@@ -1097,8 +1115,8 @@
     "confirmar_contrasena": "Confirm password *",
     "confirmar_ph": "Repeat your password",
     "crear_mi_empresa": "Create My Company",
-    "step5_title": "Your platform is ready!",
-    "step5_desc": "We sent you an email with your login details",
+    "step5_title": "Your account is created!",
+    "step5_desc": "We sent you an email to verify your account. Open it and then sign in.",
     "tu_empresa": "Your company",
     "plan": "Plan",
     "abrir_panel": "Open panel",
@@ -1140,7 +1158,13 @@
     "5_choferes_1k_envios": "5 drivers, 1K shipments",
     "25_choferes_10k_envios": "25 drivers, 10K shipments",
     "ilimitado": "Unlimited",
-    "usuario_entrar": "(your username to sign in)"
+    "usuario_entrar": "(your username to sign in)",
+    "ir_login": "Go to sign in",
+    "correo_no_salio": "Your account was created, but we couldn't send the verification email. Try sending it again; if it keeps failing, contact support.",
+    "reenviar": "Resend the email",
+    "reenviado": "Done: we sent it again.",
+    "tu_usuario": "Username",
+    "plan_desc": "{choferes} drivers, {envios} shipments/month"
   },
   "ayuda": {
     "page_title": "Help Center",
@@ -1385,7 +1409,48 @@
     "sin_cobros_pagados": "No paid charges",
     "quedo_pendiente": "Left pending",
     "cfdi_timbrado": "CFDI stamped",
-    "falta_clave_cfdi": "{clave} is missing: monthly subscription CFDIs stay pending until it is configured."
+    "falta_clave_cfdi": "{clave} is missing: monthly subscription CFDIs stay pending until it is configured.",
+    "prueba": {
+      "titulo": "Test data",
+      "desc": "12 test companies (one per language and country) ready to test the full cycle. They are never charged, don’t count in the metrics, and their notifications are only logged as simulated.",
+      "crear": "Create test data",
+      "borrar": "Delete test data",
+      "creando": "Creating test data…",
+      "confirmar_crear": "The 12 test companies will be created (or brought up to date). Their users get new passwords and the old ones stop working. Continue?",
+      "confirmar_borrar": "The test companies and everything in them (orders, users, audit log) will be deleted completely. Continue?",
+      "ninguna": "There is no test data yet.",
+      "credenciales_titulo": "Test logins",
+      "aviso_una_vez": "Copy or download these passwords now: this is the only time they are shown. Only an encrypted hash is stored.",
+      "descargar_csv": "Download CSV",
+      "copiar": "Copy",
+      "copiado": "Copied",
+      "badge": "Test",
+      "col_contrasena": "Password",
+      "col_pais": "Country",
+      "col_idioma": "Language",
+      "col_moneda": "Currency",
+      "entrar_como": "Sign in as",
+      "entrar_como_rol": "Sign in as {rol}",
+      "abriendo": "Opening the support session…",
+      "popup_bloqueado": "The browser blocked the new tab: the support session will open in this one.",
+      "accesos": "Test users",
+      "solo_prueba": "Test companies only"
+    },
+    "suspender": "Suspend",
+    "activar": "Activate",
+    "confirmar_suspender_empresa": "Suspend company #{id}? Its users won't be able to sign in until you reactivate it.",
+    "empresa_suspendida": "Company suspended",
+    "empresa_activada": "Company activated",
+    "vacio_ilimitado": "(empty = unlimited)",
+    "cobro_en_linea_activo": "Online payments active",
+    "cobro_en_linea_pendiente": "Online payments not set up",
+    "precios_moneda_titulo": "Prices by currency",
+    "precios_moneda_ayuda": "What is charged per month in each currency. MXN is edited in the plan. An unconfirmed price is the suggested starting price: review it and save it to confirm.",
+    "precio_confirmado": "Confirmed",
+    "precio_sin_confirmar": "Not confirmed",
+    "guardar_precios": "Save prices",
+    "precios_guardados": "Prices saved and confirmed",
+    "col_moneda": "Currency"
   },
   "ai": {
     "title": "Artificial Intelligence",
@@ -1759,7 +1824,7 @@
     "step3_desc": "Create shipments, assign drivers, invoice automatically. Your customers track live.",
     "tag": "In 3 steps",
     "title": "From zero to operating",
-    "intro": "Imagine having complete control of your shipments from one place. No WhatsApp, no Excel, no calls to track packages. <strong style=\"color:var(--text);\">Last Mile gives you a real-time dashboard</strong> with GPS, automatic invoicing and AI optimization."
+    "intro": "Imagine running all your deliveries from one place. No WhatsApp threads, no spreadsheets, no phone calls to find a package. <strong style=\"color:var(--text);\">Last Mile gives you a real-time dashboard</strong> with GPS tracking, automatic invoicing and AI-powered route optimization."
   },
   "ticker": {
     "monitor": "active monitoring",
@@ -2502,7 +2567,12 @@
     "factura_creada": "Invoice created",
     "te_lleva_paso_a_paso": "(it guides you step by step).",
     "de_n_registrados": "of {n} registered",
-    "pct_fallo": "{pct}% failed"
+    "pct_fallo": "{pct}% failed",
+    "checkout_simulado": "Test company: simulated checkout for the {plan} plan. Nothing was charged.",
+    "n_registros": "{n} records",
+    "limite_plan_ver_planes": "Do you want to see the plans and upgrade now?",
+    "ticket_creado": "Ticket {num} created",
+    "sigue_pedido_aqui": "Track your order {pedido} here: {url}"
   },
   "referrals": {
     "title": "Referral program"
@@ -2592,7 +2662,16 @@
     "SUPERADMIN": "Super administrator",
     "OPERACION": "Operations",
     "CHOFER": "Driver",
-    "CLIENTE": "Customer"
+    "CLIENTE": "Customer",
+    "EMITIDA": "Issued",
+    "ANULADA": "Voided",
+    "PARCIAL": "Partial",
+    "CLIENTE_FINAL": "End customer",
+    "GENERAL": "General inquiry",
+    "FACTURACION": "Billing",
+    "TECNICO": "Technical",
+    "PEDIDO": "Order",
+    "APP": "App"
   },
   "landing": {
     "img_mapa": "Real-time delivery map",
@@ -2729,5 +2808,62 @@
     "b4_t": "Fixed price, no per-delivery fees",
     "b4_d": "You pay your plan's monthly fee, not a percentage of each delivery.",
     "cta": "Apply for a pilot spot"
+  },
+  "soporte": {
+    "banner": "Support session as {nombre} · {empresa}",
+    "salir": "Exit",
+    "restante": "{min} min left",
+    "abriendo": "Opening the support session…",
+    "terminada": "The support session has ended.",
+    "cerrar_pestana": "You can close this tab now.",
+    "volver_panel": "Back to the SaaS panel",
+    "titulo": "Support session",
+    "sin_datos": "No support session was received. Open one from the SaaS panel with “Sign in as”.",
+    "aviso_restringido": "In this session you can’t change this person’s password or email, or close their account."
+  },
+  "recuperar": {
+    "titulo_pagina": "Reset password - Last Mile Delivery",
+    "titulo": "Reset your password",
+    "paso1": "Enter your account email and we'll send you a 6-digit code.",
+    "email": "Email",
+    "enviar": "Send code",
+    "enviando": "Sending...",
+    "email_invalido": "Enter a valid email.",
+    "paso2": "If {email} has an account, a code is on its way. Enter it here; it expires in 15 minutes.",
+    "codigo": "6-digit code",
+    "verificar": "Verify code",
+    "otro_codigo": "Send another code",
+    "paso3": "Create your new password.",
+    "nueva": "New password",
+    "confirmar": "Confirm password",
+    "reglas": "At least 8 characters, with an uppercase letter, a lowercase letter and a number.",
+    "guardar": "Save password",
+    "listo": "Done: your password was changed and your open sessions were signed out. You can sign in now.",
+    "volver": "Back to sign in",
+    "no_coinciden": "The passwords don't match.",
+    "error": "It couldn't be completed. Please try again."
+  },
+  "liq": {
+    "titulo": "Driver cash settlement",
+    "ayuda": "Cash collected by drivers on delivery. Generate each driver's settlement and record what they deposit — it can be in several payments.",
+    "en_mano": "Cash held by drivers",
+    "sin_efectivo": "No driver has cash to settle.",
+    "generar": "Generate settlement",
+    "generada": "Settlement created: {pedidos} collections, to deposit {monto}",
+    "registrar_deposito": "Record deposit",
+    "prompt_monto": "Amount deposited ({falta} outstanding):",
+    "prompt_ref": "Deposit reference (bank reference or receipt):",
+    "col_chofer": "Driver",
+    "col_cobros": "Collections",
+    "col_cobrado": "Collected",
+    "col_comision": "Commission",
+    "col_a_depositar": "To deposit",
+    "col_depositado": "Deposited",
+    "col_falta": "Outstanding",
+    "sin_liquidaciones": "No settlements yet."
+  },
+  "conc": {
+    "conciliando": "Reconciling...",
+    "formato_fecha_ph": "%d/%m/%Y (optional)"
   }
 }

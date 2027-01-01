@@ -52,7 +52,9 @@
     "product": "Plattform",
     "register": "Unternehmen anlegen",
     "fiscal_key": "Steuerschlüssel (PAC)",
-    "piloto": "Pilotprogramm"
+    "piloto": "Pilotprogramm",
+    "seccion_admin": "Verwaltung",
+    "seccion_ia": "KI"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -294,7 +296,12 @@
     "ingrese_clave_secreta": "Geheimen Schlüssel eingeben",
     "url_base_api_proveedor": "Basis-URL der Anbieter-API",
     "configuracion_fiscal_multi_pais_last": "Länderübergreifende Steuereinstellungen | Last Mile Delivery",
-    "metodos_pago_disponibles": "Verfügbare Zahlungsmethoden"
+    "metodos_pago_disponibles": "Verfügbare Zahlungsmethoden",
+    "moneda_lbl": "Währung:",
+    "proveedor_lbl": "Anbieter:",
+    "detalle_pais": "Währung: {moneda} | Steueranbieter: {proveedor}",
+    "probando": "Verbindung wird getestet...",
+    "guardando": "Einstellungen werden gespeichert..."
   },
   "settings": {
     "title": "Einstellungen",
@@ -513,7 +520,10 @@
     "search_pedido_placeholder": "Bestellung suchen...",
     "toast_exportando": "Exportiere",
     "toast_pedido_no_encontrado": "Bestellung nicht gefunden",
-    "velocidad": "Geschwindigkeit"
+    "velocidad": "Geschwindigkeit",
+    "ws_en_linea": "Live: verbunden",
+    "ws_sin_conexion": "Live: getrennt",
+    "ws_conectando": "Live: verbindet…"
   },
   "chofer": {
     "subtitle": "Fahrer",
@@ -585,7 +595,13 @@
     "sin_conexion_modo_offline_tus": "Offline-Modus. Ihre Lieferungen und Ihr Standort werden gespeichert und gesendet, sobald wieder Empfang besteht.",
     "n_pendientes": "({n} ausstehend)",
     "entrega_no_registrada": "Lieferung {id} konnte nicht erfasst werden: {error}",
-    "last_mile_app_chofer": "Last Mile - Fahrer-App"
+    "last_mile_app_chofer": "Last Mile - Fahrer-App",
+    "a_cobrar": "zu kassieren",
+    "btn_en_ruta": "Unterwegs",
+    "en_ruta_ok": "Erledigt: Der Empfänger sieht jetzt, dass die Sendung unterwegs ist",
+    "monto_cobrado": "Nachnahme. Gib den bar erhaltenen Betrag ein (erwartet: {monto}):",
+    "monto_invalido": "Ungültiger Betrag: Bitte nur Zahlen eingeben",
+    "cobro_diferencia": "Du hast {cobrado} kassiert, erwartet waren {esperado}: Die Disposition prüft die Differenz"
   },
   "cliente": {
     "portal_title": "Kundenportal",
@@ -699,7 +715,9 @@
     "donde_recogemos_paquete_calle_numero": "Wo wir das Paket abholen (Straße, Hausnummer, Viertel)",
     "last_mile_portal_cliente": "Last Mile - Kundenportal",
     "badge_prueba": "TEST",
-    "generando": "Wird erstellt..."
+    "generando": "Wird erstellt...",
+    "vs_mes_anterior": "{pct} ggü. Vormonat",
+    "pagar": "Bezahlen"
   },
   "tenant": {
     "title_panel": "Tenant-Panel - Integralsystem",
@@ -1097,8 +1115,8 @@
     "confirmar_contrasena": "Passwort Bestätigen *",
     "confirmar_ph": "Passwort wiederholen",
     "crear_mi_empresa": "Mein Unternehmen Erstellen",
-    "step5_title": "Ihre Plattform ist bereit!",
-    "step5_desc": "Wir haben Ihnen eine E-Mail mit Ihren Zugangsdaten gesendet",
+    "step5_title": "Ihr Konto ist erstellt!",
+    "step5_desc": "Wir haben Ihnen eine E-Mail zur Bestätigung Ihres Kontos gesendet. Öffnen Sie sie und melden Sie sich dann an.",
     "tu_empresa": "Ihr Unternehmen",
     "plan": "Tarif",
     "abrir_panel": "Panel Öffnen",
@@ -1140,7 +1158,13 @@
     "5_choferes_1k_envios": "5 Fahrer, 1.000 Sendungen",
     "25_choferes_10k_envios": "25 Fahrer, 10.000 Sendungen",
     "ilimitado": "Unbegrenzt",
-    "usuario_entrar": "(Ihr Benutzername zum Anmelden)"
+    "usuario_entrar": "(Ihr Benutzername zum Anmelden)",
+    "ir_login": "Zur Anmeldung",
+    "correo_no_salio": "Ihr Konto wurde erstellt, aber wir konnten die Bestätigungs-E-Mail nicht senden. Versuchen Sie es erneut; wenn es weiter fehlschlägt, wenden Sie sich an den Support.",
+    "reenviar": "E-Mail erneut senden",
+    "reenviado": "Erledigt: Wir haben sie erneut gesendet.",
+    "tu_usuario": "Benutzername",
+    "plan_desc": "{choferes} Fahrer, {envios} Sendungen/Monat"
   },
   "ayuda": {
     "page_title": "Hilfezentrum",
@@ -1385,7 +1409,48 @@
     "sin_cobros_pagados": "Keine bezahlten Zahlungen",
     "quedo_pendiente": "Ausstehend geblieben",
     "cfdi_timbrado": "CFDI gestempelt",
-    "falta_clave_cfdi": "{clave} fehlt: Die CFDI der Monatsbeiträge bleiben ausstehend, bis er eingerichtet ist."
+    "falta_clave_cfdi": "{clave} fehlt: Die CFDI der Monatsbeiträge bleiben ausstehend, bis er eingerichtet ist.",
+    "prueba": {
+      "titulo": "Testdaten",
+      "desc": "12 Testunternehmen (eines pro Sprache und Land), bereit, den kompletten Ablauf zu testen. Sie werden nie abgerechnet, zählen nicht in den Kennzahlen und ihre Benachrichtigungen werden nur als simuliert protokolliert.",
+      "crear": "Testdaten erstellen",
+      "borrar": "Testdaten löschen",
+      "creando": "Testdaten werden erstellt…",
+      "confirmar_crear": "Die 12 Testunternehmen werden erstellt (oder aktualisiert). Ihre Benutzer erhalten neue Passwörter, die alten funktionieren nicht mehr. Fortfahren?",
+      "confirmar_borrar": "Die Testunternehmen und alles darin (Aufträge, Benutzer, Audit-Protokoll) werden vollständig gelöscht. Fortfahren?",
+      "ninguna": "Es gibt noch keine Testdaten.",
+      "credenciales_titulo": "Testzugänge",
+      "aviso_una_vez": "Kopieren oder laden Sie diese Passwörter jetzt herunter: Sie werden nur dieses eine Mal angezeigt. Gespeichert wird nur ein verschlüsselter Hash.",
+      "descargar_csv": "CSV herunterladen",
+      "copiar": "Kopieren",
+      "copiado": "Kopiert",
+      "badge": "Test",
+      "col_contrasena": "Passwort",
+      "col_pais": "Land",
+      "col_idioma": "Sprache",
+      "col_moneda": "Währung",
+      "entrar_como": "Anmelden als",
+      "entrar_como_rol": "Anmelden als {rol}",
+      "abriendo": "Support-Sitzung wird geöffnet…",
+      "popup_bloqueado": "Der Browser hat den neuen Tab blockiert: Die Support-Sitzung öffnet sich in diesem.",
+      "accesos": "Testbenutzer",
+      "solo_prueba": "Nur Testunternehmen"
+    },
+    "suspender": "Sperren",
+    "activar": "Aktivieren",
+    "confirmar_suspender_empresa": "Unternehmen #{id} sperren? Die Benutzer können sich erst wieder anmelden, wenn Sie es reaktivieren.",
+    "empresa_suspendida": "Unternehmen gesperrt",
+    "empresa_activada": "Unternehmen aktiviert",
+    "vacio_ilimitado": "(leer = unbegrenzt)",
+    "cobro_en_linea_activo": "Online-Zahlung aktiv",
+    "cobro_en_linea_pendiente": "Online-Zahlung nicht eingerichtet",
+    "precios_moneda_titulo": "Preise nach Währung",
+    "precios_moneda_ayuda": "Was pro Monat in jeder Währung berechnet wird. MXN wird im Tarif bearbeitet. Ein unbestätigter Preis ist der vorgeschlagene Startpreis: prüfen und speichern, um ihn zu bestätigen.",
+    "precio_confirmado": "Bestätigt",
+    "precio_sin_confirmar": "Nicht bestätigt",
+    "guardar_precios": "Preise speichern",
+    "precios_guardados": "Preise gespeichert und bestätigt",
+    "col_moneda": "Währung"
   },
   "ai": {
     "title": "Künstliche Intelligenz",
@@ -1759,7 +1824,7 @@
     "step3_desc": "Sendungen anlegen, Fahrer zuweisen, automatisch abrechnen. Ihre Kunden verfolgen alles live.",
     "tag": "In 3 Schritten",
     "title": "Von null auf Betrieb",
-    "intro": "Stellen Sie sich vor, die vollstandige Kontrolle über Ihre Sendungen an einem Ort zu haben. Ohne WhatsApp, ohne Excel, ohne Anrufe zur Sendungsverfolgung. <strong style=\"color:var(--text);\">Last Mile gibt Ihnen ein Echtzeit-Dashboard</strong> mit GPS, automatischer Fakturierung und KI-Optimierung."
+    "intro": "Stellen Sie sich vor, Sie steuern alle Ihre Sendungen von einem einzigen Ort aus. Ohne WhatsApp, ohne Excel, ohne Anrufe, um ein Paket zu finden. <strong style=\"color:var(--text);\">Last Mile bietet Ihnen ein Echtzeit-Dashboard</strong> mit GPS-Ortung, automatischer Rechnungsstellung und KI-gestützter Routenoptimierung."
   },
   "ticker": {
     "monitor": "aktive Überwachung",
@@ -2502,7 +2567,12 @@
     "factura_creada": "Rechnung erstellt",
     "te_lleva_paso_a_paso": "(führt Sie Schritt für Schritt).",
     "de_n_registrados": "von {n} registriert",
-    "pct_fallo": "{pct} % fehlgeschlagen"
+    "pct_fallo": "{pct} % fehlgeschlagen",
+    "checkout_simulado": "Testunternehmen: simulierter Checkout für den Tarif {plan}. Es wurde nichts berechnet.",
+    "n_registros": "{n} Einträge",
+    "limite_plan_ver_planes": "Möchten Sie die Tarife ansehen und jetzt upgraden?",
+    "ticket_creado": "Ticket {num} erstellt",
+    "sigue_pedido_aqui": "Verfolgen Sie Ihre Bestellung {pedido} hier: {url}"
   },
   "referrals": {
     "title": "Empfehlungsprogramm"
@@ -2592,7 +2662,16 @@
     "SUPERADMIN": "Superadministrator",
     "OPERACION": "Disposition",
     "CHOFER": "Fahrer",
-    "CLIENTE": "Kunde"
+    "CLIENTE": "Kunde",
+    "EMITIDA": "Ausgestellt",
+    "ANULADA": "Storniert",
+    "PARCIAL": "Teilweise",
+    "CLIENTE_FINAL": "Endkunde",
+    "GENERAL": "Allgemein",
+    "FACTURACION": "Abrechnung",
+    "TECNICO": "Technisch",
+    "PEDIDO": "Bestellung",
+    "APP": "App"
   },
   "landing": {
     "img_mapa": "Lieferkarte in Echtzeit",
@@ -2729,5 +2808,62 @@
     "b4_t": "Festpreis, keine Provision pro Lieferung",
     "b4_d": "Sie zahlen die Monatsgebühr Ihres Tarifs, keinen Prozentsatz pro Lieferung.",
     "cta": "Platz im Pilotprogramm anfragen"
+  },
+  "soporte": {
+    "banner": "Support-Sitzung als {nombre} · {empresa}",
+    "salir": "Beenden",
+    "restante": "noch {min} Min.",
+    "abriendo": "Support-Sitzung wird geöffnet…",
+    "terminada": "Die Support-Sitzung ist beendet.",
+    "cerrar_pestana": "Sie können diesen Tab jetzt schließen.",
+    "volver_panel": "Zurück zum SaaS-Panel",
+    "titulo": "Support-Sitzung",
+    "sin_datos": "Es ist keine Support-Sitzung angekommen. Öffnen Sie sie im SaaS-Panel mit „Anmelden als“.",
+    "aviso_restringido": "In dieser Sitzung können Passwort und E-Mail dieser Person nicht geändert und ihr Konto nicht geschlossen werden."
+  },
+  "recuperar": {
+    "titulo_pagina": "Passwort zurücksetzen - Last Mile Delivery",
+    "titulo": "Passwort zurücksetzen",
+    "paso1": "Geben Sie die E-Mail Ihres Kontos ein, wir senden Ihnen einen 6-stelligen Code.",
+    "email": "E-Mail",
+    "enviar": "Code senden",
+    "enviando": "Wird gesendet...",
+    "email_invalido": "Geben Sie eine gültige E-Mail ein.",
+    "paso2": "Wenn {email} ein Konto hat, wurde ein Code gesendet. Geben Sie ihn hier ein; er läuft in 15 Minuten ab.",
+    "codigo": "6-stelliger Code",
+    "verificar": "Code prüfen",
+    "otro_codigo": "Neuen Code senden",
+    "paso3": "Erstellen Sie Ihr neues Passwort.",
+    "nueva": "Neues Passwort",
+    "confirmar": "Passwort bestätigen",
+    "reglas": "Mindestens 8 Zeichen, mit Groß- und Kleinbuchstaben und einer Ziffer.",
+    "guardar": "Passwort speichern",
+    "listo": "Erledigt: Ihr Passwort wurde geändert und offene Sitzungen wurden beendet. Sie können sich jetzt anmelden.",
+    "volver": "Zurück zur Anmeldung",
+    "no_coinciden": "Die Passwörter stimmen nicht überein.",
+    "error": "Das hat nicht geklappt. Bitte versuchen Sie es erneut."
+  },
+  "liq": {
+    "titulo": "Bargeldabrechnung der Fahrer",
+    "ayuda": "Bargeld, das Fahrer bei der Zustellung kassieren. Erstellen Sie die Abrechnung jedes Fahrers und erfassen Sie die Einzahlungen – auch in Teilbeträgen.",
+    "en_mano": "Bargeld bei Fahrern",
+    "sin_efectivo": "Kein Fahrer hat Bargeld abzurechnen.",
+    "generar": "Abrechnung erstellen",
+    "generada": "Abrechnung erstellt: {pedidos} Inkassos, einzuzahlen {monto}",
+    "registrar_deposito": "Einzahlung erfassen",
+    "prompt_monto": "Eingezahlter Betrag (offen: {falta}):",
+    "prompt_ref": "Einzahlungsreferenz (Bankreferenz oder Beleg):",
+    "col_chofer": "Fahrer",
+    "col_cobros": "Inkassos",
+    "col_cobrado": "Kassiert",
+    "col_comision": "Provision",
+    "col_a_depositar": "Einzuzahlen",
+    "col_depositado": "Eingezahlt",
+    "col_falta": "Offen",
+    "sin_liquidaciones": "Noch keine Abrechnungen."
+  },
+  "conc": {
+    "conciliando": "Abgleich läuft...",
+    "formato_fecha_ph": "%d/%m/%Y (optional)"
   }
 }

@@ -156,7 +156,7 @@ PAISES = {
     'SA': _p('SAR', ['Asia/Riyadh'], '966', 'ar', 'sa', 'VAT', 'VAT', 15, r'^\d{5}(-\d{4})?$',
              factura_e='Fatoora (ZATCA)', fiscal_re=r'^3\d{13}3$'),
     'AE': _p('AED', ['Asia/Dubai'], '971', 'ar', 'ae', 'TRN', 'VAT', 5, None,
-             factura_e='E-invoicing UAE (FTA, por fases desde 2026)', fiscal_re=r'^\d{15}$'),
+             factura_e='E-invoicing UAE (FTA)', fiscal_re=r'^\d{15}$'),
     'EG': _p('EGP', ['Africa/Cairo'], '20', 'ar', 'eg', 'Tax ID', 'VAT', 14, r'^\d{5}$',
              factura_e='E-Invoice ETA', fiscal_re=r'^\d{9}$'),
     'QA': _p('QAR', ['Asia/Qatar'], '974', 'ar', 'qa', 'Tax ID', 'VAT', 0, None),

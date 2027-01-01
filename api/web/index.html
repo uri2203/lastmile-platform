@@ -209,7 +209,7 @@
           <input type="checkbox" id="remember-me">
           <span data-i18n="login.recordarme">Recordarme</span>
         </label>
-        <a href="#" data-i18n="login.olvidaste">¿Olvidaste tu contraseña?</a>
+        <a href="recuperar.html" id="login-olvidaste" data-i18n="login.olvidaste">¿Olvidaste tu contraseña?</a>
       </div>
 
       <button class="btn btn-primary btn-login" id="btn-login" onclick="doLogin()">
@@ -235,6 +235,7 @@
     window.i18n.init().then(() => {
       const sel = document.getElementById('lang-select');
       if (sel) sel.value = window.i18n.lang;
+      document.getElementById('login-olvidaste').href = 'recuperar.html?lang=' + encodeURIComponent(window.i18n.lang);
       // Llega del enlace del correo de verificacion (/api/auth/verify-email).
       const ver = new URLSearchParams(location.search).get('verificado');
       if (ver === '1' || ver === '0') {

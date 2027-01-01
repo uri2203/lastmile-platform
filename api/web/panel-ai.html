@@ -8,6 +8,7 @@
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
   <link rel="stylesheet" href="css/design-system.css">
   <script src="js/i18n.js"></script>
+  <script src="js/soporte.js"></script>
   <script src="js/auth.js"></script>
   <script src="js/theme.js"></script>
   <style>
@@ -554,6 +555,6 @@ async function callSentiment(){
     <a href="/legal/deslinde-responsabilidades.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_deslinde">Deslinde</a> |
     <a href="/legal/politica-ia.html" target="_blank" style="color:#666;text-decoration:none;margin:0 0.5rem;" data-i18n="ui.legal_ia">Politica de IA</a>
   </div>
-<script>if(window.LMAuth)LMAuth.requireAuth();</script>
+<script>if(window.LMAuth)LMAuth.requireRol(['admin','superadmin','operacion']);</script>
 </body>
 </html>

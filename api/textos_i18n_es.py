@@ -842,6 +842,21 @@ MENSAJES = [
     'Este envio ya tiene una factura: {folio}',
     'Deposito registrado; faltan {diferencia} {moneda}',
     'Tu plan {plan} incluye hasta {maximo} {etiqueta} y ya usas {usado}. Sube a {siguiente} ({precio} {moneda}/mes, {tope}) para seguir.',
+    # datos de prueba y "Entrar como" (panel SaaS)
+    'Empresa de prueba: aquí no se cobra nada',
+    "estado debe ser 'EN_RUTA', 'ENTREGADO' o 'NO_ENTREGADO'",
+    'Entrega en ruta',
+    'Empresa de prueba: checkout simulado, no se cobró nada',
+    'Empresa de prueba: no se cobra',
+    'No disponible en una sesión de soporte: no se puede cambiar la contraseña ni el correo de esta persona ni cerrar su cuenta',
+    'No hay datos de prueba que borrar',
+    'Datos de prueba borrados: {n} empresas',
+    'Datos de prueba listos: {n} empresas. Copia o descarga las contraseñas ahora: no se volverán a mostrar',
+    'Esa empresa no tiene un administrador activo',
+    'Indica el usuario o la empresa',
+    'No se puede entrar como otro superadmin',
+    'El usuario está inactivo',
+    '"Entrar como" solo está permitido en empresas de prueba',
 ]
 
 API = {m: m for m in MENSAJES}

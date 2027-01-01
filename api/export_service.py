@@ -61,6 +61,21 @@ class ExportService:
         if not datos or len(datos) > 2 * 1024 * 1024:
             return None
         try:
+            # Se decodifica completa y se vuelve a guardar como PNG limpio: un
+            # logo con el encabezado bien y los datos rotos pasaba getSize() y
+            # tronaba despues en doc.build (500 en el reporte entero).
+            from PIL import Image as _PIL
+            with _PIL.open(io.BytesIO(datos)) as im:
+                im.load()
+                if im.mode not in ('RGB', 'RGBA'):
+                    im = im.convert('RGBA')
+                limpio = io.BytesIO()
+                im.save(limpio, format='PNG')
+            datos = limpio.getvalue()
+        except Exception as e:
+            logger.info(f'logo del PDF ilegible: {e}')
+            return None
+        try:
             from reportlab.lib.utils import ImageReader
             ancho, alto = ImageReader(io.BytesIO(datos)).getSize()
             escala = min(120.0 / max(ancho, 1), 40.0 / max(alto, 1), 1.0)

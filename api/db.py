@@ -205,6 +205,13 @@ def _release_conn():
     _thread_local.pg_conn = None
 
 
+def liberar_conexion():
+    """Fin de la peticion: la conexion vuelve al pool y se olvida el tenant."""
+    if USE_POSTGRES:
+        _release_conn()
+    _thread_local.pg_emp_id = None
+
+
 def _translate_sql(sql):
     """
     Translate SQLite-specific SQL to PostgreSQL-compatible SQL.
