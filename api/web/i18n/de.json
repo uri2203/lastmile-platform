@@ -52,7 +52,9 @@
     "product": "Plattform",
     "register": "Unternehmen anlegen",
     "fiscal_key": "Steuerschlüssel (PAC)",
-    "piloto": "Pilotprogramm"
+    "piloto": "Pilotprogramm",
+    "seccion_admin": "Verwaltung",
+    "seccion_ia": "KI"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -294,7 +296,12 @@
     "ingrese_clave_secreta": "Geheimen Schlüssel eingeben",
     "url_base_api_proveedor": "Basis-URL der Anbieter-API",
     "configuracion_fiscal_multi_pais_last": "Länderübergreifende Steuereinstellungen | Last Mile Delivery",
-    "metodos_pago_disponibles": "Verfügbare Zahlungsmethoden"
+    "metodos_pago_disponibles": "Verfügbare Zahlungsmethoden",
+    "moneda_lbl": "Währung:",
+    "proveedor_lbl": "Anbieter:",
+    "detalle_pais": "Währung: {moneda} | Steueranbieter: {proveedor}",
+    "probando": "Verbindung wird getestet...",
+    "guardando": "Einstellungen werden gespeichert..."
   },
   "settings": {
     "title": "Einstellungen",
@@ -1105,8 +1112,8 @@
     "confirmar_contrasena": "Passwort Bestätigen *",
     "confirmar_ph": "Passwort wiederholen",
     "crear_mi_empresa": "Mein Unternehmen Erstellen",
-    "step5_title": "Ihre Plattform ist bereit!",
-    "step5_desc": "Wir haben Ihnen eine E-Mail mit Ihren Zugangsdaten gesendet",
+    "step5_title": "Ihr Konto ist erstellt!",
+    "step5_desc": "Wir haben Ihnen eine E-Mail zur Bestätigung Ihres Kontos gesendet. Öffnen Sie sie und melden Sie sich dann an.",
     "tu_empresa": "Ihr Unternehmen",
     "plan": "Tarif",
     "abrir_panel": "Panel Öffnen",
@@ -1148,7 +1155,12 @@
     "5_choferes_1k_envios": "5 Fahrer, 1.000 Sendungen",
     "25_choferes_10k_envios": "25 Fahrer, 10.000 Sendungen",
     "ilimitado": "Unbegrenzt",
-    "usuario_entrar": "(Ihr Benutzername zum Anmelden)"
+    "usuario_entrar": "(Ihr Benutzername zum Anmelden)",
+    "ir_login": "Zur Anmeldung",
+    "correo_no_salio": "Ihr Konto wurde erstellt, aber wir konnten die Bestätigungs-E-Mail nicht senden. Versuchen Sie es erneut; wenn es weiter fehlschlägt, wenden Sie sich an den Support.",
+    "reenviar": "E-Mail erneut senden",
+    "reenviado": "Erledigt: Wir haben sie erneut gesendet.",
+    "tu_usuario": "Benutzername"
   },
   "ayuda": {
     "page_title": "Hilfezentrum",

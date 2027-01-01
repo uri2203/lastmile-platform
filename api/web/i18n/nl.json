@@ -52,7 +52,9 @@
     "product": "Platform",
     "register": "Bedrijf aanmaken",
     "fiscal_key": "Fiscale sleutel (PAC)",
-    "piloto": "Pilot"
+    "piloto": "Pilot",
+    "seccion_admin": "Beheer",
+    "seccion_ia": "AI"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -294,7 +296,12 @@
     "ingrese_clave_secreta": "Voer je geheime sleutel in",
     "url_base_api_proveedor": "Basis-URL van de provider-API",
     "configuracion_fiscal_multi_pais_last": "Belastinginstellingen voor meerdere landen | Last Mile Delivery",
-    "metodos_pago_disponibles": "Beschikbare betaalmethoden"
+    "metodos_pago_disponibles": "Beschikbare betaalmethoden",
+    "moneda_lbl": "Valuta:",
+    "proveedor_lbl": "Aanbieder:",
+    "detalle_pais": "Valuta: {moneda} | Belastingaanbieder: {proveedor}",
+    "probando": "Verbinding testen...",
+    "guardando": "Instellingen opslaan..."
   },
   "settings": {
     "title": "Instellingen",
@@ -1105,8 +1112,8 @@
     "confirmar_contrasena": "Wachtwoord bevestigen *",
     "confirmar_ph": "Herhaal je wachtwoord",
     "crear_mi_empresa": "Maak Mijn Bedrijf Aan",
-    "step5_title": "Je platform is klaar!",
-    "step5_desc": "We hebben je een e-mail gestuurd met je inloggegevens",
+    "step5_title": "Je account is aangemaakt!",
+    "step5_desc": "We hebben je een e-mail gestuurd om je account te verifiëren. Open die en log daarna in.",
     "tu_empresa": "Je bedrijf",
     "plan": "Abonnement",
     "abrir_panel": "Paneel openen",
@@ -1148,7 +1155,12 @@
     "5_choferes_1k_envios": "5 chauffeurs, 1.000 zendingen",
     "25_choferes_10k_envios": "25 chauffeurs, 10.000 zendingen",
     "ilimitado": "Onbeperkt",
-    "usuario_entrar": "(je gebruikersnaam om in te loggen)"
+    "usuario_entrar": "(je gebruikersnaam om in te loggen)",
+    "ir_login": "Naar inloggen",
+    "correo_no_salio": "Je account is aangemaakt, maar we konden de verificatie-e-mail niet versturen. Probeer het opnieuw; lukt het nog steeds niet, neem dan contact op met support.",
+    "reenviar": "E-mail opnieuw versturen",
+    "reenviado": "Klaar: we hebben hem opnieuw verstuurd.",
+    "tu_usuario": "Gebruikersnaam"
   },
   "ayuda": {
     "page_title": "Hulpcentrum",

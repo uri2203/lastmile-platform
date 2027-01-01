@@ -425,8 +425,8 @@
             <label class="form-label" data-i18n="onboarding.regimen_fiscal">Régimen Fiscal</label>
             <select id="emp-regimen">
               <option value="601">601 - General de Ley</option>
-              <option value="612">612 - Personas Morales</option>
-              <option value="621">621 - Actividades Empresariales</option>
+              <option value="612">612 - Personas Físicas con Actividades Empresariales</option>
+              <option value="621">621 - Incorporación Fiscal</option>
             </select>
           </div>
           <div class="form-group">
@@ -641,13 +641,18 @@
           <div class="summary-card">
             <p><span data-i18n="onboarding.tu_empresa">Tu empresa</span> <strong id="res-empresa">-</strong></p>
             <p><span data-i18n="onboarding.plan">Plan</span> <strong id="res-plan">-</strong></p>
-            <p><span>Email</span> <strong id="res-email">-</strong></p>
-            <p><span>Dashboard</span> <strong><a href="panel-admin.html" id="res-url"><span data-i18n="onboarding.abrir_panel">Abrir panel →</span></a></strong></p>
+            <p><span data-i18n="onboarding.tu_usuario">Usuario</span> <strong id="res-email">-</strong></p>
           </div>
 
-          <a href="panel-admin.html" class="btn btn-primary" style="min-width:160px;justify-content:center;">
-            <i class="fas fa-arrow-right-to-bracket"></i> <span data-i18n="onboarding.ir_dashboard">Ir al Dashboard</span>
-          </a>
+          <div id="res-correo-fallo" style="display:none;margin:0 0 16px;padding:12px;border:1px solid rgba(239,68,68,.4);border-radius:10px;background:rgba(239,68,68,.08);font-size:13px;">
+            <span data-i18n="onboarding.correo_no_salio">Tu cuenta quedó creada, pero no pudimos enviarte el correo de verificación.</span>
+          </div>
+          <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+            <button type="button" class="btn btn-ghost" id="btn-reenviar-verif" onclick="reenviarVerificacion()"><i class="fas fa-paper-plane"></i> <span data-i18n="onboarding.reenviar">Reenviar el correo</span></button>
+            <a href="index.html" id="res-url" class="btn btn-primary" style="min-width:160px;justify-content:center;">
+              <i class="fas fa-arrow-right-to-bracket"></i> <span data-i18n="onboarding.ir_login">Ir a iniciar sesión</span>
+            </a>
+          </div>
         </div>
       </div>
     </div>
@@ -782,7 +787,7 @@
               plan: selectedPlan.toUpperCase()
             },
             usuario: {
-              nombre: nombre,
+              nombre: (document.getElementById('usr-nombre')?.value || '').trim() || nombre,
               email: email,
               usuario: email,
               password: pass,
@@ -806,6 +811,11 @@
           document.getElementById('res-empresa').textContent = nombre;
           document.getElementById('res-plan').textContent = selectedPlan.toUpperCase();
           document.getElementById('res-email').textContent = (data.login || email) + ' '+_t('onboarding.usuario_entrar')+'';
+          window.__emailAlta = data.email || email;
+          // La cuenta nace pendiente de verificar: se lleva al login (que avisa
+          // y deja reenviar), no a un panel que la rechazaria.
+          document.getElementById('res-url').href = 'index.html?lang=' + encodeURIComponent(window.i18n.getLanguage());
+          if (data.correo_enviado === false) document.getElementById('res-correo-fallo').style.display = 'block';
           goStep(5);
           if(window.Utils&&Utils.toast)Utils.toast(window.i18n.t('onboarding.empresa_creada'), 'success');
         } else {
@@ -820,6 +830,21 @@
         btn.disabled = false;
         btn.innerHTML = '<i class="fas fa-rocket"></i> ' + window.i18n.t('onboarding.crear_mi_empresa');
       }
+    }
+
+    function reenviarVerificacion() {
+      const btn = document.getElementById('btn-reenviar-verif');
+      if (!window.__emailAlta) return;
+      btn.disabled = true;
+      fetch('/api/auth/resend-verification', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: window.__emailAlta }) })
+        .then(r => r.json().then(d => ({ ok: r.ok, d: d })))
+        .then(res => {
+          btn.querySelector('span').textContent = res.ok ? _t('onboarding.reenviado') : _srv(res.d && res.d.error, 'onboarding.error_crear');
+          if (res.ok) document.getElementById('res-correo-fallo').style.display = 'none';
+          btn.disabled = res.ok;
+        })
+        .catch(() => { btn.disabled = false; });
     }
 
     document.addEventListener('DOMContentLoaded', () => { if(window.ThemeManager)ThemeManager.init(); });

@@ -52,7 +52,9 @@
     "product": "플랫폼",
     "register": "회사 등록",
     "fiscal_key": "세무 키 (PAC)",
-    "piloto": "파일럿"
+    "piloto": "파일럿",
+    "seccion_admin": "관리",
+    "seccion_ia": "AI"
   },
   "dashboard": {
     "title": "대시보드",
@@ -294,7 +296,12 @@
     "ingrese_clave_secreta": "비밀 키 입력",
     "url_base_api_proveedor": "공급자 API 기본 URL",
     "configuracion_fiscal_multi_pais_last": "다국가 세무 설정 | Last Mile Delivery",
-    "metodos_pago_disponibles": "사용 가능한 결제 수단"
+    "metodos_pago_disponibles": "사용 가능한 결제 수단",
+    "moneda_lbl": "통화:",
+    "proveedor_lbl": "제공업체:",
+    "detalle_pais": "통화: {moneda} | 세무 제공업체: {proveedor}",
+    "probando": "연결을 테스트하는 중...",
+    "guardando": "설정을 저장하는 중..."
   },
   "settings": {
     "title": "설정",
@@ -1105,8 +1112,8 @@
     "confirmar_contrasena": "비밀번호 확인 *",
     "confirmar_ph": "비밀번호 재입력",
     "crear_mi_empresa": "회사 만들기",
-    "step5_title": "플랫폼이 준비되었습니다!",
-    "step5_desc": "접속 정보를 이메일로 보내드렸습니다",
+    "step5_title": "계정이 생성되었습니다!",
+    "step5_desc": "계정 인증 이메일을 보냈습니다. 이메일을 열고 로그인하세요.",
     "tu_empresa": "내 회사",
     "plan": "요금제",
     "abrir_panel": "패널 열기",
@@ -1148,7 +1155,12 @@
     "5_choferes_1k_envios": "기사 5명, 1,000건",
     "25_choferes_10k_envios": "기사 25명, 10,000건",
     "ilimitado": "무제한",
-    "usuario_entrar": "(로그인용 사용자 이름)"
+    "usuario_entrar": "(로그인용 사용자 이름)",
+    "ir_login": "로그인으로 이동",
+    "correo_no_salio": "계정은 생성되었지만 인증 이메일을 보내지 못했습니다. 다시 보내 보세요. 계속 실패하면 고객지원에 문의하세요.",
+    "reenviar": "이메일 다시 보내기",
+    "reenviado": "다시 보냈습니다.",
+    "tu_usuario": "사용자 이름"
   },
   "ayuda": {
     "page_title": "도움말 센터",

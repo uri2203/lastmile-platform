@@ -52,7 +52,9 @@
     "product": "Platform",
     "register": "Create company",
     "fiscal_key": "Tax key (PAC)",
-    "piloto": "Pilot"
+    "piloto": "Pilot",
+    "seccion_admin": "Administration",
+    "seccion_ia": "AI"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -294,7 +296,12 @@
     "ingrese_clave_secreta": "Enter your secret key",
     "url_base_api_proveedor": "Provider API base URL",
     "configuracion_fiscal_multi_pais_last": "Multi-country tax settings | Last Mile Delivery",
-    "metodos_pago_disponibles": "Available payment methods"
+    "metodos_pago_disponibles": "Available payment methods",
+    "moneda_lbl": "Currency:",
+    "proveedor_lbl": "Provider:",
+    "detalle_pais": "Currency: {moneda} | Tax provider: {proveedor}",
+    "probando": "Testing connection...",
+    "guardando": "Saving settings..."
   },
   "settings": {
     "title": "Settings",
@@ -1105,8 +1112,8 @@
     "confirmar_contrasena": "Confirm password *",
     "confirmar_ph": "Repeat your password",
     "crear_mi_empresa": "Create My Company",
-    "step5_title": "Your platform is ready!",
-    "step5_desc": "We sent you an email with your login details",
+    "step5_title": "Your account is created!",
+    "step5_desc": "We sent you an email to verify your account. Open it and then sign in.",
     "tu_empresa": "Your company",
     "plan": "Plan",
     "abrir_panel": "Open panel",
@@ -1148,7 +1155,12 @@
     "5_choferes_1k_envios": "5 drivers, 1K shipments",
     "25_choferes_10k_envios": "25 drivers, 10K shipments",
     "ilimitado": "Unlimited",
-    "usuario_entrar": "(your username to sign in)"
+    "usuario_entrar": "(your username to sign in)",
+    "ir_login": "Go to sign in",
+    "correo_no_salio": "Your account was created, but we couldn't send the verification email. Try sending it again; if it keeps failing, contact support.",
+    "reenviar": "Resend the email",
+    "reenviado": "Done: we sent it again.",
+    "tu_usuario": "Username"
   },
   "ayuda": {
     "page_title": "Help Center",

@@ -52,7 +52,9 @@
     "product": "المنصة",
     "register": "إنشاء شركة",
     "fiscal_key": "المفتاح الضريبي (PAC)",
-    "piloto": "البرنامج التجريبي"
+    "piloto": "البرنامج التجريبي",
+    "seccion_admin": "الإدارة",
+    "seccion_ia": "الذكاء الاصطناعي"
   },
   "dashboard": {
     "title": "لوحة التحكم",
@@ -294,7 +296,12 @@
     "ingrese_clave_secreta": "أدخل المفتاح السري",
     "url_base_api_proveedor": "عنوان URL الأساسي لواجهة API الخاصة بالمزوّد",
     "configuracion_fiscal_multi_pais_last": "الإعدادات الضريبية متعددة الدول | Last Mile Delivery",
-    "metodos_pago_disponibles": "طرق الدفع المتاحة"
+    "metodos_pago_disponibles": "طرق الدفع المتاحة",
+    "moneda_lbl": "العملة:",
+    "proveedor_lbl": "المزوّد:",
+    "detalle_pais": "العملة: {moneda} | المزوّد الضريبي: {proveedor}",
+    "probando": "جارٍ اختبار الاتصال...",
+    "guardando": "جارٍ حفظ الإعدادات..."
   },
   "settings": {
     "title": "الإعدادات",
@@ -1105,8 +1112,8 @@
     "confirmar_contrasena": "تأكيد كلمة المرور *",
     "confirmar_ph": "أعد إدخال كلمة المرور",
     "crear_mi_empresa": "إنشاء شركتي",
-    "step5_title": "منصتك جاهزة!",
-    "step5_desc": "أرسلنا لك بريداً إلكترونياً ببيانات الوصول",
+    "step5_title": "تم إنشاء حسابك!",
+    "step5_desc": "أرسلنا إليك بريدًا إلكترونيًا لتأكيد حسابك. افتحه ثم سجّل الدخول.",
     "tu_empresa": "شركتك",
     "plan": "الخطة",
     "abrir_panel": "فتح اللوحة",
@@ -1148,7 +1155,12 @@
     "5_choferes_1k_envios": "5 سائقين، 1,000 شحنة",
     "25_choferes_10k_envios": "25 سائقًا، 10,000 شحنة",
     "ilimitado": "غير محدود",
-    "usuario_entrar": "(اسم المستخدم للدخول)"
+    "usuario_entrar": "(اسم المستخدم للدخول)",
+    "ir_login": "الانتقال إلى تسجيل الدخول",
+    "correo_no_salio": "تم إنشاء حسابك، لكننا لم نتمكن من إرسال بريد التأكيد. أعد المحاولة، وإذا استمر الخطأ فتواصل مع الدعم.",
+    "reenviar": "إعادة إرسال البريد",
+    "reenviado": "تم: أرسلناه مرة أخرى.",
+    "tu_usuario": "اسم المستخدم"
   },
   "ayuda": {
     "page_title": "مركز المساعدة",

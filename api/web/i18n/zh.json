@@ -52,7 +52,9 @@
     "product": "平台",
     "register": "创建企业",
     "fiscal_key": "税务密钥 (PAC)",
-    "piloto": "试点计划"
+    "piloto": "试点计划",
+    "seccion_admin": "管理",
+    "seccion_ia": "AI"
   },
   "dashboard": {
     "title": "控制面板",
@@ -294,7 +296,12 @@
     "ingrese_clave_secreta": "输入您的密钥",
     "url_base_api_proveedor": "服务商 API 基础 URL",
     "configuracion_fiscal_multi_pais_last": "多国税务设置 | Last Mile Delivery",
-    "metodos_pago_disponibles": "可用的支付方式"
+    "metodos_pago_disponibles": "可用的支付方式",
+    "moneda_lbl": "货币：",
+    "proveedor_lbl": "服务商：",
+    "detalle_pais": "货币：{moneda} | 税务服务商：{proveedor}",
+    "probando": "正在测试连接...",
+    "guardando": "正在保存设置..."
   },
   "settings": {
     "title": "设置",
@@ -1105,8 +1112,8 @@
     "confirmar_contrasena": "确认密码 *",
     "confirmar_ph": "再次输入密码",
     "crear_mi_empresa": "创建我的公司",
-    "step5_title": "您的平台已准备就绪！",
-    "step5_desc": "我们已将访问信息发送到您的邮箱",
+    "step5_title": "您的账户已创建！",
+    "step5_desc": "我们已向您发送验证账户的邮件。请打开邮件，然后登录。",
     "tu_empresa": "您的公司",
     "plan": "套餐",
     "abrir_panel": "打开面板",
@@ -1148,7 +1155,12 @@
     "5_choferes_1k_envios": "5 名司机，1,000 单",
     "25_choferes_10k_envios": "25 名司机，10,000 单",
     "ilimitado": "无限制",
-    "usuario_entrar": "（您的登录用户名）"
+    "usuario_entrar": "（您的登录用户名）",
+    "ir_login": "前往登录",
+    "correo_no_salio": "您的账户已创建，但我们未能发送验证邮件。请重新发送；如仍失败，请联系客服。",
+    "reenviar": "重新发送邮件",
+    "reenviado": "已重新发送。",
+    "tu_usuario": "用户名"
   },
   "ayuda": {
     "page_title": "帮助中心",

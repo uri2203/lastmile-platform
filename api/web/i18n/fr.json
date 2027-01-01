@@ -52,7 +52,9 @@
     "product": "Plateforme",
     "register": "Créer une entreprise",
     "fiscal_key": "Clé fiscale (PAC)",
-    "piloto": "Pilote"
+    "piloto": "Pilote",
+    "seccion_admin": "Administration",
+    "seccion_ia": "IA"
   },
   "dashboard": {
     "title": "Tableau de Bord",
@@ -294,7 +296,12 @@
     "ingrese_clave_secreta": "Saisissez votre clé secrète",
     "url_base_api_proveedor": "URL de base de l'API du prestataire",
     "configuracion_fiscal_multi_pais_last": "Configuration fiscale multipays | Last Mile Delivery",
-    "metodos_pago_disponibles": "Moyens de paiement disponibles"
+    "metodos_pago_disponibles": "Moyens de paiement disponibles",
+    "moneda_lbl": "Devise :",
+    "proveedor_lbl": "Fournisseur :",
+    "detalle_pais": "Devise : {moneda} | Fournisseur fiscal : {proveedor}",
+    "probando": "Test de la connexion...",
+    "guardando": "Enregistrement de la configuration..."
   },
   "settings": {
     "title": "Paramètres",
@@ -1105,8 +1112,8 @@
     "confirmar_contrasena": "Confirmer le mot de passe *",
     "confirmar_ph": "Répétez votre mot de passe",
     "crear_mi_empresa": "Créer Mon Entreprise",
-    "step5_title": "Votre plateforme est prête!",
-    "step5_desc": "Nous vous avons envoyé un email avec vos données d'accès",
+    "step5_title": "Votre compte est créé !",
+    "step5_desc": "Nous vous avons envoyé un e-mail pour vérifier votre compte. Ouvrez-le, puis connectez-vous.",
     "tu_empresa": "Votre entreprise",
     "plan": "Forfait",
     "abrir_panel": "Ouvrir le panneau",
@@ -1148,7 +1155,12 @@
     "5_choferes_1k_envios": "5 chauffeurs, 1 000 envois",
     "25_choferes_10k_envios": "25 chauffeurs, 10 000 envois",
     "ilimitado": "Illimité",
-    "usuario_entrar": "(votre identifiant de connexion)"
+    "usuario_entrar": "(votre identifiant de connexion)",
+    "ir_login": "Aller à la connexion",
+    "correo_no_salio": "Votre compte a été créé, mais nous n'avons pas pu envoyer l'e-mail de vérification. Réessayez ; si cela échoue encore, contactez le support.",
+    "reenviar": "Renvoyer l'e-mail",
+    "reenviado": "C'est fait : nous l'avons renvoyé.",
+    "tu_usuario": "Identifiant"
   },
   "ayuda": {
     "page_title": "Centre d'Aide",

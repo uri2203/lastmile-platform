@@ -52,7 +52,9 @@
     "product": "Plataforma",
     "register": "Crear empresa",
     "fiscal_key": "Llave fiscal (PAC)",
-    "piloto": "Piloto"
+    "piloto": "Piloto",
+    "seccion_admin": "Administración",
+    "seccion_ia": "IA"
   },
   "dashboard": {
     "title": "Panel de Control",
@@ -294,7 +296,12 @@
     "ingrese_clave_secreta": "Ingrese su clave secreta",
     "url_base_api_proveedor": "URL base de la API del proveedor",
     "configuracion_fiscal_multi_pais_last": "Configuración fiscal multipaís | Last Mile Delivery",
-    "metodos_pago_disponibles": "Métodos de pago disponibles"
+    "metodos_pago_disponibles": "Métodos de pago disponibles",
+    "moneda_lbl": "Moneda:",
+    "proveedor_lbl": "Proveedor:",
+    "detalle_pais": "Moneda: {moneda} | Proveedor fiscal: {proveedor}",
+    "probando": "Probando conexión...",
+    "guardando": "Guardando configuración..."
   },
   "settings": {
     "title": "Configuración",
@@ -1105,8 +1112,8 @@
     "confirmar_contrasena": "Confirmar contraseña *",
     "confirmar_ph": "Repite tu contraseña",
     "crear_mi_empresa": "Crear Mi Empresa",
-    "step5_title": "Tu plataforma esta lista!",
-    "step5_desc": "Te enviamos un email con tus datos de acceso",
+    "step5_title": "¡Tu cuenta está creada!",
+    "step5_desc": "Te enviamos un correo para verificar tu cuenta. Ábrelo y después inicia sesión.",
     "tu_empresa": "Tu empresa",
     "plan": "Plan",
     "abrir_panel": "Abrir panel",
@@ -1148,7 +1155,12 @@
     "5_choferes_1k_envios": "5 choferes, 1K envíos",
     "25_choferes_10k_envios": "25 choferes, 10K envíos",
     "ilimitado": "Ilimitado",
-    "usuario_entrar": "(tu usuario para entrar)"
+    "usuario_entrar": "(tu usuario para entrar)",
+    "ir_login": "Ir a iniciar sesión",
+    "correo_no_salio": "Tu cuenta quedó creada, pero no pudimos enviarte el correo de verificación. Reintenta el envío; si sigue fallando, escríbenos a soporte.",
+    "reenviar": "Reenviar el correo",
+    "reenviado": "Listo: te lo enviamos de nuevo.",
+    "tu_usuario": "Usuario"
   },
   "ayuda": {
     "page_title": "Centro de Ayuda",

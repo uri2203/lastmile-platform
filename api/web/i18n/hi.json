@@ -52,7 +52,9 @@
     "product": "प्लेटफ़ॉर्म",
     "register": "कंपनी बनाएँ",
     "fiscal_key": "कर कुंजी (PAC)",
-    "piloto": "पायलट"
+    "piloto": "पायलट",
+    "seccion_admin": "प्रशासन",
+    "seccion_ia": "एआई"
   },
   "dashboard": {
     "title": "डैशबोर्ड",
@@ -294,7 +296,12 @@
     "ingrese_clave_secreta": "अपनी गुप्त कुंजी दर्ज करें",
     "url_base_api_proveedor": "प्रदाता API का बेस URL",
     "configuracion_fiscal_multi_pais_last": "बहु-देशीय कर सेटिंग्स | Last Mile Delivery",
-    "metodos_pago_disponibles": "उपलब्ध भुगतान तरीके"
+    "metodos_pago_disponibles": "उपलब्ध भुगतान तरीके",
+    "moneda_lbl": "मुद्रा:",
+    "proveedor_lbl": "प्रदाता:",
+    "detalle_pais": "मुद्रा: {moneda} | कर प्रदाता: {proveedor}",
+    "probando": "कनेक्शन की जाँच हो रही है...",
+    "guardando": "सेटिंग्स सहेजी जा रही हैं..."
   },
   "settings": {
     "title": "सेटिंग्स",
@@ -1105,8 +1112,8 @@
     "confirmar_contrasena": "पासवर्ड पुष्टि करें *",
     "confirmar_ph": "पासवर्ड दोबारा दर्ज करें",
     "crear_mi_empresa": "मेरी कंपनी बनाएं",
-    "step5_title": "आपका प्लेटफॉर्म तैयार है!",
-    "step5_desc": "हमने आपके एक्सेस डेटा के साथ ईमेल भेजा है",
+    "step5_title": "आपका खाता बन गया है!",
+    "step5_desc": "हमने आपके खाते की पुष्टि के लिए ईमेल भेजा है। उसे खोलें और फिर साइन इन करें।",
     "tu_empresa": "आपकी कंपनी",
     "plan": "योजना",
     "abrir_panel": "पैनल खोलें",
@@ -1148,7 +1155,12 @@
     "5_choferes_1k_envios": "5 ड्राइवर, 1,000 शिपमेंट",
     "25_choferes_10k_envios": "25 ड्राइवर, 10,000 शिपमेंट",
     "ilimitado": "असीमित",
-    "usuario_entrar": "(लॉगिन के लिए आपका यूज़रनेम)"
+    "usuario_entrar": "(लॉगिन के लिए आपका यूज़रनेम)",
+    "ir_login": "साइन इन पर जाएँ",
+    "correo_no_salio": "आपका खाता बन गया है, लेकिन हम पुष्टि ईमेल नहीं भेज सके। फिर से भेजने का प्रयास करें; अगर फिर भी विफल हो, तो सहायता से संपर्क करें।",
+    "reenviar": "ईमेल फिर से भेजें",
+    "reenviado": "हो गया: हमने इसे फिर से भेज दिया।",
+    "tu_usuario": "उपयोगकर्ता नाम"
   },
   "ayuda": {
     "page_title": "सहायता केंद्र",

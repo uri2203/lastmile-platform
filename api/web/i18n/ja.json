@@ -52,7 +52,9 @@
     "product": "プラットフォーム",
     "register": "会社を登録",
     "fiscal_key": "税務キー (PAC)",
-    "piloto": "パイロット"
+    "piloto": "パイロット",
+    "seccion_admin": "管理",
+    "seccion_ia": "AI"
   },
   "dashboard": {
     "title": "ダッシュボード",
@@ -294,7 +296,12 @@
     "ingrese_clave_secreta": "シークレットキーを入力",
     "url_base_api_proveedor": "プロバイダー API のベース URL",
     "configuracion_fiscal_multi_pais_last": "多国対応の税務設定 | Last Mile Delivery",
-    "metodos_pago_disponibles": "利用可能な支払い方法"
+    "metodos_pago_disponibles": "利用可能な支払い方法",
+    "moneda_lbl": "通貨：",
+    "proveedor_lbl": "プロバイダー：",
+    "detalle_pais": "通貨：{moneda} | 税務プロバイダー：{proveedor}",
+    "probando": "接続をテストしています...",
+    "guardando": "設定を保存しています..."
   },
   "settings": {
     "title": "設定",
@@ -1105,8 +1112,8 @@
     "confirmar_contrasena": "パスワード確認 *",
     "confirmar_ph": "パスワードを再入力",
     "crear_mi_empresa": "会社を作成",
-    "step5_title": "プラットフォームの準備が完了しました！",
-    "step5_desc": "アクセス情報をメールでお送りしました",
+    "step5_title": "アカウントを作成しました！",
+    "step5_desc": "アカウント確認用のメールを送信しました。メールを開いてからログインしてください。",
     "tu_empresa": "あなたの会社",
     "plan": "プラン",
     "abrir_panel": "パネルを開く",
@@ -1148,7 +1155,12 @@
     "5_choferes_1k_envios": "ドライバー 5 名、1,000 件",
     "25_choferes_10k_envios": "ドライバー 25 名、10,000 件",
     "ilimitado": "無制限",
-    "usuario_entrar": "（ログイン用ユーザー名）"
+    "usuario_entrar": "（ログイン用ユーザー名）",
+    "ir_login": "ログインへ",
+    "correo_no_salio": "アカウントは作成されましたが、確認メールを送信できませんでした。もう一度送信してください。失敗が続く場合はサポートにご連絡ください。",
+    "reenviar": "メールを再送信",
+    "reenviado": "再送信しました。",
+    "tu_usuario": "ユーザー名"
   },
   "ayuda": {
     "page_title": "ヘルプセンター",

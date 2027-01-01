@@ -52,7 +52,9 @@
     "product": "Piattaforma",
     "register": "Crea azienda",
     "fiscal_key": "Chiave fiscale (PAC)",
-    "piloto": "Progetto pilota"
+    "piloto": "Progetto pilota",
+    "seccion_admin": "Amministrazione",
+    "seccion_ia": "IA"
   },
   "dashboard": {
     "title": "Pannello di Controllo",
@@ -294,7 +296,12 @@
     "ingrese_clave_secreta": "Inserisci la tua chiave segreta",
     "url_base_api_proveedor": "URL base dell'API del provider",
     "configuracion_fiscal_multi_pais_last": "Configurazione fiscale multipaese | Last Mile Delivery",
-    "metodos_pago_disponibles": "Metodi di pagamento disponibili"
+    "metodos_pago_disponibles": "Metodi di pagamento disponibili",
+    "moneda_lbl": "Valuta:",
+    "proveedor_lbl": "Fornitore:",
+    "detalle_pais": "Valuta: {moneda} | Fornitore fiscale: {proveedor}",
+    "probando": "Verifica della connessione...",
+    "guardando": "Salvataggio della configurazione..."
   },
   "settings": {
     "title": "Impostazioni",
@@ -1105,8 +1112,8 @@
     "confirmar_contrasena": "Conferma password *",
     "confirmar_ph": "Ripeti la password",
     "crear_mi_empresa": "Crea la Mia Azienda",
-    "step5_title": "La tua piattaforma è pronta!",
-    "step5_desc": "Ti abbiamo inviato un email con i tuoi dati di accesso",
+    "step5_title": "Il tuo account è stato creato!",
+    "step5_desc": "Ti abbiamo inviato un'email per verificare il tuo account. Aprila e poi accedi.",
     "tu_empresa": "La tua azienda",
     "plan": "Piano",
     "abrir_panel": "Apri pannello",
@@ -1148,7 +1155,12 @@
     "5_choferes_1k_envios": "5 autisti, 1.000 spedizioni",
     "25_choferes_10k_envios": "25 autisti, 10.000 spedizioni",
     "ilimitado": "Illimitato",
-    "usuario_entrar": "(il tuo utente per accedere)"
+    "usuario_entrar": "(il tuo utente per accedere)",
+    "ir_login": "Vai all'accesso",
+    "correo_no_salio": "Il tuo account è stato creato, ma non siamo riusciti a inviare l'email di verifica. Riprova l'invio; se continua a non funzionare, contatta l'assistenza.",
+    "reenviar": "Invia di nuovo l'email",
+    "reenviado": "Fatto: te l'abbiamo inviata di nuovo.",
+    "tu_usuario": "Nome utente"
   },
   "ayuda": {
     "page_title": "Centro Assistenza",
