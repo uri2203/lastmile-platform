@@ -120,9 +120,9 @@ html[data-theme="dark"]{color-scheme:dark}
   <div style="padding:16px 20px;border-top:1px solid var(--border-primary);margin-top:8px;">
     <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
       <div style="width:30px;height:30px;background:var(--border-primary);border-radius:6px;display:flex;align-items:center;justify-content:center;"><i class="fas fa-user-shield" style="color:var(--text-muted);font-size:11px;"></i></div>
-      <div style="flex:1;"><div style="font-size:12px;font-weight:500;">Admin</div><div style="font-size:10px;color:var(--text-muted);">admin@lastmile.mx</div></div>
+      <div style="flex:1;min-width:0;"><div style="font-size:12px;font-weight:500;overflow:hidden;text-overflow:ellipsis;" id="ses-nombre"></div><div style="font-size:10px;color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;" id="ses-email"></div></div>
     </div>
-    <a href="index.html" onclick="localStorage.clear();sessionStorage.clear()" style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text-muted);text-decoration:none;padding:4px 0;" data-i18n="nav.logout"><i class="fas fa-sign-out-alt"></i> Cerrar sesion</a>
+    <a href="index.html" onclick="localStorage.clear();sessionStorage.clear()" style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text-muted);text-decoration:none;padding:4px 0;" ><i class="fas fa-sign-out-alt"></i> <span data-i18n="nav.logout">Cerrar sesion</span></a>
     </div>
 </aside>
 <div class="main-content" id="mainContent">
@@ -163,7 +163,7 @@ html[data-theme="dark"]{color-scheme:dark}
           </div>
         </div>
       </div>
-      <div style="display:flex;align-items:center;gap:8px;cursor:pointer;"><div style="width:28px;height:28px;background:var(--accent-bg);border-radius:6px;display:flex;align-items:center;justify-content:center;"><span style="font-size:10px;font-weight:600;color:var(--accent);">AD</span></div><span style="font-size:12px;color:var(--text-secondary);">Admin</span></div>
+      <div style="display:flex;align-items:center;gap:8px;cursor:pointer;"><div style="width:28px;height:28px;background:var(--accent-bg);border-radius:6px;display:flex;align-items:center;justify-content:center;"><span style="font-size:10px;font-weight:600;color:var(--accent);" id="ses-iniciales"></span></div><span style="font-size:12px;color:var(--text-secondary);" id="ses-nombre-top"></span></div>
     </div>
   </div>
   <div class="section active" id="section-dashboard">

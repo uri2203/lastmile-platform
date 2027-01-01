@@ -37,6 +37,18 @@ function avisoLimitePlan(res){
   return true;
 }
 
+/* Quien tiene la sesion abierta (antes decia siempre "Admin / admin@lastmile.mx"). */
+function pintarUsuarioSesion(){
+  apiGet('/api/auth/perfil').then(res=>{
+    const d=(res&&res.success&&res.data)||{};
+    const nombre=d.USU_NOMBRE||d.USU_USUARIO||'';
+    const ini=nombre.split(/\s+/).filter(Boolean).slice(0,2).map(x=>x.charAt(0)).join('').toUpperCase();
+    const set=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v||'';};
+    set('ses-nombre',nombre);set('ses-nombre-top',nombre);set('ses-email',d.USU_EMAIL||'');set('ses-iniciales',ini);
+  });
+}
+document.addEventListener('DOMContentLoaded',()=>setTimeout(pintarUsuarioSesion,200));
+
 function irASeccion(sec){
   const nav=document.querySelector('.nav-item[data-section="'+sec+'"]');
   if(nav){nav.click();if(sec==='billing')loadBilling();return true;}

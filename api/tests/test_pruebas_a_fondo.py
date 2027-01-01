@@ -134,3 +134,62 @@ def test_pdf_con_logo_roto_sale_sin_logo_en_vez_de_500():
     marca = {'nombre': 'X', 'logo_url': roto, 'color_primary': '#e11d48'}
     r = ExportService().to_pdf([{'a': 1}], {'a': 'A'}, title='Prueba', marca=marca)
     assert r['success'] and r['content'][:4] == b'%PDF'
+
+
+# ---------------------------------------------------------------- roles, tiempo real, referidos
+def test_cada_panel_exige_su_rol():
+    esperado = {'panel-admin.html': "requireRol(['admin','superadmin'])", 'panel-saas.html': "requireRol(['superadmin'])",
+                'panel-chofer.html': "requireRol(['chofer'])", 'panel-cliente.html': "requireRol(['cliente'])",
+                'panel-operacion.html': "requireRol(['operacion','admin','superadmin'])"}
+    for pagina, guardia in esperado.items():
+        assert guardia in _web(pagina), pagina
+    for js in ('js/auth.js', 'js/app.js'):
+        assert 'requireRol: function' in _web(js) and 'refrescarUnaVez' in _web(js)
+
+
+def test_mapa_de_operacion_se_suscribe_aunque_user_no_sea_json():
+    html = _web('panel-operacion.html')
+    i = html.index("ws.on('connect'")
+    bloque = html[i:i + 900]
+    assert 'try { user = JSON.parse' in bloque
+
+
+def test_alta_desde_la_landing_conserva_el_codigo_de_referido():
+    onb = _web('onboarding.html')
+    assert 'id="emp-referral"' in onb and "get('ref')" in onb and 'referral_code:' in onb
+    assert "onboarding.html?ref=" in _web('landing.html')
+
+
+def test_el_panel_muestra_a_quien_tiene_la_sesion():
+    html = _web('panel-admin.html')
+    assert 'admin@lastmile.mx' not in html and 'id="ses-nombre"' in html
+    assert 'function pintarUsuarioSesion' in _web('panel-admin.js')
+
+
+def test_liquidacion_de_efectivo_tiene_pantalla():
+    assert 'id="liq-card"' in _web('panel-admin.html')
+    js = _web('panel-admin.js')
+    for ruta in ('/api/cod/dashboard', '/api/settlements', '/api/settlements/generate'):
+        assert ruta in js
+
+
+def test_liquidacion_parcial_y_completa(client):
+    from db import execute
+    t = crear_tenant('STARTER')
+    execute("INSERT INTO CHOFERES (EMP_ID, CHO_NOMBRE, CHO_ESTATUS) VALUES (?, 'Cobrador', 'ACTIVO')", [t['emp_id']])
+    cho = query("SELECT CHO_ID FROM CHOFERES WHERE EMP_ID=? AND CHO_NOMBRE='Cobrador'", [t['emp_id']])[0]['CHO_ID']
+    for monto in (100, 50.5):
+        execute("INSERT INTO PEDIDOS (EMP_ID, PED_CLIENTE_NOMBRE, PED_COSTO_TOTAL, PED_ESTADO) VALUES (?, 'C', ?, 'ENTREGADO')",
+                [t['emp_id'], monto])
+        ped = query("SELECT MAX(PED_ID) AS ID FROM PEDIDOS WHERE EMP_ID=?", [t['emp_id']])[0]
+        ped = ped.get('ID', ped.get('id'))
+        execute("INSERT INTO DRIVER_CASH_HOLDINGS (EMP_ID, CHO_ID, PED_ID, CASH_MONTO, CASH_ESTADO, CASH_FECHA_COBRO) "
+                "VALUES (?, ?, ?, ?, 'HOLDING', CURRENT_TIMESTAMP)", [t['emp_id'], cho, ped, monto])
+    h = headers(token(t))
+    g = client.post('/api/settlements/generate', headers=h, json={'cho_id': cho}).get_json()
+    assert g['success'] and g['pedidos'] == 2 and abs(g['a_depositar'] - 150.5) < 0.001
+    p1 = client.post('/api/settlements/%d/deposit' % g['settlement_id'], headers=h, json={'monto': 60}).get_json()
+    assert p1['estatus'] == 'PARCIAL' and abs(p1['diferencia'] - 90.5) < 0.001
+    p2 = client.post('/api/settlements/%d/deposit' % g['settlement_id'], headers=h, json={'monto': 90.5}).get_json()
+    assert p2['estatus'] == 'COMPLETADO'
+    assert not query("SELECT 1 FROM DRIVER_CASH_HOLDINGS WHERE EMP_ID=? AND CASH_ESTADO='HOLDING'", [t['emp_id']])
