@@ -2665,7 +2665,13 @@
     "CLIENTE": "顧客",
     "EMITIDA": "発行済み",
     "ANULADA": "無効",
-    "PARCIAL": "一部"
+    "PARCIAL": "一部",
+    "CLIENTE_FINAL": "エンドユーザー",
+    "GENERAL": "一般",
+    "FACTURACION": "請求",
+    "TECNICO": "技術",
+    "PEDIDO": "注文",
+    "APP": "アプリ"
   },
   "landing": {
     "img_mapa": "リアルタイム配送マップ",
@@ -2857,6 +2863,7 @@
     "sin_liquidaciones": "精算はまだありません。"
   },
   "conc": {
-    "conciliando": "照合しています..."
+    "conciliando": "照合しています...",
+    "formato_fecha_ph": "%d/%m/%Y（任意）"
   }
 }

@@ -2665,7 +2665,13 @@
     "CLIENTE": "Customer",
     "EMITIDA": "Issued",
     "ANULADA": "Voided",
-    "PARCIAL": "Partial"
+    "PARCIAL": "Partial",
+    "CLIENTE_FINAL": "End customer",
+    "GENERAL": "General inquiry",
+    "FACTURACION": "Billing",
+    "TECNICO": "Technical",
+    "PEDIDO": "Order",
+    "APP": "App"
   },
   "landing": {
     "img_mapa": "Real-time delivery map",
@@ -2857,6 +2863,7 @@
     "sin_liquidaciones": "No settlements yet."
   },
   "conc": {
-    "conciliando": "Reconciling..."
+    "conciliando": "Reconciling...",
+    "formato_fecha_ph": "%d/%m/%Y (optional)"
   }
 }

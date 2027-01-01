@@ -2665,7 +2665,13 @@
     "CLIENTE": "ग्राहक",
     "EMITIDA": "जारी",
     "ANULADA": "रद्द",
-    "PARCIAL": "आंशिक"
+    "PARCIAL": "आंशिक",
+    "CLIENTE_FINAL": "अंतिम ग्राहक",
+    "GENERAL": "सामान्य",
+    "FACTURACION": "बिलिंग",
+    "TECNICO": "तकनीकी",
+    "PEDIDO": "ऑर्डर",
+    "APP": "ऐप"
   },
   "landing": {
     "img_mapa": "रीयल-टाइम डिलीवरी मानचित्र",
@@ -2857,6 +2863,7 @@
     "sin_liquidaciones": "अभी कोई निपटान नहीं है।"
   },
   "conc": {
-    "conciliando": "मिलान हो रहा है..."
+    "conciliando": "मिलान हो रहा है...",
+    "formato_fecha_ph": "%d/%m/%Y (वैकल्पिक)"
   }
 }

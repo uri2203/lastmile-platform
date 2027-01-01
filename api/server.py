@@ -9363,7 +9363,15 @@ def list_tickets():
     prioridad = request.args.get('prioridad')
     sql = "SELECT * FROM TICKETS WHERE EMP_ID=?"
     params = [emp_id]
-    if g.rol not in ('admin', 'superadmin'):
+    todas = g.rol == 'superadmin' and not request.args.get('emp_id')
+    if todas:
+        # Soporte de la plataforma (panel SaaS): los tickets de TODAS las empresas,
+        # con su nombre. Antes solo veia los de su propia empresa y nunca los de
+        # sus clientes.
+        sql = ("SELECT T.*, E.EMP_NOMBRE FROM TICKETS T LEFT JOIN EMPRESAS E ON E.EMP_ID = T.EMP_ID "
+               "WHERE 1=1")
+        params = []
+    elif g.rol not in ('admin', 'superadmin'):
         sql += " AND TICKET_CREADO_POR=?"
         params.append(g.usu_id)
     if estado:
@@ -9373,6 +9381,8 @@ def list_tickets():
         sql += " AND TICKET_PRIORIDAD=?"
         params.append(prioridad)
     sql += " ORDER BY TICKET_FECHA_CREACION DESC"
+    if todas:
+        sql += " LIMIT 500"
     tickets = query(sql, params)
     return jsonify({'success': True, 'tickets': tickets, 'total': len(tickets)})
 
@@ -9504,7 +9514,10 @@ def get_ticket(ticket_id):
     emp_id = get_emp_id()
     if not emp_id:
         return jsonify({'success': False, 'error': 'No tenant'}), 400
-    tickets = query("SELECT * FROM TICKETS WHERE TICKET_ID=? AND EMP_ID=?", [ticket_id, emp_id])
+    if g.rol == 'superadmin':
+        tickets = query("SELECT * FROM TICKETS WHERE TICKET_ID=?", [ticket_id])
+    else:
+        tickets = query("SELECT * FROM TICKETS WHERE TICKET_ID=? AND EMP_ID=?", [ticket_id, emp_id])
     if not tickets:
         return jsonify({'success': False, 'error': 'Ticket no encontrado'}), 404
     if g.rol not in ('admin', 'superadmin') and tickets[0].get('TICKET_CREADO_POR') != g.usu_id:
@@ -9531,8 +9544,12 @@ def update_ticket(ticket_id):
         updates.append("TICKET_FECHA_CIERRE=NOW()")
     if updates:
         updates.append("TICKET_FECHA_ACTUALIZACION=NOW()")
-        params.extend([ticket_id, emp_id])
-        execute(f"UPDATE TICKETS SET {', '.join(updates)} WHERE TICKET_ID=? AND EMP_ID=?", params)
+        if g.rol == 'superadmin':
+            params.append(ticket_id)
+            execute(f"UPDATE TICKETS SET {', '.join(updates)} WHERE TICKET_ID=?", params)
+        else:
+            params.extend([ticket_id, emp_id])
+            execute(f"UPDATE TICKETS SET {', '.join(updates)} WHERE TICKET_ID=? AND EMP_ID=?", params)
     return jsonify({'success': True, 'message': 'Ticket actualizado'})
 
 

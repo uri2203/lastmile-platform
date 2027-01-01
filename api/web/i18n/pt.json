@@ -2665,7 +2665,13 @@
     "CLIENTE": "Cliente",
     "EMITIDA": "Emitida",
     "ANULADA": "Anulada",
-    "PARCIAL": "Parcial (em aberto)"
+    "PARCIAL": "Parcial (em aberto)",
+    "CLIENTE_FINAL": "Cliente final (destinatário)",
+    "GENERAL": "Geral",
+    "FACTURACION": "Faturamento",
+    "TECNICO": "Técnico (suporte)",
+    "PEDIDO": "Pedido (entrega)",
+    "APP": "Aplicativo"
   },
   "landing": {
     "img_mapa": "Mapa de entregas em tempo real",
@@ -2857,6 +2863,7 @@
     "sin_liquidaciones": "Ainda não há acertos."
   },
   "conc": {
-    "conciliando": "Conciliando o extrato..."
+    "conciliando": "Conciliando o extrato...",
+    "formato_fecha_ph": "%d/%m/%Y (facultativo)"
   }
 }

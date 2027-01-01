@@ -2665,7 +2665,13 @@
     "CLIENTE": "고객",
     "EMITIDA": "발행됨",
     "ANULADA": "무효",
-    "PARCIAL": "부분"
+    "PARCIAL": "부분",
+    "CLIENTE_FINAL": "최종 고객",
+    "GENERAL": "일반",
+    "FACTURACION": "청구",
+    "TECNICO": "기술",
+    "PEDIDO": "주문",
+    "APP": "앱"
   },
   "landing": {
     "img_mapa": "실시간 배송 지도",
@@ -2857,6 +2863,7 @@
     "sin_liquidaciones": "아직 정산이 없습니다."
   },
   "conc": {
-    "conciliando": "대사 중..."
+    "conciliando": "대사 중...",
+    "formato_fecha_ph": "%d/%m/%Y (선택)"
   }
 }

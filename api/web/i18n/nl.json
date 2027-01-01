@@ -2665,7 +2665,13 @@
     "CLIENTE": "Klant",
     "EMITIDA": "Uitgereikt",
     "ANULADA": "Vervallen",
-    "PARCIAL": "Gedeeltelijk"
+    "PARCIAL": "Gedeeltelijk",
+    "CLIENTE_FINAL": "Eindklant",
+    "GENERAL": "Algemeen",
+    "FACTURACION": "Facturering",
+    "TECNICO": "Technisch",
+    "PEDIDO": "Bestelling",
+    "APP": "App"
   },
   "landing": {
     "img_mapa": "Realtime bezorgkaart",
@@ -2857,6 +2863,7 @@
     "sin_liquidaciones": "Nog geen afrekeningen."
   },
   "conc": {
-    "conciliando": "Bezig met afstemmen..."
+    "conciliando": "Bezig met afstemmen...",
+    "formato_fecha_ph": "%d/%m/%Y (optioneel)"
   }
 }

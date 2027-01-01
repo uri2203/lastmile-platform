@@ -1178,7 +1178,8 @@ function cargarLiquidaciones(){
     const d=(res&&res.success&&res.data)||{};
     const mon=d.moneda||res.moneda;
     const enMano=document.getElementById('liq-en-mano');
-    if(enMano)enMano.textContent=_liqMonto((d.holdings||{}).total,mon);
+    const hold=d.holdings||{};
+    if(enMano)enMano.textContent=_liqMonto(hold.total!=null?hold.total:hold.TOTAL,mon);
     const box=document.getElementById('liq-choferes');if(!box)return;
     const cs=d.choferes_con_cobros||[];
     box.innerHTML=cs.length?cs.map(c=>'<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border-primary);font-size:12px;" data-liq-cho="'+Number(c.CHO_ID)+'">'+
@@ -2350,9 +2351,9 @@ async function loadTickets() {
       <tr>
         <td style="font-size:11px;font-weight:600;">${escHtml(t.TICKET_NUM || t.TICKET_ID)}</td>
         <td style="font-size:11px;">${escHtml(t.TICKET_ASUNTO || '')}</td>
-        <td style="font-size:11px;">${escHtml(t.TICKET_CATEGORIA || '')}</td>
-        <td><span style="font-size:10px;padding:2px 8px;border-radius:10px;background:${prioridadColors[t.TICKET_PRIORIDAD] || 'var(--text-muted)'}22;color:${prioridadColors[t.TICKET_PRIORIDAD] || 'var(--text-muted)'};">${escHtml(t.TICKET_PRIORIDAD || '')}</span></td>
-        <td><span style="font-size:10px;padding:2px 8px;border-radius:10px;background:${estadoColors[t.TICKET_ESTADO] || 'var(--text-muted)'}22;color:${estadoColors[t.TICKET_ESTADO] || 'var(--text-muted)'};">${escHtml(t.TICKET_ESTADO || '')}</span></td>
+        <td style="font-size:11px;">${escHtml(window.i18n.estado(t.TICKET_CATEGORIA || ''))}</td>
+        <td><span style="font-size:10px;padding:2px 8px;border-radius:10px;background:${prioridadColors[t.TICKET_PRIORIDAD] || 'var(--text-muted)'}22;color:${prioridadColors[t.TICKET_PRIORIDAD] || 'var(--text-muted)'};">${escHtml(window.i18n.estado(t.TICKET_PRIORIDAD || ''))}</span></td>
+        <td><span style="font-size:10px;padding:2px 8px;border-radius:10px;background:${estadoColors[t.TICKET_ESTADO] || 'var(--text-muted)'}22;color:${estadoColors[t.TICKET_ESTADO] || 'var(--text-muted)'};">${escHtml(window.i18n.estado(t.TICKET_ESTADO || ''))}</span></td>
         <td style="font-size:11px;">${escHtml(t.TICKET_ASIGNADO_A || '-')}</td>
         <td style="font-size:10px;color:var(--text-muted);">${t.TICKET_FECHA_CREACION ? _fmtDate(t.TICKET_FECHA_CREACION) : ''}</td>
         <td><button class="btn btn-ghost btn-sm" onclick="viewTicket(${Number(t.TICKET_ID)})" style="font-size:10px;"><i class="fas fa-eye"></i></button></td>

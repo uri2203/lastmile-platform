@@ -2665,7 +2665,13 @@
     "CLIENTE": "Cliente",
     "EMITIDA": "Emessa",
     "ANULADA": "Annullata",
-    "PARCIAL": "Parziale"
+    "PARCIAL": "Parziale",
+    "CLIENTE_FINAL": "Cliente finale",
+    "GENERAL": "Generale",
+    "FACTURACION": "Fatturazione",
+    "TECNICO": "Tecnico",
+    "PEDIDO": "Ordine",
+    "APP": "App"
   },
   "landing": {
     "img_mapa": "Mappa delle consegne in tempo reale",
@@ -2857,6 +2863,7 @@
     "sin_liquidaciones": "Ancora nessuna liquidazione."
   },
   "conc": {
-    "conciliando": "Riconciliazione in corso..."
+    "conciliando": "Riconciliazione in corso...",
+    "formato_fecha_ph": "%d/%m/%Y (facoltativo)"
   }
 }

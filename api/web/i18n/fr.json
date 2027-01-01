@@ -2665,7 +2665,13 @@
     "CLIENTE": "Client",
     "EMITIDA": "Émise",
     "ANULADA": "Annulée",
-    "PARCIAL": "Partiel"
+    "PARCIAL": "Partiel",
+    "CLIENTE_FINAL": "Client final",
+    "GENERAL": "Général",
+    "FACTURACION": "Facturation",
+    "TECNICO": "Technique",
+    "PEDIDO": "Commande",
+    "APP": "Application"
   },
   "landing": {
     "img_mapa": "Carte des livraisons en temps réel",
@@ -2857,6 +2863,7 @@
     "sin_liquidaciones": "Aucun règlement pour l'instant."
   },
   "conc": {
-    "conciliando": "Rapprochement en cours..."
+    "conciliando": "Rapprochement en cours...",
+    "formato_fecha_ph": "%d/%m/%Y (facultatif)"
   }
 }

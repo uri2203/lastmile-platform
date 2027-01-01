@@ -2665,7 +2665,13 @@
     "CLIENTE": "عميل",
     "EMITIDA": "صادرة",
     "ANULADA": "ملغاة",
-    "PARCIAL": "جزئي"
+    "PARCIAL": "جزئي",
+    "CLIENTE_FINAL": "العميل النهائي",
+    "GENERAL": "عام",
+    "FACTURACION": "الفوترة",
+    "TECNICO": "تقني",
+    "PEDIDO": "الطلب",
+    "APP": "التطبيق"
   },
   "landing": {
     "img_mapa": "خريطة التوصيل في الوقت الفعلي",
@@ -2857,6 +2863,7 @@
     "sin_liquidaciones": "لا توجد تسويات بعد."
   },
   "conc": {
-    "conciliando": "جارٍ المطابقة..."
+    "conciliando": "جارٍ المطابقة...",
+    "formato_fecha_ph": "%d/%m/%Y (اختياري)"
   }
 }

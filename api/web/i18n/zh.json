@@ -2665,7 +2665,13 @@
     "CLIENTE": "客户",
     "EMITIDA": "已开具",
     "ANULADA": "已作废",
-    "PARCIAL": "部分"
+    "PARCIAL": "部分",
+    "CLIENTE_FINAL": "终端客户",
+    "GENERAL": "一般",
+    "FACTURACION": "开票",
+    "TECNICO": "技术",
+    "PEDIDO": "订单",
+    "APP": "应用"
   },
   "landing": {
     "img_mapa": "实时配送地图",
@@ -2857,6 +2863,7 @@
     "sin_liquidaciones": "暂无结算单。"
   },
   "conc": {
-    "conciliando": "正在对账..."
+    "conciliando": "正在对账...",
+    "formato_fecha_ph": "%d/%m/%Y（可选）"
   }
 }

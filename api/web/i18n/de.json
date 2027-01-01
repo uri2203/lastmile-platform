@@ -2665,7 +2665,13 @@
     "CLIENTE": "Kunde",
     "EMITIDA": "Ausgestellt",
     "ANULADA": "Storniert",
-    "PARCIAL": "Teilweise"
+    "PARCIAL": "Teilweise",
+    "CLIENTE_FINAL": "Endkunde",
+    "GENERAL": "Allgemein",
+    "FACTURACION": "Abrechnung",
+    "TECNICO": "Technisch",
+    "PEDIDO": "Bestellung",
+    "APP": "App"
   },
   "landing": {
     "img_mapa": "Lieferkarte in Echtzeit",
@@ -2857,6 +2863,7 @@
     "sin_liquidaciones": "Noch keine Abrechnungen."
   },
   "conc": {
-    "conciliando": "Abgleich läuft..."
+    "conciliando": "Abgleich läuft...",
+    "formato_fecha_ph": "%d/%m/%Y (optional)"
   }
 }
